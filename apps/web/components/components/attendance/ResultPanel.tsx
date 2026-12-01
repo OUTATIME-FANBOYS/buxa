@@ -27,7 +27,7 @@ interface Props {
 /** The result for the current state: nothing, a neutral unknown, an error, the person with their one action, a refusal, or the confirmation. */
 export function ResultPanel({ state, timeZone, clockFormat, canOverride, onCheckIn, onClear }: Props) {
   const primary = useRef<HTMLButtonElement>(null);
-  // Picking a name by mouse or keyboard puts focus on the action; a scan keeps focus in the scan field for the next badge.
+  // Picking a name by mouse or keyboard puts focus on the action; a scan leaves focus where it is.
   const pickedBySearch = state.phase === 'ready' && state.method === 'search';
   useEffect(() => {
     if (pickedBySearch) {

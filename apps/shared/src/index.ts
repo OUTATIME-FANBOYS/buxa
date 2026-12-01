@@ -82,7 +82,6 @@ export * from './people/parse';
 export * from './people/status';
 export * from './qr/svg';
 export * from './scanner/dedupe';
-export * from './scanner/scan-input';
 export * from './text';
 export * from './theme';
 export * from './time';
