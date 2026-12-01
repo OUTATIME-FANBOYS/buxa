@@ -70,6 +70,7 @@ vi.mock('@buxa/server/composers/attendance/checkOut', () => ({
   checkOutAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'not_on_site' } })),
 }));
 
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 const { CheckInScreen } = await import('@/components/views/attendance');
 const { OnSiteScreen } = await import('@/components/views/attendance');
 const { AttendanceScreen } = await import('@/components/views/attendance');

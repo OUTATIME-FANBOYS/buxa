@@ -13,6 +13,7 @@ import {
   SETTINGS_GRID,
   SETTINGS_TILE_HEADING,
   SETTINGS_TILE_TEXT,
+  TimeZoneCard,
 } from '@/components/components/settings';
 import { ArchivedCampsCard, CalendarLinkCard, DangerZone } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
@@ -26,6 +27,8 @@ export interface SettingsCamp {
   name: string;
   /** The seat hold length in minutes, or null for the default (15). */
   holdMinutes: number | null;
+  /** The camp's IANA time zone (orgs.timezone). Everyone who sees settings reads it; org:update changes it. */
+  timezone: string;
   canRename: boolean;
   canArchive: boolean;
   canDelete: boolean;
@@ -80,6 +83,9 @@ export function Settings({
       <div className={`settings-grid ${SETTINGS_GRID}`}>
         {camp?.canRename && !camp.archived && <CampNameCard campId={camp.id} currentName={camp.name} />}
         {camp?.canRename && !camp.archived && <HoldLengthCard campId={camp.id} currentMinutes={camp.holdMinutes} />}
+        {camp && (
+          <TimeZoneCard campId={camp.id} currentZone={camp.timezone} canChange={camp.canRename && !camp.archived} />
+        )}
         <section className="panel settings-tile">
           <h2 className={SETTINGS_TILE_HEADING}>Agents</h2>
           <p className={`muted ${SETTINGS_TILE_TEXT}`}>

@@ -26,12 +26,9 @@ export function ScanPanel({ disabled, onCode }: Props) {
     setCameraSupported(canReadQrWithCamera());
   }, []);
 
-  // The dialog mounts the scanner in the same tap that opened it, so the camera starts right after the dialog has mounted. When the
-  // dialog closes, focus goes back to the button that opened it.
+  // When the dialog closes, focus goes back to the button that opened it. The camera starts from the scanner itself (startOnMount).
   useEffect(() => {
-    if (open) {
-      scanner.current?.start();
-    } else if (wasOpen.current) {
+    if (!open && wasOpen.current) {
       toggle.current?.focus();
     }
     wasOpen.current = open;
@@ -73,6 +70,7 @@ export function ScanPanel({ disabled, onCode }: Props) {
         >
           <CameraScanner
             ref={scanner}
+            startOnMount
             onScan={raw => {
               onCode(raw);
               setOpen(false);

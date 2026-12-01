@@ -30,5 +30,12 @@ export const attendanceExportPath = (
   return `${ROUTES.attendance}/export?${query.toString()}`;
 };
 
-/** The download's file name. The dates passed the filter schema, so the name is safe to put in a header. */
-export const attendanceFileName = (filter: AttendanceFilter): string => `attendance-${filter.from}-to-${filter.to}.csv`;
+/**
+ * The download's file name, with the camp zone in it: "attendance-2027-07-05-to-2027-07-05-America-Los_Angeles.csv". The dates passed
+ * the filter schema and the zone is reduced to letters, digits, underscores and dashes, so the name is safe to put in a header.
+ */
+export const attendanceFileName = (filter: AttendanceFilter, timeZone: string): string => {
+  const zone = timeZone.replace(/[^A-Za-z0-9_-]+/g, '-');
+
+  return `attendance-${filter.from}-to-${filter.to}-${zone}.csv`;
+};

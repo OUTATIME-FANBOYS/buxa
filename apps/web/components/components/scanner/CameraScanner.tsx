@@ -11,6 +11,8 @@ import { Button } from '@/components/elements';
  */
 interface CameraScannerProps {
   onScan: (raw: string) => void;
+  /** Start the camera as soon as the scanner mounts (a dialog that opens the camera). */
+  startOnMount?: boolean;
 }
 
 /** What the parent can ask the scanner to do. `stop` also cancels a camera that is still starting. */
@@ -43,7 +45,7 @@ export function canReadQrWithCamera(): boolean {
 }
 
 export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>(function CameraScanner(
-  { onScan },
+  { onScan, startOnMount = false },
   handle,
 ) {
   const video = useRef<HTMLVideoElement>(null);
@@ -86,8 +88,14 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
   }, []);
 
   useImperativeHandle(handle, () => ({ start, stop }), [start, stop]);
-  // Leaving the page (the panel unmounts) switches the camera off.
-  useEffect(() => stop, [stop]);
+  // Leaving the page (the panel unmounts) switches the camera off. A dialog that opens the camera starts it here, once it has mounted.
+  useEffect(() => {
+    if (startOnMount) {
+      start();
+    }
+
+    return stop;
+  }, [start, stop, startOnMount]);
 
   useEffect(() => {
     if (phase !== 'scanning') {

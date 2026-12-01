@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { NewOrgInputSchema } from '@buxa/contracts';
-import { DEFAULT_TIMEZONE } from '@buxa/domain';
 import { ROUTES } from '@buxa/shared/config/routes';
 import type { ActionState } from '@buxa/shared';
 import { getRuntime } from '../../runtime';
@@ -12,13 +11,16 @@ import { rememberCamp, requireSession } from '../../session';
 import { expectedCampFailure } from './failures';
 import { parseInput, text } from '@buxa/shared';
 
-/** Start a camp; the signed-in person becomes its owner and lands on it. Expected problems come back as state, never thrown. */
+/**
+ * Start a camp; the signed-in person becomes its owner and lands on it. The camp's zone is the browser's, sent by the form. A
+ * missing or unknown zone is refused with a field message, so the camp never silently takes another zone.
+ */
 export async function createCampAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireSession();
   const parsed = parseInput(NewOrgInputSchema, {
     name: text(form, 'name'),
     slug: text(form, 'slug'),
-    timezone: text(form, 'timezone') || DEFAULT_TIMEZONE,
+    timezone: text(form, 'timezone'),
   });
   if (!parsed.ok) {
     return parsed.state;

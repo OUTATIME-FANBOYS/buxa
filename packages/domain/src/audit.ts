@@ -2,6 +2,7 @@
 export const AUDIT_ACTIONS = [
   'org.create',
   'org.update',
+  'camp.timezone_change',
   'org.archive',
   'org.unarchive',
   'person.create',
