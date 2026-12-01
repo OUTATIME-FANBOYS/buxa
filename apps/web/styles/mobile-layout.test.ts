@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const attendance = read('./features/attendance.css');
 const phoneBlock = attendance.slice(
   attendance.indexOf('@media (max-width: 720px)'),
-  attendance.indexOf('.log-filters'),
+  attendance.indexOf('.log-toolbar'),
 );
 const tsx = (path: string) => read(`../components/components/${path}`);
 
