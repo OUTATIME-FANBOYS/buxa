@@ -32,6 +32,7 @@ import { assignedTo, teacherScopeOf, type TeacherScope } from '../../classes/tea
 import { localDaysWindow } from '../shared/campDay';
 import { campZone, onSiteByPerson, toSummary } from '../shared/views';
 import { toEntries, authorisedCollectors, pickupOptionsFor } from './visits';
+import { closeCamperVisitsEverywhere } from './autoCheckOut';
 import type {
   AttendanceService,
   AttendanceServiceDeps,
@@ -380,6 +381,10 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       const rows = entries.map(entry => fields.map(field => attendanceFieldValue(entry, field, request.display)));
 
       return encodeCsv([fields.map(field => ATTENDANCE_FIELD_LABELS[field]), ...rows]);
+    },
+
+    closeCamperVisitsEverywhere(now) {
+      return closeCamperVisitsEverywhere(attendance, now);
     },
   };
 }

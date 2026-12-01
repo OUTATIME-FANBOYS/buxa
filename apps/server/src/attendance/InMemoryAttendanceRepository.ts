@@ -8,13 +8,16 @@ import {
   type AttendanceFilterOptions,
   type AttendanceQuery,
   type AttendanceRepository,
+  type AutoCheckOut,
+  type CamperCamp,
   type CheckInRecord,
   type NewCheckIn,
   type NewCheckOut,
   type NewVisitCorrection,
+  type OpenCamperVisit,
   type VisitCorrectionOutcome,
 } from './AttendanceRepository';
-import { settle } from '@buxa/domain';
+import { AUTO_CHECK_OUT_NOTE, settle } from '@buxa/domain';
 
 const toRecord = (v: StoredCheckIn): CheckInRecord => ({
   id: v.id,
@@ -35,9 +38,15 @@ const toRecord = (v: StoredCheckIn): CheckInRecord => ({
   className: null,
 });
 
-/** In-memory adapter for check-ins: one open visit per person, the same errors, audit entries and ordering as Postgres. */
+/**
+ * In-memory adapter for check-ins: one open visit per person, the same errors, audit entries and ordering as Postgres. `camps` lists
+ * the camps (with a member and the zone) that the scheduled check-out may visit; the store supplies it.
+ */
 export class InMemoryAttendanceRepository implements AttendanceRepository {
-  constructor(private readonly db: InMemoryDatabase) {}
+  constructor(
+    private readonly db: InMemoryDatabase,
+    private readonly camps: () => CamperCamp[] = () => [],
+  ) {}
 
   openFor(userId: string, orgId: string, personId: string): Promise<CheckInRecord | null> {
     return settle(() => {
@@ -190,9 +199,51 @@ export class InMemoryAttendanceRepository implements AttendanceRepository {
     return Promise.resolve({ sessions: [], classes: [] });
   }
 
+  campsWithOpenCamperVisits(): Promise<CamperCamp[]> {
+    return settle(() => this.camps().filter(camp => this.openCamperVisitRows(camp.orgId).length > 0));
+  }
+
+  openCamperVisits(userId: string, orgId: string): Promise<OpenCamperVisit[]> {
+    return settle(() =>
+      this.openCamperVisitRows(orgId).map(v => ({ id: v.id, personId: v.personId, checkedInAt: v.checkedInAt })),
+    );
+  }
+
+  /** Like Postgres: a visit closed since it was read is skipped; each closed visit is audited with no user. The notice is not modelled. */
+  closeAutomatically(userId: string, orgId: string, closures: readonly AutoCheckOut[]): Promise<number> {
+    return settle(() => {
+      let closed = 0;
+      for (const closure of closures) {
+        const visit = this.db.checkIns.get(closure.visitId);
+        if (!visit || visit.orgId !== orgId || visit.checkedOutAt !== null) {
+          continue;
+        }
+        visit.checkedOutAt = instant(closure.checkedOutAt);
+        visit.note = visit.note ? `${AUTO_CHECK_OUT_NOTE}. ${visit.note}`.slice(0, 500) : AUTO_CHECK_OUT_NOTE;
+        this.db.record({ userId: null, orgId }, 'attendance.auto_check_out', 'check_in', visit.id, {
+          personId: visit.personId,
+          checkedInAt: visit.checkedInAt,
+          checkedOutAt: visit.checkedOutAt,
+          automatic: true,
+        });
+        closed += 1;
+      }
+
+      return closed;
+    });
+  }
+
   private openVisit(orgId: string, personId: string): StoredCheckIn | undefined {
     return [...this.db.checkIns.values()].find(
       v => v.orgId === orgId && v.personId === personId && v.checkedOutAt === null,
     );
+  }
+
+  /** Open visits of campers in the camp, oldest first. A camper is a person whose stored roles include `camper`. */
+  private openCamperVisitRows(orgId: string): StoredCheckIn[] {
+    return [...this.db.checkIns.values()]
+      .filter(v => v.orgId === orgId && v.checkedOutAt === null)
+      .filter(v => this.db.people.get(v.personId)?.roles.includes('camper') === true)
+      .sort((a, b) => compareText(a.checkedInAt, b.checkedInAt) || compareText(a.id, b.id));
   }
 }

@@ -3,8 +3,9 @@ import { withOrg, isUniqueViolation } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
 import { PersonNotFoundError } from '../people/PeopleRepository';
 import { personExists, requirePerson } from '../people/PgPersonQueries';
-import { closeVisit, insertCheckIn, replaceVisitTimes } from './PgCheckInWrites';
+import { closeVisit, closeVisitsAutomatically, insertCheckIn, replaceVisitTimes } from './PgCheckInWrites';
 import { openVisit, queryCheckIns, requireCheckIn } from './PgCheckInQueries';
+import { autoCheckOutNotice, notifyCampAdmins } from '../notifications/notifyCampAdmins';
 import {
   AlreadyCheckedInError,
   MAX_LOG_ROWS,
@@ -12,7 +13,10 @@ import {
   type AttendanceFilterOptions,
   type AttendanceQuery,
   type AttendanceRepository,
+  type AutoCheckOut,
+  type CamperCamp,
   type CheckInRecord,
+  type OpenCamperVisit,
   type NewCheckIn,
   type NewCheckOut,
   type NewVisitCorrection,
@@ -137,6 +141,42 @@ export class PgAttendanceRepository implements AttendanceRepository {
         sessions: sessions.rows,
         classes: classes.rows.map(row => ({ id: row.id, name: row.name, sessionId: row.session_id })),
       };
+    });
+  }
+
+  /** A SECURITY DEFINER function (migration 0075) lists the camps and one member of each, so the scheduled check-out can see them. */
+  async campsWithOpenCamperVisits(): Promise<CamperCamp[]> {
+    const { rows } = await this.pool.query<{ org_id: string; user_id: string | null; timezone: string }>(
+      'SELECT org_id, user_id, timezone FROM buxa_camps_with_open_camper_visits()',
+    );
+
+    // A camp with no member cannot be read under row-level security, so it is skipped.
+    return rows.flatMap(row =>
+      row.user_id === null ? [] : [{ orgId: row.org_id, userId: row.user_id, timezone: row.timezone }],
+    );
+  }
+
+  openCamperVisits(userId: string, orgId: string): Promise<OpenCamperVisit[]> {
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ id: string; person_id: string; checked_in_at: Date }>(
+        `SELECT v.id, v.person_id, v.checked_in_at FROM check_ins v
+          WHERE v.checked_out_at IS NULL
+            AND EXISTS (SELECT 1 FROM person_roles r WHERE r.org_id = v.org_id AND r.person_id = v.person_id AND r.role = 'camper')
+          ORDER BY v.checked_in_at, v.id`,
+      );
+
+      return rows.map(row => ({ id: row.id, personId: row.person_id, checkedInAt: row.checked_in_at.toISOString() }));
+    });
+  }
+
+  closeAutomatically(userId: string, orgId: string, closures: readonly AutoCheckOut[]): Promise<number> {
+    return withOrg(this.pool, userId, orgId, async db => {
+      const closed = await closeVisitsAutomatically(db, orgId, closures);
+      if (closed > 0) {
+        await notifyCampAdmins(db, orgId, autoCheckOutNotice(closed));
+      }
+
+      return closed;
     });
   }
 }
