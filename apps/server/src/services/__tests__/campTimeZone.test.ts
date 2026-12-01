@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createOrgService } from '../orgs';
 import { createCamp, thrown, type Camp } from './support';
 
-const CHECK_IN = '2027-07-10T16:00:00Z';
+const CHECK_IN = '2027-07-10T16:00:00.000Z';
 
 /** A camp in UTC with one adult, Ben, checked in at 16:00 UTC by staff: an open visit with a stored instant. */
 async function build() {

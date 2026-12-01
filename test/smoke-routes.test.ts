@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { discoverRoutes } from '../scripts/smoke-routes';
 
 describe('smoke-routes route discovery', () => {
-  it('discovers all 41 pages and 14 API routes (55 total)', () => {
+  it('discovers all 41 pages and 15 API routes (56 total)', () => {
     const routes = discoverRoutes();
     const pages = routes.filter(r => r.type === 'PAGE');
     const apis = routes.filter(r => r.type === 'API');
 
+    // 15 API routes: the attendance CSV export (/camp/attendance/export) was added with the check-in tabs.
     expect(pages).toHaveLength(41);
-    expect(apis).toHaveLength(14);
-    expect(routes).toHaveLength(55);
+    expect(apis).toHaveLength(15);
+    expect(routes).toHaveLength(56);
   });
 
   it('generates valid URLs for dynamic route parameters', () => {
