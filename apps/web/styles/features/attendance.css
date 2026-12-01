@@ -400,7 +400,7 @@
 .checkin-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--s4);
 }
 .checkin-controls > .scan-panel {
@@ -409,7 +409,9 @@
 .checkin-search {
   flex: 1 1 260px;
   min-width: 0;
-  display: grid;
-  gap: var(--s2);
-  align-content: start;
+}
+/* The search is a pill the height of the scan button, as on the On site page. */
+.checkin-search .search-field__input {
+  height: 48px;
+  border-radius: 999px;
 }
