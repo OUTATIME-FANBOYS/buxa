@@ -17,3 +17,6 @@ export const ACCESS_TONE: Readonly<Record<AccessStatus, Tone>> = {
   revoked: 'crit',
   none: 'neutral',
 };
+
+/** Checked in and not yet out. The only on-site marker: nothing is shown for "not on site". */
+export const ON_SITE_DISPLAY: Readonly<{ label: string; tone: Tone }> = { label: 'On site', tone: 'brand' };
