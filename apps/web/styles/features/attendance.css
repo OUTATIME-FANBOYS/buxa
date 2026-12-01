@@ -349,3 +349,11 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The family tab sits under the Scan or find column width, so its fields do not run across the full page. */
+.checkin-family {
+  display: grid;
+  gap: var(--s5);
+  max-width: 640px;
+  align-content: start;
+}

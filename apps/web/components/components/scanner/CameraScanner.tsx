@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import jsQR from 'jsqr';
 import { createScanDeduper } from '@buxa/shared';
 import { Button } from '@/components/elements';
 
@@ -32,9 +33,13 @@ const detectorCtor = (): DetectorCtor | null => {
   return typeof ctor === 'function' ? (ctor as DetectorCtor) : null;
 };
 
-/** True when this browser can read QR codes and has a camera API. Checked after the page has loaded, never during render. */
+/**
+ * True when this browser has a camera API. Checked after the page has loaded, never during render. Reading the code does not depend
+ * on the browser: a browser with the built-in BarcodeDetector uses it, and every other browser (Safari, Firefox) reads the frame with
+ * jsQR, so a badge scans on a laptop too.
+ */
 export function canReadQrWithCamera(): boolean {
-  return detectorCtor() !== null && !!navigator.mediaDevices?.getUserMedia;
+  return !!navigator.mediaDevices?.getUserMedia;
 }
 
 export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>(function CameraScanner(
@@ -90,10 +95,29 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
     }
     const Ctor = detectorCtor();
     const el = video.current;
-    if (!Ctor || !el || !stream.current) {
+    if (!el || !stream.current) {
       return;
     }
-    const detector = new Ctor({ formats: ['qr_code'] });
+    const detector = Ctor ? new Ctor({ formats: ['qr_code'] }) : null;
+    const frame = document.createElement('canvas');
+    const context = frame.getContext('2d', { willReadFrequently: true });
+    /** The code in the current frame, or null. Built-in detector where it exists; jsQR on the frame everywhere else. */
+    const readFrame = async (): Promise<string | null> => {
+      if (detector) {
+        const found = await detector.detect(el);
+
+        return found[0]?.rawValue ?? null;
+      }
+      if (!context || el.videoWidth === 0) {
+        return null;
+      }
+      frame.width = el.videoWidth;
+      frame.height = el.videoHeight;
+      context.drawImage(el, 0, 0, frame.width, frame.height);
+      const pixels = context.getImageData(0, 0, frame.width, frame.height);
+
+      return jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
+    };
     const dedupe = createScanDeduper(Infinity);
     let live = true;
     el.srcObject = stream.current;
@@ -101,8 +125,7 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
     const tick = async () => {
       while (live) {
         try {
-          const found = await detector.detect(el);
-          const code = found[0]?.rawValue;
+          const code = await readFrame();
           if (code && dedupe.accept(code)) {
             live = false;
             stop();

@@ -130,18 +130,17 @@ describe('CheckInScreen', () => {
     expect(html).toContain('Scan with camera');
   });
 
-  it('gives Scan or find first, then Family by email or phone, with the new subtext', async () => {
+  it('gives Scan or find first, then Email/Phone, with the new subtext', async () => {
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
     expect(html).toContain('Check people in: scan a badge, find a name, or check in a family by email or phone.');
-    expect(html.indexOf('Scan or find')).toBeLessThan(html.indexOf('Family by email or phone'));
+    expect(html.indexOf('Scan or find')).toBeLessThan(html.indexOf('Email/Phone'));
   });
 
-  it('keeps the check-in link off the page this phase, even for someone who may update the camp', async () => {
+  it('shows the check-in link tab as not developed yet', async () => {
     session.role = 'admin';
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
-    expect(html).not.toContain('Check-in link');
-    expect(html).not.toContain('Make the check-in link');
-    expect(html).toContain('Find by name');
+    expect(html).toContain('Check-in link');
+    expect(html).toContain('The check-in link is not developed yet.');
   });
 
   it('shows the verified phones under the family tab', async () => {

@@ -61,7 +61,7 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
       <div hidden={tab !== 'scan'}>
         <CheckInConsole timeZone={timeZone} clockFormat={clockFormat} canOverride={canOverride} sessions={sessions} />
       </div>
-      <div hidden={tab !== 'family'} className="buxa:grid buxa:gap-6">
+      <div hidden={tab !== 'family'} className="checkin-family">
         <DeskFamilyCheckIn />
         <section className="buxa:grid buxa:gap-3" aria-labelledby="phones-verified-heading">
           <h2 id="phones-verified-heading" className="people-heading">
@@ -69,6 +69,9 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
           </h2>
           <PhonesVerifiedPanel devices={deviceLines} />
         </section>
+      </div>
+      <div hidden={tab !== 'link'} className="checkin-family">
+        <p className="muted">The check-in link is not developed yet. It comes in a later phase.</p>
       </div>
     </div>
   );

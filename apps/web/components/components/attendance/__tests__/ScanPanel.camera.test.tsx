@@ -112,13 +112,20 @@ describe('ScanPanel camera', () => {
     expect(getUserMedia).toHaveBeenCalledTimes(2);
   });
 
-  it('a browser that cannot read QR codes hides the camera button and keeps the message', async () => {
-    Reflect.deleteProperty(globalThis, 'BarcodeDetector');
+  it('a browser with no camera API hides the camera button and keeps the message', async () => {
+    Reflect.deleteProperty(navigator, 'mediaDevices');
     render();
     await flush();
     expect(buttonByText('Scan with camera')).toBeUndefined();
     expect(host.textContent).toContain('This browser cannot read QR codes with the camera.');
     expect(host.querySelector('input')).not.toBeNull();
+  });
+
+  it('a browser without the built-in QR reader still offers the camera (jsQR reads the frame)', async () => {
+    Reflect.deleteProperty(globalThis, 'BarcodeDetector');
+    render();
+    await flush();
+    expect(buttonByText('Scan with camera')).toBeDefined();
   });
 
   it('a scan sends the code to the field and closes the camera', async () => {
