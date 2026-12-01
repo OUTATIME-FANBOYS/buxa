@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { holdingPageHtml, holdingRedirectPath, isHoldingPageOn } from './holdingPage';
+import {
+  HOLDING_MESSAGES,
+  holdingPageHtml,
+  holdingRedirectPath,
+  isHoldingPageOn,
+  pickHoldingMessage,
+} from './holdingPage';
 
 describe('holding page switch', () => {
   it('is on only for the exact value "on"', () => {
@@ -13,12 +19,28 @@ describe('holding page switch', () => {
   it('sends every other address to the home address with the notice', () => {
     expect(holdingRedirectPath()).toBe('/?notice=building');
   });
+});
 
-  it('shows no sign-in, no links and no scripts', () => {
-    const html = holdingPageHtml();
-    expect(html).toContain('Buxa is being built right now');
+describe('holding page message', () => {
+  it('picks one of the variants for each visit', () => {
+    expect(pickHoldingMessage(() => 0)).toBe(HOLDING_MESSAGES[0]);
+    expect(pickHoldingMessage(() => 0.999)).toBe(HOLDING_MESSAGES[HOLDING_MESSAGES.length - 1]);
+    for (const message of HOLDING_MESSAGES) {
+      expect(message).toContain('forged');
+    }
+  });
+
+  it('shows the chosen headline, the Buxa mark, and no sign-in, links or scripts', () => {
+    const html = holdingPageHtml(HOLDING_MESSAGES[1]);
+    expect(html).toContain(HOLDING_MESSAGES[1]);
+    expect(html).toContain('<svg');
+    expect(html).not.toContain('We are building');
     expect(html).not.toMatch(/<a\s/i);
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/sign-in|login/i);
+  });
+
+  it('escapes the headline', () => {
+    expect(holdingPageHtml('<b>x</b>')).not.toContain('<b>x</b>');
   });
 });
