@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from './config/env';
 import { SECURITY_HEADERS, buildContentSecurityPolicy } from './config/security';
 import { refreshSessionCookies } from '@buxa/server/session/refresh';
+import { holdingPageHtml, holdingRedirectPath, isHoldingPageOn } from './config/holdingPage';
 
 /**
  * Runs before every page and API request: gives it a fresh nonce for the Content-Security-Policy, adds the security headers,
@@ -9,6 +10,25 @@ import { refreshSessionCookies } from '@buxa/server/session/refresh';
  * (Next.js 16 calls this file `proxy`; it was `middleware` before.)
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  // While production is being built (BUXA_HOLDING_PAGE=on), nothing else is reachable: the home address shows the holding page and
+  // every other address goes back to the home address with a notice. Nothing is read from the session here.
+  if (isHoldingPageOn(process.env.BUXA_HOLDING_PAGE)) {
+    if (request.nextUrl.pathname === '/') {
+      return new NextResponse(holdingPageHtml(), {
+        status: 503,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'retry-after': '3600',
+          'cache-control': 'no-store',
+          'x-robots-tag': 'noindex, nofollow',
+          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+        },
+      });
+    }
+
+    return NextResponse.redirect(new URL(holdingRedirectPath(), request.url), 302);
+  }
+
   const nonce = btoa(crypto.randomUUID());
   const policy = buildContentSecurityPolicy({
     nonce,
