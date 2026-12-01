@@ -2,6 +2,7 @@ export * from './AttendanceCsvDownload';
 export * from './CheckInConsole';
 export * from './CheckInTabs';
 export * from './CheckOutPanel';
+export * from './CorrectVisitButton';
 export * from './LogFilters';
 export * from './LogTable';
 export * from './NameSearch';
