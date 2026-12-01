@@ -6,6 +6,7 @@ export * from './attendance/checkInState';
 export * from './attendance/checkInTabs';
 export * from './attendance/checkOutInput';
 export * from './attendance/checkOutState';
+export * from './attendance/correction';
 export * from './attendance/exportFields';
 export * from './attendance/exportHeaders';
 export * from './attendance/fields';
