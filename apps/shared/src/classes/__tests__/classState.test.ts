@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classState } from '@/components/components/classes';
+import { classState } from '../classState';
 
 describe('classState', () => {
   it('says how many are left, in words, with the ok tone', () => {
