@@ -5,12 +5,14 @@
   min-height: 44px;
 }
 /* Desktop: scan and find on the left, the result on the right. Phone: scan, result, then find, so the result is never below the name list. */
+/* align-content: start keeps the rows at their own height, so Find by name does not move when the result card grows. */
 .checkin {
   display: grid;
   gap: var(--s5);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   grid-template-areas: 'input result' 'find result';
   align-items: start;
+  align-content: start;
 }
 .checkin-input {
   grid-area: input;
@@ -146,6 +148,11 @@
 }
 .result-action .button {
   width: 100%;
+}
+/* Cancel and Check out share one row on the check-out panel. */
+.result-action .checkout-actions .button {
+  width: auto;
+  flex: 1 1 0;
 }
 
 .override-form {
