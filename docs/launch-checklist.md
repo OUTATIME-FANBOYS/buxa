@@ -44,12 +44,12 @@ Each value is a production value, not a copy of the staging one. Set it in Verce
 - [ ] Set each camp's time zone in the camp settings. A new camp is `UTC` until it is changed; Camp Birchwood is `UTC` by default.
       Check: the settings show the camp's own zone, and the next 23:00 check-out closes campers at 23:00 in that zone.
 
-## e. Sign-in and the first camp on the production build
+## e. Sign-in and the first camp on the production build (run after step f)
 
 - [ ] Check `https://<address>/ready`: `{"status":"ready"}`.
 - [ ] Sign in with a real owner or admin account, and open the first camp's home page and its check-in page.
 
-The holding page hides sign-in while it is on, so this check can only pass after step f has taken effect. If it fails, set `BUXA_HOLDING_PAGE` back to `on` and redeploy Production.
+The holding page hides sign-in while it is on, so run this step only after step f has taken effect. Work through steps a to d and f first, then this one. If it fails, set `BUXA_HOLDING_PAGE` back to `on` and redeploy Production.
 
 ## f. Remove the holding page from Production
 
