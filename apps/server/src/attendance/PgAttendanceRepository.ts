@@ -3,7 +3,7 @@ import { withOrg, isUniqueViolation } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
 import { PersonNotFoundError } from '../people/PeopleRepository';
 import { personExists, requirePerson } from '../people/PgPersonQueries';
-import { closeVisit, insertCheckIn } from './PgCheckInWrites';
+import { closeVisit, insertCheckIn, replaceVisitTimes } from './PgCheckInWrites';
 import { openVisit, queryCheckIns, requireCheckIn } from './PgCheckInQueries';
 import {
   AlreadyCheckedInError,
@@ -15,6 +15,8 @@ import {
   type CheckInRecord,
   type NewCheckIn,
   type NewCheckOut,
+  type NewVisitCorrection,
+  type VisitCorrectionOutcome,
 } from './AttendanceRepository';
 
 /** Postgres adapter for check-ins. The partial unique index is the final guard against a second open visit, even under a race. */
@@ -58,6 +60,33 @@ export class PgAttendanceRepository implements AttendanceRepository {
       await closeVisit(db, actor, visit, input);
 
       return requireCheckIn(db, visit.id);
+    });
+  }
+
+  correctVisit(actor: Actor, input: NewVisitCorrection): Promise<VisitCorrectionOutcome> {
+    if (!isUuid(input.visitId)) {
+      return Promise.resolve({ kind: 'not_found' });
+    }
+
+    return withOrg(this.pool, actor.userId, actor.orgId, async (db): Promise<VisitCorrectionOutcome> => {
+      // Lock the row first, so the old times written to the audit entry are the ones this correction replaces.
+      const locked = await db.query<{ id: string }>('SELECT id FROM check_ins WHERE id = $1 FOR UPDATE', [
+        input.visitId,
+      ]);
+      if (locked.rows.length === 0) {
+        return { kind: 'not_found' };
+      }
+      const [before] = await queryCheckIns(db, 'WHERE id = $1', [input.visitId], '');
+      if (!before) {
+        return { kind: 'not_found' };
+      }
+      if (before.checkedOutAt === null) {
+        return { kind: 'still_open' };
+      }
+      await replaceVisitTimes(db, actor, before, before.checkedOutAt, input);
+      const after = await requireCheckIn(db, input.visitId);
+
+      return { kind: 'corrected', before, after };
     });
   }
 

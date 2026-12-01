@@ -11,6 +11,8 @@ import {
   type CheckInRecord,
   type NewCheckIn,
   type NewCheckOut,
+  type NewVisitCorrection,
+  type VisitCorrectionOutcome,
 } from './AttendanceRepository';
 import { settle } from '@buxa/domain';
 
@@ -130,6 +132,32 @@ export class InMemoryAttendanceRepository implements AttendanceRepository {
       }
 
       return toRecord(visit);
+    });
+  }
+
+  correctVisit(actor: Actor, input: NewVisitCorrection): Promise<VisitCorrectionOutcome> {
+    return settle((): VisitCorrectionOutcome => {
+      const stored = this.db.checkIns.get(input.visitId);
+      if (!stored || stored.orgId !== actor.orgId) {
+        return { kind: 'not_found' };
+      }
+      const before = toRecord(stored);
+      if (stored.checkedOutAt === null) {
+        return { kind: 'still_open' };
+      }
+      const previousCheckedOutAt = stored.checkedOutAt;
+      stored.checkedInAt = instant(input.checkedInAt);
+      stored.checkedOutAt = instant(input.checkedOutAt);
+      this.db.record(actor, 'attendance.correct', 'check_in', stored.id, {
+        personId: stored.personId,
+        previousCheckedInAt: before.checkedInAt,
+        previousCheckedOutAt,
+        checkedInAt: stored.checkedInAt,
+        checkedOutAt: stored.checkedOutAt,
+        reason: input.reason,
+      });
+
+      return { kind: 'corrected', before, after: toRecord(stored) };
     });
   }
 

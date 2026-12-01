@@ -29,6 +29,7 @@ export const AUDIT_ACTIONS = [
   'attendance.check_in',
   'attendance.check_out',
   'attendance.override',
+  'attendance.correct',
   'class.create',
   'class.update',
   'class.delete',

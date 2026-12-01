@@ -26,6 +26,22 @@ export const CheckOutInputSchema = z.object({
 });
 export type CheckOutInput = z.infer<typeof CheckOutInputSchema>;
 
+/**
+ * An admin's correction of a closed visit's times. Both instants are required: a correction never opens or closes a visit. The
+ * reason is trimmed; the rules on it and on the times are in @buxa/domain (decideVisitCorrection).
+ */
+export const CorrectVisitInputSchema = z.object({
+  visitId: z.string().uuid(),
+  checkedInAt: z.string().refine(value => !Number.isNaN(Date.parse(value)), 'Enter a valid check-in time.'),
+  checkedOutAt: z.string().refine(value => !Number.isNaN(Date.parse(value)), 'Enter a valid check-out time.'),
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Write a reason for the correction.')
+    .max(500, 'The reason is 500 characters or fewer.'),
+});
+export type CorrectVisitInput = z.infer<typeof CorrectVisitInputSchema>;
+
 /** One visit. Names are resolved for display; staff are shown by name, never by id. */
 export const AttendanceEntrySchema = z.object({
   id: z.string(),

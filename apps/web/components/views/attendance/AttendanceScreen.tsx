@@ -35,6 +35,7 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
     loadFilterChoices(actor),
   ]);
   const canExport = authorize(actor, 'attendance:export').allow;
+  const canCorrect = authorize(actor, 'attendance:override').allow;
   const values = parsed.ok
     ? {
         from: parsed.filter.from,
@@ -71,7 +72,9 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       {parsed.ok && entries.length === 0 && (
         <Empty icon="list" title="No visits for these days" body="Try a wider range, or another person." />
       )}
-      {parsed.ok && entries.length > 0 && <LogTable entries={entries} timeZone={timeZone} clockFormat={clockFormat} />}
+      {parsed.ok && entries.length > 0 && (
+        <LogTable entries={entries} timeZone={timeZone} clockFormat={clockFormat} canCorrect={canCorrect} />
+      )}
     </div>
   );
 }
