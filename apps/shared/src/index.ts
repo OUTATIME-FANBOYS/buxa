@@ -4,6 +4,7 @@ export * from './attendance/card';
 export * from './attendance/checkInSessions';
 export * from './attendance/checkInState';
 export * from './attendance/checkInTabs';
+export * from './attendance/dailySummary';
 export * from './attendance/checkOutInput';
 export * from './attendance/checkOutState';
 export * from './attendance/correction';
