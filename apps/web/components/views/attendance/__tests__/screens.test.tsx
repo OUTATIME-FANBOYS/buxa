@@ -243,8 +243,24 @@ describe('AttendanceScreen', () => {
       checkedInBy: staff,
       status: 'checked_out',
     });
-    expect(html).toContain(`<option value="${session}" selected="">Summer 1</option>`);
-    expect(html).toContain(`<option value="${staff}" selected="">Rosa Diaz</option>`);
+    // The "Add filter" bar shows each applied filter as a chip: its kind, and the choice's name (not its id).
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Session</span><span class="filter-chip-value">Summer 1</span>',
+    );
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Class</span><span class="filter-chip-value">Swim Juniors</span>',
+    );
+    expect(html).toContain('<span class="filter-chip-kind">Method</span><span class="filter-chip-value">Manual</span>');
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Checked in by</span><span class="filter-chip-value">Rosa Diaz</span>',
+    );
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Status</span><span class="filter-chip-value">Checked out</span>',
+    );
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Date range</span><span class="filter-chip-value">2026-11-10 to 2026-11-12</span>',
+    );
+    expect(html).not.toContain(session);
   });
 
   it('shows the dates problem and no rows when the range runs backwards', async () => {
@@ -261,7 +277,8 @@ describe('AttendanceScreen', () => {
     services.attendance.log.mockResolvedValue([]);
     const html = renderToStaticMarkup(await AttendanceScreen({ searchParams: {} }));
     expect(services.attendance.log).toHaveBeenCalledWith(expect.anything(), { from: '2026-11-14', to: '2026-11-14' });
-    expect(html).toContain('value="2026-11-14"');
+    // With no dates in the address the bar shows no date chip: the range comes from today, not the URL.
+    expect(html).not.toContain('filter-chip-kind">Date range');
     expect(html).toContain('No visits for these days');
   });
 
