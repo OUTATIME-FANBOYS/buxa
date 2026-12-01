@@ -25,18 +25,18 @@ export function isLocalDate(value: unknown): value is LocalDate {
 /** Used when nobody has said otherwise (a camp created without JavaScript). Admins can change it. */
 export const DEFAULT_TIMEZONE = 'UTC';
 
-/** True for an IANA zone name this runtime knows ("America/Los_Angeles"). */
-export function isTimeZone(value: unknown): value is string {
-  if (typeof value !== 'string' || value === '') {
-    return false;
-  }
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value });
+/**
+ * The IANA zone names a camp may use: every canonical zone this runtime lists, plus UTC (which the list leaves out in some
+ * runtimes). Built once. An alias, an offset ("+05:00") or any other text is not in it.
+ */
+const CAMP_TIME_ZONES: ReadonlySet<string> = new Set([...Intl.supportedValuesOf('timeZone'), 'UTC']);
 
-    return true;
-  } catch {
-    return false;
-  }
+/** Every zone a camp may use, sorted, for a picker. */
+export const campTimeZones: readonly string[] = [...CAMP_TIME_ZONES].sort((a, b) => a.localeCompare(b));
+
+/** True for an IANA zone name a camp can use ("America/Los_Angeles"). Anything else, including free text, is false. */
+export function isTimeZone(value: unknown): value is string {
+  return typeof value === 'string' && CAMP_TIME_ZONES.has(value);
 }
 
 /** The calendar day it is at `instant` in `timeZone`. */

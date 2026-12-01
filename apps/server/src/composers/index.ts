@@ -13,6 +13,7 @@ export * from './camp/deleteCamp';
 export * from './camp/listArchivedCamps';
 export * from './camp/unarchiveCamp';
 export * from './camp/renameCampAction';
+export * from './camp/setTimeZoneAction';
 export * from './camp/selectCampAction';
 export * from './people/addMembershipAction';
 export * from './people/archivePersonAction';

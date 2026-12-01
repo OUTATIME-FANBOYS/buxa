@@ -40,6 +40,7 @@ describe('the camp service', () => {
     createWithOwner: () => Promise.reject(new Error('unused')),
     get,
     rename: () => Promise.reject(new Error('unused')),
+    setTimeZone: () => Promise.reject(new Error('unused')),
     setHoldMinutes: () => Promise.reject(new Error('unused')),
     listMembers: () => Promise.resolve([]),
     changeMemberRole: () => Promise.reject(new Error('unused')),

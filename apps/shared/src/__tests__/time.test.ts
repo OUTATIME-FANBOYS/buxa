@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCampDateTime, formatCampTime } from '../time';
+import { formatCampDateTime, formatCampTime, isValidTimeZone, resolveViewerZone } from '../time';
 
 // 08:12 UTC in November: London is on GMT (same clock), Kolkata is +05:30, Auckland is on daylight time (+13:00).
 const instant = '2026-11-13T08:12:00Z';
@@ -54,5 +54,34 @@ describe('formatCampDateTime', () => {
   it('shows the camp-local day and a 12-hour time', () => {
     expect(formatCampDateTime('2026-11-13T20:30:00Z', 'Asia/Kolkata', '12h')).toBe('14 Nov, 2:00 AM');
     expect(formatCampDateTime('2026-11-13T12:00:00Z', 'UTC', '12h')).toBe('13 Nov, 12:00 PM');
+  });
+});
+
+describe('viewer zone', () => {
+  // 06:00 UTC is 11:30 in Kolkata. Formatted in the viewer's zone it reads 11:30, where the camp zone (UTC) would read 06:00.
+  const checkedIn = '2026-11-13T06:00:00Z';
+
+  it('shows a check-in at the local hour of the viewer zone', () => {
+    expect(formatCampTime(checkedIn, 'Asia/Kolkata', '24h')).toBe('11:30');
+    expect(formatCampTime(checkedIn, 'Asia/Kolkata', '12h')).toBe('11:30 AM');
+    expect(formatCampDateTime(checkedIn, 'Asia/Kolkata', '24h')).toBe('13 Nov, 11:30');
+  });
+
+  it('still reads the camp zone when it is given the camp zone', () => {
+    expect(formatCampTime(checkedIn, 'UTC', '24h')).toBe('06:00');
+  });
+
+  it('accepts a valid IANA zone and rejects anything else', () => {
+    expect(isValidTimeZone('Europe/London')).toBe(true);
+    expect(isValidTimeZone('UTC')).toBe(true);
+    expect(isValidTimeZone('Mars/Olympus_Mons')).toBe(false);
+    expect(isValidTimeZone('')).toBe(false);
+    expect(isValidTimeZone('x'.repeat(65))).toBe(false);
+  });
+
+  it('uses the cookie zone when it is valid, and the camp zone when the cookie is missing or invalid', () => {
+    expect(resolveViewerZone('Asia/Kolkata', 'Europe/London')).toBe('Asia/Kolkata');
+    expect(resolveViewerZone(undefined, 'Europe/London')).toBe('Europe/London');
+    expect(resolveViewerZone('not a zone', 'Europe/London')).toBe('Europe/London');
   });
 });

@@ -5,12 +5,14 @@
   min-height: 44px;
 }
 /* Desktop: scan and find on the left, the result on the right. Phone: scan, result, then find, so the result is never below the name list. */
+/* align-content: start keeps the rows at their own height, so Find by name does not move when the result card grows. */
 .checkin {
   display: grid;
   gap: var(--s5);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  grid-template-areas: 'input result' 'find result';
+  grid-template-areas: 'input result';
   align-items: start;
+  align-content: start;
 }
 .checkin-input {
   grid-area: input;
@@ -32,7 +34,7 @@
 @media (max-width: 760px) {
   .checkin {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'input' 'result' 'find';
+    grid-template-areas: 'input' 'result';
     gap: var(--s4);
   }
 }
@@ -41,15 +43,45 @@
   display: grid;
   gap: var(--s3);
 }
-.scan-panel input {
-  height: 56px;
-  font-size: 18px;
+/* The camera opens in the "Scan a badge" dialog. The frame is 4:3 and the video covers it, so it never stretches or leaves a strip. */
+.camera-scanner {
+  display: grid;
+  gap: var(--s3);
 }
-.camera-slot {
-  border-radius: var(--r-3);
+.camera-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: var(--r-3);
+  background: var(--surface-3);
+}
+.camera-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* The square guide sits over the middle of the frame. Its shadow dims the video outside it, and the frame clips the rest. */
+.camera-guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--accent);
+  border-radius: var(--r-2);
+  box-shadow: 0 0 0 100vmax var(--scrim);
+  pointer-events: none;
+}
+.camera-status {
+  margin: 0;
+  font-size: var(--fs-s);
+  color: var(--text-2);
+  text-align: center;
 }
 
 .name-search {
@@ -116,6 +148,11 @@
 }
 .result-action .button {
   width: 100%;
+}
+/* Cancel and Check out share one row on the check-out panel. */
+.result-action .checkout-actions .button {
+  width: auto;
+  flex: 1 1 0;
 }
 
 .override-form {
@@ -245,9 +282,6 @@
     width: 100%;
     min-height: var(--control-h);
   }
-  .scan-panel input {
-    font-size: 16px;
-  }
   .result-card {
     padding: var(--s4);
   }
@@ -348,4 +382,58 @@
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* The family tab sits under the Scan or find column width, so its fields do not run across the full page. */
+.checkin-family {
+  display: grid;
+  gap: var(--s5);
+  max-width: 640px;
+  align-content: start;
+}
+/* The grid above would show a tab that is meant to be hidden; the hidden attribute wins again. */
+.checkin-family[hidden] {
+  display: none;
+}
+
+/*
+ * One grid for the scan button, the name search and its results. The search's own box is dropped (display: contents), so the field sits
+ * beside the button, and the results and their status line span the whole row below both, at the same width.
+ */
+.checkin-controls {
+  /* The same control height as the On site search: compact with a mouse, touch-sized on a touch screen. */
+  --control-h: var(--control-compact);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+@media (pointer: coarse) {
+  .checkin-controls {
+    --control-h: var(--control-touch);
+  }
+}
+.checkin-controls .btn-camera {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+.checkin-search,
+.checkin-search .name-search {
+  display: contents;
+}
+.checkin-controls > .scan-panel {
+  grid-column: 1;
+  grid-row: 1;
+}
+.checkin-search .search-field {
+  grid-column: 2;
+  grid-row: 1;
+}
+.checkin-search .name-search > p,
+.checkin-search .name-results {
+  grid-column: 1 / -1;
+}
+.checkin-search .search-field__input {
+  height: var(--control-h);
+  border-radius: 999px;
 }

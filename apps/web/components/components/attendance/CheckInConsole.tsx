@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { ScanFieldHandle } from '@/components/components/scanner';
+import { useState } from 'react';
 import { checkInAnnouncement, defaultSessionId, type CheckInSessionOption } from '@buxa/shared';
 import { Select } from '@/components/atoms';
 import { LiveRegion } from '@/components/elements';
@@ -21,21 +20,13 @@ interface Props {
 }
 
 /**
- * The fast screen: a session choice (when the camp has sessions), one scan field and a name search on the left, the result on the
- * right. Focus returns to the scan field after each person. The session is pre-selected when it is the only one on offer.
+ * The fast screen: a session choice (when the camp has sessions), the scan button and a name search on the left, the result on the
+ * right. The session is pre-selected when it is the only one on offer.
  */
 export function CheckInConsole({ timeZone, clockFormat, canOverride, sessions }: Props) {
   const { state, scanCode, pickPerson, checkIn, clear } = useCheckIn(attendance);
-  const scanRef = useRef<ScanFieldHandle>(null);
   const busy = state.phase === 'submitting';
   const [sessionId, setSessionId] = useState<string | null>(() => defaultSessionId(sessions));
-
-  // Back to the scan field whenever the screen is clear for the next person.
-  useEffect(() => {
-    if (state.phase === 'idle' || state.phase === 'unknown' || state.phase === 'error' || state.phase === 'done') {
-      scanRef.current?.focus();
-    }
-  }, [state.phase]);
 
   return (
     <div className="checkin">
@@ -49,15 +40,20 @@ export function CheckInConsole({ timeZone, clockFormat, canOverride, sessions }:
             onChange={setSessionId}
           />
         )}
-        <ScanPanel
-          scanRef={scanRef}
-          disabled={busy}
-          onCode={raw => {
-            void scanCode(raw);
-          }}
-        />
+        {/* The scan button and the name search share one row, so the row does not move when a result or a list appears. */}
+        <div className="checkin-controls">
+          <ScanPanel
+            disabled={busy}
+            onCode={raw => {
+              void scanCode(raw);
+            }}
+          />
+          <section className="checkin-search" aria-label="Find a person">
+            <NameSearch onPick={pickPerson} />
+          </section>
+        </div>
       </section>
-      {/* On a phone the result follows the scan field, above the name search, so it is visible without scrolling. */}
+      {/* On a phone the result follows the scan button, above the name search, so it is visible without scrolling. */}
       <section className="checkin-result" aria-label="Result">
         <ResultPanel
           state={state}
@@ -69,9 +65,6 @@ export function CheckInConsole({ timeZone, clockFormat, canOverride, sessions }:
           }}
           onClear={clear}
         />
-      </section>
-      <section className="checkin-find" aria-label="Find a person">
-        <NameSearch onPick={pickPerson} />
       </section>
       <LiveRegion message={checkInAnnouncement(state, timeZone, clockFormat)} />
     </div>

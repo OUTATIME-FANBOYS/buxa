@@ -35,7 +35,7 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
   }
 
   const { canUpdate, canManage, canBadge, canArchive, canSeeVisits } = permissionsFor(actor);
-  // The camp's own zone (orgs.timezone) is what every time on this page is shown in. Every role may read the camp.
+  // Every time on this page is shown in the viewer's zone (the camp's zone is only for camp days). Every role may read the camp.
   const [visits, households, camp, clock, sessions] = await Promise.all([
     canSeeVisits ? loadVisitHistory(actor, person.id) : Promise.resolve([]),
     // The household choices for the Edit person pop-up only; the household card itself is links.
@@ -90,7 +90,7 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
             memberships={person.memberships}
             canManage={canManage}
             sessions={sessions.ok ? sessions.value : []}
-            timeZone={camp.timezone}
+            timeZone={clock.viewerZone}
             clockFormat={clock.clockFormat}
           />
         )}
@@ -108,7 +108,7 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
           />
         )}
         {canSeeVisits && (
-          <AttendanceHistory entries={visits} timeZone={camp.timezone} clockFormat={clock.clockFormat} />
+          <AttendanceHistory entries={visits} timeZone={clock.viewerZone} clockFormat={clock.clockFormat} />
         )}
       </div>
     </div>

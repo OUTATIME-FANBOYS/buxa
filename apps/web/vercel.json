@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npx tsx ../../scripts/vercel-build.ts"
+  "buildCommand": "npx tsx ../../scripts/vercel-build.ts",
+  "crons": [
+    {
+      "path": "/api/cron/close-visits",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

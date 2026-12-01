@@ -5,6 +5,7 @@ import { renameCampAction as renameCampActionImpl } from '@buxa/server/composers
 import { changeMemberRoleAction as changeMemberRoleActionImpl } from '@buxa/server/composers/camp/changeMemberRoleAction';
 import { setMemberExpiryAction as setMemberExpiryActionImpl } from '@buxa/server/composers/camp/setMemberExpiryAction';
 import { setHoldLengthAction as setHoldLengthActionImpl } from '@buxa/server/composers/camp/setHoldLengthAction';
+import { setTimeZoneAction as setTimeZoneActionImpl } from '@buxa/server/composers/camp/setTimeZoneAction';
 import { archiveCamp as archiveCampImpl } from '@buxa/server/composers/camp/archiveCamp';
 import { deleteCamp as deleteCampImpl } from '@buxa/server/composers/camp/deleteCamp';
 import { unarchiveCamp as unarchiveCampImpl } from '@buxa/server/composers/camp/unarchiveCamp';
@@ -39,6 +40,10 @@ export async function setMemberExpiryAction(...args: Parameters<typeof setMember
 
 export async function setHoldLengthAction(...args: Parameters<typeof setHoldLengthActionImpl>) {
   return setHoldLengthActionImpl(...args);
+}
+
+export async function setTimeZoneAction(...args: Parameters<typeof setTimeZoneActionImpl>) {
+  return setTimeZoneActionImpl(...args);
 }
 
 // Archive and delete. The server composers return the same CampResult shape as the other camp actions.

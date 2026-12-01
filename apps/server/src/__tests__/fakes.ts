@@ -13,6 +13,7 @@ import type {
 import { DEFAULT_CLOCK_FORMAT, MEMBER_OPTIONS, type Actor, type MemberOption, type Role } from '@buxa/domain';
 import type { Identity } from '../auth/identity';
 import { InMemoryAttendanceRepository } from '../attendance/InMemoryAttendanceRepository';
+import type { CamperCamp } from '../attendance/AttendanceRepository';
 import { conflict } from '../http/errors';
 import { InMemoryClassRepository } from '../classes/InMemoryClassRepository';
 import { InMemoryGroupRepository } from '../groups/InMemoryGroupRepository';
@@ -311,15 +312,25 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     if (!o) {
       return Promise.reject(new OrgNotFoundError());
     }
-    if (input.name !== undefined) {
-      o.name = input.name;
-    }
-    if (input.timezone !== undefined) {
-      o.timezone = input.timezone;
-    }
-    this.database.record(actor, 'org.update', 'org', o.id);
+    o.name = input.name;
+    this.database.record(actor, 'org.update', 'org', o.id, { name: input.name });
 
     return Promise.resolve({ id: o.id, name: o.name, slug: o.slug });
+  }
+
+  setTimeZone(actor: Actor, timezone: string): Promise<void> {
+    const o = this.orgs.get(actor.orgId);
+    if (!o) {
+      return Promise.reject(new OrgNotFoundError());
+    }
+    if (o.timezone === timezone) {
+      return Promise.resolve();
+    }
+    const previous = o.timezone;
+    o.timezone = timezone;
+    this.database.record(actor, 'camp.timezone_change', 'org', o.id, { from: previous, to: timezone });
+
+    return Promise.resolve();
   }
 
   setHoldMinutes(actor: Actor, minutes: number | null): Promise<void> {
@@ -384,6 +395,15 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve(rows);
   }
 
+  /** Every camp with a member, as the scheduled check-out lists them: the first member acts for the camp. */
+  camperCamps(): CamperCamp[] {
+    return [...this.orgs.values()].flatMap(org => {
+      const member = this.members.find(m => m.orgId === org.id);
+
+      return member ? [{ orgId: org.id, userId: member.userId, timezone: org.timezone }] : [];
+    });
+  }
+
   asRepositories(): Repositories {
     const db = this.database;
     const classes = new InMemoryClassRepository();
@@ -394,7 +414,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       people: new InMemoryPeopleRepository(db),
       memberships: new InMemoryMembershipRepository(db),
       credentials: new InMemoryCredentialRepository(db),
-      attendance: new InMemoryAttendanceRepository(db),
+      attendance: new InMemoryAttendanceRepository(db, () => this.camperCamps()),
       classes,
       imports: new InMemoryImportRepository(classes),
       groups: new InMemoryGroupRepository(),

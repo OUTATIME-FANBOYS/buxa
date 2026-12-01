@@ -138,6 +138,14 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 
 The job runs as one member of each camp that has expired holds, because row-level security shows a camp's rows only to its members. Its audit entries carry no user (the system). The camp list comes from `buxa_orgs_with_expired_holds()`, a definer function that returns only ids.
 
+## Scheduled job: 23:00 check-out of campers (migration 0075)
+
+`GET /api/cron/close-visits` closes, in every camp, the open visits of people with the camper role at 23:00 camp time on the day each visit started (never before its check-in). It writes an `attendance.auto_check_out` audit entry per visit, and one notification per owner and admin of a camp that had visits closed, so they can correct times in the attendance log. Staff visits stay open. It is safe to run twice.
+
+- **Secret:** `CRON_SECRET`, the same variable as the job above (16 characters or more). Set it in Production and Preview, marked **Sensitive**. Without it the route answers 503 and closes nothing; a wrong or missing bearer token gets 401.
+- **Schedule:** `apps/web/vercel.json` runs it once a day at 12:00 UTC: `"crons": [{ "path": "/api/cron/close-visits", "schedule": "0 12 * * *" }]`. Each run closes every open camper visit whose camp-local 23:00 has passed, so one daily run covers all camps (their times are in different zones). Visits from a night stay on the on-site list until that run. Hobby allows daily cron jobs only.
+- **Migration:** 0075 adds `buxa_camps_with_open_camper_visits()`, a definer function that returns only camp ids, one member and the zone. Apply it with the other migrations before the schedule goes live.
+
 ## Phase 3 migrations (0023 to 0040)
 
 Migrations `0023` to `0040` add registration forms and registrations, session prices, seat holds, the teacher role and its assignments and options, the calendar feeds, public session pages, confirmation, notifications, the session delete guard, teacher invites, owner role changes and owner person delete. Each is one transaction, and a production build applies them in order, as described above.

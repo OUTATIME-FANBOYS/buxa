@@ -199,6 +199,7 @@ describe.skipIf(!url)('migration upgrade against existing data (0018-0020)', () 
       '0071_registration_form_drafts.sql',
       '0073_person_emergency_contact.sql',
       '0074_person_dob_phone_required.sql',
+      '0075_auto_check_out.sql',
     ]);
   });
 
@@ -421,6 +422,7 @@ describe.skipIf(!url)('migration 0050 copies session prices onto their classes',
       '0071_registration_form_drafts.sql',
       '0073_person_emergency_contact.sql',
       '0074_person_dob_phone_required.sql',
+      '0075_auto_check_out.sql',
     ]);
 
     const classes = await tempPool.query<{
@@ -647,6 +649,7 @@ describe.skipIf(!url)('migration 0051 links teachers to their people by email', 
       '0071_registration_form_drafts.sql',
       '0073_person_emergency_contact.sql',
       '0074_person_dob_phone_required.sql',
+      '0075_auto_check_out.sql',
     ]);
     const linked = await tempPool.query<{ email: string; user_email: string }>(
       `SELECT p.email, u.email AS user_email FROM people p JOIN users u ON u.id = p.user_id`,

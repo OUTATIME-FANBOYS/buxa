@@ -332,9 +332,9 @@ describe('AttendanceService on-site, log, history and export', () => {
     const csv = await camp.attendance.exportCsv(admin, EXPORT);
     expect(csv.startsWith('﻿')).toBe(false);
     const lines = csv.split('\r\n');
-    expect(lines[0]).toBe('Person,Session,Class,In,Out,Method');
+    expect(lines[0]).toBe('Person,Session,Class,In,Out,Method,Camp time zone');
     expect(lines[1].startsWith('Kim Lee,,,')).toBe(true);
-    expect(lines[1].endsWith('On site,Badge')).toBe(true);
+    expect(lines[1].endsWith('On site,Badge,UTC')).toBe(true);
     expect(lines[2]).toContain('"\'=1+1, ""quoted"" Test"');
     expect(csv.endsWith('\r\n')).toBe(true);
   });
@@ -350,20 +350,22 @@ describe('AttendanceService on-site, log, history and export', () => {
       fields: ['method', 'person'],
       display: DISPLAY,
     });
-    expect(csv.split('\r\n')).toEqual(['Person,Method', 'Ben Stone,Badge', '']);
+    // The "Camp time zone" column is always last; it is not one of the chosen columns.
+    expect(csv.split('\r\n')).toEqual(['Person,Method,Camp time zone', 'Ben Stone,Badge,UTC', '']);
   });
 
-  it('shows the times as the table does: camp time, in the viewer’s clock', async () => {
+  it('writes the times in the camp zone with its offset, names the zone, and ignores the viewer’s clock', async () => {
     const { camp, admin, staff, ids } = await build('Pacific/Auckland');
     await camp.attendance.checkIn(staff, { personId: ids.ben, method: 'qr' });
 
-    const csv = await camp.attendance.exportCsv(admin, {
-      filter: FILTER,
-      fields: ['in'],
-      display: { timeZone: 'Pacific/Auckland', clockFormat: '12h' },
-    });
-    // 09:00 UTC is 21:00 on the 10th in Auckland (New Zealand standard time, UTC+12): the table's own 12-hour form.
-    expect(csv).toContain('"10 Jul, 9:00 PM"');
+    const exportFor = (display: { timeZone: string; clockFormat: '12h' | '24h' }) =>
+      camp.attendance.exportCsv(admin, { filter: FILTER, fields: ['in'], display });
+    const csv = await exportFor({ timeZone: 'Pacific/Auckland', clockFormat: '12h' });
+
+    // 09:00 UTC is 21:00 on the 10th in Auckland, New Zealand standard time (UTC+12): ISO 8601 with the camp's offset.
+    expect(csv.split('\r\n')).toEqual(['In,Camp time zone', '2027-07-10T21:00:00+12:00,Pacific/Auckland', '']);
+    // The clock format is the viewer's display only: the ISO times in the file do not change with it.
+    expect(await exportFor({ timeZone: 'Pacific/Auckland', clockFormat: '24h' })).toBe(csv);
   });
 
   it('refuses an export with no columns', async () => {

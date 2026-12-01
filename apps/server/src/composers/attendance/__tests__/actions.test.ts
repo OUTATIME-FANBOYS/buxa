@@ -206,7 +206,14 @@ describe('scanCodeAction', () => {
     ]);
     expect(await scanCodeAction({ raw: 'bx1.token' })).toEqual({
       kind: 'ok',
-      value: { kind: 'person', card: { person: { ...ada, onSite: true }, onSiteSince: '2026-11-13T08:12:00Z' } },
+      value: {
+        kind: 'person',
+        card: {
+          person: { ...ada, onSite: true },
+          onSiteSince: '2026-11-13T08:12:00Z',
+          checkOut: { isMinor: true, pickupOptions: [] },
+        },
+      },
     });
   });
 

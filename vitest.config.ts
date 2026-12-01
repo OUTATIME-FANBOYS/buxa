@@ -7,7 +7,7 @@ const web = (path: string) => fileURLToPath(new URL(`./apps/web/${path}`, import
 const pkg = (name: 'shared' | 'server' | 'middleware') => fileURLToPath(new URL(`./apps/${name}/src`, import.meta.url));
 export default defineConfig({
   // Other agents' and editors' working copies live in .claude/worktrees; their tests are not this project's tests.
-  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
+  test: { exclude: [...configDefaults.exclude, '.claude/**'], setupFiles: ['./test/setup.ts'] },
   // Components are written for React's automatic JSX runtime (as Next.js compiles them), so tests must compile them the same way.
   esbuild: { jsx: 'automatic' },
   resolve: {

@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { CheckInMethod } from '@buxa/contracts';
-import type { Actor, AuditAction, CampRole, LocalDate } from '@buxa/domain';
+import type { AuditAction, CampRole, LocalDate } from '@buxa/domain';
 import type { AuditData } from '../audit/types';
 import type { SealedToken } from '../credentials/badgeCipher';
 
 /** One audit row, as the in-memory adapters record it (the same fields as an audit_log row). */
 export interface AuditRecord {
   orgId: string;
-  actorId: string;
+  /** Null for the system's own work (the scheduled check-out and expiry cleanup). */
+  actorId: string | null;
   action: AuditAction;
   entity: string;
   entityId: string;
@@ -99,7 +100,7 @@ export class InMemoryDatabase {
   readonly audit: AuditRecord[] = [];
 
   record(
-    actor: Pick<Actor, 'userId' | 'orgId'>,
+    actor: { userId: string | null; orgId: string },
     action: AuditAction,
     entity: string,
     entityId: string,

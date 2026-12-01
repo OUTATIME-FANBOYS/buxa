@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import jsQR from 'jsqr';
 import { createScanDeduper } from '@buxa/shared';
 import { Button } from '@/components/elements';
 
@@ -10,6 +11,8 @@ import { Button } from '@/components/elements';
  */
 interface CameraScannerProps {
   onScan: (raw: string) => void;
+  /** Start the camera as soon as the scanner mounts (a dialog that opens the camera). */
+  startOnMount?: boolean;
 }
 
 /** What the parent can ask the scanner to do. `stop` also cancels a camera that is still starting. */
@@ -32,13 +35,17 @@ const detectorCtor = (): DetectorCtor | null => {
   return typeof ctor === 'function' ? (ctor as DetectorCtor) : null;
 };
 
-/** True when this browser can read QR codes and has a camera API. Checked after the page has loaded, never during render. */
+/**
+ * True when this browser has a camera API. Checked after the page has loaded, never during render. Reading the code does not depend
+ * on the browser: a browser with the built-in BarcodeDetector uses it, and every other browser (Safari, Firefox) reads the frame with
+ * jsQR, so a badge scans on a laptop too.
+ */
 export function canReadQrWithCamera(): boolean {
-  return detectorCtor() !== null && !!navigator.mediaDevices?.getUserMedia;
+  return !!navigator.mediaDevices?.getUserMedia;
 }
 
 export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>(function CameraScanner(
-  { onScan },
+  { onScan, startOnMount = false },
   handle,
 ) {
   const video = useRef<HTMLVideoElement>(null);
@@ -81,8 +88,14 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
   }, []);
 
   useImperativeHandle(handle, () => ({ start, stop }), [start, stop]);
-  // Leaving the page (the panel unmounts) switches the camera off.
-  useEffect(() => stop, [stop]);
+  // Leaving the page (the panel unmounts) switches the camera off. A dialog that opens the camera starts it here, once it has mounted.
+  useEffect(() => {
+    if (startOnMount) {
+      start();
+    }
+
+    return stop;
+  }, [start, stop, startOnMount]);
 
   useEffect(() => {
     if (phase !== 'scanning') {
@@ -90,10 +103,29 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
     }
     const Ctor = detectorCtor();
     const el = video.current;
-    if (!Ctor || !el || !stream.current) {
+    if (!el || !stream.current) {
       return;
     }
-    const detector = new Ctor({ formats: ['qr_code'] });
+    const detector = Ctor ? new Ctor({ formats: ['qr_code'] }) : null;
+    const frame = document.createElement('canvas');
+    const context = frame.getContext('2d', { willReadFrequently: true });
+    /** The code in the current frame, or null. Built-in detector where it exists; jsQR on the frame everywhere else. */
+    const readFrame = async (): Promise<string | null> => {
+      if (detector) {
+        const found = await detector.detect(el);
+
+        return found[0]?.rawValue ?? null;
+      }
+      if (!context || el.videoWidth === 0) {
+        return null;
+      }
+      frame.width = el.videoWidth;
+      frame.height = el.videoHeight;
+      context.drawImage(el, 0, 0, frame.width, frame.height);
+      const pixels = context.getImageData(0, 0, frame.width, frame.height);
+
+      return jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
+    };
     const dedupe = createScanDeduper(Infinity);
     let live = true;
     el.srcObject = stream.current;
@@ -101,8 +133,7 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
     const tick = async () => {
       while (live) {
         try {
-          const found = await detector.detect(el);
-          const code = found[0]?.rawValue;
+          const code = await readFrame();
           if (code && dedupe.accept(code)) {
             live = false;
             stop();
@@ -125,8 +156,20 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
 
   return (
     <div className="camera-scanner">
-      {phase === 'scanning' && (
-        <video ref={video} className="camera-video" playsInline muted aria-label="Camera view for scanning a badge" />
+      {(phase === 'starting' || phase === 'scanning') && (
+        // A fixed 4:3 frame: the video fills it with object-fit: cover, and the square guide shows where to hold the badge.
+        <div className="camera-frame">
+          {phase === 'scanning' && (
+            <video
+              ref={video}
+              className="camera-video"
+              playsInline
+              muted
+              aria-label="Camera view for scanning a badge"
+            />
+          )}
+          <div className="camera-guide" aria-hidden="true" />
+        </div>
       )}
       {(phase === 'denied' || phase === 'failed') && (
         <>
@@ -134,18 +177,18 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
             <strong>{phase === 'denied' ? 'Camera access is blocked.' : 'The camera could not start.'}</strong>
             <span>
               {phase === 'denied'
-                ? 'Allow the camera for this site in your browser settings, then try again. You can still type the code or name above.'
-                : 'Try again, or type the code or name above.'}
+                ? 'Allow the camera for this site in your browser settings, then try again. Or cancel and find the name on the page.'
+                : 'Try again, or cancel and find the name on the page.'}
             </span>
           </p>
           <Button variant="primary" type="button" onClick={start}>
-            Try the camera again
+            Try again
           </Button>
         </>
       )}
-      <p role="status" aria-live="polite">
+      <p className="camera-status" role="status" aria-live="polite">
         {phase === 'starting' && 'Starting the camera...'}
-        {phase === 'scanning' && 'Point the camera at the badge.'}
+        {phase === 'scanning' && 'Hold the badge in the frame.'}
       </p>
     </div>
   );

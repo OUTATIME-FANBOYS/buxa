@@ -26,4 +26,10 @@ describe('NewCampForm', () => {
     expect(html).toMatch(/<label[^>]*>Address<\/label>/);
     expect(html).toContain('>Create camp</button>');
   });
+  it('cannot be sent before the browser zone is read: the server render has no zone and the button is off', () => {
+    const html = renderToStaticMarkup(<NewCampForm first />);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Create camp<\/button>/);
+    expect(html).toContain('name="timezone"');
+    expect(html).not.toContain('Camp time zone:');
+  });
 });
