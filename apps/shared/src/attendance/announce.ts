@@ -16,6 +16,9 @@ export function checkInAnnouncement(state: CheckInState, timeZone: string, clock
       return state.message;
     case 'ready': {
       const { status } = state.card.person;
+      if (state.card.onSiteSince !== null) {
+        return `${displayName(state.card.person)} is on site.`;
+      }
 
       return `${displayName(state.card.person)}.${status === null ? '' : ` ${STATUS_DISPLAY[status].label}.`}`;
     }
