@@ -32,8 +32,9 @@ describe('attendanceExportResponse', () => {
     h.exportCsv.mockResolvedValueOnce('name,time\nÁda,09:00\n');
     const res = await attendanceExportResponse(url('from=2027-07-01&to=2027-07-03'));
     expect(res.status).toBe(200);
+    // The camp zone (Europe/London here) is in the file name, so a copy of the file says which zone its times are in.
     expect(res.headers.get('Content-Disposition')).toBe(
-      'attachment; filename="attendance-2027-07-01-to-2027-07-03.csv"',
+      'attachment; filename="attendance-2027-07-01-to-2027-07-03-Europe-London.csv"',
     );
     // TextDecoder drops a leading byte-order mark, so the bytes are checked directly.
     const bytes = new Uint8Array(await res.arrayBuffer());
@@ -41,7 +42,10 @@ describe('attendanceExportResponse', () => {
     expect(new TextDecoder().decode(bytes.slice(3))).toBe('name,time\nÁda,09:00\n');
     expect(h.exportCsv).toHaveBeenCalledWith(
       ACTOR,
-      expect.objectContaining({ filter: { from: '2027-07-01', to: '2027-07-03' } }),
+      expect.objectContaining({
+        filter: { from: '2027-07-01', to: '2027-07-03' },
+        display: { timeZone: 'Europe/London', clockFormat: '24h' },
+      }),
     );
   });
   it('passes the service refusal through with its status', async () => {

@@ -10,8 +10,8 @@ import { BYTE_ORDER_MARK, csvHeaders, plainText as text } from '@buxa/shared';
 /**
  * The CSV download for the attendance log. The filter and the chosen columns come from the query string, and the same rules the page
  * uses apply to both. Permission is the service's: it needs attendance:read and attendance:export and answers 403 otherwise. Times
- * are shown as the table shows them: the camp's zone and the signed-in person's clock. A byte-order mark is written first so
- * spreadsheet programs read accented names correctly.
+ * are written in the camp's zone with its UTC offset, and every row names that zone in a "Camp time zone" column; the file name
+ * carries it too. A byte-order mark is written first so spreadsheet programs read accented names correctly.
  */
 export async function attendanceExportResponse(url: string): Promise<Response> {
   const actor = await campActor();
@@ -37,7 +37,7 @@ export async function attendanceExportResponse(url: string): Promise<Response> {
 
     return new Response(`${BYTE_ORDER_MARK}${csv}`, {
       status: 200,
-      headers: csvHeaders(attendanceFileName(query.filter)),
+      headers: csvHeaders(attendanceFileName(query.filter, timeZone)),
     });
   } catch (error) {
     if (isHttpError(error)) {

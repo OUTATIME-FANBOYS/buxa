@@ -33,3 +33,26 @@ export function formatCampDateTime(instant: string, timeZone: string, clockForma
 
   return `${day}, ${formatCampTime(instant, timeZone, clockFormat)}`;
 }
+
+/**
+ * The camp's wall-clock time with its UTC offset, for a file that other programs read, for example "2027-07-05T11:30:00-07:00".
+ * The offset is the camp zone's offset at that instant, so the same instant always reads the same in any zone.
+ */
+export function formatCampIsoWithOffset(instant: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZoneName: 'longOffset',
+  }).formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find(p => p.type === type)?.value ?? '';
+  // longOffset reads "GMT-07:00", or "GMT" for an offset of zero.
+  const offset = /GMT([+-]\d{2}:\d{2})/.exec(part('timeZoneName'))?.[1] ?? '+00:00';
+
+  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}:${part('second')}${offset}`;
+}

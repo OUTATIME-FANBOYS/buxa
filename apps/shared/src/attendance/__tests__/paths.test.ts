@@ -26,7 +26,10 @@ describe('attendance paths', () => {
     );
     expect(attendanceExportPath(filter as never, ['person'])).not.toContain('status');
   });
-  it('names the file after the date range', () => {
-    expect(attendanceFileName(filter as never)).toBe('attendance-2027-07-01-to-2027-07-03.csv');
+  it('names the file after the date range and the camp zone', () => {
+    expect(attendanceFileName(filter as never, 'America/Los_Angeles')).toBe(
+      'attendance-2027-07-01-to-2027-07-03-America-Los_Angeles.csv',
+    );
+    expect(attendanceFileName(filter as never, 'UTC')).toBe('attendance-2027-07-01-to-2027-07-03-UTC.csv');
   });
 });
