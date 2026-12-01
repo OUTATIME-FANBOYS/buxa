@@ -357,3 +357,7 @@
   max-width: 640px;
   align-content: start;
 }
+/* The grid above would show a tab that is meant to be hidden; the hidden attribute wins again. */
+.checkin-family[hidden] {
+  display: none;
+}
