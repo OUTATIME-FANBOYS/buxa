@@ -1,3 +1,4 @@
+export * from './roles';
 export * from './permissions';
 export * from './permissionCategories';
 export * from './ids';
@@ -6,9 +7,11 @@ export * from './audit';
 export * from './clock';
 export * from './people';
 export * from './classes';
+export * from './groups';
 export * from './registration';
 export * from './money';
 export * from './prices';
 export * from './presence';
 export * from './settle';
 export * from './calendar';
+export * from './gate';

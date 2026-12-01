@@ -23,6 +23,7 @@ export interface StoredPerson {
   email: string | null;
   phone: string | null;
   roles: CampRole[];
+  emergencyContact: { name: string; phone: string; relationship: string | null } | null;
   archivedAt: string | null;
   createdAt: string;
 }
@@ -77,6 +78,8 @@ export interface StoredCheckIn {
   collectedByPersonId: string | null;
   overrideReason: string | null;
   note: string | null;
+  sessionId: string | null;
+  sessionUnassigned: boolean;
 }
 
 interface OrgOwned {

@@ -1,6 +1,22 @@
-import type { AttendanceEntry, AttendanceFilter, CheckInInput, CheckOutInput } from '@buxa/contracts';
-import { can, decideCheckIn, decideCheckOut, isMinor, personAccess, toLocalDate, type Actor } from '@buxa/domain';
-import { encodeCsv, type CsvCell } from '@buxa/shared';
+import {
+  ATTENDANCE_FIELD_LABELS,
+  type AttendanceEntry,
+  type AttendanceFilter,
+  type CheckInInput,
+  type CheckOutInput,
+} from '@buxa/contracts';
+import {
+  can,
+  decideCheckIn,
+  decideCheckOut,
+  isMinor,
+  personAccess,
+  teachesVisit,
+  toLocalDate,
+  type Actor,
+  type LocalDate,
+} from '@buxa/domain';
+import { attendanceFieldValue, encodeCsv, orderFields, sessionsOpenOn } from '@buxa/shared';
 import { assertAllowed } from '../../auth/authorize';
 import { badRequest, notFound } from '../../http/errors';
 import {
@@ -26,20 +42,35 @@ import type {
 const EARLIEST = '1900-01-01T00:00:00.000Z';
 const LATEST = '9999-12-31T23:59:59.999Z';
 
-const EXPORT_HEADER: CsvCell[] = [
-  'Person',
-  'Checked in',
-  'Checked in by',
-  'Method',
-  'Checked out',
-  'Checked out by',
-  'Collected by',
-  'Override reason',
-  'Note',
-];
-
 export function createAttendanceService(deps: AttendanceServiceDeps): AttendanceService {
-  const { attendance, classes, people, memberships, orgs, clock } = deps;
+  const { attendance, classes, groups, people, memberships, orgs, clock } = deps;
+
+  /**
+   * The session a check-in names, or null for a camp-day visit. A named session must be one of the camp's. When the camp has a
+   * session in progress today, a check-in must name one: a per-session check-in has to say which session the camper attends.
+   */
+  async function sessionOf(actor: Actor, sessionId: string | undefined, today: LocalDate): Promise<string | null> {
+    const sessions = await classes.listSessions(actor.userId, actor.orgId);
+    if (sessionId !== undefined) {
+      if (!sessions.some(s => s.id === sessionId)) {
+        throw badRequest('Choose a session from the list.');
+      }
+
+      return sessionId;
+    }
+    if (sessionsOpenOn(sessions, today).length > 0) {
+      throw badRequest('Choose the session this camper is attending.');
+    }
+
+    return null;
+  }
+
+  /** Whether the person has an active assignment (a group and a room) in the session. */
+  async function isAssignedIn(actor: Actor, sessionId: string, personId: string): Promise<boolean> {
+    const assignments = await groups.listAssignments(actor.userId, actor.orgId, sessionId);
+
+    return assignments.some(a => a.personId === personId);
+  }
 
   /** Records for the filter's camp-local days, newest first. */
   async function recordsFor(
@@ -50,7 +81,12 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     const query: AttendanceQuery = {
       ...localDaysWindow(filter.from, filter.to, timeZone),
       personId: filter.personId,
-      onSiteOnly: filter.onSiteOnly,
+      sessionId: filter.sessionId,
+      classId: filter.classId,
+      method: filter.method,
+      checkedInBy: filter.checkedInBy,
+      onSiteOnly: filter.onSiteOnly === true || filter.status === 'on_site',
+      checkedOutOnly: filter.status === 'checked_out',
     };
 
     return attendance.log(actor.userId, actor.orgId, query);
@@ -66,11 +102,22 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     return can(actor, 'people:read_contact') ? entries : entries.map(e => ({ ...e, collectedByName: null }));
   }
 
-  /** Keeps only the records of the teacher's campers. Null scope (not a teacher) keeps everything. */
+  /**
+   * Keeps only the records a teacher may see: its campers' visits to a session and a class it teaches (teachesVisit, the same
+   * teaching rule as My classes). Null scope (not a teacher) keeps everything.
+   */
   const inScope = (scope: TeacherScope | null, records: CheckInRecord[]): CheckInRecord[] =>
-    scope === null ? records : records.filter(r => scope.camperIds.has(r.personId));
+    scope === null ? records : records.filter(r => scope.camperIds.has(r.personId) && teachesVisit(scope.teaching, r));
 
   return {
+    async checkInSessions(actor) {
+      const scope = await teacherScopeOf(classes, actor);
+      assertAllowed(actor, 'attendance:record', { assignedToClass: scope === null ? undefined : true });
+      const timeZone = await campZone(orgs, actor);
+
+      return sessionsOpenOn(await classes.listSessions(actor.userId, actor.orgId), toLocalDate(clock(), timeZone));
+    },
+
     async checkIn(actor, input: CheckInInput): Promise<CheckInResult> {
       const scope = await teacherScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: assignedTo(scope, input.personId) });
@@ -85,6 +132,8 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
 
       const timeZone = await campZone(orgs, actor);
       const now = clock();
+      const sessionId = await sessionOf(actor, input.sessionId, toLocalDate(now, timeZone));
+      const sessionUnassigned = sessionId !== null && !(await isAssignedIn(actor, sessionId, input.personId));
       const [open, ms] = await Promise.all([
         attendance.openFor(actor.userId, orgId, input.personId),
         memberships.forPerson(actor.userId, orgId, input.personId),
@@ -116,10 +165,12 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
           method: input.method,
           overrideReason: decision.kind === 'allow_override' ? decision.reason : null,
           note: input.note ?? null,
+          sessionId,
+          sessionUnassigned,
         });
         const [entry] = await entriesOf(actor, [record]);
 
-        return { ok: true, entry, overridden };
+        return { ok: true, entry, overridden, unassigned: sessionUnassigned };
       } catch (error) {
         // Another check-in won a race between the read above and this write: report it as the already-on-site answer.
         if (!isAlreadyCheckedIn(error)) {
@@ -251,6 +302,24 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       return entriesOf(actor, records);
     },
 
+    async filterChoices(actor) {
+      const scope = await teacherScopeOf(classes, actor);
+      assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
+      const options = await attendance.filterOptions(actor.userId, actor.orgId);
+      if (scope !== null) {
+        // A teacher chooses only from the sessions and classes it teaches. The staff list is empty: it would name staff who
+        // checked in people outside those classes, and a teacher has no use for it.
+        return {
+          sessions: options.sessions.filter(s => scope.teaching.sessionIds.has(s.id)),
+          classes: options.classes.filter(c => scope.teaching.seriesIds.has(c.id)),
+          staff: [],
+        };
+      }
+      const members = await orgs.listMembers(actor.userId, actor.orgId);
+
+      return { ...options, staff: members.map(m => ({ id: m.id, name: m.name })) };
+    },
+
     async history(actor, personId) {
       const scope = await teacherScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: assignedTo(scope, personId) });
@@ -258,35 +327,31 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       if (!(await people.get(actor.userId, orgId, personId))) {
         throw notFound('Person not found');
       }
-      const records = await attendance.log(actor.userId, orgId, { from: EARLIEST, to: LATEST, personId });
+      const records = inScope(
+        scope,
+        await attendance.log(actor.userId, orgId, { from: EARLIEST, to: LATEST, personId }),
+      );
 
       return entriesOf(actor, records);
     },
 
-    async exportCsv(actor, filter) {
+    async exportCsv(actor, request) {
+      // Reading the log and exporting it are both needed: the export is for the people who may read the log, and only staff may take a file.
+      assertAllowed(actor, 'attendance:read');
       assertAllowed(actor, 'attendance:export');
-      const records = await recordsFor(actor, filter, await campZone(orgs, actor));
+      const fields = orderFields(request.fields);
+      if (fields.length === 0) {
+        throw badRequest('Choose at least one field to download.');
+      }
+      const records = await recordsFor(actor, request.filter, await campZone(orgs, actor));
       if (records.length >= MAX_LOG_ROWS) {
         throw badRequest('That is too many visits to export at once. Choose a shorter date range.');
       }
+      // Names the actor may not see are already blanked by entriesOf, so the CSV never carries a name the page would hide.
       const entries = await entriesOf(actor, records);
+      const rows = entries.map(entry => fields.map(field => attendanceFieldValue(entry, field, request.display)));
 
-      return encodeCsv([EXPORT_HEADER, ...entries.map(exportRow)]);
+      return encodeCsv([fields.map(field => ATTENDANCE_FIELD_LABELS[field]), ...rows]);
     },
   };
-}
-
-/** One visit as CSV cells. The times are instants (ISO), so a spreadsheet and a reader agree on them. */
-function exportRow(e: AttendanceEntry): CsvCell[] {
-  return [
-    e.personName,
-    e.checkedInAt,
-    e.checkedInByName,
-    e.method,
-    e.checkedOutAt,
-    e.checkedOutByName,
-    e.collectedByName,
-    e.overrideReason,
-    e.note,
-  ];
 }

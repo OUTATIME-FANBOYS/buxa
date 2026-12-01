@@ -6,7 +6,7 @@ import type { Actor } from '@buxa/domain';
 import { PgRegistrationRepository } from './PgRegistrationRepository';
 import { createRegistrationService, type RegistrationService } from './RegistrationService';
 import { RegistrationRefusedError } from './errors';
-import { createRegistrationFixture, type RegistrationFixture } from './__tests__/registrationFixture';
+import { createRegistrationFixture, pgPeopleService, type RegistrationFixture } from './__tests__/registrationFixture';
 import { createCredentialService } from '../services/credentials/createCredentialService';
 import { createBadgeCipher, parseBadgeKey } from '../credentials/badgeCipher';
 import { PgPeopleRepository } from '../people/PgPeopleRepository';
@@ -18,16 +18,20 @@ import { createClassService, type ClassService } from '../classes/ClassService';
 import { PgClassRepository } from '../classes/PgClassRepository';
 import { createSeatHoldService, type SeatHoldService } from '../holds/SeatHoldService';
 import { PgSeatHoldRepository } from '../holds/PgSeatHoldRepository';
+import { backdateHolds } from '../holds/__tests__/holdFixture';
 
 /** A fixed test key (32 bytes, base64). Never a real key. */
 const TEST_KEY = Buffer.alloc(32, 3).toString('base64');
 const url = process.env.DATABASE_URL;
 
+// The camper's name and birth date are read from the child's record, so a blank answer is filled from it. One answer set then serves
+// both children of the fixture (Ada and Ben).
 const standard = {
-  camperFirstName: 'Ada',
-  camperLastName: 'Lovelace',
-  camperBirthDate: '2014-03-09',
+  camperFirstName: '',
+  camperLastName: '',
+  camperBirthDate: '',
   guardianName: 'Byron Lovelace',
+  guardianDateOfBirth: '1985-06-15',
   guardianPhone: '555-0100',
   emergencyContactName: 'Mary Somerville',
   emergencyContactPhone: '555-0111',
@@ -41,16 +45,19 @@ const standard = {
 describe.skipIf(!url)('registration by class in Postgres', () => {
   const pool = new pg.Pool({ connectionString: url });
   const repo = new PgRegistrationRepository(pool);
-  const registration: RegistrationService = createRegistrationService(repo, credentials =>
-    createCredentialService({
-      credentials,
-      people: new PgPeopleRepository(pool),
-      memberships: new PgMembershipRepository(pool),
-      attendance: new PgAttendanceRepository(pool),
-      orgs: new PgOrgRepository(pool),
-      clock: systemClock,
-      cipher: createBadgeCipher(() => parseBadgeKey(TEST_KEY)),
-    }),
+  const registration: RegistrationService = createRegistrationService(
+    repo,
+    credentials =>
+      createCredentialService({
+        credentials,
+        people: new PgPeopleRepository(pool),
+        memberships: new PgMembershipRepository(pool),
+        attendance: new PgAttendanceRepository(pool),
+        orgs: new PgOrgRepository(pool),
+        clock: systemClock,
+        cipher: createBadgeCipher(() => parseBadgeKey(TEST_KEY)),
+      }),
+    pgPeopleService(pool),
   );
   const classes: ClassService = createClassService({
     repo: new PgClassRepository(pool),
@@ -58,7 +65,9 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
   });
   const seats: SeatHoldService = createSeatHoldService({
     repo: new PgSeatHoldRepository(pool),
+    classes: new PgClassRepository(pool),
     timezoneOf: () => Promise.resolve('UTC'),
+    holdMinutesOf: () => Promise.resolve(null),
   });
   const tag = randomBytes(4).toString('hex');
 
@@ -77,7 +86,6 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
     const staff = fx.actor('staff');
     const form = await registration.createForm(admin, {
       name: 'Summer',
-      season: 'Summer 2027',
       sessionIds: [fx.sessionId],
       fields: [],
     });
@@ -184,9 +192,7 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
   it('the expiry job still frees a hold that ran out before confirmation, and the place shows as expired', async () => {
     const { fx, formId, staff } = await campWithForm();
     await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
-    await withOrg(pool, fx.userId, fx.orgId, db =>
-      db.query(`UPDATE seat_holds SET expires_at = now() - interval '1 minute'`),
-    );
+    await backdateHolds(pool, 'org_id = $1', [fx.orgId]);
 
     const sweep = await seats.releaseExpiredHoldsEverywhere();
     expect(sweep.released).toBeGreaterThanOrEqual(1);
@@ -240,7 +246,6 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
     const staff = fx.actor('staff');
     const form = await registration.createForm(fx.actor('admin'), {
       name: 'Not yet',
-      season: '',
       sessionIds: [fx.sessionId],
       fields: [],
     });
@@ -251,5 +256,125 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
       db.query<{ n: number }>(`SELECT count(*)::int AS n FROM registration_classes`),
     );
     expect(count.rows[0].n).toBe(0);
+  });
+  it('two siblings each hold a place in the same class, and one child cannot take it twice', async () => {
+    const { fx, formId, staff } = await campWithForm();
+    const sibling = await withOrg(pool, fx.userId, fx.orgId, async db => {
+      const person = await db.query<{ id: string }>(
+        `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone) VALUES ($1, 'Cleo', 'Sibling', '2014-06-01', '+1 555 0100') RETURNING id`,
+        [fx.orgId],
+      );
+      await db.query(`INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'camper')`, [
+        fx.orgId,
+        person.rows[0].id,
+      ]);
+      await db.query(
+        `INSERT INTO household_members (org_id, household_id, person_id, relationship)
+         SELECT org_id, household_id, $2, 'Child' FROM household_members WHERE person_id = $1`,
+        [fx.children.ada, person.rows[0].id],
+      );
+
+      return person.rows[0].id;
+    });
+    await submit(formId, staff, [pick(fx.children.ada, fx.classes.climbing), pick(sibling, fx.classes.climbing)]);
+    const [row] = await rowsOf(staff, formId);
+    expect(row.classes.map(c => c.status)).toEqual(['held', 'held']);
+    await expect(submit(formId, staff, [pick(sibling, fx.classes.climbing)])).rejects.toThrow();
+  });
+
+  it('records the price at submission: the early-bird amount while it applies, nothing for a class with no price', async () => {
+    const { fx, formId, staff } = await campWithForm();
+    await pool.query(
+      `UPDATE sessions SET price_minor = 5000, price_currency = 'USD', early_bird_minor = 4000, early_bird_until = DATE '2999-01-01' WHERE id = $1`,
+      [fx.classes.archery],
+    );
+    await submit(formId, staff, [
+      pick(fx.children.ada, fx.classes.archery),
+      pick(fx.children.ada, fx.classes.painting),
+    ]);
+    const [row] = await rowsOf(staff, formId);
+    const byName = Object.fromEntries(row.classes.map(c => [c.className, c.price]));
+    expect(byName.Archery).toEqual({ amountMinor: 4000, currency: 'USD', earlyBird: true });
+    expect(byName.Painting).toBeNull();
+    // A later price change does not touch what was recorded.
+    await pool.query(
+      `UPDATE sessions SET price_minor = 9000, early_bird_minor = NULL, early_bird_until = NULL WHERE id = $1`,
+      [fx.classes.archery],
+    );
+    const [again] = await rowsOf(staff, formId);
+    expect(again.classes.find(c => c.className === 'Archery')?.price).toEqual({
+      amountMinor: 4000,
+      currency: 'USD',
+      earlyBird: true,
+    });
+  });
+
+  it('a class flagged for its dates takes no place: the registration is refused with the owner-approved message, and nothing is written', async () => {
+    const { fx, formId, staff, admin } = await campWithForm();
+    // Shrink the session to days none of its classes fall on. Nobody is on a class yet, so the change is allowed and flags them all.
+    const session = await classes.getSession(admin, fx.sessionId);
+    if (!session.ok) {
+      throw new Error(session.failure.message);
+    }
+    const shrunk = await classes.updateSession(admin, fx.sessionId, {
+      name: session.value.name,
+      description: session.value.description,
+      startsOn: '2027-07-01',
+      endsOn: '2027-07-05',
+      isPublic: session.value.isPublic,
+    });
+    expect(shrunk.ok).toBe(true);
+
+    const attempt = submit(formId, staff, [pick(fx.children.ada, fx.classes.painting)]);
+
+    await expect(attempt).rejects.toBeInstanceOf(RegistrationRefusedError);
+    await expect(attempt).rejects.toThrow("This class falls outside its session's dates. Fix its dates first.");
+    expect(await rowsOf(staff, formId)).toEqual([]);
+  });
+
+  it('one place per child per series: a series of three days takes one hold, confirming enrols the child once, and a second place is refused', async () => {
+    const { fx, formId, staff, admin } = await campWithForm();
+    // Three days (Sat, Sun, Mon) inside the session's dates, one series at its own location.
+    const made = await classes.addSeries(admin, fx.sessionId, {
+      name: 'Art Camp',
+      ageRange: { minAge: 3, maxAge: 15 },
+      capacity: 5,
+      location: 'Studio',
+      instructorIds: [],
+      price: null,
+      weekdays: [6, 7, 1],
+      startsAt: '2027-07-10T09:00',
+      endsAt: '2027-07-12T11:00',
+    });
+    if (!made.ok) {
+      throw new Error(made.failure.message);
+    }
+    expect(made.value.occurrenceCount).toBe(3);
+    const anchor = made.value.anchorClassId;
+    /** Rows of the series, counted by its key (series_id), for this child. */
+    const seriesRows = (table: 'seat_holds' | 'enrolments', extra: string) =>
+      withOrg(pool, fx.userId, fx.orgId, db =>
+        db.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM ${table} t JOIN sessions s ON s.id = $1 AND s.series_id = t.series_id
+            WHERE t.person_id = $2 ${extra}`,
+          [anchor, fx.children.ada],
+        ),
+      ).then(r => r.rows[0].n);
+
+    await submit(formId, staff, [pick(fx.children.ada, anchor)]);
+    expect(await seriesRows('seat_holds', 'AND t.released_at IS NULL')).toBe(1);
+
+    const [first] = await rowsOf(staff, formId);
+    if (!first) {
+      throw new Error('no registration was recorded');
+    }
+    await registration.confirm(staff, first.id);
+    expect(await seriesRows('enrolments', "AND t.status = 'enrolled'")).toBe(1);
+
+    // The same child cannot take the series again, from another family.
+    await expect(submit(formId, staff, [pick(fx.children.ada, anchor)])).rejects.toMatchObject({
+      reason: 'class_refused',
+    });
+    expect(await seriesRows('enrolments', "AND t.status = 'enrolled'")).toBe(1);
   });
 });

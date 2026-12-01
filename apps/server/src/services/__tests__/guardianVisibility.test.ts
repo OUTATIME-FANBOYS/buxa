@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Actor } from '@buxa/domain';
 import { createClassService } from '../../classes/ClassService';
 import type { InMemoryClassRepository } from '../../classes/InMemoryClassRepository';
+import type { InMemoryGroupRepository } from '../../groups/InMemoryGroupRepository';
 import { JULY_SESSION, robotics } from '../../classes/__tests__/fixtures';
-import { createCamp, type Camp } from './support';
+import { createCamp, linkTeacher, type Camp } from './support';
 
 // A teacher checks campers in only with the per-person option an admin turns on (MEMBER_OPTIONS). These tests are about what a
 // teacher may see once it can check in, so the option is on here; without it check-in is refused (teacherScope.test.ts).
@@ -25,6 +26,8 @@ async function build() {
   const classes = createClassService({ repo: camp.repos.classes, timezoneOf: () => Promise.resolve('UTC') });
 
   const ana = await camp.people.create(admin, {
+    dateOfBirth: '1985-06-15',
+    phone: '+1 555 0100',
     givenName: 'Ana',
     familyName: 'Lee',
     roles: ['guardian'],
@@ -40,6 +43,8 @@ async function build() {
     canPickup: true,
   });
   const gus = await camp.people.create(admin, {
+    dateOfBirth: '1985-06-15',
+    phone: '+1 555 0100',
     givenName: 'Gus',
     familyName: 'Lee',
     roles: ['guardian'],
@@ -47,6 +52,7 @@ async function build() {
     relationship: 'Father',
   });
   const kim = await camp.people.create(admin, {
+    phone: '+1 555 0100',
     givenName: 'Kim',
     familyName: 'Lee',
     roles: ['camper'],
@@ -63,10 +69,21 @@ async function build() {
   if (!session.ok) {
     throw new Error('session');
   }
+  await classes.publishSession(admin, session.value.id);
+  // Check-in reads a session's assignments from the group store, which keeps its own copy of sessions.
+  (camp.repos.groups as InMemoryGroupRepository).seedSession({
+    id: session.value.id,
+    orgId: camp.orgId,
+    name: JULY_SESSION.name,
+    startsOn: JULY_SESSION.startsOn,
+    endsOn: JULY_SESSION.endsOn,
+  });
+  const teacherPersonId = await linkTeacher(camp, teacher.userId);
   const added = await classes.addClass(admin, session.value.id, {
     ...robotics,
     startsAt: '2027-07-10T09:00:00Z',
     endsAt: '2027-07-10T12:00:00Z',
+    instructorIds: [teacherPersonId],
   });
   if (!added.ok) {
     throw new Error(added.failure.message);
@@ -74,15 +91,14 @@ async function build() {
   if (!(await classes.enrol(admin, { classId: added.value.id, camperId: kim.id, waitlistIfFull: false })).ok) {
     throw new Error('enrol');
   }
-  expect((await classes.setTeachers(admin, added.value.id, [teacher.userId])).ok).toBe(true);
 
-  return { camp, teacher, staff, kim, ana, gus, householdId };
+  return { camp, teacher, staff, kim, ana, gus, householdId, sessionId: session.value.id };
 }
 
 describe('guardian names are withheld from a teacher', () => {
   it('a refused check-out names no guardian to a teacher, but lists the pick-up guardians to staff', async () => {
-    const { camp, teacher, staff, kim, gus } = await build();
-    expect((await camp.attendance.checkIn(teacher, { personId: kim.id, method: 'manual' })).ok).toBe(true);
+    const { camp, teacher, staff, kim, gus, sessionId } = await build();
+    expect((await camp.attendance.checkIn(teacher, { personId: kim.id, method: 'manual', sessionId })).ok).toBe(true);
 
     const asTeacher = await camp.attendance.checkOut(teacher, { personId: kim.id, collectedByPersonId: gus.id });
     expect(asTeacher).toMatchObject({ ok: false, guardians: [] });
@@ -93,8 +109,8 @@ describe('guardian names are withheld from a teacher', () => {
   });
 
   it('on site, a teacher gets no pick-up options for a camper; staff get them', async () => {
-    const { camp, teacher, staff, kim } = await build();
-    await camp.attendance.checkIn(teacher, { personId: kim.id, method: 'manual' });
+    const { camp, teacher, staff, kim, sessionId } = await build();
+    await camp.attendance.checkIn(teacher, { personId: kim.id, method: 'manual', sessionId });
 
     const asTeacher = await camp.attendance.onSite(teacher);
     expect(asTeacher.map(e => e.pickupOptions)).toEqual([[]]);
@@ -106,8 +122,8 @@ describe('guardian names are withheld from a teacher', () => {
   });
 
   it('a log entry names no collector to a teacher; staff see who collected the child', async () => {
-    const { camp, teacher, staff, kim, ana } = await build();
-    await camp.attendance.checkIn(teacher, { personId: kim.id, method: 'manual' });
+    const { camp, teacher, staff, kim, ana, sessionId } = await build();
+    await camp.attendance.checkIn(teacher, { personId: kim.id, method: 'manual', sessionId });
     expect((await camp.attendance.checkOut(staff, { personId: kim.id, collectedByPersonId: ana.id })).ok).toBe(true);
 
     const asTeacher = await camp.attendance.log(teacher, FILTER);

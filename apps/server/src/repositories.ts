@@ -8,6 +8,8 @@ import { PgPublicSessionRepository } from './publicSessions/PgPublicSessionRepos
 import type { ClassRepository } from './classes/ClassRepository';
 import { PgClassRepository } from './classes/PgClassRepository';
 import type { ImportRepository } from './classes/import/ImportRepository';
+import type { GroupRepository } from './groups/GroupRepository';
+import { PgGroupRepository } from './groups/PgGroupRepository';
 import { PgImportRepository } from './classes/import/PgImportRepository';
 import type { SeatHoldRepository } from './holds/SeatHoldRepository';
 import { PgSeatHoldRepository } from './holds/PgSeatHoldRepository';
@@ -25,6 +27,8 @@ import { PgUserRepository } from './users/PgUserRepository';
 import type { MemberInviteRepository } from './invites/MemberInviteRepository';
 import { PgMemberInviteRepository } from './invites/PgMemberInviteRepository';
 import type { UserRepository } from './users/UserRepository';
+import type { GateRepository } from './gate/GateRepository';
+import { PgGateRepository } from './gate/PgGateRepository';
 
 /** Everything the services read and write. Swap an implementation here to change where data lives. */
 export interface Repositories {
@@ -38,6 +42,8 @@ export interface Repositories {
   classes: ClassRepository;
   /** The bulk import of classes' sessions. The Postgres adapter in production; the in-memory one is for tests. */
   imports: ImportRepository;
+  /** Groups, rooms and assignments for a session (phase 4). The Postgres adapter in production; the in-memory one is for tests. */
+  groups: GroupRepository;
   /** Registration forms and submissions. The Postgres adapter in production; the in-memory one is for tests. */
   registration: RegistrationRepository;
   /** Seat holds for registration. Postgres only: the seat rules live in the database (migration 0023). */
@@ -48,6 +54,8 @@ export interface Repositories {
   publicSessions: PublicSessionRepository;
   /** Teacher invites: created, resent, listed, and accepted with the link. The Postgres adapter in production. */
   memberInvites: MemberInviteRepository;
+  /** Check-in with a family's email: codes, device tokens and the camp's link. The Postgres adapter in production. */
+  gate: GateRepository;
 }
 
 export const createPgRepositories = (pool: Pool): Repositories => ({
@@ -59,9 +67,11 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
   attendance: new PgAttendanceRepository(pool),
   classes: new PgClassRepository(pool),
   imports: new PgImportRepository(pool),
+  groups: new PgGroupRepository(pool),
   registration: new PgRegistrationRepository(pool),
   seatHolds: new PgSeatHoldRepository(pool),
   calendar: new PgCalendarRepository(pool),
   publicSessions: new PgPublicSessionRepository(pool),
   memberInvites: new PgMemberInviteRepository(pool),
+  gate: new PgGateRepository(pool),
 });

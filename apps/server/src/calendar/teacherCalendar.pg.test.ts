@@ -30,15 +30,42 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
     );
     const userId = rows[0].id;
     teacherIds.push(userId);
-    await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'teacher')`, [orgId, userId]);
+    await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'viewer')`, [orgId, userId]);
 
-    return { userId, orgId, role: 'teacher' };
+    return { userId, orgId, role: 'viewer', instructor: true };
+  };
+
+  /**
+   * Makes the teacher's roster person (linked to its login, migration 0051) an instructor of the class. A teacher's feed holds the
+   * classes whose instructors include its linked person.
+   */
+  const teach = async (orgId: string, userId: string, classId: string): Promise<void> => {
+    const linked = await pool.query<{ id: string }>(`SELECT id FROM people WHERE org_id = $1 AND user_id = $2`, [
+      orgId,
+      userId,
+    ]);
+    const personId =
+      linked.rows[0]?.id ??
+      (
+        await pool.query<{ id: string }>(
+          `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Tess', 'Teacher', $2, '1985-06-15', '+1 555 0100') RETURNING id`,
+          [orgId, userId],
+        )
+      ).rows[0].id;
+    await pool.query(
+      `INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'instructor') ON CONFLICT DO NOTHING`,
+      [orgId, personId],
+    );
+    await pool.query(
+      `INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [orgId, classId, personId],
+    );
   };
 
   /** Makes a class in the camp (a sessions row, with its own name and hours) and returns its id. */
   const makeClass = async (actor: Actor, name: string, fromHour: number): Promise<string> => {
     const session = await makeSession(fx.repo, actor);
-    const [created] = await fx.repo.addClasses(actor, session.id, [sessionInput(fromHour, fromHour + 1, { name })]);
+    const created = await fx.repo.addClass(actor, session.id, sessionInput(fromHour, fromHour + 1, { name }));
 
     return created.id;
   };
@@ -71,10 +98,11 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
     const painting = await makeClass(fx.actor, 'Painting', 11);
     const pottery = await makeClass(fx.actor, 'Pottery', 13);
     const kayaking = await makeClass(fx.otherActor, 'Kayaking', 9);
-    await fx.repo.replaceTeachers(fx.actor, robotics, [teacherA.userId]);
-    await fx.repo.replaceTeachers(fx.actor, painting, [teacherA.userId, teacherA2.userId]);
-    await fx.repo.replaceTeachers(fx.actor, pottery, [teacherA2.userId]);
-    await fx.repo.replaceTeachers(fx.otherActor, kayaking, [teacherB.userId]);
+    await teach(fx.orgA, teacherA.userId, robotics);
+    await teach(fx.orgA, teacherA.userId, painting);
+    await teach(fx.orgA, teacherA2.userId, painting);
+    await teach(fx.orgA, teacherA2.userId, pottery);
+    await teach(fx.orgB, teacherB.userId, kayaking);
 
     hashA = tokenHash();
     hashA2 = tokenHash();
@@ -118,10 +146,12 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
   });
 
   it('a person who stops being a teacher loses the link at once', async () => {
-    await pool.query(`UPDATE org_members SET role = 'viewer' WHERE org_id = $1 AND user_id = $2`, [
-      fx.orgA,
-      teacherA.userId,
-    ]);
+    // A teacher is a viewer whose person holds the instructor role (migration 0069), so stopping is losing that role.
+    await pool.query(
+      `DELETE FROM person_roles WHERE org_id = $1 AND role = 'instructor'
+         AND person_id IN (SELECT id FROM people WHERE org_id = $1 AND user_id = $2)`,
+      [fx.orgA, teacherA.userId],
+    );
 
     expect(await repo.findTeacherByTokenHash(hashA)).toBeNull();
     expect(await names(hashA)).toEqual([]);

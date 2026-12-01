@@ -18,6 +18,32 @@ describe('TextField: the required mark and the error state', () => {
     expect(html).toContain('aria-invalid="true"');
     expect(html).toMatch(/class="field-error"[^>]*role="alert"[^>]*>Enter a name\.</);
   });
+  it('announces a polite error politely when errorRole is status, for a refusal the person can fix later', () => {
+    const html = renderToStaticMarkup(
+      <TextField {...base} error="A session named Summer 2027 already exists." errorRole="status" />,
+    );
+    expect(html).toMatch(/class="field-error"[^>]*role="status"[^>]*>A session named Summer 2027 already exists\./);
+    expect(html).not.toContain('role="alert"');
+  });
+});
+
+describe('TextField: read only', () => {
+  it('marks a read-only field with the read-only class and the readonly attribute, and keeps its value to submit', () => {
+    const html = renderToStaticMarkup(<TextField {...base} isReadOnly />);
+    expect(html).toMatch(/class="[^"]*field-readonly[^"]*"/);
+    expect(html).toMatch(/ readonly=""/i); // React writes readOnly, in any case: HTML attributes are case-insensitive
+    expect(html).toContain('name="name"');
+    expect(html).toContain('value="Lake"');
+  });
+  it('leaves an editable field without the read-only class', () => {
+    const html = renderToStaticMarkup(<TextField {...base} />);
+    expect(html).not.toContain('field-readonly');
+    expect(html).not.toMatch(/readonly=""/i);
+  });
+  it('does not mark a disabled field as read only', () => {
+    const html = renderToStaticMarkup(<TextField {...base} isDisabled />);
+    expect(html).not.toContain('field-readonly');
+  });
 });
 
 describe('TextField', () => {

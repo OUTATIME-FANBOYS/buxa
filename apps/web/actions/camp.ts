@@ -4,6 +4,7 @@ import { createCampAction as createCampActionImpl } from '@buxa/server/composers
 import { renameCampAction as renameCampActionImpl } from '@buxa/server/composers/camp/renameCampAction';
 import { changeMemberRoleAction as changeMemberRoleActionImpl } from '@buxa/server/composers/camp/changeMemberRoleAction';
 import { setMemberExpiryAction as setMemberExpiryActionImpl } from '@buxa/server/composers/camp/setMemberExpiryAction';
+import { setHoldLengthAction as setHoldLengthActionImpl } from '@buxa/server/composers/camp/setHoldLengthAction';
 import { archiveCamp as archiveCampImpl } from '@buxa/server/composers/camp/archiveCamp';
 import { deleteCamp as deleteCampImpl } from '@buxa/server/composers/camp/deleteCamp';
 import { unarchiveCamp as unarchiveCampImpl } from '@buxa/server/composers/camp/unarchiveCamp';
@@ -36,6 +37,10 @@ export async function setMemberExpiryAction(...args: Parameters<typeof setMember
   return setMemberExpiryActionImpl(...args);
 }
 
+export async function setHoldLengthAction(...args: Parameters<typeof setHoldLengthActionImpl>) {
+  return setHoldLengthActionImpl(...args);
+}
+
 // Archive and delete. The server composers return the same CampResult shape as the other camp actions.
 
 export type CampActionResult = { ok: true } | { ok: false; message: string };
@@ -44,7 +49,7 @@ export interface ArchivedCamp {
   name: string;
   archivedAt: string;
   /** The person's role in the camp. Only the owner may unarchive or delete it. */
-  role: 'viewer' | 'staff' | 'admin' | 'owner' | 'teacher';
+  role: 'viewer' | 'staff' | 'admin' | 'owner';
 }
 
 /** Archives the camp (owner only). It is hidden from the switcher, and its data is kept. */

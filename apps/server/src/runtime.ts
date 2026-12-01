@@ -6,7 +6,7 @@ import { decideStartup, readEmailConfirmation, type StartupDecision } from './au
 import { createVerifier, type Verifier } from './auth/verifier';
 import { loadConfig, type Config } from './config';
 import { createLogger, type Logger } from './log';
-import { createPgRateLimiter, type RateLimiter } from './rateLimit/limiter';
+import { createMemoryRateLimiter, createPgRateLimiter, type RateLimiter } from './rateLimit/limiter';
 import type { Clock } from './services/clock';
 import { createPgRepositories, type Repositories } from './repositories';
 import { createAttendanceService } from './services/attendance/createAttendanceService';
@@ -17,6 +17,7 @@ import { createPublicSessionService, type PublicSessionService } from './publicS
 import { createCredentialService } from './services/credentials/createCredentialService';
 import { badgeCipher } from './credentials/badgeCipher';
 import { createImportService, type ImportService } from './classes/import/ImportService';
+import { createGroupService, type GroupService } from './groups/GroupService';
 import { createMembershipService } from './services/memberships/createMembershipService';
 import { createOrgService, type OrgService } from './services/orgs';
 import { createPeopleService } from './services/people/createPeopleService';
@@ -28,6 +29,9 @@ import { type MembershipService } from './services/memberships/MembershipService
 import { type PeopleService } from './services/people/PeopleService';
 import { createInviteService } from './services/invites/createInviteService';
 import { type InviteService } from './services/invites/InviteService';
+import { createGateService } from './gate/createGateService';
+import type { GateService } from './gate/GateService';
+import { createCodeSender, createMemoryCodeSender, type CodeSender } from './gate/codeSender';
 
 export interface Runtime {
   config: Config;
@@ -54,6 +58,8 @@ export interface Services {
   attendance: AttendanceService;
   classes: ClassService;
   imports: ImportService;
+  /** Groups, rooms and assignments for a session. Every placement runs the capacity, age, ratio and room rules. */
+  groups: GroupService;
   registration: RegistrationService;
   /** Seat holds for registration. The form calls placeHold; the cleanup calls releaseExpiredHolds. */
   seatHolds: SeatHoldService;
@@ -61,6 +67,8 @@ export interface Services {
   publicSessions: PublicSessionService;
   /** Teacher invites: a staff member invites a teacher by email, and the teacher joins with the link. */
   invites: InviteService;
+  /** Check-in with a family's email: the gate, the desk and the camp's link (apps/server/src/gate). */
+  gate: GateService;
 }
 
 export interface RuntimeOptions {
@@ -74,6 +82,8 @@ export interface RuntimeOptions {
   clock?: Clock;
   /** Replace the request limiter (tests use the in-memory one). */
   rateLimiter?: RateLimiter;
+  /** Replace where check-in codes are sent (tests keep them in memory). */
+  codeSender?: CodeSender;
 }
 
 /** Everything the server side needs, built from the environment. */
@@ -126,18 +136,27 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
     repositories,
     verifier,
     rateLimiter,
-    services: createServices(repositories, options.clock ?? systemClock),
+    services: createServices(repositories, options.clock ?? systemClock, {
+      pepper: config.gatePepper ?? null,
+      sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
+      limiter: rateLimiter,
+    }),
     startupCheck,
   };
 }
 
 /** Services are built from repositories and a clock only, so tests can assemble them without a runtime. */
-export function createServices(repositories: Repositories, clock: Clock): Services {
+export function createServices(
+  repositories: Repositories,
+  clock: Clock,
+  gateDeps: GateDeps = defaultGateDeps(),
+): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
+  const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
 
   return {
     orgs: createOrgService(orgs),
-    people: createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock }),
+    people: peopleService,
     memberships: createMembershipService({ memberships, people, classes, orgs, clock }),
     credentials: createCredentialService({
       credentials,
@@ -148,33 +167,69 @@ export function createServices(repositories: Repositories, clock: Clock): Servic
       clock,
       cipher: badgeCipher,
     }),
-    attendance: createAttendanceService({ attendance, classes, people, memberships, orgs, clock }),
+    attendance: createAttendanceService({
+      attendance,
+      classes,
+      groups: repositories.groups,
+      people,
+      memberships,
+      orgs,
+      clock,
+    }),
     ...createClassServices(repositories),
-    registration: createRegistrationService(repositories.registration, badges =>
-      createCredentialService({
-        credentials: badges,
-        people,
-        memberships,
-        attendance,
-        orgs,
-        clock,
-        cipher: badgeCipher,
-      }),
+    registration: createRegistrationService(
+      repositories.registration,
+      badges =>
+        createCredentialService({
+          credentials: badges,
+          people,
+          memberships,
+          attendance,
+          orgs,
+          clock,
+          cipher: badgeCipher,
+        }),
+      peopleService,
     ),
     calendar: createCalendarService({ repo: repositories.calendar }),
     publicSessions: createPublicSessionService({ repo: repositories.publicSessions }),
     invites: createInviteService({ invites: repositories.memberInvites }),
+    gate: createGateService({
+      gate: repositories.gate,
+      pepper: gateDeps.pepper,
+      cipher: badgeCipher,
+      sender: gateDeps.sender,
+      limiter: gateDeps.limiter,
+      clock,
+    }),
   };
 }
 
+/** What check-in with a family's email needs besides the repositories. The pepper is null when GATE_PEPPER is not set. */
+export interface GateDeps {
+  pepper: string | null;
+  sender: CodeSender;
+  limiter: RateLimiter;
+}
+
+/** For tests and tools that build services without a runtime: no pepper (the gate answers 503) and a sender that keeps messages. */
+export function defaultGateDeps(): GateDeps {
+  return { pepper: null, sender: createMemoryCodeSender(), limiter: createMemoryRateLimiter() };
+}
+
 /** Classes, sessions, enrolments and the bulk import. Both storages come from `repositories` (Postgres in production). */
-function createClassServices(repositories: Repositories): Pick<Services, 'classes' | 'imports' | 'seatHolds'> {
+function createClassServices(
+  repositories: Repositories,
+): Pick<Services, 'classes' | 'imports' | 'seatHolds' | 'groups'> {
   const timezoneOf = async (scope: { userId: string; orgId: string }): Promise<string> =>
     (await repositories.orgs.get(scope.userId, scope.orgId)).timezone;
+  const holdMinutesOf = async (scope: { userId: string; orgId: string }): Promise<number | null> =>
+    (await repositories.orgs.get(scope.userId, scope.orgId)).holdMinutes;
   const classes = repositories.classes;
 
   return {
-    seatHolds: createSeatHoldService({ repo: repositories.seatHolds, timezoneOf }),
+    seatHolds: createSeatHoldService({ repo: repositories.seatHolds, classes, timezoneOf, holdMinutesOf }),
+    groups: createGroupService({ repo: repositories.groups }),
     classes: createClassService({ repo: classes, timezoneOf }),
     imports: createImportService({ classes, imports: repositories.imports, timezoneOf }),
   };

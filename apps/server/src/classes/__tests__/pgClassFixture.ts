@@ -17,7 +17,7 @@ export interface ClassFixture {
   otherActor: Actor;
   orgA: string;
   orgB: string;
-  /** A person in the given camp. `dob` null leaves the date of birth unknown. */
+  /** A person in the given camp. `dob` null is refused by the database: a date of birth is required (migration 0074). */
   addPerson(orgId: string, dob: string | null, givenName?: string): Promise<string>;
   /** Removes both camps. Their audit rows go with them (erasure is allowed; only edits and deletes of single rows are not). */
   close(): Promise<void>;
@@ -82,7 +82,7 @@ export async function createClassFixture(pool: Pool): Promise<ClassFixture> {
         async db =>
           (
             await db.query<{ id: string }>(
-              `INSERT INTO people (org_id, given_name, family_name, date_of_birth) VALUES ($1, $2, 'Test', $3::date) RETURNING id`,
+              `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone) VALUES ($1, $2, 'Test', $3::date, '+1 555 0100') RETURNING id`,
               [orgId, givenName, dob],
             )
           ).rows[0].id,
@@ -94,18 +94,42 @@ export async function createClassFixture(pool: Pool): Promise<ClassFixture> {
   };
 }
 
+let sessionSeq = 0;
+
+/**
+ * A session name no other session in the same camp has. Session names are unique per camp (migration 0052), and the tests share one
+ * camp, so the default name is numbered.
+ */
+export function uniqueSessionName(base: string): string {
+  sessionSeq += 1;
+
+  return `${base} ${sessionSeq}`;
+}
+
+/**
+ * A location no other class in the camp has. Two classes in one location may not overlap in time (migration 0067), so a test that
+ * adds several classes on the same day gives each one its own location.
+ */
+export function uniqueLocation(): string {
+  sessionSeq += 1;
+
+  return `Room ${sessionSeq}`;
+}
+
 /** A session (the parent) covering July 2027. */
 export function makeSession(
   repo: PgClassRepository,
   actor: Actor,
   overrides: { name?: string; startsOn?: LocalDate; endsOn?: LocalDate } = {},
 ) {
-  return repo.createSession(actor, {
-    name: overrides.name ?? 'Summer camp',
-    description: 'Two weeks in July.',
-    startsOn: overrides.startsOn ?? '2027-07-01',
-    endsOn: overrides.endsOn ?? '2027-07-31',
-  });
+  return repo
+    .createSession(actor, {
+      name: overrides.name ?? uniqueSessionName('Summer camp'),
+      description: 'Two weeks in July.',
+      startsOn: overrides.startsOn ?? '2027-07-01',
+      endsOn: overrides.endsOn ?? '2027-07-31',
+    })
+    .then(draft => repo.publishSession(actor, draft.id)); // a new session is a draft and takes no enrolments, so it goes live here
 }
 
 /**
@@ -120,6 +144,8 @@ export function sessionInput(
     capacity?: number;
     ageRange?: { minAge: number; maxAge: number };
     instructorIds?: string[];
+    /** Lab 1 by default. Two classes that overlap in time must be in different locations (migration 0066). */
+    location?: string;
   } = {},
 ) {
   const at = (h: number) => `2027-07-05T${String(h).padStart(2, '0')}:00:00+10:00`;
@@ -130,8 +156,9 @@ export function sessionInput(
     capacity: extra.capacity ?? 5,
     startsAt: at(fromHour),
     endsAt: at(toHour),
-    location: 'Lab 1',
+    location: extra.location ?? 'Lab 1',
     instructorIds: extra.instructorIds ?? [],
+    price: null,
   };
 }
 

@@ -1,12 +1,15 @@
-import { holdExpiresAt, type Actor } from '@buxa/domain';
+import { holdExpiresAt, holdLengthMinutes, type Actor } from '@buxa/domain';
 import { assertAllowed } from '../auth/authorize';
 import { attempt, type Outcome } from '../classes/outcome';
+import type { CampActiveHold, ClassRepository } from '../classes/ClassRepository';
 import type { ActiveHold, SeatHold, SeatHoldRepository } from './SeatHoldRepository';
 
 export interface PlaceHoldInput {
   /** The class (a row of `sessions`) to hold a place in. */
   classId: string;
   householdId: string;
+  /** The child the place is held for: a member of the household. */
+  personId: string;
 }
 
 /**
@@ -24,6 +27,11 @@ export interface SeatHoldService {
   /** The holds that hold a place in a class now. Needs holds:manage. */
   listActiveHolds(actor: Actor, sessionId: string): Promise<ActiveHold[]>;
   /**
+   * Every hold in the camp that holds a place now, soonest expiry first, for the camp-wide holds screen. Read only. Needs
+   * registration:read (the same people who can read registration).
+   */
+  listCampActiveHolds(actor: Actor): Promise<CampActiveHold[]>;
+  /**
    * Moves the first waitlisted enrolments of a class into its free places (enrolment.promote, audited). Needs holds:manage. Returns
    * how many moved; 0 means no place was free.
    */
@@ -40,26 +48,35 @@ export interface ExpiredHoldsSweep {
 
 export interface SeatHoldServiceDeps {
   repo: SeatHoldRepository;
+  /** The camp-wide read of live holds (one query, in the class repository). */
+  classes: Pick<ClassRepository, 'listCampActiveHolds'>;
   /** The camp's IANA zone, used only to word refusals. */
   timezoneOf: (actor: Pick<Actor, 'userId' | 'orgId'>) => Promise<string>;
+  /** The camp's seat hold length in minutes, or null for the default (orgs.hold_minutes). Read when a hold is placed. */
+  holdMinutesOf: (actor: Pick<Actor, 'userId' | 'orgId'>) => Promise<number | null>;
   now?: () => Date;
 }
 
 export function createSeatHoldService({
   repo,
+  classes,
   timezoneOf,
+  holdMinutesOf,
   now = () => new Date(),
 }: SeatHoldServiceDeps): SeatHoldService {
   return {
     async placeHold(actor, input) {
       assertAllowed(actor, 'holds:manage');
+      // The camp's length as it is now: a hold placed after a change gets the new length, and holds already placed keep their expiry.
+      const minutes = holdLengthMinutes(await holdMinutesOf(actor));
 
       return attempt(
         () =>
           repo.placeHold(actor, {
             sessionId: input.classId,
             householdId: input.householdId,
-            expiresAt: holdExpiresAt(now()),
+            personId: input.personId,
+            expiresAt: holdExpiresAt(now(), minutes),
           }),
         await timezoneOf(actor),
       );
@@ -79,6 +96,12 @@ export function createSeatHoldService({
       assertAllowed(actor, 'holds:manage');
 
       return repo.listActiveHolds(actor.userId, actor.orgId, sessionId);
+    },
+
+    async listCampActiveHolds(actor) {
+      assertAllowed(actor, 'registration:read');
+
+      return classes.listCampActiveHolds(actor.userId, actor.orgId);
     },
 
     async promoteWaitlist(actor, sessionId) {
