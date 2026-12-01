@@ -40,12 +40,18 @@ export function CheckInConsole({ timeZone, clockFormat, canOverride, sessions }:
             onChange={setSessionId}
           />
         )}
-        <ScanPanel
-          disabled={busy}
-          onCode={raw => {
-            void scanCode(raw);
-          }}
-        />
+        {/* The scan button and the name search share one row, so the row does not move when a result or a list appears. */}
+        <div className="checkin-controls">
+          <ScanPanel
+            disabled={busy}
+            onCode={raw => {
+              void scanCode(raw);
+            }}
+          />
+          <section className="checkin-search" aria-label="Find a person">
+            <NameSearch onPick={pickPerson} />
+          </section>
+        </div>
       </section>
       {/* On a phone the result follows the scan button, above the name search, so it is visible without scrolling. */}
       <section className="checkin-result" aria-label="Result">
@@ -59,9 +65,6 @@ export function CheckInConsole({ timeZone, clockFormat, canOverride, sessions }:
           }}
           onClear={clear}
         />
-      </section>
-      <section className="checkin-find" aria-label="Find a person">
-        <NameSearch onPick={pickPerson} />
       </section>
       <LiveRegion message={checkInAnnouncement(state, timeZone, clockFormat)} />
     </div>

@@ -10,7 +10,7 @@
   display: grid;
   gap: var(--s5);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  grid-template-areas: 'input result' 'find result';
+  grid-template-areas: 'input result';
   align-items: start;
   align-content: start;
 }
@@ -34,7 +34,7 @@
 @media (max-width: 760px) {
   .checkin {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'input' 'result' 'find';
+    grid-template-areas: 'input' 'result';
     gap: var(--s4);
   }
 }
@@ -394,4 +394,22 @@
 /* The grid above would show a tab that is meant to be hidden; the hidden attribute wins again. */
 .checkin-family[hidden] {
   display: none;
+}
+
+/* The scan button and the name search share a row, top aligned; the search takes the rest of the width and its results open below it. */
+.checkin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s4);
+}
+.checkin-controls > .scan-panel {
+  flex: 0 0 auto;
+}
+.checkin-search {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
 }
