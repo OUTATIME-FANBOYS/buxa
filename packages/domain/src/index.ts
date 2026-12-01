@@ -6,6 +6,7 @@ export * from './slug';
 export * from './audit';
 export * from './clock';
 export * from './people';
+export * from './attendance';
 export * from './classes';
 export * from './groups';
 export * from './registration';
