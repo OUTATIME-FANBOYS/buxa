@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { BRAND } from '@/config/brand';
+import { ViewerTimeZone } from '@/components/components';
 import { FIELD_DEFAULTS } from '../styles/fieldDefaults';
 import '../styles/index.css';
 
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className={FIELD_DEFAULTS}>
         {/* Sets light/dark before first paint to avoid a flash. An external file with this request's nonce. */}
         <Script src="/theme-init.js" strategy="beforeInteractive" nonce={nonce} />
+        <ViewerTimeZone />
         {children}
       </body>
     </html>

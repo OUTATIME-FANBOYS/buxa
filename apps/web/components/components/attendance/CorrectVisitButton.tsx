@@ -117,7 +117,7 @@ function CorrectVisitDialog({ visit, timeZone, clockFormat, onClose }: Props & {
   return (
     <FormPopUp
       title="Correct times"
-      intro={`Now ${formatCampDateTime(visit.checkedInAt, timeZone, clockFormat)} to ${formatCampDateTime(visit.checkedOutAt, timeZone, clockFormat)}, in camp time (${timeZone}). The old and new times and your reason are kept in the audit log.`}
+      intro={`Now ${formatCampDateTime(visit.checkedInAt, timeZone, clockFormat)} to ${formatCampDateTime(visit.checkedOutAt, timeZone, clockFormat)}, in ${timeZone}. The old and new times and your reason are kept in the audit log.`}
       formId={FORM_ID}
       submitLabel="Save"
       submitIcon="check"
