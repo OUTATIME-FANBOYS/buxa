@@ -41,15 +41,45 @@
   display: grid;
   gap: var(--s3);
 }
-.scan-panel input {
-  height: 56px;
-  font-size: 18px;
+/* The camera opens in the "Scan a badge" dialog. The frame is 4:3 and the video covers it, so it never stretches or leaves a strip. */
+.camera-scanner {
+  display: grid;
+  gap: var(--s3);
 }
-.camera-slot {
-  border-radius: var(--r-3);
+.camera-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: var(--r-3);
+  background: var(--surface-3);
+}
+.camera-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* The square guide sits over the middle of the frame. Its shadow dims the video outside it, and the frame clips the rest. */
+.camera-guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--accent);
+  border-radius: var(--r-2);
+  box-shadow: 0 0 0 100vmax var(--scrim);
+  pointer-events: none;
+}
+.camera-status {
+  margin: 0;
+  font-size: var(--fs-s);
+  color: var(--text-2);
+  text-align: center;
 }
 
 .name-search {
@@ -244,9 +274,6 @@
   .scan-panel .btn-camera {
     width: 100%;
     min-height: var(--control-h);
-  }
-  .scan-panel input {
-    font-size: 16px;
   }
   .result-card {
     padding: var(--s4);

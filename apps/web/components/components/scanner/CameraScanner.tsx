@@ -148,8 +148,20 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
 
   return (
     <div className="camera-scanner">
-      {phase === 'scanning' && (
-        <video ref={video} className="camera-video" playsInline muted aria-label="Camera view for scanning a badge" />
+      {(phase === 'starting' || phase === 'scanning') && (
+        // A fixed 4:3 frame: the video fills it with object-fit: cover, and the square guide shows where to hold the badge.
+        <div className="camera-frame">
+          {phase === 'scanning' && (
+            <video
+              ref={video}
+              className="camera-video"
+              playsInline
+              muted
+              aria-label="Camera view for scanning a badge"
+            />
+          )}
+          <div className="camera-guide" aria-hidden="true" />
+        </div>
       )}
       {(phase === 'denied' || phase === 'failed') && (
         <>
@@ -157,18 +169,18 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
             <strong>{phase === 'denied' ? 'Camera access is blocked.' : 'The camera could not start.'}</strong>
             <span>
               {phase === 'denied'
-                ? 'Allow the camera for this site in your browser settings, then try again. You can still find the name below.'
-                : 'Try again, or find the name below.'}
+                ? 'Allow the camera for this site in your browser settings, then try again. Or cancel and find the name on the page.'
+                : 'Try again, or cancel and find the name on the page.'}
             </span>
           </p>
           <Button variant="primary" type="button" onClick={start}>
-            Try the camera again
+            Try again
           </Button>
         </>
       )}
-      <p role="status" aria-live="polite">
+      <p className="camera-status" role="status" aria-live="polite">
         {phase === 'starting' && 'Starting the camera...'}
-        {phase === 'scanning' && 'Point the camera at the badge.'}
+        {phase === 'scanning' && 'Hold the badge in the frame.'}
       </p>
     </div>
   );
