@@ -57,8 +57,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         requires: 'registration:read',
         under: ROUTES.sessions,
       },
-      { href: ROUTES.checkIn, label: 'Check-in', icon: 'check', requires: 'attendance:record' },
-      { href: ROUTES.onSite, label: 'On site', icon: 'map-pin', requires: 'attendance:read' },
+      // Attendance is the parent: the log is its page, and Check-in and On site sit beneath it.
       {
         href: ROUTES.attendance,
         label: 'Attendance',
@@ -66,6 +65,14 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         requires: 'attendance:read',
         hiddenWhenTeaching: true,
       },
+      {
+        href: ROUTES.checkIn,
+        label: 'Check-in',
+        icon: 'check',
+        requires: 'attendance:record',
+        under: ROUTES.attendance,
+      },
+      { href: ROUTES.onSite, label: 'On site', icon: 'map-pin', requires: 'attendance:read', under: ROUTES.attendance },
     ],
   },
   {

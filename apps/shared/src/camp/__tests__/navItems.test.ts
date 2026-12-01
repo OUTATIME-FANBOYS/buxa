@@ -17,7 +17,7 @@ describe('the sidebar groups', () => {
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
       ['Home'],
-      ['Sessions', 'My classes', 'Registration', 'Check-in', 'On site', 'Attendance'],
+      ['Sessions', 'My classes', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Agents'],
       ['People', 'Team access', 'Reports'],
     ]);
@@ -29,6 +29,9 @@ describe('the sidebar groups', () => {
     expect(byLabel('Calendar')?.under).toBe(ROUTES.projects);
     expect(byLabel('Projects')?.under).toBeUndefined();
     expect(byLabel('Attendance')?.icon).toBe('clipboard-check');
+    expect(byLabel('Check-in')?.under).toBe(ROUTES.attendance);
+    expect(byLabel('On site')?.under).toBe(ROUTES.attendance);
+    expect(byLabel('Attendance')?.under).toBeUndefined();
     expect(byLabel('Registration')?.icon).toBe('list');
   });
 
