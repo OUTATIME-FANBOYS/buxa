@@ -13,7 +13,7 @@ describe('NameSearch', () => {
     expect(html).toContain('aria-label="Find by name"');
     expect(html).toContain('placeholder="Search by name"');
     expect(html).toContain('type="search"');
-    expect(html).toContain('Type a name to find someone.');
+    expect(html).not.toContain('Type a name to find someone.');
     expect(html).toContain('id="name-results"');
   });
 });
