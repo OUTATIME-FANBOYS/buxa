@@ -93,6 +93,24 @@ describe('ConfirmDialog', () => {
     expect(action?.querySelector('svg')).toBeNull();
   });
 
+  it('puts the named confirmIcon before a neutral action label', () => {
+    act(() =>
+      root.render(
+        <ConfirmDialog
+          title="Unassign Ada"
+          variant="neutral"
+          confirmLabel="Unassign"
+          confirmIcon="user-minus"
+          onCancel={() => {}}
+          onConfirm={() => {}}
+        />,
+      ),
+    );
+    const action = footerButtons()[1];
+    expect(action?.querySelector('svg')).not.toBeNull();
+    expect(action?.textContent?.trim()).toBe('Unassign');
+  });
+
   it('puts an extra action between Cancel and the action', () => {
     act(() =>
       root.render(
