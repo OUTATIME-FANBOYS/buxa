@@ -13,6 +13,7 @@ import type {
 import { DEFAULT_CLOCK_FORMAT, MEMBER_OPTIONS, type Actor, type MemberOption, type Role } from '@buxa/domain';
 import type { Identity } from '../auth/identity';
 import { InMemoryAttendanceRepository } from '../attendance/InMemoryAttendanceRepository';
+import type { CamperCamp } from '../attendance/AttendanceRepository';
 import { conflict } from '../http/errors';
 import { InMemoryClassRepository } from '../classes/InMemoryClassRepository';
 import { InMemoryGroupRepository } from '../groups/InMemoryGroupRepository';
@@ -384,6 +385,15 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve(rows);
   }
 
+  /** Every camp with a member, as the scheduled check-out lists them: the first member acts for the camp. */
+  camperCamps(): CamperCamp[] {
+    return [...this.orgs.values()].flatMap(org => {
+      const member = this.members.find(m => m.orgId === org.id);
+
+      return member ? [{ orgId: org.id, userId: member.userId, timezone: org.timezone }] : [];
+    });
+  }
+
   asRepositories(): Repositories {
     const db = this.database;
     const classes = new InMemoryClassRepository();
@@ -394,7 +404,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       people: new InMemoryPeopleRepository(db),
       memberships: new InMemoryMembershipRepository(db),
       credentials: new InMemoryCredentialRepository(db),
-      attendance: new InMemoryAttendanceRepository(db),
+      attendance: new InMemoryAttendanceRepository(db, () => this.camperCamps()),
       classes,
       imports: new InMemoryImportRepository(classes),
       groups: new InMemoryGroupRepository(),

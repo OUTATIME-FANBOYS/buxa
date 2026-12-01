@@ -66,6 +66,27 @@ export interface AttendanceQuery {
   checkedInBy?: string;
 }
 
+/** A camp that has at least one open visit of a camper: one member to act as (row-level security needs a member) and the camp's zone. */
+export interface CamperCamp {
+  orgId: string;
+  userId: string;
+  timezone: string;
+}
+
+/** An open visit of a camper, as the scheduled check-out reads it. Instants are ISO strings. */
+export interface OpenCamperVisit {
+  id: string;
+  personId: string;
+  checkedInAt: string;
+}
+
+/** One visit the scheduled check-out closes, at `checkedOutAt`. */
+export interface AutoCheckOut {
+  visitId: string;
+  personId: string;
+  checkedOutAt: string;
+}
+
 /** The choices the log's filter offers: sessions, classes (a series, under its session) and staff. */
 export interface AttendanceFilterOptions {
   sessions: { id: string; name: string }[];
@@ -114,4 +135,14 @@ export interface AttendanceRepository {
   log(userId: string, orgId: string, query: AttendanceQuery): Promise<CheckInRecord[]>;
   /** The sessions and classes the log's filter can name, for the camp. */
   filterOptions(userId: string, orgId: string): Promise<AttendanceFilterOptions>;
+  /** The camps with an open visit of a camper. A camp with no member cannot be read under row-level security, so it is left out. */
+  campsWithOpenCamperVisits(): Promise<CamperCamp[]>;
+  /** The camp's open visits of campers, oldest first. */
+  openCamperVisits(userId: string, orgId: string): Promise<OpenCamperVisit[]>;
+  /**
+   * Closes the given visits at their check-out instants, in one transaction with an `attendance.auto_check_out` audit entry per
+   * visit (no user: the system). When any visit closed, the camp's owners and admins get one notification. A visit that is already
+   * closed is skipped, so running it again closes nothing. Returns how many visits closed.
+   */
+  closeAutomatically(userId: string, orgId: string, closures: readonly AutoCheckOut[]): Promise<number>;
 }

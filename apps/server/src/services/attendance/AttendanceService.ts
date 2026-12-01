@@ -27,6 +27,8 @@ import type {
 } from '@buxa/shared/attendance/types';
 import type { CheckInSessionOption } from '@buxa/shared/attendance/checkInSessions';
 export type { CheckInResult, CheckInSessionOption, CheckOutResult, CorrectVisitResult, OnSiteEntry, PickupOption };
+import type { CamperCheckOutSweep } from './autoCheckOut';
+export type { CamperCheckOutSweep };
 
 /**
  * Check-in and check-out, applying decideCheckIn and decideCheckOut from @buxa/domain. "Today" is the camp's local day
@@ -59,6 +61,12 @@ export interface AttendanceService {
    * viewer's clock). Spreadsheet formulas are neutralised. Needs attendance:read and attendance:export.
    */
   exportCsv(actor: Actor, request: AttendanceExportRequest): Promise<string>;
+  /**
+   * The scheduled check-out, for every camp (no actor: the cron route runs it after checking CRON_SECRET). Closes each open camper
+   * visit whose camp-local 23:00 has passed by `now`, audits `attendance.auto_check_out`, and notifies the camp's owners and admins
+   * once per camp that closed any. Staff visits stay open.
+   */
+  closeCamperVisitsEverywhere(now: Date): Promise<CamperCheckOutSweep>;
 }
 
 /** What the CSV holds: the filter's rows, the columns chosen, and how times are shown. */
