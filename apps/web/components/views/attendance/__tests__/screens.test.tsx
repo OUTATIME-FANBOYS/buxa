@@ -130,29 +130,32 @@ describe('CheckInScreen', () => {
     expect(html).toContain('Scan with camera');
   });
 
-  it('gives the scan tab first, with the four tab labels and the new subtext', async () => {
+  it('gives Scan or find first, then Family by email or phone, with the new subtext', async () => {
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
-    expect(html).toContain('Check people in: scan a badge, find a name, or check in a family by email.');
-    expect(html).toContain('Scan or find');
-    expect(html).toContain('Family by email');
-    expect(html).toContain('Phones verified');
-    // Staff do not make the link, so its tab is not offered.
-    expect(html).not.toContain('Check-in link');
+    expect(html).toContain('Check people in: scan a badge, find a name, or check in a family by email or phone.');
+    expect(html.indexOf('Scan or find')).toBeLessThan(html.indexOf('Family by email or phone'));
   });
 
-  it('offers the check-in link tab to someone who may update the camp, and opens it from the URL', async () => {
+  it('keeps the check-in link off the page this phase, even for someone who may update the camp', async () => {
     session.role = 'admin';
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
-    expect(html).toContain('Check-in link');
-    expect(html).toContain('Make the check-in link');
+    expect(html).not.toContain('Check-in link');
+    expect(html).not.toContain('Make the check-in link');
+    expect(html).toContain('Find by name');
   });
 
-  it('shows Scan or find for an unknown or hidden tab', async () => {
+  it('shows the verified phones under the family tab', async () => {
+    const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'family' } }));
+    expect(html).toContain('Verified phones');
+    expect(html).toContain('No phone has verified yet.');
+  });
+
+  it('shows Scan or find for an unknown or retired tab', async () => {
     const unknown = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'nope' } }));
     expect(unknown).toContain('Find by name');
     session.role = 'staff';
-    const hidden = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
-    expect(hidden).not.toContain('Make the check-in link');
+    const retired = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'phones' } }));
+    expect(retired).toContain('Find by name');
   });
 
   it('gives a viewer a friendly answer, not an error', async () => {

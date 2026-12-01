@@ -1,17 +1,11 @@
 import { notFound } from 'next/navigation';
 import { authorize } from '@buxa/domain';
-import { resolveCheckInTab, visibleCheckInTabs, type CheckInTab } from '@buxa/shared';
+import { CHECK_IN_TABS, resolveCheckInTab, type CheckInTab } from '@buxa/shared';
 import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
 import { CheckInConsole, CheckInTabs } from '@/components/components/attendance';
-import { DeskFamilyCheckIn, GateLinkPanel, PhonesVerifiedPanel, type DeviceLine } from '@/components/components/gate';
-import {
-  campActor,
-  campClock,
-  loadCheckInSessions,
-  loadDeskDevices,
-  loadGateLinkToken,
-} from '@buxa/server/composers/index.server';
+import { DeskFamilyCheckIn, PhonesVerifiedPanel, type DeviceLine } from '@/components/components/gate';
+import { campActor, campClock, loadCheckInSessions, loadDeskDevices } from '@buxa/server/composers/index.server';
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
 
@@ -44,10 +38,8 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
   const { timeZone, clockFormat } = await campClock(actor);
   const canOverride = authorize(actor, 'attendance:override').allow;
   const sessions = await loadCheckInSessions(actor);
-  const canManageLink = authorize(actor, 'org:update').allow;
-  const tabs = visibleCheckInTabs(canManageLink);
-  const tab: CheckInTab = resolveCheckInTab(searchParams.tab, tabs);
-  const [devices, link] = await Promise.all([loadDeskDevices(), canManageLink ? loadGateLinkToken() : null]);
+  const tab: CheckInTab = resolveCheckInTab(searchParams.tab);
+  const devices = await loadDeskDevices();
   const deviceLines: DeviceLine[] =
     devices.kind === 'ok'
       ? devices.value.map(d => ({
@@ -63,22 +55,20 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
     <div className="page">
       <PageHeader
         title="Check-in"
-        subtitle="Check people in: scan a badge, find a name, or check in a family by email."
+        subtitle="Check people in: scan a badge, find a name, or check in a family by email or phone."
       />
-      <CheckInTabs tabs={tabs} active={tab} />
+      <CheckInTabs tabs={CHECK_IN_TABS} active={tab} />
       <div hidden={tab !== 'scan'}>
         <CheckInConsole timeZone={timeZone} clockFormat={clockFormat} canOverride={canOverride} sessions={sessions} />
       </div>
-      <div hidden={tab !== 'family'}>
+      <div hidden={tab !== 'family'} className="buxa:grid buxa:gap-6">
         <DeskFamilyCheckIn />
-      </div>
-      {canManageLink ? (
-        <div hidden={tab !== 'link'}>
-          <GateLinkPanel initialToken={link?.kind === 'ok' ? link.value : null} canRotate={canManageLink} />
-        </div>
-      ) : null}
-      <div hidden={tab !== 'phones'}>
-        <PhonesVerifiedPanel devices={deviceLines} />
+        <section className="buxa:grid buxa:gap-3" aria-labelledby="phones-verified-heading">
+          <h2 id="phones-verified-heading" className="people-heading">
+            Verified phones
+          </h2>
+          <PhonesVerifiedPanel devices={deviceLines} />
+        </section>
       </div>
     </div>
   );
