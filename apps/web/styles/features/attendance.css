@@ -396,22 +396,44 @@
   display: none;
 }
 
-/* The scan button and the name search share a row, top aligned; the search takes the rest of the width and its results open below it. */
+/*
+ * One grid for the scan button, the name search and its results. The search's own box is dropped (display: contents), so the field sits
+ * beside the button, and the results and their status line span the whole row below both, at the same width.
+ */
 .checkin-controls {
-  display: flex;
-  flex-wrap: wrap;
+  /* The same control height as the On site search: compact with a mouse, touch-sized on a touch screen. */
+  --control-h: var(--control-compact);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--s4);
+  gap: var(--s3) var(--s4);
+}
+@media (pointer: coarse) {
+  .checkin-controls {
+    --control-h: var(--control-touch);
+  }
+}
+.checkin-controls .btn-camera {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+.checkin-search,
+.checkin-search .name-search {
+  display: contents;
 }
 .checkin-controls > .scan-panel {
-  flex: 0 0 auto;
+  grid-column: 1;
+  grid-row: 1;
 }
-.checkin-search {
-  flex: 1 1 260px;
-  min-width: 0;
+.checkin-search .search-field {
+  grid-column: 2;
+  grid-row: 1;
 }
-/* The search is a pill the height of the scan button, as on the On site page. */
+.checkin-search .name-search > p,
+.checkin-search .name-results {
+  grid-column: 1 / -1;
+}
 .checkin-search .search-field__input {
-  height: 48px;
+  height: var(--control-h);
   border-radius: 999px;
 }

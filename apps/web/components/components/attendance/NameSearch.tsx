@@ -64,11 +64,7 @@ export function NameSearch({ onPick }: { onPick: (card: PersonCard) => void }) {
 
 function SearchStatus({ trimmed, current }: { trimmed: string; current: ActionOutcome<PersonCard[]> | null }) {
   if (trimmed === '') {
-    return (
-      <p className="muted small" role="status">
-        Type a name to find someone.
-      </p>
-    );
+    return null;
   }
   if (current === null) {
     return (
