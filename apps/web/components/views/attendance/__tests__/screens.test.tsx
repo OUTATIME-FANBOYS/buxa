@@ -56,9 +56,6 @@ vi.mock('@buxa/server/session/index', () => ({
     instructor: camp.role === 'teacher',
   }),
 }));
-vi.mock('@/components/components/scanner/ScanField', () => ({
-  ScanField: ({ label }: { label: string }) => `SCAN:${label}`,
-}));
 vi.mock('@/components/components/scanner/CameraScanner', () => ({
   CameraScanner: () => 'CAMERA',
   canReadQrWithCamera: () => true,
@@ -125,7 +122,7 @@ afterEach(() => {
 describe('CheckInScreen', () => {
   it('shows the console to someone who may record attendance', async () => {
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
-    expect(html).toContain('SCAN:Scan a badge');
+    expect(html).not.toContain('id="scan-code"');
     expect(html).not.toContain('type a code');
     expect(html).toContain('Find by name');
     expect(html).toContain('Scan with camera');

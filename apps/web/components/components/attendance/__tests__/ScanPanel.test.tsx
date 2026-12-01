@@ -4,9 +4,7 @@ import { ScanPanel } from '@/components/components/attendance';
 
 describe('ScanPanel', () => {
   it('shows the scan field and one closed camera button, with no second start or close control', () => {
-    const html = renderToStaticMarkup(
-      <ScanPanel scanRef={{ current: null }} disabled={false} onCode={() => undefined} />,
-    );
+    const html = renderToStaticMarkup(<ScanPanel disabled={false} onCode={() => undefined} />);
     expect(html).toContain('class="scan-panel"');
     expect(html).toContain('Scan a badge');
     expect(html).not.toContain('type a code');

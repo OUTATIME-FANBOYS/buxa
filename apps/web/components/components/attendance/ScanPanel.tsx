@@ -1,21 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CameraScanner, canReadQrWithCamera, type CameraScannerHandle } from '@/components/components/scanner';
-import { ScanField, type ScanFieldHandle } from '@/components/components/scanner';
 import { Button } from '@/components/elements';
 
 interface Props {
-  scanRef: RefObject<ScanFieldHandle | null>;
   disabled: boolean;
   onCode: (raw: string) => void;
 }
 
 /**
- * The one scan field (handheld scanner or typing), and the one camera button. A tap opens the camera panel and starts the camera
- * in the same tap; the same button closes it and stops the camera.
+ * The one camera button. A tap opens the camera panel and starts the camera in the same tap; the same button closes it and stops
+ * the camera.
  */
-export function ScanPanel({ scanRef, disabled, onCode }: Props) {
+export function ScanPanel({ disabled, onCode }: Props) {
   const [camera, setCamera] = useState(false);
   // Shown until the page loads, so the server markup matches the first client render; hidden if the browser has no QR camera.
   const [cameraSupported, setCameraSupported] = useState(true);
@@ -39,7 +37,6 @@ export function ScanPanel({ scanRef, disabled, onCode }: Props) {
 
   return (
     <div className="scan-panel">
-      <ScanField ref={scanRef} label="Scan a badge" disabled={disabled} onScan={onCode} />
       {cameraSupported ? (
         <Button
           variant="primary"
@@ -47,6 +44,7 @@ export function ScanPanel({ scanRef, disabled, onCode }: Props) {
           type="button"
           size="lg"
           className="btn-camera"
+          disabled={disabled}
           aria-expanded={camera}
           aria-controls="camera-scanner"
           onClick={() => (camera ? closeCamera() : openCamera())}
@@ -54,9 +52,7 @@ export function ScanPanel({ scanRef, disabled, onCode }: Props) {
           {camera ? 'Close camera' : 'Scan with camera'}
         </Button>
       ) : (
-        <p role="status">
-          Use the scanner field or find the name below. This browser cannot read QR codes with the camera.
-        </p>
+        <p role="status">This browser cannot use the camera to scan a badge. Find the name on the page instead.</p>
       )}
       <div id="camera-scanner" className="camera-slot" hidden={!camera}>
         <CameraScanner

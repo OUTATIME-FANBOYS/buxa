@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import { act, createRef } from 'react';
+import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScanPanel } from '@/components/components/attendance';
-import type { ScanFieldHandle } from '@/components/components/scanner';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -24,7 +23,7 @@ const flush = () =>
 
 function render() {
   act(() => {
-    root.render(<ScanPanel scanRef={createRef<ScanFieldHandle>()} disabled={false} onCode={onCode} />);
+    root.render(<ScanPanel disabled={false} onCode={onCode} />);
   });
 }
 
@@ -128,7 +127,7 @@ describe('ScanPanel camera', () => {
     expect(buttonByText('Scan with camera')).toBeDefined();
   });
 
-  it('a scan sends the code to the field and closes the camera', async () => {
+  it('a scan sends the code up and closes the camera', async () => {
     frames = [{ rawValue: 'bx1.abc' }];
     render();
     act(() => buttonByText('Scan with camera')?.click());
