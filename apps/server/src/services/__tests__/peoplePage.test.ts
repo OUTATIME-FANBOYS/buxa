@@ -9,7 +9,13 @@ type Role = NewPersonInput['roles'][number];
 async function seed(camp: Camp, count: number, givenName = 'Pat', roles: Role[] = ['participant']) {
   const admin = camp.actor('admin');
   for (let i = 0; i < count; i++) {
-    await camp.people.create(admin, { givenName, familyName: `Name${String(i).padStart(3, '0')}`, roles });
+    await camp.people.create(admin, {
+      dateOfBirth: '1985-06-15',
+      phone: '+1 555 0100',
+      givenName,
+      familyName: `Name${String(i).padStart(3, '0')}`,
+      roles,
+    });
   }
 }
 
@@ -81,7 +87,11 @@ describe('personPageFilter', () => {
   });
 
   it('carries the role, and keeps only a teacher’s campers when there is a scope', () => {
-    const scope = { classIds: new Set<string>(), camperIds: new Set(['p-1', 'p-2']) };
+    const scope = {
+      classIds: new Set<string>(),
+      camperIds: new Set(['p-1', 'p-2']),
+      teaching: { sessionIds: new Set<string>(), seriesIds: new Set<string>() },
+    };
     expect(personPageFilter({ role: 'camper', query: 'Lee' }, scope)).toEqual({
       term: 'Lee',
       role: 'camper',

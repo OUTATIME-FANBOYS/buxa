@@ -54,7 +54,7 @@ describe.skipIf(!url)('session membership (0032)', () => {
     await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner')`, [otherCamp, outsider]);
     person = (
       await pool.query<{ id: string }>(
-        `INSERT INTO people (org_id, given_name, family_name) VALUES ($1, 'Ada', 'Lovelace') RETURNING id`,
+        `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone) VALUES ($1, 'Ada', 'Lovelace', '1985-06-15', '+1 555 0100') RETURNING id`,
         [camp],
       )
     ).rows[0].id;
@@ -163,7 +163,11 @@ describe.skipIf(!url)('session membership (0032)', () => {
       expect(rows[0].name).toBe('target');
     });
 
-    it('an admin can rename a member of the camp', async () => {
+    it('an admin can rename a member of the camp (the roster person, not the login)', async () => {
+      await pool.query(
+        `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Old', 'Name', $2, '1985-06-15', '+1 555 0100')`,
+        [camp, target],
+      );
       const rows = await asUser(
         admin,
         camp,
@@ -172,7 +176,9 @@ describe.skipIf(!url)('session membership (0032)', () => {
             .rows,
       );
       expect(rows).toHaveLength(1);
-      await pool.query(`UPDATE users SET name = 'target' WHERE id = $1`, [target]);
+      const login = await pool.query<{ name: string }>('SELECT name FROM users WHERE id = $1', [target]);
+      expect(login.rows[0].name).toBe('target');
+      await pool.query('DELETE FROM people WHERE org_id = $1 AND user_id = $2', [camp, target]);
     });
 
     it('the list functions return only the signed-in user’s camps', async () => {

@@ -15,6 +15,7 @@ import type { Identity } from '../auth/identity';
 import { InMemoryAttendanceRepository } from '../attendance/InMemoryAttendanceRepository';
 import { conflict } from '../http/errors';
 import { InMemoryClassRepository } from '../classes/InMemoryClassRepository';
+import { InMemoryGroupRepository } from '../groups/InMemoryGroupRepository';
 import type { SeatHoldRepository } from '../holds/SeatHoldRepository';
 import { InMemoryImportRepository } from '../classes/import/InMemoryImportRepository';
 import { InMemoryRegistrationRepository } from '../registration/InMemoryRegistrationRepository';
@@ -26,7 +27,8 @@ import { OrgNotFoundError, SlugTakenError, type ArchivedCampRecord, type OrgRepo
 import { InMemoryPeopleRepository } from '../people/InMemoryPeopleRepository';
 import { InMemoryDatabase, type AuditRecord } from '../people/InMemoryDatabase';
 import type { Repositories } from '../repositories';
-import { EmailInUseError, type UserRepository } from '../users/UserRepository';
+import { InMemoryGateRepository } from '../gate/InMemoryGateRepository';
+import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from '../users/UserRepository';
 
 /** The first word of a full name is the first name, the rest the last name (migration 0017 does the same in SQL). */
 function splitName(name: string): { firstName: string; lastName: string | null } {
@@ -68,6 +70,7 @@ interface StoredOrg {
   timezone: string;
   clockFormat: ClockFormat;
   archivedAt: string | null;
+  holdMinutes: number | null;
 }
 
 /**
@@ -134,17 +137,27 @@ export class InMemoryStore implements UserRepository, OrgRepository {
 
     return Promise.resolve(member?.role ?? null);
   }
+  /** The roster name of a member's linked person, as `${orgId}:${userId}`. A member with no entry has no person in that camp. */
+  readonly rosterNames = new Map<string, string>();
   renameMember(actor: Actor, userId: string, name: string): Promise<Pick<User, 'id' | 'email' | 'name'> | null> {
     const user = this.users.get(userId);
     const inCamp = this.members.some(m => m.orgId === actor.orgId && m.userId === userId);
     if (!user || !inCamp) {
       return Promise.resolve(null);
     }
-    Object.assign(user, splitName(name));
-    user.name = name;
+    if (!this.rosterNames.has(`${actor.orgId}:${userId}`)) {
+      return Promise.reject(new MemberHasNoPersonError());
+    }
+    // The camp's roster name changes; the login's own name (users) does not.
+    this.rosterNames.set(`${actor.orgId}:${userId}`, name);
     this.database.record(actor, 'member.rename', 'user', userId, { name });
 
-    return Promise.resolve({ id: user.id, email: user.email, name: user.name });
+    return Promise.resolve({ id: user.id, email: user.email, name });
+  }
+  /** People whose person holds the instructor role, as `${orgId}:${userId}` (a test seed for the Postgres join). */
+  readonly instructors = new Set<string>();
+  isInstructorIn(_viewerId: string, orgId: string, memberId: string): Promise<boolean> {
+    return Promise.resolve(this.instructors.has(`${orgId}:${memberId}`));
   }
   /** Options that are on, as `${orgId}:${userId}:${option}`. */
   readonly memberOptions = new Set<string>();
@@ -164,8 +177,8 @@ export class InMemoryStore implements UserRepository, OrgRepository {
   }
   setMemberOption(actor: Actor, userId: string, option: MemberOption, enabled: boolean): Promise<void> {
     const role = this.members.find(m => m.orgId === actor.orgId && m.userId === userId)?.role;
-    if (role !== 'teacher') {
-      return Promise.reject(new Error('Teacher not found'));
+    if (role !== 'viewer' || !this.instructors.has(`${actor.orgId}:${userId}`)) {
+      return Promise.reject(new Error('Instructor not found'));
     }
     const key = `${actor.orgId}:${userId}:${option}`;
     if (enabled) {
@@ -275,6 +288,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       timezone: input.timezone,
       clockFormat: DEFAULT_CLOCK_FORMAT,
       archivedAt: null,
+      holdMinutes: null,
     };
     this.orgs.set(org.id, org);
     this.members.push({ orgId: org.id, userId: ownerId, role: 'owner' });
@@ -306,6 +320,17 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     this.database.record(actor, 'org.update', 'org', o.id);
 
     return Promise.resolve({ id: o.id, name: o.name, slug: o.slug });
+  }
+
+  setHoldMinutes(actor: Actor, minutes: number | null): Promise<void> {
+    const o = this.orgs.get(actor.orgId);
+    if (!o) {
+      return Promise.reject(new OrgNotFoundError());
+    }
+    o.holdMinutes = minutes;
+    this.database.record(actor, 'org.update', 'org', o.id, { holdMinutes: minutes });
+
+    return Promise.resolve();
   }
 
   changeMemberRole(actor: Actor, userId: string, role: Role): Promise<void> {
@@ -346,7 +371,14 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       if (!u) {
         return Promise.reject(new Error(`member ${m.userId} has no user record`));
       }
-      rows.push({ id: u.id, name: u.name, email: u.email, role: m.role, expiresAt: m.expiresAt ?? null });
+      rows.push({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: m.role,
+        instructor: this.instructors.has(`${orgId}:${u.id}`),
+        expiresAt: m.expiresAt ?? null,
+      });
     }
 
     return Promise.resolve(rows);
@@ -365,6 +397,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       attendance: new InMemoryAttendanceRepository(db),
       classes,
       imports: new InMemoryImportRepository(classes),
+      groups: new InMemoryGroupRepository(),
       registration: new InMemoryRegistrationRepository(
         {},
         (orgId, answers) => camperIdsFor(db, orgId, answers),
@@ -373,6 +406,8 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       seatHolds: unavailableSeatHolds,
       calendar: new InMemoryCalendarRepository(),
       memberInvites: new InMemoryMemberInviteRepository(new Map()),
+      // These tests create no check-in links or households, so the gate finds nothing.
+      gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {
         findPublicSession: () => Promise.resolve(null),

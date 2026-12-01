@@ -93,6 +93,13 @@
   display: grid;
   gap: var(--s3);
 }
+/* The name on the left, the status pill in the top-right corner of the card. */
+.result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
 .result-name {
   font-size: var(--fs-n);
   line-height: 1.2;
@@ -126,6 +133,24 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
   border-radius: var(--r-3);
+}
+/* The search is pill-shaped and sits in the page header's controls (page-head-row.css sets its 320px width). The cards sit 16px below the header. */
+.onsite-search {
+  display: flex;
+  justify-content: flex-end;
+  --control-h: var(--control-compact);
+}
+.onsite-wrap {
+  margin-top: var(--s4);
+}
+.onsite-search .search-field__input {
+  height: var(--control-h);
+  border-radius: 999px;
+}
+@media (pointer: coarse) {
+  .onsite-search {
+    --control-h: var(--control-touch);
+  }
 }
 .onsite-list {
   list-style: none;
@@ -277,8 +302,36 @@
     color: var(--text-2);
   }
 }
+/* The filters sit on one line on a desktop: each field takes an equal share and shrinks to its minimum, and the row wraps only when
+ * the minimums do not fit. Compact controls (36px, --fs-s text) with a mouse or keyboard; the touch height and 16px text on a touch screen. */
 .log-filters {
   margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2);
+  --control-h: var(--control-compact);
+}
+.log-filters .select-field {
+  flex: 1 1 0;
+  min-width: 120px;
+}
+.log-filters > .button {
+  flex: none;
+  font-size: var(--fs-s);
+}
+.log-filters input,
+.log-filters select {
+  font-size: var(--fs-s);
+}
+@media (pointer: coarse) {
+  .log-filters {
+    --control-h: var(--control-touch);
+  }
+  .log-filters input,
+  .log-filters select {
+    font-size: 16px;
+  }
 }
 .log-export {
   margin-left: auto;

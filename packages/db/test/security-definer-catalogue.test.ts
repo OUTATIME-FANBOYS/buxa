@@ -13,7 +13,6 @@ const url = process.env.DATABASE_URL;
 /** Arguments that name another person rather than the caller. The function checks the caller's role, and the target's membership. */
 const TARGET_ARGUMENTS: Record<string, string[]> = {
   buxa_rename_member_v2: ['p_target_user_id'],
-  buxa_replace_class_teachers_v2: ['p_user_ids'],
   buxa_set_member_option: ['p_user_id'],
   buxa_change_member_role: ['p_user_id'],
   buxa_set_member_expiry: ['p_user_id'],
@@ -39,9 +38,25 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     'teacher calendar feed: only the classes assigned to the one teacher who owns the token hash (migration 0033)',
   buxa_public_session: 'public session page: returns only public fields, for a camp that is not archived',
   buxa_public_classes: 'public session page: returns only public class fields, for a camp that is not archived',
+  buxa_public_classes_v2:
+    'public session page: the public class fields plus each class price (migration 0050), for a camp that is not archived',
   rate_limit_hit: 'rate-limit counter: reads and writes only its own key, no tenant data',
   buxa_orgs_with_expired_holds:
     'seat-hold cleanup job (migration 0043): returns camp ids and one member id per camp, takes no argument, and is called only by the CRON_SECRET route',
+  buxa_gate_resolve_camp_v1:
+    'check-in gate (migration 0068): resolved by the gate link token hash, returns the camp name and time zone only, for a camp not archived',
+  buxa_gate_household_for_email_v1:
+    'check-in gate (migration 0068): the household of a guardian email in the camp set by withOrg (current_org), returns the household id only',
+  buxa_gate_issue_device_v1:
+    'check-in gate (migration 0068): a device token only for a code verified in the last five minutes, once, for the same camp and household',
+  buxa_gate_device_v1:
+    'check-in gate (migration 0068): the live device for a token hash (not revoked, not expired, camp not archived), returns its ids and expiry only',
+  buxa_booked_today:
+    'check-in gate (migration 0068): internal. The children booked today for one household of one camp; called only by the gate definers, not granted to the request role',
+  buxa_gate_children_v1:
+    'check-in gate (migration 0068): the booked children of the household of a live device, for today in camp time',
+  buxa_gate_check_in_v1:
+    "check-in gate (migration 0068): one child checked in by a live device for the child's own household, booked today; writes attendance.check_in in the same statement",
 };
 
 const USER_OR_ACTOR_ARGUMENT = /(user|actor|owner)_?ids?$/i;

@@ -1,0 +1,118 @@
+/* The printable roster (/camp/sessions/[id]/roster). A plain page: no camp shell, so only the sheet and its two controls are drawn.
+ * Everything sits on one left edge: the back link, the title block, the group headings and the tables. */
+
+.roster-print {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+/* The ghost button pads its label inward; the back link takes no padding so its text lines up with the title. */
+.roster-print .roster-back-link {
+  padding-inline: 0;
+}
+
+.roster-sheet {
+  display: grid;
+  gap: 24px;
+}
+
+/* The title block and the Print button share one row, the button centred against the title block. */
+.roster-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.roster-sheet-title {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.roster-sheet-title h1 {
+  margin: 0;
+}
+
+.roster-sheet-title p {
+  margin: 0;
+}
+
+.roster-group {
+  display: grid;
+  gap: 8px;
+}
+
+/* The group heading is a thin divider in the table-rule colour, not a heavy line. */
+.roster-group h2 {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.roster-group > p {
+  margin: 0;
+}
+
+.roster-room {
+  display: grid;
+  gap: 4px;
+}
+
+.roster-room-name {
+  margin: 4px 0 0;
+  font-size: var(--fs-s);
+}
+
+.roster-table {
+  margin: 0;
+}
+
+.roster-table th:first-child,
+.roster-table td:first-child {
+  width: 60%;
+}
+
+.roster-table td,
+.roster-table th {
+  padding-inline: 0;
+}
+
+.roster-table td {
+  padding-block: 10px;
+}
+
+.roster-table th {
+  padding-block: 8px;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .roster-print {
+    max-width: none;
+    padding: 0;
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  .roster-group,
+  .roster-room,
+  .roster-table tr {
+    break-inside: avoid;
+  }
+
+  .roster-group h2 {
+    break-after: avoid;
+  }
+}

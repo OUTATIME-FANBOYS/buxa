@@ -3,12 +3,14 @@ import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { holdExpiresAt } from '@buxa/domain';
 import { SessionFullError } from '../../classes/errors';
+import { householdWithChild } from './holdFixture';
 import { PgSeatHoldRepository } from '../PgSeatHoldRepository';
 import {
   createClassFixture,
   enrolRule,
   makeSession,
   sessionInput,
+  uniqueLocation,
   type ClassFixture,
 } from '../../classes/__tests__/pgClassFixture';
 
@@ -40,19 +42,8 @@ async function activeHolds(fx: ClassFixture, classId: string): Promise<number> {
   });
 }
 
-async function addHousehold(fx: ClassFixture, label: string): Promise<string> {
-  return withOrg(
-    fx.pool,
-    fx.actor.userId,
-    fx.orgA,
-    async db =>
-      (
-        await db.query<{ id: string }>(`INSERT INTO households (org_id, name) VALUES ($1, $2) RETURNING id`, [
-          fx.orgA,
-          label,
-        ])
-      ).rows[0].id,
-  );
+async function addHousehold(fx: ClassFixture, label: string): Promise<{ householdId: string; personId: string }> {
+  return withOrg(fx.pool, fx.actor.userId, fx.orgA, db => householdWithChild(db, fx.orgA, label));
 }
 
 describe.skipIf(!url)('seat hold races on Postgres', () => {
@@ -72,14 +63,23 @@ describe.skipIf(!url)('seat hold races on Postgres', () => {
     try {
       for (let trial = 0; trial < TRIALS; trial++) {
         const session = await makeSession(fx.repo, fx.actor);
-        const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12, { capacity: K }));
+        const cls = await fx.repo.addClass(
+          fx.actor,
+          session.id,
+          sessionInput(9, 12, { location: uniqueLocation(), capacity: K }),
+        );
         const households = await Promise.all(
           Array.from({ length: N }, (_, i) => addHousehold(fx, `Family ${trial}-${i}`)),
         );
 
         const results = await Promise.allSettled(
-          households.map(householdId =>
-            holds.placeHold(fx.actor, { sessionId: cls.id, householdId, expiresAt: holdExpiresAt(new Date()) }),
+          households.map(({ householdId, personId }) =>
+            holds.placeHold(fx.actor, {
+              sessionId: cls.id,
+              householdId,
+              personId,
+              expiresAt: holdExpiresAt(new Date()),
+            }),
           ),
         );
 
@@ -105,13 +105,22 @@ describe.skipIf(!url)('seat hold races on Postgres', () => {
     try {
       for (let trial = 0; trial < TRIALS; trial++) {
         const session = await makeSession(fx.repo, fx.actor);
-        const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12, { capacity: K }));
+        const cls = await fx.repo.addClass(
+          fx.actor,
+          session.id,
+          sessionInput(9, 12, { location: uniqueLocation(), capacity: K }),
+        );
         const households = await Promise.all([0, 1, 2].map(i => addHousehold(fx, `Race ${trial}-${i}`)));
         const campers = await Promise.all([0, 1, 2].map(i => fx.addPerson(fx.orgA, '2016-03-01', `Racer${trial}${i}`)));
 
         const calls = [
-          ...households.map(householdId =>
-            holds.placeHold(fx.actor, { sessionId: cls.id, householdId, expiresAt: holdExpiresAt(new Date()) }),
+          ...households.map(({ householdId, personId }) =>
+            holds.placeHold(fx.actor, {
+              sessionId: cls.id,
+              householdId,
+              personId,
+              expiresAt: holdExpiresAt(new Date()),
+            }),
           ),
           ...campers.map(camperId => fx.repo.enrol(fx.actor, { classId: cls.id, camperId }, enrolRule())),
         ];
@@ -136,14 +145,19 @@ describe.skipIf(!url)('seat hold races on Postgres', () => {
     try {
       for (let trial = 0; trial < TRIALS; trial++) {
         const session = await makeSession(fx.repo, fx.actor);
-        const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12, { capacity: 1 }));
+        const cls = await fx.repo.addClass(
+          fx.actor,
+          session.id,
+          sessionInput(9, 12, { location: uniqueLocation(), capacity: 1 }),
+        );
         const household = await addHousehold(fx, `Last ${trial}`);
         const camper = await fx.addPerson(fx.orgA, '2016-03-01', `Last${trial}`);
 
         const results = await Promise.allSettled([
           holds.placeHold(fx.actor, {
             sessionId: cls.id,
-            householdId: household,
+            householdId: household.householdId,
+            personId: household.personId,
             expiresAt: holdExpiresAt(new Date()),
           }),
           fx.repo.enrol(fx.actor, { classId: cls.id, camperId: camper }, enrolRule()),

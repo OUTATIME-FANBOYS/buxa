@@ -20,6 +20,7 @@ import {
   Copy,
   Download,
   Ellipsis,
+  Eye,
   Folder,
   Funnel,
   GanttChart,
@@ -67,6 +68,10 @@ import {
   Upload,
   UserMinus,
   UserPlus,
+  CalendarClock,
+  CalendarDays,
+  Hourglass,
+  MapPin,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -94,6 +99,7 @@ export const ICONS: Record<string, LucideIcon> = {
   right: ChevronRight,
   x: X,
   more: Ellipsis,
+  eye: Eye,
   filter: Funnel,
   list: List,
   timeline: GanttChart,
@@ -144,6 +150,10 @@ export const ICONS: Record<string, LucideIcon> = {
   import: Import,
   'file-up': FileUp,
   'file-down': FileDown,
+  'calendar-clock': CalendarClock,
+  'calendar-days': CalendarDays,
+  hourglass: Hourglass,
+  'map-pin': MapPin,
 };
 
 /** The status glyphs: lucide where one fits, and a dashed clock for "in progress", which lucide does not have. */

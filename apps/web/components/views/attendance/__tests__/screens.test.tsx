@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttendanceEntry, PersonSummary } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
 import type { OnSiteEntry } from '@buxa/server/services/attendance/AttendanceService';
+import type { LogFilterChoices } from '@buxa/shared/attendance/types';
 import { settle } from '@buxa/domain';
 
 const notFound = vi.hoisted(() =>
@@ -13,24 +14,54 @@ const notFound = vi.hoisted(() =>
 const session = vi.hoisted(() => ({ camp: true, role: 'staff', timeZone: 'Asia/Kolkata' }));
 const services = vi.hoisted(() => ({
   orgs: { getCamp: vi.fn() },
-  attendance: { onSite: vi.fn(), log: vi.fn(), checkIn: vi.fn(), checkOut: vi.fn(), exportCsv: vi.fn() },
+  attendance: {
+    onSite: vi.fn(),
+    log: vi.fn(),
+    checkIn: vi.fn(),
+    checkOut: vi.fn(),
+    exportCsv: vi.fn(),
+    checkInSessions: vi.fn(() => Promise.resolve([])),
+    filterChoices: vi.fn((): Promise<LogFilterChoices> => Promise.resolve({ sessions: [], classes: [], staff: [] })),
+  },
   people: { list: vi.fn() },
   credentials: { scan: vi.fn() },
+  gate: {
+    listDevices: vi.fn(() => Promise.resolve([])),
+    linkToken: vi.fn(() => Promise.resolve(null)),
+    rotateLink: vi.fn(),
+  },
 }));
 
 vi.mock('next/navigation', () => ({ notFound, useRouter: () => ({ refresh() {}, push() {} }) }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/runtime', () => ({
+  getRuntime: () => ({
+    services,
+    // A teacher's instructor flag and member options are read here (withMemberOptions): only a teacher is an instructor, and none are on.
+    repositories: {
+      users: {
+        isInstructorIn: () => Promise.resolve(session.role === 'teacher'),
+        memberOptionsOf: () => Promise.resolve([]),
+      },
+    },
+  }),
+}));
 vi.mock('@buxa/server/session/index', () => ({
   requireSession: () => settle(() => ({ user: { id: 'u1', email: 'a@example.test', name: 'Ada' }, memberships: [] })),
   getCurrentCamp: () =>
     settle(() => (session.camp ? { orgId: 'o1', role: session.role, name: 'Sunrise', slug: 'sunrise' } : null)),
-  toActor: (_s: unknown, camp: { role: Role }) => ({ userId: 'u1', orgId: 'o1', role: camp.role }),
+  toActor: (_s: unknown, camp: { role: Role | 'teacher' }) => ({
+    userId: 'u1',
+    orgId: 'o1',
+    role: camp.role === 'teacher' ? 'viewer' : camp.role,
+    instructor: camp.role === 'teacher',
+  }),
 }));
 vi.mock('@/components/components/scanner/ScanField', () => ({
   ScanField: ({ label }: { label: string }) => `SCAN:${label}`,
 }));
 vi.mock('@/components/components/scanner/CameraScanner', () => ({
   CameraScanner: () => 'CAMERA',
+  canReadQrWithCamera: () => true,
 }));
 vi.mock('@buxa/server/composers/attendance/searchPeople', () => ({
   searchPeopleAction: () => settle(() => ({ kind: 'ok', value: [] })),
@@ -93,22 +124,47 @@ afterEach(() => {
 
 describe('CheckInScreen', () => {
   it('shows the console to someone who may record attendance', async () => {
-    const html = renderToStaticMarkup(await CheckInScreen());
+    const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
     expect(html).toContain('SCAN:Scan a badge, or type a code');
     expect(html).toContain('Find by name');
     expect(html).toContain('Scan with camera');
   });
 
+  it('gives the scan tab first, with the four tab labels and the new subtext', async () => {
+    const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
+    expect(html).toContain('Check people in: scan a badge, find a name, or check in a family by email.');
+    expect(html).toContain('Scan or find');
+    expect(html).toContain('Family by email');
+    expect(html).toContain('Phones verified');
+    // Staff do not make the link, so its tab is not offered.
+    expect(html).not.toContain('Check-in link');
+  });
+
+  it('offers the check-in link tab to someone who may update the camp, and opens it from the URL', async () => {
+    session.role = 'admin';
+    const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
+    expect(html).toContain('Check-in link');
+    expect(html).toContain('Make the check-in link');
+  });
+
+  it('shows Scan or find for an unknown or hidden tab', async () => {
+    const unknown = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'nope' } }));
+    expect(unknown).toContain('Find by name');
+    session.role = 'staff';
+    const hidden = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
+    expect(hidden).not.toContain('Make the check-in link');
+  });
+
   it('gives a viewer a friendly answer, not an error', async () => {
     session.role = 'viewer';
-    const html = renderToStaticMarkup(await CheckInScreen());
+    const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
     expect(html).toContain('Ask a staff member to check people in');
     expect(html).not.toContain('Find by name');
   });
 
   it('answers not-found with no camp', async () => {
     session.camp = false;
-    await expect(CheckInScreen()).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(CheckInScreen({ searchParams: {} })).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });
 
@@ -154,6 +210,50 @@ describe('AttendanceScreen', () => {
     expect(html).toContain('>Help<');
   });
 
+  it('passes the session, class, method, staff and status filters to the log, and shows the choices', async () => {
+    const session = '7a2d3c9f-0b4e-4d6f-9a81-2b3c4d5e6f70';
+    const cls = '8b3e4d0a-1c5f-4e70-8b92-3c4d5e6f7081';
+    const staff = '9c4f5e1b-2d60-4f81-9ca3-4d5e6f708192';
+    services.attendance.log.mockResolvedValue([]);
+    services.attendance.filterChoices.mockResolvedValue({
+      sessions: [{ id: session, name: 'Summer 1' }],
+      classes: [{ id: cls, name: 'Swim Juniors', sessionId: session }],
+      staff: [{ id: staff, name: 'Rosa Diaz' }],
+    });
+    const html = renderToStaticMarkup(
+      await AttendanceScreen({
+        searchParams: {
+          from: '2026-11-10',
+          to: '2026-11-12',
+          sessionId: session,
+          classId: cls,
+          method: 'manual',
+          checkedInBy: staff,
+          status: 'checked_out',
+        },
+      }),
+    );
+    expect(services.attendance.log).toHaveBeenCalledWith(expect.anything(), {
+      from: '2026-11-10',
+      to: '2026-11-12',
+      sessionId: session,
+      classId: cls,
+      method: 'manual',
+      checkedInBy: staff,
+      status: 'checked_out',
+    });
+    expect(html).toContain(`<option value="${session}" selected="">Summer 1</option>`);
+    expect(html).toContain(`<option value="${staff}" selected="">Rosa Diaz</option>`);
+  });
+
+  it('shows the dates problem and no rows when the range runs backwards', async () => {
+    const html = renderToStaticMarkup(
+      await AttendanceScreen({ searchParams: { from: '2026-11-12', to: '2026-11-10' } }),
+    );
+    expect(html).toContain('The end date cannot be before the start date.');
+    expect(services.attendance.log).not.toHaveBeenCalled();
+  });
+
   it('defaults the dates to today in the camp zone, not the server zone', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-13T20:30:00Z')); // already the 14th in Kolkata
@@ -178,6 +278,8 @@ describe('AttendanceScreen', () => {
         collectedByName: null,
         overrideReason: 'Parent on the phone',
         note: null,
+        sessionName: 'Summer 1',
+        className: 'Swim Juniors',
       } satisfies AttendanceEntry,
     ]);
     const html = renderToStaticMarkup(
@@ -188,14 +290,17 @@ describe('AttendanceScreen', () => {
     expect(html).toContain('Badge');
     expect(html).toContain('Parent on the phone');
     expect(html).toContain('On site');
+    expect(html).toContain('Summer 1');
+    expect(html).toContain('Swim Juniors');
   });
 
   it('offers the CSV download to a role with attendance:export only', async () => {
     services.attendance.log.mockResolvedValue([]);
     session.role = 'owner';
+    // The button opens the column picker; the file itself is built from the filter when Download is pressed.
     expect(
       renderToStaticMarkup(await AttendanceScreen({ searchParams: { from: '2026-11-10', to: '2026-11-12' } })),
-    ).toContain('/camp/attendance/export?from=2026-11-10&amp;to=2026-11-12');
+    ).toContain('>Download CSV</button>');
     session.role = 'staff';
     expect(
       renderToStaticMarkup(await AttendanceScreen({ searchParams: { from: '2026-11-10', to: '2026-11-12' } })),
@@ -207,6 +312,16 @@ describe('AttendanceScreen', () => {
       await AttendanceScreen({ searchParams: { from: '2026-11-12', to: '2026-11-10' } }),
     );
     expect(html).toContain('The end date cannot be before the start date.');
+    expect(services.attendance.log).not.toHaveBeenCalled();
+  });
+});
+
+describe('AttendanceScreen for a teacher', () => {
+  it('keeps the camp-wide log from a teacher: no filter choices or rows are loaded', async () => {
+    session.role = 'teacher';
+    const html = renderToStaticMarkup(await AttendanceScreen({ searchParams: {} }));
+    expect(html).toContain('You cannot see the attendance log');
+    expect(services.attendance.filterChoices).not.toHaveBeenCalled();
     expect(services.attendance.log).not.toHaveBeenCalled();
   });
 });

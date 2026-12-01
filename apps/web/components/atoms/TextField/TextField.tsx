@@ -17,6 +17,8 @@ export interface TextFieldProps {
   onChange?: (value: string) => void;
   /** Validation message. When set the field is invalid and the message replaces the hint. */
   error?: string | null;
+  /** How the message is announced. `alert` (the default) interrupts; `status` is polite, for a refusal the person can fix at leisure. */
+  errorRole?: 'alert' | 'status';
   /** Helper text shown under the field while there is no error. */
   hint?: ReactNode;
   type?: 'text' | 'email' | 'tel' | 'password' | 'url';
@@ -28,6 +30,8 @@ export interface TextFieldProps {
   autoFocus?: boolean;
   isRequired?: boolean;
   isDisabled?: boolean;
+  /** Shows the value, which still submits with the form, but cannot be changed here (filled in from another record). */
+  isReadOnly?: boolean;
   id?: string;
   /** The underlying input element, for a parent that moves focus (a scanner field). */
   inputRef?: Ref<HTMLInputElement>;
@@ -48,6 +52,7 @@ export function TextField({
   defaultValue,
   onChange,
   error,
+  errorRole = 'alert',
   hint,
   type = 'text',
   maxLength,
@@ -58,6 +63,7 @@ export function TextField({
   autoFocus,
   isRequired,
   isDisabled,
+  isReadOnly,
   id,
   inputRef,
   onKeyDown,
@@ -98,6 +104,7 @@ export function TextField({
         required={isRequired}
         aria-required={isRequired || undefined}
         disabled={isDisabled}
+        readOnly={isReadOnly}
         spellCheck={spellCheck}
         autoCapitalize={autoCapitalize}
         enterKeyHint={enterKeyHint}
@@ -111,10 +118,10 @@ export function TextField({
           setOwn(e.target.value);
           onChange?.(e.target.value);
         }}
-        className="buxa:box-border buxa:h-[var(--control-h)] buxa:w-full buxa:min-w-0 buxa:rounded-[var(--r-1)] buxa:border buxa:border-[var(--line)] buxa:bg-[var(--surface)] buxa:px-3 buxa:font-[inherit] buxa:text-[var(--text)] buxa:outline-none buxa:aria-[invalid=true]:border-[var(--crit)] buxa:disabled:opacity-60 buxa:disabled:cursor-not-allowed"
+        className={`buxa:box-border buxa:h-[var(--control-h)] buxa:w-full buxa:min-w-0 buxa:rounded-[var(--r-1)] buxa:border buxa:border-[var(--line)] buxa:bg-[var(--surface)] buxa:px-3 buxa:font-[inherit] buxa:text-[var(--text)] buxa:outline-none buxa:aria-[invalid=true]:border-[var(--crit)] buxa:disabled:opacity-60 buxa:disabled:cursor-not-allowed${isReadOnly ? ' field-readonly' : ''}`}
       />
       {error ? (
-        <p id={hintId} className="field-error" role="alert">
+        <p id={hintId} className="field-error" role={errorRole}>
           {error}
         </p>
       ) : hint ? (

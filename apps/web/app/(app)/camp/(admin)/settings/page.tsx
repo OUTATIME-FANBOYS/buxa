@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { authorize } from '@buxa/domain';
+import { authorize, isTeachingView } from '@buxa/domain';
 import { campContext, loadCampProfile } from '@buxa/server/composers/index.server';
 import { SettingsPage } from '@/components/views/kanban';
 import { listArchivedCamps } from '@/actions/camp';
@@ -21,11 +21,12 @@ export default async function Page() {
       camp={{
         id: camp.orgId,
         name: org.name,
+        holdMinutes: org.holdMinutes,
         canRename: authorize(actor, 'org:update').allow,
         canArchive: authorize(actor, 'org:archive').allow,
         canDelete: authorize(actor, 'org:delete').allow,
         canManageFeed: authorize(actor, 'org:update').allow,
-        isTeacher: actor.role === 'teacher',
+        isInstructor: isTeachingView(actor),
         archived,
       }}
       archivedCamps={archivedCamps}
