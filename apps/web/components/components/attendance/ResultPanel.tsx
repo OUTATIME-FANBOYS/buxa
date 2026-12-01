@@ -5,6 +5,7 @@ import type { CheckInMethod } from '@buxa/contracts';
 import { Empty } from '@/components/components';
 import { Notice } from '@/components/components';
 import { PersonCardView } from './PersonCardView';
+import { ScanCheckOut } from './ScanCheckOut';
 import { OverrideForm } from './OverrideForm';
 import { checkInRefusalCopy } from '@buxa/shared';
 import { formatCampTime } from '@buxa/shared';
@@ -63,6 +64,20 @@ export function ResultPanel({ state, timeZone, clockFormat, canOverride, onCheck
     case 'refused':
     case 'failed': {
       const { card } = state;
+      // Someone already on site is checked out, not checked in: the same check-out form as the On-site list.
+      if (card.onSiteSince !== null) {
+        return (
+          <ScanCheckOut
+            key={card.person.id}
+            card={card}
+            since={card.onSiteSince}
+            timeZone={timeZone}
+            clockFormat={clockFormat}
+            canOverride={canOverride}
+            onClear={onClear}
+          />
+        );
+      }
       const busy = state.phase === 'submitting';
       // The one action is live only when the person can be checked in as they stand (or after a failure, to retry).
       const canSubmit = state.phase === 'ready' || state.phase === 'failed';
