@@ -1,9 +1,34 @@
 import type { ClockFormat } from '@buxa/domain';
 
 /**
- * Times on screen are always the camp's local time, from its IANA zone (`orgs.timezone`), never the server's or the browser's zone.
- * Every caller passes the camp's zone and the signed-in person's clock format explicitly; there are no defaults.
+ * Every formatter takes its zone explicitly and has no default. Which zone is passed is the caller's decision:
+ * - the camp's zone (`orgs.timezone`) decides which camp day a visit belongs to, and is used for day filters;
+ * - the viewer's zone (their browser's, from `VIEWER_TIME_ZONE_COOKIE`) is the zone a person reads a time in.
  */
+
+/** The cookie the browser sets once with its own IANA zone name. It holds nothing else about the person. */
+export const VIEWER_TIME_ZONE_COOKIE = 'buxa_tz';
+
+const MAX_ZONE_LENGTH = 64;
+
+/** True when `zone` is an IANA zone Intl knows. An unknown name makes Intl throw a RangeError. */
+export function isValidTimeZone(zone: string): boolean {
+  if (zone.length === 0 || zone.length > MAX_ZONE_LENGTH) {
+    return false;
+  }
+  try {
+    Intl.DateTimeFormat('en-GB', { timeZone: zone }).format(0);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The zone a person's times are shown in: the cookie's zone when it is a valid IANA zone, otherwise the camp's zone. */
+export function resolveViewerZone(cookieValue: string | undefined, campZone: string): string {
+  return cookieValue !== undefined && isValidTimeZone(cookieValue) ? cookieValue : campZone;
+}
 
 /** "09:05" from an instant, in the camp's zone, on a 24-hour clock. */
 function clock24(instant: string, timeZone: string): string {
