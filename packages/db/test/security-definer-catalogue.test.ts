@@ -43,6 +43,8 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
   rate_limit_hit: 'rate-limit counter: reads and writes only its own key, no tenant data',
   buxa_orgs_with_expired_holds:
     'seat-hold cleanup job (migration 0043): returns camp ids and one member id per camp, takes no argument, and is called only by the CRON_SECRET route',
+  buxa_camps_with_open_camper_visits:
+    'scheduled 23:00 check-out (migration 0075): returns camp ids, one member id per camp and the camp zone, takes no argument, and is called only by the CRON_SECRET route',
   buxa_gate_resolve_camp_v1:
     'check-in gate (migration 0068): resolved by the gate link token hash, returns the camp name and time zone only, for a camp not archived',
   buxa_gate_household_for_email_v1:
