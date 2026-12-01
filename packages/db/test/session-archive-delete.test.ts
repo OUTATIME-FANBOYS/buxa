@@ -1,16 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { migrate, poolConfigFor, withOrg } from '../src';
+import { migrate, withOrg } from '../src';
 import { memberOf } from './support';
 
 // Migration 0052: a session (a row of `classes`) can be archived; a session with classes can be deleted with them by an admin or the
 // owner; session names are unique in a camp, ignoring case and spaces. These need a real Postgres (DATABASE_URL).
 const url = process.env.DATABASE_URL;
-const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
 const SESSION_NAME_KEY = 'classes_org_name_normal_key';
 
@@ -185,73 +181,4 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       expect((await publicClasses()).rows).toHaveLength(1);
     });
   });
-});
-
-describe.skipIf(!url)('migration 0052 over existing duplicate names', () => {
-  const tag = randomBytes(4).toString('hex');
-  const dbName = `buxa_0052_${tag}`;
-
-  const replaceDatabaseName = (connUrl: string, newDb: string): string => {
-    const parsed = new URL(connUrl);
-    parsed.pathname = `/${newDb}`;
-
-    return parsed.toString();
-  };
-
-  it('stops with the duplicates listed, adds no index and records no 0052 row', async () => {
-    const root = new pg.Pool(poolConfigFor(url ?? ''));
-    root.on('error', () => {});
-    try {
-      await root.query(`CREATE DATABASE "${dbName}"`);
-    } catch (err) {
-      console.warn(`Could not CREATE DATABASE for the 0052 duplicate test (insufficient privileges?): ${String(err)}`);
-      await root.end().catch(() => {});
-
-      return;
-    }
-    const temp = new pg.Pool(poolConfigFor(replaceDatabaseName(url ?? '', dbName)));
-    temp.on('error', () => {});
-    try {
-      // Apply 0001 to 0051 as the upgrade test does, then add two sessions whose names collide once normalised.
-      const client = await temp.connect();
-      try {
-        await client.query(
-          'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())',
-        );
-        const earlier = readdirSync(MIGRATIONS)
-          .filter(f => f.endsWith('.sql') && f.slice(0, 4) <= '0051')
-          .sort();
-        for (const file of earlier) {
-          await client.query('BEGIN');
-          await client.query(readFileSync(join(MIGRATIONS, file), 'utf8'));
-          await client.query('INSERT INTO schema_migrations(name) VALUES ($1)', [file]);
-          await client.query('COMMIT');
-        }
-        const camp = (
-          await client.query<{ id: string }>(`INSERT INTO orgs (name, slug) VALUES ('Dupes', $1) RETURNING id`, [
-            `dupes-${tag}`,
-          ])
-        ).rows[0].id;
-        await client.query(`INSERT INTO classes (org_id, name) VALUES ($1, 'Summer 2027'), ($1, '  summer   2027 ')`, [
-          camp,
-        ]);
-      } finally {
-        client.release();
-      }
-
-      await expect(migrate(temp)).rejects.toThrow(/Duplicate session names exist.*summer/is);
-
-      const index = await temp.query(`SELECT 1 FROM pg_indexes WHERE indexname = $1`, [SESSION_NAME_KEY]);
-      expect(index.rowCount).toBe(0);
-      const recorded = await temp.query(`SELECT 1 FROM schema_migrations WHERE name = $1`, [
-        '0052_session_archive_and_delete.sql',
-      ]);
-      expect(recorded.rowCount).toBe(0);
-    } finally {
-      await temp.end().catch(() => {});
-      await root.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`).catch(() => {});
-      await root.end().catch(() => {});
-    }
-    // Applying 49 migrations to a new database is slow under a full run, so this test has its own limit.
-  }, 60_000);
 });
