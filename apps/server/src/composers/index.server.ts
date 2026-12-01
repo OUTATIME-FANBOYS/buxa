@@ -17,6 +17,7 @@ export * from './camp/createCampAction';
 export * from './camp/failures';
 export * from './camp/loadCamp';
 export * from './camp/renameCampAction';
+export * from './camp/setTimeZoneAction';
 export * from './camp/selectCampAction';
 export * from './members/loadTeacherOptions';
 export * from './people/addMembershipAction';

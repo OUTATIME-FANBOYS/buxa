@@ -35,6 +35,11 @@ export interface OrgRepository {
   createWithOwner(input: NewOrgInput, ownerId: string): Promise<CreatedOrg>;
   get(userId: string, orgId: string): Promise<Org>;
   rename(actor: Actor, input: OrgPatchInput): Promise<OrgSummary>;
+  /**
+   * Sets the camp's IANA zone and records `camp.timezone_change` with the old and new zone, atomically. Stored times are not touched.
+   * Setting the zone it already has changes nothing and records nothing. The caller has checked org:update and the zone.
+   */
+  setTimeZone(actor: Actor, timezone: string): Promise<void>;
   /** Sets the camp's seat hold length (null for the default) and records the audit entry, atomically. The caller has checked org:update. */
   setHoldMinutes(actor: Actor, minutes: number | null): Promise<void>;
   listMembers(userId: string, orgId: string): Promise<Member[]>;

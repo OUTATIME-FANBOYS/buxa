@@ -5,7 +5,6 @@
 import { z } from 'zod';
 import {
   CLOCK_FORMATS,
-  DEFAULT_TIMEZONE,
   HOLD_MINUTES_MAX,
   HOLD_MINUTES_MIN,
   ORG_ACCESS_KEYS,
@@ -74,22 +73,21 @@ export type Members = z.infer<typeof MembersSchema>;
 
 /** What a client may send. */
 const NameSchema = z.string().trim().min(1, 'Enter a camp name.').max(120);
-export const TimeZoneSchema = z
-  .string()
-  .refine(isTimeZone, 'Choose a valid time zone, for example America/Los_Angeles.');
+/** A camp's IANA zone. It must be a zone the runtime lists (isTimeZone): free text and aliases are refused. */
+export const TimeZoneSchema = z.string().refine(isTimeZone, 'Choose a valid time zone.');
+/** A camp is created with the zone of the browser that made it. A missing or unknown zone is refused. */
 export const NewOrgInputSchema = z.object({
   name: NameSchema,
   slug: z.string().refine(isSlug, SLUG_HINT),
-  timezone: TimeZoneSchema.default(DEFAULT_TIMEZONE),
+  timezone: TimeZoneSchema,
 });
 export type NewOrgInput = z.infer<typeof NewOrgInputSchema>;
-export const OrgPatchInputSchema = z
-  .object({
-    name: NameSchema.optional(),
-    timezone: TimeZoneSchema.optional(),
-  })
-  .refine(v => v.name !== undefined || v.timezone !== undefined, 'Nothing to change.');
+/** The camp's name only. The zone changes through TimeZoneInputSchema, so every change is audited as camp.timezone_change. */
+export const OrgPatchInputSchema = z.object({ name: NameSchema });
 export type OrgPatchInput = z.infer<typeof OrgPatchInputSchema>;
+/** The camp's time zone, from the camp settings form (org:update). */
+export const TimeZoneInputSchema = z.object({ timezone: TimeZoneSchema });
+export type TimeZoneInput = z.infer<typeof TimeZoneInputSchema>;
 
 /**
  * The seat hold length from the camp settings form, as the field posts it. An empty field means the default (null, 15 minutes).

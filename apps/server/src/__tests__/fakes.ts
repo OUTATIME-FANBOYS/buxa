@@ -311,15 +311,25 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     if (!o) {
       return Promise.reject(new OrgNotFoundError());
     }
-    if (input.name !== undefined) {
-      o.name = input.name;
-    }
-    if (input.timezone !== undefined) {
-      o.timezone = input.timezone;
-    }
-    this.database.record(actor, 'org.update', 'org', o.id);
+    o.name = input.name;
+    this.database.record(actor, 'org.update', 'org', o.id, { name: input.name });
 
     return Promise.resolve({ id: o.id, name: o.name, slug: o.slug });
+  }
+
+  setTimeZone(actor: Actor, timezone: string): Promise<void> {
+    const o = this.orgs.get(actor.orgId);
+    if (!o) {
+      return Promise.reject(new OrgNotFoundError());
+    }
+    if (o.timezone === timezone) {
+      return Promise.resolve();
+    }
+    const previous = o.timezone;
+    o.timezone = timezone;
+    this.database.record(actor, 'camp.timezone_change', 'org', o.id, { from: previous, to: timezone });
+
+    return Promise.resolve();
   }
 
   setHoldMinutes(actor: Actor, minutes: number | null): Promise<void> {
