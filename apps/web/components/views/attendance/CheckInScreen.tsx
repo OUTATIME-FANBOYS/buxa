@@ -35,7 +35,7 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
       </div>
     );
   }
-  const { timeZone, clockFormat } = await campClock(actor);
+  const { viewerZone, clockFormat } = await campClock(actor);
   const canOverride = authorize(actor, 'attendance:override').allow;
   const sessions = await loadCheckInSessions(actor);
   const tab: CheckInTab = resolveCheckInTab(searchParams.tab);
@@ -59,7 +59,7 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
       />
       <CheckInTabs tabs={CHECK_IN_TABS} active={tab} />
       <div hidden={tab !== 'scan'}>
-        <CheckInConsole timeZone={timeZone} clockFormat={clockFormat} canOverride={canOverride} sessions={sessions} />
+        <CheckInConsole timeZone={viewerZone} clockFormat={clockFormat} canOverride={canOverride} sessions={sessions} />
       </div>
       <div hidden={tab !== 'family'} className="checkin-family">
         <DeskFamilyCheckIn />

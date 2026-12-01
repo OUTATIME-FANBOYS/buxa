@@ -21,8 +21,8 @@ export async function OnSiteScreen() {
       </div>
     );
   }
-  const [entries, { timeZone, clockFormat }] = await Promise.all([loadOnSiteEntries(actor), campClock(actor)]);
-  const rows = entries.map(entry => toOnSiteRow(entry, timeZone, clockFormat));
+  const [entries, { viewerZone, clockFormat }] = await Promise.all([loadOnSiteEntries(actor), campClock(actor)]);
+  const rows = entries.map(entry => toOnSiteRow(entry, viewerZone, clockFormat));
   const canRecord = authorize(actor, 'attendance:record').allow;
   const canOverride = authorize(actor, 'attendance:override').allow;
 
