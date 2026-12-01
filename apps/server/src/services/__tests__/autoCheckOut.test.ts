@@ -5,15 +5,38 @@ import { createCamp, type Camp } from './support';
 const FROM = '2027-07-01T00:00:00Z';
 const TO = '2027-08-01T00:00:00Z';
 
-/** A person on the roster with a membership that covers the test week, so they can check in. */
+/**
+ * A household with a guardian, so a camper can be added to it: a camper needs a household that has a parent or guardian.
+ * Returns the household's id.
+ */
+async function guardianHousehold(camp: Camp, familyName: string): Promise<string> {
+  const admin = camp.actor('admin');
+  const guardian = await camp.people.create(admin, {
+    dateOfBirth: '1985-06-15',
+    phone: '+1 555 0100',
+    givenName: 'Parent',
+    familyName,
+    roles: ['guardian'],
+    newHouseholdName: `${familyName} family`,
+    relationship: 'Mother',
+  });
+  const household = (await camp.people.get(admin, guardian.id)).households[0];
+
+  return household.id;
+}
+
+/** A person on the roster with a membership that covers the test week, so they can check in. A camper joins a guardian's household. */
 async function person(camp: Camp, givenName: string, roles: CampRole[]): Promise<string> {
   const admin = camp.actor('admin');
+  const isCamper = roles.includes('camper');
+  const householdId = isCamper ? await guardianHousehold(camp, `${givenName}-family`) : undefined;
   const created = await camp.people.create(admin, {
     phone: '+1 555 0100',
     givenName,
     familyName: 'Test',
     roles,
     dateOfBirth: '2014-03-01',
+    ...(householdId ? { householdId, relationship: 'Child' } : {}),
   });
   await camp.memberships.add(admin, {
     personId: created.id,
