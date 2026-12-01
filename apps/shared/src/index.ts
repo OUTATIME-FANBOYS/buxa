@@ -87,6 +87,7 @@ export * from './theme';
 export * from './time';
 export * from './tones';
 export { displayName as attendanceDisplayName } from './name';
+export * from './classes/classState';
 export * from './classes/copy';
 export * from './classes/importState';
 export * from './classes/localTime';
