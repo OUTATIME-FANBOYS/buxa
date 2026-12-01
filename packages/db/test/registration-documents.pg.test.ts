@@ -1,116 +1,88 @@
 import { randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate, poolConfigFor } from '../src';
 
 const url = process.env.DATABASE_URL;
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
-// Migrations 0060 (form attachments) and 0061 (document questions) are additive: new tables and a new function. This test builds
-// a database at 0059, stores a registration with its answers and a form with its published version, then applies 0060 and 0061 to
-// it. The existing rows must survive unchanged, and the new tables must be empty and in place.
-describe.skipIf(!url)('migrations 0060 and 0061 on a database that already has registrations', () => {
+// Form attachments (migration 0062) and registration documents (migration 0063) are part of the baseline. This test builds a
+// fresh database, stores a form with its published version and a registration with its answers, and checks that the answers
+// come back unchanged and that the document tables are in place and empty. It used to check an upgrade from 0059; the squash
+// removed those files, so the upgrade path no longer exists to test.
+describe.skipIf(!url)('registration documents on a fresh database', () => {
   const tag = randomBytes(4).toString('hex');
-  const tempDbName = `buxa_docs_upgrade_${tag}`;
-  let rootPool: pg.Pool;
-  let tempPool: pg.Pool | null = null;
+  const dbName = `buxa_docs_${tag}`;
+  let root: pg.Pool | null = null;
+  let pool: pg.Pool | null = null;
+  let applied: string[] = [];
   let registrationId = '';
   const answers = {
     standard: { camperFirstName: 'Ada', camperLastName: 'Lovelace', camperBirthDate: '2014-03-09' },
     custom: { photos: true },
   };
 
-  const replaceDatabaseName = (connUrl: string, newDb: string): string => {
-    const parsed = new URL(connUrl);
-    parsed.pathname = `/${newDb}`;
-
-    return parsed.toString();
-  };
-
   beforeAll(async () => {
     if (!url) {
       return;
     }
-    rootPool = new pg.Pool(poolConfigFor(url));
-    rootPool.on('error', () => {});
-    await rootPool.query(`CREATE DATABASE "${tempDbName}"`);
-    tempPool = new pg.Pool(poolConfigFor(replaceDatabaseName(url, tempDbName)));
-    tempPool.on('error', () => {});
+    root = new pg.Pool(poolConfigFor(url));
+    root.on('error', () => {});
+    await root.query(`CREATE DATABASE "${dbName}"`);
+    const parsed = new URL(url);
+    parsed.pathname = `/${dbName}`;
+    pool = new pg.Pool(poolConfigFor(parsed.toString()));
+    pool.on('error', () => {});
+    applied = await migrate(pool);
 
-    const client = await tempPool.connect();
-    try {
-      await client.query(
-        'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())',
-      );
-      const before = readdirSync(DIR)
-        .filter(f => f.endsWith('.sql') && f.slice(0, 4) <= '0059')
-        .sort();
-      for (const file of before) {
-        await client.query('BEGIN');
-        await client.query(readFileSync(join(DIR, file), 'utf8'));
-        await client.query('INSERT INTO schema_migrations(name) VALUES ($1)', [file]);
-        await client.query('COMMIT');
-      }
-
-      const org = await client.query<{ id: string }>(`INSERT INTO orgs (name, slug) VALUES ($1, $2) RETURNING id`, [
-        `Docs upgrade ${tag}`,
-        `docs-upgrade-${tag}`,
-      ]);
-      const orgId = org.rows[0]?.id ?? '';
-      const user = await client.query<{ id: string }>(
-        `INSERT INTO users (email, name) VALUES ($1, 'Upgrade') RETURNING id`,
-        [`docs-upgrade-${tag}@upgrade.test`],
-      );
-      const userId = user.rows[0]?.id ?? '';
-      await client.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'admin')`, [orgId, userId]);
-      const form = await client.query<{ id: string }>(
-        `INSERT INTO registration_forms (org_id, name) VALUES ($1, 'Summer') RETURNING id`,
-        [orgId],
-      );
-      const formId = form.rows[0]?.id ?? '';
-      await client.query(
-        `INSERT INTO registration_form_versions (org_id, form_id, version, fields) VALUES ($1, $2, 1, '[]'::jsonb)`,
-        [orgId, formId],
-      );
-      await client.query('UPDATE registration_forms SET published_version = 1 WHERE id = $1', [formId]);
-      const registration = await client.query<{ id: string }>(
-        `INSERT INTO registrations (org_id, form_id, form_version, answers) VALUES ($1, $2, 1, $3::jsonb) RETURNING id`,
-        [orgId, formId, JSON.stringify(answers)],
-      );
-      registrationId = registration.rows[0]?.id ?? '';
-    } finally {
-      client.release();
-    }
+    const org = await pool.query<{ id: string }>(`INSERT INTO orgs (name, slug) VALUES ($1, $2) RETURNING id`, [
+      `Docs ${tag}`,
+      `docs-${tag}`,
+    ]);
+    const orgId = org.rows[0].id;
+    const form = await pool.query<{ id: string }>(
+      `INSERT INTO registration_forms (org_id, name) VALUES ($1, 'Summer') RETURNING id`,
+      [orgId],
+    );
+    const formId = form.rows[0].id;
+    await pool.query(
+      `INSERT INTO registration_form_versions (org_id, form_id, version, fields) VALUES ($1, $2, 1, '[]'::jsonb)`,
+      [orgId, formId],
+    );
+    await pool.query('UPDATE registration_forms SET published_version = 1 WHERE id = $1', [formId]);
+    const registration = await pool.query<{ id: string }>(
+      `INSERT INTO registrations (org_id, form_id, form_version, answers) VALUES ($1, $2, 1, $3::jsonb) RETURNING id`,
+      [orgId, formId, JSON.stringify(answers)],
+    );
+    registrationId = registration.rows[0].id;
   });
 
   afterAll(async () => {
-    if (tempPool) {
-      await tempPool.end().catch(() => {});
+    if (pool) {
+      await pool.end().catch(() => {});
     }
-    if (rootPool) {
-      await rootPool.query(`DROP DATABASE IF EXISTS "${tempDbName}" WITH (FORCE)`).catch(() => {});
-      await rootPool.end().catch(() => {});
+    if (root) {
+      await root.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`).catch(() => {});
+      await root.end().catch(() => {});
     }
   });
 
-  it('applies 0060 and 0061 and leaves the stored registration exactly as it was', async () => {
-    if (!tempPool) {
+  it('applies the baseline, which includes the form attachment and document tables', () => {
+    if (!pool) {
       return;
     }
-    const applied = await migrate(tempPool);
-    expect(applied).toEqual(
-      expect.arrayContaining(['0062_registration_form_files.sql', '0063_registration_documents.sql']),
-    );
+    expect(applied).toEqual(['0001_baseline.sql']);
+  });
 
-    const row = await tempPool.query<{ answers: unknown }>('SELECT answers FROM registrations WHERE id = $1', [
+  it('keeps the stored answers exactly as they were written, and the document tables are empty', async () => {
+    if (!pool) {
+      return;
+    }
+    const row = await pool.query<{ answers: unknown }>('SELECT answers FROM registrations WHERE id = $1', [
       registrationId,
     ]);
     expect(row.rows[0]?.answers).toEqual(answers);
 
-    const files = await tempPool.query<{ forms: string; registrations: string }>(
+    const files = await pool.query<{ forms: string; registrations: string }>(
       `SELECT (SELECT count(*) FROM registration_form_files)::text AS forms,
               (SELECT count(*) FROM registration_files)::text AS registrations`,
     );
