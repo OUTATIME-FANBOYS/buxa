@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Worker that calls the Buxa 23:00 check-out route every 10 minutes",
+  "description": "Cloudflare Worker that calls the Buxa 23:00 check-out route hourly",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

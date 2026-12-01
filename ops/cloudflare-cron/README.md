@@ -1,6 +1,6 @@
 # Buxa close-visits Worker
 
-A Cloudflare Worker that calls the 23:00 check-out route of the Buxa web app every 10 minutes:
+A Cloudflare Worker that calls the 23:00 check-out route of the Buxa web app hourly, on the hour:
 `GET <CAMP_URL>/api/cron/close-visits` with `Authorization: Bearer <CRON_SECRET>`.
 
 Vercel Hobby allows only daily cron jobs, so the schedule lives here instead. The Cloudflare free plan allows Cron Triggers at any frequency.
@@ -39,7 +39,7 @@ Run these from this folder (`ops/cloudflare-cron`).
    npx wrangler deploy
    ```
 
-   The cron `*/10 * * * *` is active from the next 10-minute mark.
+   The cron `0 * * * *` is active from the next full hour.
 
 ## Checking a run
 

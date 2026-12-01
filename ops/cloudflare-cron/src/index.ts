@@ -1,5 +1,5 @@
 /**
- * Calls the 23:00 check-out route of the Buxa web app every 10 minutes.
+ * Calls the 23:00 check-out route of the Buxa web app hourly.
  *
  * The route is idempotent: a camper visit is closed once, so running it more often than needed is safe.
  * Vercel Hobby allows only daily cron jobs, which is why this Worker drives the schedule (see README.md).
