@@ -143,7 +143,7 @@ The job runs as one member of each camp that has expired holds, because row-leve
 `GET /api/cron/close-visits` closes, in every camp, the open visits of people with the camper role at 23:00 camp time on the day each visit started (never before its check-in). It writes an `attendance.auto_check_out` audit entry per visit, and one notification per owner and admin of a camp that had visits closed, so they can correct times in the attendance log. Staff visits stay open. It is safe to run twice.
 
 - **Secret:** `CRON_SECRET`, the same variable as the job above (16 characters or more). Set it in Production and Preview, marked **Sensitive**. Without it the route answers 503 and closes nothing; a wrong or missing bearer token gets 401.
-- **Schedule:** `apps/web/vercel.json` runs it every 10 minutes: `"crons": [{ "path": "/api/cron/close-visits", "schedule": "*/10 * * * *" }]`.
+- **Schedule:** `apps/web/vercel.json` runs it once a day at 12:00 UTC: `"crons": [{ "path": "/api/cron/close-visits", "schedule": "0 12 * * *" }]`. Each run closes every open camper visit whose camp-local 23:00 has passed, so one daily run covers all camps (their times are in different zones). Visits from a night stay on the on-site list until that run. Hobby allows daily cron jobs only.
 - **Migration:** 0075 adds `buxa_camps_with_open_camper_visits()`, a definer function that returns only camp ids, one member and the zone. Apply it with the other migrations before the schedule goes live.
 
 ## Phase 3 migrations (0023 to 0040)
