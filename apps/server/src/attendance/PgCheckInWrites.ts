@@ -1,7 +1,44 @@
 import type { Actor } from '@buxa/domain';
 import { recordAudit } from '../audit/recordAudit';
 import type { Db } from '../people/pgRows';
-import { NotOnSiteError, type CheckInRecord, type NewCheckIn, type NewCheckOut } from './AttendanceRepository';
+import {
+  NotOnSiteError,
+  type CheckInRecord,
+  type NewCheckIn,
+  type NewCheckOut,
+  type NewVisitCorrection,
+} from './AttendanceRepository';
+
+/**
+ * Replaces the times of a closed visit and writes `attendance.correct` with the old and new times and the reason. The caller has
+ * locked the row and checked that it is closed; the new check-out is never null, so the row cannot reopen.
+ */
+export async function replaceVisitTimes(
+  db: Db,
+  actor: Actor,
+  before: CheckInRecord,
+  previousCheckedOutAt: string,
+  input: NewVisitCorrection,
+): Promise<void> {
+  await db.query(
+    `UPDATE check_ins SET checked_in_at = $2::timestamptz, checked_out_at = $3::timestamptz WHERE id = $1`,
+    [before.id, input.checkedInAt, input.checkedOutAt],
+  );
+  await recordAudit(db, {
+    actor,
+    action: 'attendance.correct',
+    entity: 'check_in',
+    entityId: before.id,
+    data: {
+      personId: before.personId,
+      previousCheckedInAt: before.checkedInAt,
+      previousCheckedOutAt,
+      checkedInAt: input.checkedInAt,
+      checkedOutAt: input.checkedOutAt,
+      reason: input.reason,
+    },
+  });
+}
 
 /** Inserts a visit and its audit entries (one for the check-in, and one for an override). Returns the new id. */
 export async function insertCheckIn(db: Db, actor: Actor, input: NewCheckIn): Promise<string> {

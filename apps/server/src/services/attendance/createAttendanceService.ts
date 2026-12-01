@@ -4,11 +4,13 @@ import {
   type AttendanceFilter,
   type CheckInInput,
   type CheckOutInput,
+  type CorrectVisitInput,
 } from '@buxa/contracts';
 import {
   can,
   decideCheckIn,
   decideCheckOut,
+  decideVisitCorrection,
   isMinor,
   personAccess,
   teachesVisit,
@@ -35,6 +37,7 @@ import type {
   AttendanceServiceDeps,
   CheckInResult,
   CheckOutResult,
+  CorrectVisitResult,
   OnSiteEntry,
 } from './AttendanceService';
 
@@ -246,6 +249,31 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
         }
         throw error;
       }
+    },
+
+    async correctVisit(actor, input: CorrectVisitInput): Promise<CorrectVisitResult> {
+      assertAllowed(actor, 'attendance:override');
+      const decision = decideVisitCorrection({
+        checkedInAt: input.checkedInAt,
+        checkedOutAt: input.checkedOutAt,
+        reason: input.reason,
+        now: clock(),
+      });
+      if (decision.kind === 'refuse') {
+        return { ok: false, reason: decision.reason };
+      }
+      const outcome = await attendance.correctVisit(actor, {
+        visitId: input.visitId,
+        checkedInAt: new Date(input.checkedInAt).toISOString(),
+        checkedOutAt: new Date(input.checkedOutAt).toISOString(),
+        reason: decision.reason,
+      });
+      if (outcome.kind !== 'corrected') {
+        return { ok: false, reason: outcome.kind };
+      }
+      const [entry] = await entriesOf(actor, [outcome.after]);
+
+      return { ok: true, entry };
     },
 
     async onSite(actor): Promise<OnSiteEntry[]> {

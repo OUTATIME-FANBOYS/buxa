@@ -41,6 +41,18 @@ export interface NewCheckOut {
   overrideReason: string | null;
   note: string | null;
 }
+/** A correction of a closed visit's times. The service has already checked the times and the reason. */
+export interface NewVisitCorrection {
+  visitId: string;
+  checkedInAt: string;
+  checkedOutAt: string;
+  reason: string;
+}
+
+/** What a correction found: the visit before and after, or why it could not be made. */
+export type VisitCorrectionOutcome =
+  { kind: 'corrected'; before: CheckInRecord; after: CheckInRecord } | { kind: 'not_found' } | { kind: 'still_open' };
+
 /** `from` and `to` are instants (the service converts the camp's local days). `from` inclusive, `to` exclusive. Every other part is optional and they combine. */
 export interface AttendanceQuery {
   from: string;
@@ -92,6 +104,12 @@ export interface AttendanceRepository {
   checkIn(actor: Actor, input: NewCheckIn): Promise<CheckInRecord>;
   /** Closes the open visit. Audits `attendance.check_out` (and `attendance.override`). Throws NotOnSiteError. */
   checkOut(actor: Actor, input: NewCheckOut): Promise<CheckInRecord>;
+  /**
+   * Replaces the times of a closed visit in the camp, and audits `attendance.correct` (old and new times, and the reason) in the same
+   * transaction. The visit stays closed, so it can never take the person's open-visit slot. Returns not_found for a visit of
+   * another camp, and still_open for a visit that has no check-out.
+   */
+  correctVisit(actor: Actor, input: NewVisitCorrection): Promise<VisitCorrectionOutcome>;
   /** Newest first, at most MAX_LOG_ROWS. */
   log(userId: string, orgId: string, query: AttendanceQuery): Promise<CheckInRecord[]>;
   /** The sessions and classes the log's filter can name, for the camp. */
