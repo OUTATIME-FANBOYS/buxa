@@ -9,8 +9,9 @@ import type {
   OrgPatchInput,
   OrgSummary,
   SetMemberExpiryInput,
+  TimeZoneInput,
 } from '@buxa/contracts';
-import { can, isValidHoldMinutes, type Actor } from '@buxa/domain';
+import { can, isTimeZone, isValidHoldMinutes, type Actor } from '@buxa/domain';
 import { assertAllowed } from '../auth/authorize';
 import { badRequest, conflict, notFound } from '../http/errors';
 import { isSlugTaken, type OrgRepository } from '../orgs/OrgRepository';
@@ -24,6 +25,11 @@ export interface OrgService {
   createCamp(ownerId: string, input: NewOrgInput): Promise<CreatedOrg>;
   getCamp(actor: Actor): Promise<Org>;
   renameCamp(actor: Actor, input: OrgPatchInput): Promise<OrgSummary>;
+  /**
+   * Needs org:update (owner and admin). Sets the camp's IANA zone, which changes how days and the 23:00 check-out are counted.
+   * Stored times do not change. Refused unless the zone is one the runtime lists. Audited as camp.timezone_change.
+   */
+  setTimeZone(actor: Actor, input: TimeZoneInput): Promise<void>;
   /** Needs org:update (owner and admin). Sets how long a seat hold lasts; null is the default (15 minutes). Holds already placed keep their time. */
   setHoldLength(actor: Actor, input: HoldLengthInput): Promise<void>;
   listMembers(actor: Actor): Promise<Members>;
@@ -63,6 +69,14 @@ export function createOrgService(orgs: OrgRepository): OrgService {
       assertAllowed(actor, 'org:update');
 
       return guard(() => orgs.rename(actor, input));
+    },
+    async setTimeZone(actor, input) {
+      assertAllowed(actor, 'org:update');
+      if (!isTimeZone(input.timezone)) {
+        throw badRequest('Choose a valid time zone.');
+      }
+
+      await guard(() => orgs.setTimeZone(actor, input.timezone));
     },
     async setHoldLength(actor, input) {
       assertAllowed(actor, 'org:update');

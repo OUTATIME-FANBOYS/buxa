@@ -41,6 +41,18 @@ export interface NewCheckOut {
   overrideReason: string | null;
   note: string | null;
 }
+/** A correction of a closed visit's times. The service has already checked the times and the reason. */
+export interface NewVisitCorrection {
+  visitId: string;
+  checkedInAt: string;
+  checkedOutAt: string;
+  reason: string;
+}
+
+/** What a correction found: the visit before and after, or why it could not be made. */
+export type VisitCorrectionOutcome =
+  { kind: 'corrected'; before: CheckInRecord; after: CheckInRecord } | { kind: 'not_found' } | { kind: 'still_open' };
+
 /** `from` and `to` are instants (the service converts the camp's local days). `from` inclusive, `to` exclusive. Every other part is optional and they combine. */
 export interface AttendanceQuery {
   from: string;
@@ -52,6 +64,27 @@ export interface AttendanceQuery {
   classId?: string;
   method?: CheckInMethod;
   checkedInBy?: string;
+}
+
+/** A camp that has at least one open visit of a camper: one member to act as (row-level security needs a member) and the camp's zone. */
+export interface CamperCamp {
+  orgId: string;
+  userId: string;
+  timezone: string;
+}
+
+/** An open visit of a camper, as the scheduled check-out reads it. Instants are ISO strings. */
+export interface OpenCamperVisit {
+  id: string;
+  personId: string;
+  checkedInAt: string;
+}
+
+/** One visit the scheduled check-out closes, at `checkedOutAt`. */
+export interface AutoCheckOut {
+  visitId: string;
+  personId: string;
+  checkedOutAt: string;
 }
 
 /** The choices the log's filter offers: sessions, classes (a series, under its session) and staff. */
@@ -92,8 +125,24 @@ export interface AttendanceRepository {
   checkIn(actor: Actor, input: NewCheckIn): Promise<CheckInRecord>;
   /** Closes the open visit. Audits `attendance.check_out` (and `attendance.override`). Throws NotOnSiteError. */
   checkOut(actor: Actor, input: NewCheckOut): Promise<CheckInRecord>;
+  /**
+   * Replaces the times of a closed visit in the camp, and audits `attendance.correct` (old and new times, and the reason) in the same
+   * transaction. The visit stays closed, so it can never take the person's open-visit slot. Returns not_found for a visit of
+   * another camp, and still_open for a visit that has no check-out.
+   */
+  correctVisit(actor: Actor, input: NewVisitCorrection): Promise<VisitCorrectionOutcome>;
   /** Newest first, at most MAX_LOG_ROWS. */
   log(userId: string, orgId: string, query: AttendanceQuery): Promise<CheckInRecord[]>;
   /** The sessions and classes the log's filter can name, for the camp. */
   filterOptions(userId: string, orgId: string): Promise<AttendanceFilterOptions>;
+  /** The camps with an open visit of a camper. A camp with no member cannot be read under row-level security, so it is left out. */
+  campsWithOpenCamperVisits(): Promise<CamperCamp[]>;
+  /** The camp's open visits of campers, oldest first. */
+  openCamperVisits(userId: string, orgId: string): Promise<OpenCamperVisit[]>;
+  /**
+   * Closes the given visits at their check-out instants, in one transaction with an `attendance.auto_check_out` audit entry per
+   * visit (no user: the system). When any visit closed, the camp's owners and admins get one notification. A visit that is already
+   * closed is skipped, so running it again closes nothing. Returns how many visits closed.
+   */
+  closeAutomatically(userId: string, orgId: string, closures: readonly AutoCheckOut[]): Promise<number>;
 }

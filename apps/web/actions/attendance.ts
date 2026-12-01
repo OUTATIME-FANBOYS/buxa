@@ -1,9 +1,10 @@
 'use server';
 
-import type { CheckInInput, CheckOutInput } from '@buxa/contracts';
+import type { CheckInInput, CheckOutInput, CorrectVisitInput } from '@buxa/contracts';
 import type { ScanInput } from '@buxa/shared';
 import { checkInAction } from '@buxa/server/composers/attendance/checkIn';
 import { checkOutAction } from '@buxa/server/composers/attendance/checkOut';
+import { correctVisitAction } from '@buxa/server/composers/attendance/correctVisit';
 import { scanCodeAction } from '@buxa/server/composers/attendance/scanCode';
 import { searchPeopleAction as searchPeopleActionImpl } from '@buxa/server/composers/attendance/searchPeople';
 
@@ -17,6 +18,10 @@ export async function checkIn(input: CheckInInput) {
 
 export async function checkOut(input: CheckOutInput) {
   return checkOutAction(input);
+}
+
+export async function correctVisit(input: CorrectVisitInput) {
+  return correctVisitAction(input);
 }
 
 export async function scanCode(input: ScanInput) {

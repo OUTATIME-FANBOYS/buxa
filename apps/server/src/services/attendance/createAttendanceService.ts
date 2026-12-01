@@ -4,11 +4,13 @@ import {
   type AttendanceFilter,
   type CheckInInput,
   type CheckOutInput,
+  type CorrectVisitInput,
 } from '@buxa/contracts';
 import {
   can,
   decideCheckIn,
   decideCheckOut,
+  decideVisitCorrection,
   isMinor,
   personAccess,
   teachesVisit,
@@ -16,7 +18,7 @@ import {
   type Actor,
   type LocalDate,
 } from '@buxa/domain';
-import { attendanceFieldValue, encodeCsv, orderFields, sessionsOpenOn } from '@buxa/shared';
+import { CAMP_TIME_ZONE_HEADER, csvFieldValue, encodeCsv, orderFields, sessionsOpenOn } from '@buxa/shared';
 import { assertAllowed } from '../../auth/authorize';
 import { badRequest, notFound } from '../../http/errors';
 import {
@@ -30,11 +32,13 @@ import { assignedTo, teacherScopeOf, type TeacherScope } from '../../classes/tea
 import { localDaysWindow } from '../shared/campDay';
 import { campZone, onSiteByPerson, toSummary } from '../shared/views';
 import { toEntries, authorisedCollectors, pickupOptionsFor } from './visits';
+import { closeCamperVisitsEverywhere } from './autoCheckOut';
 import type {
   AttendanceService,
   AttendanceServiceDeps,
   CheckInResult,
   CheckOutResult,
+  CorrectVisitResult,
   OnSiteEntry,
 } from './AttendanceService';
 
@@ -248,6 +252,31 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       }
     },
 
+    async correctVisit(actor, input: CorrectVisitInput): Promise<CorrectVisitResult> {
+      assertAllowed(actor, 'attendance:override');
+      const decision = decideVisitCorrection({
+        checkedInAt: input.checkedInAt,
+        checkedOutAt: input.checkedOutAt,
+        reason: input.reason,
+        now: clock(),
+      });
+      if (decision.kind === 'refuse') {
+        return { ok: false, reason: decision.reason };
+      }
+      const outcome = await attendance.correctVisit(actor, {
+        visitId: input.visitId,
+        checkedInAt: new Date(input.checkedInAt).toISOString(),
+        checkedOutAt: new Date(input.checkedOutAt).toISOString(),
+        reason: decision.reason,
+      });
+      if (outcome.kind !== 'corrected') {
+        return { ok: false, reason: outcome.kind };
+      }
+      const [entry] = await entriesOf(actor, [outcome.after]);
+
+      return { ok: true, entry };
+    },
+
     async onSite(actor): Promise<OnSiteEntry[]> {
       const scope = await teacherScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
@@ -349,9 +378,15 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       }
       // Names the actor may not see are already blanked by entriesOf, so the CSV never carries a name the page would hide.
       const entries = await entriesOf(actor, records);
-      const rows = entries.map(entry => fields.map(field => attendanceFieldValue(entry, field, request.display)));
+      // Every row names the camp zone its times are written in, in the last column, so each row stands on its own.
+      const zone = request.display.timeZone;
+      const rows = entries.map(entry => [...fields.map(field => csvFieldValue(entry, field, request.display)), zone]);
 
-      return encodeCsv([fields.map(field => ATTENDANCE_FIELD_LABELS[field]), ...rows]);
+      return encodeCsv([[...fields.map(field => ATTENDANCE_FIELD_LABELS[field]), CAMP_TIME_ZONE_HEADER], ...rows]);
+    },
+
+    closeCamperVisitsEverywhere(now) {
+      return closeCamperVisitsEverywhere(attendance, now);
     },
   };
 }

@@ -41,11 +41,25 @@ describe('cards and lookups', () => {
     { entry: entry('p-ada', '2026-11-13T08:12:00Z'), person: ada, isMinor: true, pickupOptions: [] },
   ] as OnSiteEntry[];
 
-  it('attaches the arrival time of people on site and null to the rest', () => {
+  it('attaches the arrival time and check-out choices of people on site, and nothing to the rest', () => {
     expect(cardsFor([ada, sam], onSite)).toEqual([
-      { person: ada, onSiteSince: '2026-11-13T08:12:00Z' },
+      {
+        person: ada,
+        onSiteSince: '2026-11-13T08:12:00Z',
+        checkOut: { isMinor: true, pickupOptions: [] },
+      },
       { person: sam, onSiteSince: null },
     ]);
+    expect(cardsFor([sam], onSite)[0]).not.toHaveProperty('checkOut');
+  });
+
+  it('carries the pickup choices of a camper on site, so the scan result can offer the collector list', () => {
+    const guardian = { personId: 'p-grace', name: 'Grace Lee', relationship: 'Mother' };
+    const camper = [
+      { entry: entry('p-ada', '2026-11-13T08:12:00Z'), person: ada, isMinor: true, pickupOptions: [guardian] },
+    ] as OnSiteEntry[];
+
+    expect(cardsFor([ada], camper)[0]?.checkOut).toEqual({ isMinor: true, pickupOptions: [guardian] });
   });
 
   it('answers a scan of an unknown code with one neutral unknown', () => {
@@ -55,7 +69,11 @@ describe('cards and lookups', () => {
   it('answers a scan of a person with their card', () => {
     expect(lookupFor({ kind: 'person', person: ada }, onSite)).toEqual({
       kind: 'person',
-      card: { person: ada, onSiteSince: '2026-11-13T08:12:00Z' },
+      card: {
+        person: ada,
+        onSiteSince: '2026-11-13T08:12:00Z',
+        checkOut: { isMinor: true, pickupOptions: [] },
+      },
     });
   });
 });

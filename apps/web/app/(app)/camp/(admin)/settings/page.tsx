@@ -22,6 +22,7 @@ export default async function Page() {
         id: camp.orgId,
         name: org.name,
         holdMinutes: org.holdMinutes,
+        timezone: org.timezone,
         canRename: authorize(actor, 'org:update').allow,
         canArchive: authorize(actor, 'org:archive').allow,
         canDelete: authorize(actor, 'org:delete').allow,

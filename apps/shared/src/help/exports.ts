@@ -19,7 +19,7 @@ export const EXPORTS_SECTION: HelpSectionContent = {
       ],
       after: [
         'Only admins and owners see Download CSV.',
-        'The file is named after the dates, for example attendance-2027-06-07-to-2027-06-08.csv.',
+        'The file is named after the dates and the camp time zone, for example attendance-2027-06-07-to-2027-06-08-America-Los_Angeles.csv.',
       ],
     },
     {
@@ -29,7 +29,7 @@ export const EXPORTS_SECTION: HelpSectionContent = {
         headers: ['Column', 'What it holds'],
         rows: [
           ['Person', 'The name of the person who came in.'],
-          ['Checked in', 'When they came in. Times are UTC and end in Z.'],
+          ['Checked in', 'When they came in, in camp time with its UTC offset, for example 2027-07-05T11:30:00-07:00.'],
           ['Checked in by', 'The staff member who recorded the arrival.'],
           ['Method', 'How they were found: qr (badge scan), search (name search) or manual.'],
           ['Checked out', 'When they left. Blank while they are still on site.'],
@@ -37,6 +37,7 @@ export const EXPORTS_SECTION: HelpSectionContent = {
           ['Collected by', 'For a child, the guardian who collected them. Blank otherwise.'],
           ['Override reason', 'The written reason when an admin allowed a refused check-in or check-out.'],
           ['Note', 'Free text that staff wrote. See Privacy before you put anything here.'],
+          ['Camp time zone', 'The zone the times are in, for example America/Los_Angeles. The same on every row.'],
         ],
       },
     },

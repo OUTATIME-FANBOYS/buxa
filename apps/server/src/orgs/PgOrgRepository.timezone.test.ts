@@ -42,16 +42,37 @@ describe.skipIf(!url)('PgOrgRepository timezone', () => {
     expect(rows[0].timezone).toBe('UTC');
   });
 
-  it('rename changes the timezone when given, and keeps it when not', async () => {
+  it('setTimeZone changes the zone and writes one camp.timezone_change entry with both zones', async () => {
+    const created = await repo.createWithOwner(
+      { name: 'Zone camp', slug: `tz-change-${tag}`, timezone: 'Europe/London' },
+      ownerId,
+    );
+    const actor = { userId: ownerId, orgId: created.id, role: 'owner' as const };
+    await repo.setTimeZone(actor, 'America/New_York');
+    expect((await repo.get(ownerId, created.id)).timezone).toBe('America/New_York');
+
+    const { rows } = await pool.query<{ data: { from: string; to: string } }>(
+      `SELECT data FROM audit_log WHERE org_id = $1 AND action = 'camp.timezone_change'`,
+      [created.id],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.data).toEqual({ from: 'Europe/London', to: 'America/New_York' });
+
+    await repo.setTimeZone(actor, 'America/New_York');
+    const again = await pool.query(`SELECT 1 FROM audit_log WHERE org_id = $1 AND action = 'camp.timezone_change'`, [
+      created.id,
+    ]);
+    expect(again.rowCount).toBe(1);
+  });
+
+  it('rename changes the name and keeps the zone', async () => {
     const created = await repo.createWithOwner(
       { name: 'Rename camp', slug: `tz-rename-${tag}`, timezone: 'Europe/London' },
       ownerId,
     );
     const actor = { userId: ownerId, orgId: created.id, role: 'owner' as const };
-    await repo.rename(actor, { timezone: 'America/New_York' });
-    expect((await repo.get(ownerId, created.id)).timezone).toBe('America/New_York');
     await repo.rename(actor, { name: 'Renamed' });
     const after = await repo.get(ownerId, created.id);
-    expect(after).toMatchObject({ name: 'Renamed', timezone: 'America/New_York' });
+    expect(after).toMatchObject({ name: 'Renamed', timezone: 'Europe/London' });
   });
 });

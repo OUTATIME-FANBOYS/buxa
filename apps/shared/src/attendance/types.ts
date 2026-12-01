@@ -1,5 +1,5 @@
 import type { AttendanceEntry, PersonSummary } from '@buxa/contracts';
-import type { AccessStatus } from '@buxa/domain';
+import type { AccessStatus, VisitCorrectionRefusal } from '@buxa/domain';
 
 /** Expected outcomes are results, not exceptions, so a screen can render each one. Unexpected problems still throw. */
 export type CheckInResult =
@@ -16,6 +16,11 @@ export type CheckOutResult =
   | { ok: false; reason: 'pickup_required'; canOverride: boolean; guardians: PickupOption[] }
   | { ok: false; reason: 'pickup_not_authorised'; canOverride: boolean; guardians: PickupOption[] }
   | { ok: false; reason: 'override_needs_reason' };
+
+/** An admin's correction of a closed visit's times. The refusals are the domain's rules, plus a missing visit and an open one. */
+export type CorrectVisitResult = { ok: true; entry: AttendanceEntry } | { ok: false; reason: CorrectVisitRefusal };
+
+export type CorrectVisitRefusal = VisitCorrectionRefusal | 'not_found' | 'still_open';
 
 /** Someone who may collect a child (a guardian with can_pickup in one of the child's households). */
 export interface PickupOption {

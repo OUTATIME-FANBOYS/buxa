@@ -41,7 +41,7 @@ describe('GET /camp/attendance/export', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('text/csv; charset=utf-8');
     expect(response.headers.get('Content-Disposition')).toBe(
-      'attachment; filename="attendance-2026-11-10-to-2026-11-12.csv"',
+      'attachment; filename="attendance-2026-11-10-to-2026-11-12-UTC.csv"',
     );
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     // Response.text() drops a byte-order mark, so read the bytes: EF BB BF, then the CSV.

@@ -63,11 +63,10 @@ export class PgOrgRepository implements OrgRepository {
 
   rename(actor: Actor, input: OrgPatchInput): Promise<OrgSummary> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
-      const { rows } = await db.query<OrgSummary>(
-        `UPDATE orgs SET name = coalesce($1, name), timezone = coalesce($2, timezone)
-         WHERE id = $3 RETURNING id, name, slug`,
-        [input.name ?? null, input.timezone ?? null, actor.orgId],
-      );
+      const { rows } = await db.query<OrgSummary>(`UPDATE orgs SET name = $1 WHERE id = $2 RETURNING id, name, slug`, [
+        input.name,
+        actor.orgId,
+      ]);
       if (!rows[0]) {
         throw new OrgNotFoundError();
       }
@@ -76,13 +75,43 @@ export class PgOrgRepository implements OrgRepository {
         action: 'org.update',
         entity: 'org',
         entityId: actor.orgId,
-        data: {
-          ...(input.name !== undefined && { name: input.name }),
-          ...(input.timezone !== undefined && { timezone: input.timezone }),
-        },
+        data: { name: input.name },
       });
 
       return rows[0];
+    });
+  }
+
+  /**
+   * Reads the zone it replaces and writes the new one in the same transaction, so the audit row holds both. The row policy lets
+   * only an admin or the owner update the camp (migration 0036); the grant lets the request role change `timezone` (0021).
+   */
+  setTimeZone(actor: Actor, timezone: string): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, async db => {
+      const { rows: before } = await db.query<{ timezone: string }>('SELECT timezone FROM orgs WHERE id = $1', [
+        actor.orgId,
+      ]);
+      if (!before[0]) {
+        throw new OrgNotFoundError();
+      }
+      const previous = before[0].timezone;
+      if (previous === timezone) {
+        return;
+      }
+      const { rows } = await db.query<{ id: string }>('UPDATE orgs SET timezone = $1 WHERE id = $2 RETURNING id', [
+        timezone,
+        actor.orgId,
+      ]);
+      if (!rows[0]) {
+        throw new OrgNotFoundError();
+      }
+      await recordAudit(db, {
+        actor,
+        action: 'camp.timezone_change',
+        entity: 'org',
+        entityId: actor.orgId,
+        data: { from: previous, to: timezone },
+      });
     });
   }
 

@@ -27,7 +27,7 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       </div>
     );
   }
-  const { timeZone, clockFormat } = await campClock(actor);
+  const { timeZone, viewerZone, clockFormat } = await campClock(actor);
   const parsed = parseLogFilter(searchParams, toLocalDate(new Date(), timeZone));
   const [people, entries, choices] = await Promise.all([
     loadPeopleOptions(actor),
@@ -35,6 +35,7 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
     loadFilterChoices(actor),
   ]);
   const canExport = authorize(actor, 'attendance:export').allow;
+  const canCorrect = authorize(actor, 'attendance:override').allow;
   const values = parsed.ok
     ? {
         from: parsed.filter.from,
@@ -61,9 +62,10 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
     <div className="page">
       <PageHeader
         title="Attendance"
-        subtitle="Who came in and out, in camp time."
+        subtitle="Who came in and out. The days are camp days."
         actions={<Button href={helpLink('exports')}>{HELP_LINK_LABEL}</Button>}
       />
+      {viewerZone !== timeZone && <p className="muted">Times are shown in your time zone ({viewerZone}).</p>}
       <LogFilters values={values} people={people} choices={choices}>
         {parsed.ok && canExport && <AttendanceCsvDownload filter={parsed.filter} />}
       </LogFilters>
@@ -71,7 +73,9 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       {parsed.ok && entries.length === 0 && (
         <Empty icon="list" title="No visits for these days" body="Try a wider range, or another person." />
       )}
-      {parsed.ok && entries.length > 0 && <LogTable entries={entries} timeZone={timeZone} clockFormat={clockFormat} />}
+      {parsed.ok && entries.length > 0 && (
+        <LogTable entries={entries} timeZone={viewerZone} clockFormat={clockFormat} canCorrect={canCorrect} />
+      )}
     </div>
   );
 }

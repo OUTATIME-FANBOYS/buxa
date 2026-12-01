@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createScanDeduper } from '../dedupe';
-import { normalizeScan } from '../scan-input';
-
-describe('normalizeScan', () => {
-  it('trims and drops empties', () => {
-    expect(normalizeScan('  bx1.abc \n')).toBe('bx1.abc');
-    expect(normalizeScan('   ')).toBeNull();
-    expect(normalizeScan('')).toBeNull();
-  });
-});
 
 describe('createScanDeduper', () => {
   it('ignores the same code within the window, accepts it after', () => {

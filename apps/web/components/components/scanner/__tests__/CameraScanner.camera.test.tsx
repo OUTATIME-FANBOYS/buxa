@@ -70,8 +70,8 @@ describe('camera scanner', () => {
     act(() => handle.current?.start());
     await flush();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Camera access is blocked.');
-    expect(host.textContent).toContain('You can still type the code or name above.');
-    act(() => buttonByText('Try the camera again')?.click());
+    expect(host.textContent).toContain('Or cancel and find the name on the page.');
+    act(() => buttonByText('Try again')?.click());
     expect(getUserMedia).toHaveBeenCalledTimes(2);
   });
 
@@ -81,7 +81,8 @@ describe('camera scanner', () => {
     act(() => handle.current?.start());
     await flush();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('The camera could not start.');
-    expect(buttonByText('Try the camera again')).toBeDefined();
+    expect(buttonByText('Try again')).toBeDefined();
+    expect(host.textContent).toContain('cancel and find the name on the page');
   });
 
   it('stop switches the camera off once it is running', async () => {
