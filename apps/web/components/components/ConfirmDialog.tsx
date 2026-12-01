@@ -21,6 +21,8 @@ export interface ConfirmDialogProps {
   variant?: ConfirmVariant;
   /** The action's label, for example "Delete" or "Archive camp". */
   confirmLabel: string;
+  /** A lucide icon name for a `neutral` action, for example "user-minus". A `danger` action always has the trash icon. */
+  confirmIcon?: string;
   /** The action's label while `pending`, for example "Deleting...". Defaults to the confirm label. */
   pendingLabel?: string;
   /** Defaults to "Cancel". A back step can use "Back". */
@@ -58,6 +60,7 @@ export function ConfirmDialog({
   body,
   variant = 'danger',
   confirmLabel,
+  confirmIcon,
   pendingLabel,
   cancelLabel = 'Cancel',
   onCancel,
@@ -98,6 +101,7 @@ export function ConfirmDialog({
         variant="primary"
         type={formId ? 'submit' : 'button'}
         form={formId}
+        icon={confirmIcon}
         disabled={disabled}
         onClick={formId ? undefined : onConfirm}
       >

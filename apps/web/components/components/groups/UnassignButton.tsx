@@ -4,7 +4,7 @@ import { useActionState, useCallback, useEffect, useState } from 'react';
 import { idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { unassignAction } from '@/actions/groups';
-import { FormPopUp } from '@/components/components';
+import { ConfirmDialog } from '@/components/components/ConfirmDialog';
 import { Button } from '@/components/elements';
 import { HiddenField } from '@/components/atoms';
 import { FormRefusal } from './AssignDialog';
@@ -88,21 +88,27 @@ function UnassignPopUp({
   }, [state, onDone, personName, groupName]);
 
   return (
-    <FormPopUp
+    <ConfirmDialog
       title={`Unassign ${personName}`}
-      intro={`Remove ${personName} from ${groupName} for this session. They can be placed again later.`}
-      formId={FORM_ID}
-      submitLabel="Unassign"
+      variant="neutral"
+      className="class-dialog"
+      confirmLabel="Unassign"
+      confirmIcon="user-minus"
       pendingLabel="Unassigning..."
-      submitIcon="user-minus"
       pending={pending}
       onCancel={onCancel}
-    >
-      <form id={FORM_ID} action={formAction} className="stack">
-        <HiddenField name="sessionId" value={sessionId} />
-        <HiddenField name="personId" value={personId} />
-        <FormRefusal state={state} />
-      </form>
-    </FormPopUp>
+      formId={FORM_ID}
+      formAction={formAction}
+      body={
+        <>
+          <p className="muted">
+            Remove {personName} from {groupName} for this session. They can be placed again later.
+          </p>
+          <HiddenField name="sessionId" value={sessionId} />
+          <HiddenField name="personId" value={personId} />
+          <FormRefusal state={state} />
+        </>
+      }
+    />
   );
 }
