@@ -1,0 +1,11 @@
+name = "buxa-close-visits"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Every 10 minutes. The free Cloudflare plan allows Cron Triggers at any frequency.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+# Replace with the live camp address, for example https://buxa.app (origin only, no path).
+CAMP_URL = "https://replace-with-camp-address.example"
