@@ -3,6 +3,7 @@ export * from './CheckInConsole';
 export * from './CheckInTabs';
 export * from './CheckOutPanel';
 export * from './CorrectVisitButton';
+export * from './DailySummaryTable';
 export * from './LogFilterBar';
 export * from './LogTable';
 export * from './NameSearch';

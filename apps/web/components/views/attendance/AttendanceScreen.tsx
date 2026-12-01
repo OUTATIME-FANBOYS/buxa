@@ -4,10 +4,10 @@ import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
 import { loadFilterChoices, loadLogEntries, loadPeopleOptions } from '@buxa/server/composers/index.server';
 import { Notice } from '@/components/components';
-import { AttendanceCsvDownload, LogFilterBar } from '@/components/components/attendance';
+import { AttendanceCsvDownload, DailySummaryTable, LogFilterBar } from '@/components/components/attendance';
 import { LogTable } from '@/components/components/attendance';
 import { campActor, campClock } from '@buxa/server/composers/index.server';
-import { parseLogFilter } from '@buxa/shared';
+import { campDays, dailySummary, parseLogFilter } from '@buxa/shared';
 import { HELP_LINK_LABEL, helpLink } from '@buxa/shared';
 import { Button } from '@/components/elements';
 
@@ -57,6 +57,11 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       {!parsed.ok && <Notice tone="crit" title="Check the dates" body={parsed.message} />}
       {parsed.ok && entries.length === 0 && (
         <Empty icon="list" title="No visits for these days" body="Try a wider range, or another person." />
+      )}
+      {parsed.ok && entries.length > 0 && (
+        <DailySummaryTable
+          summary={dailySummary(entries, people, campDays(parsed.filter.from, parsed.filter.to), timeZone)}
+        />
       )}
       {parsed.ok && entries.length > 0 && (
         <LogTable entries={entries} timeZone={viewerZone} clockFormat={clockFormat} canCorrect={canCorrect} />
