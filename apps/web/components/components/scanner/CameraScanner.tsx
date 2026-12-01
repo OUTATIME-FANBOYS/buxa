@@ -157,8 +157,8 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
             <strong>{phase === 'denied' ? 'Camera access is blocked.' : 'The camera could not start.'}</strong>
             <span>
               {phase === 'denied'
-                ? 'Allow the camera for this site in your browser settings, then try again. You can still type the code or name above.'
-                : 'Try again, or type the code or name above.'}
+                ? 'Allow the camera for this site in your browser settings, then try again. You can still find the name below.'
+                : 'Try again, or find the name below.'}
             </span>
           </p>
           <Button variant="primary" type="button" onClick={start}>

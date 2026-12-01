@@ -70,7 +70,7 @@ describe('camera scanner', () => {
     act(() => handle.current?.start());
     await flush();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Camera access is blocked.');
-    expect(host.textContent).toContain('You can still type the code or name above.');
+    expect(host.textContent).toContain('You can still find the name below.');
     act(() => buttonByText('Try the camera again')?.click());
     expect(getUserMedia).toHaveBeenCalledTimes(2);
   });

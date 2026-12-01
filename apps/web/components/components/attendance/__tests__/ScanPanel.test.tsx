@@ -8,7 +8,8 @@ describe('ScanPanel', () => {
       <ScanPanel scanRef={{ current: null }} disabled={false} onCode={() => undefined} />,
     );
     expect(html).toContain('class="scan-panel"');
-    expect(html).toContain('Scan a badge, or type a code');
+    expect(html).toContain('Scan a badge');
+    expect(html).not.toContain('type a code');
     expect(html).toContain('Scan with camera');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('aria-controls="camera-scanner"');

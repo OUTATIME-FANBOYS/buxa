@@ -39,7 +39,7 @@ export function ScanPanel({ scanRef, disabled, onCode }: Props) {
 
   return (
     <div className="scan-panel">
-      <ScanField ref={scanRef} label="Scan a badge, or type a code" disabled={disabled} onScan={onCode} />
+      <ScanField ref={scanRef} label="Scan a badge" disabled={disabled} onScan={onCode} />
       {cameraSupported ? (
         <Button
           variant="primary"
@@ -54,7 +54,9 @@ export function ScanPanel({ scanRef, disabled, onCode }: Props) {
           {camera ? 'Close camera' : 'Scan with camera'}
         </Button>
       ) : (
-        <p role="status">Use the scanner field or type the name. This browser cannot read QR codes with the camera.</p>
+        <p role="status">
+          Use the scanner field or find the name below. This browser cannot read QR codes with the camera.
+        </p>
       )}
       <div id="camera-scanner" className="camera-slot" hidden={!camera}>
         <CameraScanner

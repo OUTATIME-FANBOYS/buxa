@@ -15,7 +15,8 @@ describe('CheckInConsole', () => {
     const html = renderToStaticMarkup(
       <CheckInConsole timeZone="Europe/London" clockFormat="24h" canOverride={false} sessions={[]} />,
     );
-    expect(html).toContain('Scan a badge, or type a code');
+    expect(html).toContain('Scan a badge');
+    expect(html).not.toContain('type a code');
     expect(html).toContain('aria-label="Result"');
     expect(html).toContain('aria-label="Find a person"');
     expect(html).toContain('role="status"');
