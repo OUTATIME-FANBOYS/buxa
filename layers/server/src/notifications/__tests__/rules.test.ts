@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { AuditAction } from '@buxa/domain';
 import {
   NOTIFY_RULES,
-  newestFirst,
-  NOTIFICATION_LIMIT,
   recipientsFor,
   type MemberRole,
   type NotifyRule,
@@ -74,19 +72,5 @@ describe('who receives a person added or removed', () => {
     const got = recipientsFor(ruleFor('person.create'), members, null, none, ORG);
     expect(got).toEqual(expect.arrayContaining(['owner', 'admin', 'staff', 'viewer']));
     expect(got).not.toContain('teacher');
-  });
-});
-
-describe('the list', () => {
-  it('shows at most 50, newest first', () => {
-    const rows = Array.from({ length: 60 }, (_, i) => ({
-      id: `n${i}`,
-      createdAt: new Date(Date.UTC(2027, 6, 1, 0, i)).toISOString(),
-    }));
-    const shown = newestFirst(rows);
-    expect(NOTIFICATION_LIMIT).toBe(50);
-    expect(shown).toHaveLength(50);
-    expect(shown[0]?.id).toBe('n59');
-    expect(shown[49]?.id).toBe('n10');
   });
 });

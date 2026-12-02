@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createLogger } from '../log';
-import { isLogLine, type LogLine } from '../types';
+import type { LogLine } from '../types';
+
+/** A parsed log line is a JSON object, not an array or a scalar. */
+const isLogLine = (v: unknown): v is LogLine => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const capture = (level: Parameters<typeof createLogger>[0]) => {
   const lines: LogLine[] = [];

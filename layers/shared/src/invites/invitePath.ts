@@ -14,4 +14,3 @@ export function safeNext(value: string | null | undefined): string {
 }
 
 /** The camp's dev outbox page. It exists only when ENABLE_DEV_OUTBOX is 1. */
-export const DEV_OUTBOX_PATH = '/camp/team/outbox';

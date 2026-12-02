@@ -8,7 +8,6 @@ export const USER = {
   sam: 'u-sam',
   nia: 'u-nia',
 } as const;
-export type PersonId = (typeof USER)[keyof typeof USER];
 
 export const WORKSPACE = { camp: 'w-birchwood' } as const;
 

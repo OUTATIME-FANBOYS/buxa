@@ -74,7 +74,6 @@ export const registrationDocumentPath = (fileId: string): string =>
   `${ROUTES.registration}/documents/${encodeURIComponent(fileId)}`;
 
 /** The page where staff take a registration for a family, on a published form. */
-export const registrationRegisterPath = (formId: string): string => `${registrationFormPath(formId)}/register`;
 
 /** A session's groups and rooms page (phase 4). Needs classes:manage to change them; everyone reads them. */
 export const groupsPath = (sessionId: string): string => `${sessionPath(sessionId)}/groups`;
@@ -89,10 +88,8 @@ export const rosterPrintPath = (sessionId: string): string => `${sessionPath(ses
 export const rosterCsvPath = (sessionId: string): string => `${sessionPath(sessionId)}/roster.csv`;
 
 /** The page that adds a class to a session. */
-export const newClassPath = (sessionId: string): string => `${sessionPath(sessionId)}/classes/new`;
 
 /** The page that changes a person's details. Needs people:update. */
-export const personEditPath = (id: string): string => `${personPath(id)}/edit`;
 
 /** The People page on one of its tabs (`people` or `households`). The URL keeps the tab in `?tab=`, so refresh and back return to it. */
 export const peopleTabPath = (tab: PeopleTab): string => `${ROUTES.people}?tab=${tab}`;

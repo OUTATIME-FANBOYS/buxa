@@ -11,4 +11,3 @@ export function browserClockFormat(): ClockFormat {
 }
 
 /** The IANA time zone the browser is set to, for example "Europe/London". Nothing is stored: the local zone is always the default. */
-export const localTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;

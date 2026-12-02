@@ -6,4 +6,3 @@ export type ScanInput = z.infer<typeof ScanInputSchema>;
 
 /** A name typed into the search box. Empty is allowed: it means "show nothing yet". */
 export const SearchInputSchema = z.object({ query: z.string().trim().max(80) });
-export type SearchInput = z.infer<typeof SearchInputSchema>;

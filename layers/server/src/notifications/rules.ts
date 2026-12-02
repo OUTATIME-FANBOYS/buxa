@@ -118,7 +118,3 @@ export function recipientsFor(
     .map(member => member.userId);
 }
 
-/** The newest `limit` notifications, newest first. The list never shows more than NOTIFICATION_LIMIT. */
-export function newestFirst<T extends { createdAt: string }>(rows: readonly T[], limit = NOTIFICATION_LIMIT): T[] {
-  return [...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
-}
