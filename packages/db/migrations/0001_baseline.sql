@@ -21,6 +21,10 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Since Postgres 16 creating a role does not let its creator switch to it. The migrating login needs this membership so that
+-- request code can SET ROLE buxa_app (it was migration 0004). The login is whoever runs the migration.
+GRANT buxa_app TO CURRENT_USER;
+
 --
 --
 
