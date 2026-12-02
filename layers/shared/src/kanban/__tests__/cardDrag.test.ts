@@ -44,4 +44,81 @@ describe('card drag', () => {
     drag.destroy();
     expect(document.querySelector('.card-ghost')).toBeNull();
   });
+
+  describe('phases of one grab', () => {
+    const press = (pointerType: string, x = 10, y = 10) => {
+      const el = document.createElement('article');
+      el.setAttribute('data-card-id', 'c1');
+      document.body.appendChild(el);
+      const event = { pointerType, button: 0, pointerId: 7, clientX: x, clientY: y, currentTarget: el };
+
+      return { el, event };
+    };
+    const move = (x: number, y: number) =>
+      window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerId: 7, clientX: x, clientY: y }));
+    const ghosts = () => document.querySelectorAll('.card-ghost').length;
+
+    it('stays pressed for a small mouse movement, then lifts a ghost past the threshold', () => {
+      vi.stubGlobal('requestAnimationFrame', () => 0);
+      const drag = createDrag(deps());
+      const { event } = press('mouse');
+      drag.grab(event as never, 'c1');
+      move(12, 12);
+      expect(drag.active()).toBe(false);
+      expect(ghosts()).toBe(0);
+      move(30, 30);
+      expect(drag.active()).toBe(true);
+      expect(ghosts()).toBe(1);
+      drag.destroy();
+      vi.unstubAllGlobals();
+    });
+
+    it('a touch that moves before its hold timer cancels the press and never lifts', () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('requestAnimationFrame', () => 0);
+      const drag = createDrag(deps());
+      const { event } = press('touch');
+      drag.grab(event as never, 'c1');
+      move(40, 10);
+      vi.advanceTimersByTime(300);
+      expect(drag.active()).toBe(false);
+      expect(ghosts()).toBe(0);
+      drag.destroy();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('a touch that holds still lifts the card when its timer fires', () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('requestAnimationFrame', () => 0);
+      const drag = createDrag(deps());
+      const { event } = press('touch');
+      drag.grab(event as never, 'c1');
+      expect(drag.active()).toBe(false);
+      vi.advanceTimersByTime(230);
+      expect(drag.active()).toBe(true);
+      expect(ghosts()).toBe(1);
+      drag.destroy();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('Escape cancels a lifted drag and removes its ghost without moving the card', () => {
+      vi.stubGlobal('requestAnimationFrame', () => 0);
+      const setDrag = vi.fn();
+      const moveTask = vi.fn();
+      const drag = createDrag({ ...deps(), setDrag, latest: () => ({ moveTask, tasks: [], manual: true, columns: [], toast: vi.fn() }) });
+      const { event } = press('mouse');
+      drag.grab(event as never, 'c1');
+      move(30, 30);
+      expect(drag.active()).toBe(true);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(drag.active()).toBe(false);
+      expect(ghosts()).toBe(0);
+      expect(moveTask).not.toHaveBeenCalled();
+      expect(setDrag).toHaveBeenLastCalledWith(null);
+      drag.destroy();
+      vi.unstubAllGlobals();
+    });
+  });
 });
