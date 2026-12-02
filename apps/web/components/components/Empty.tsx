@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 
 export function Empty({
   icon = 'inbox',

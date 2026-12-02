@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef } from 'react';
-import { Button } from '@/components/elements';
-import { Checkbox, Select, TextField } from '@/components/atoms';
+import { Checkbox, Select, TextField, Button } from '@/components/atoms';
 import { fieldError, idle } from '@buxa/shared';
 import { linkHouseholdAction } from '@/actions/people';
 import { FormMessage } from './FormMessage';

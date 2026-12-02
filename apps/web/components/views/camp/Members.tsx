@@ -3,7 +3,7 @@ import { can } from '@buxa/domain';
 import { loadMembers, loadTeacherOptions } from '@buxa/server/composers/index.server';
 import { MembersTable } from '@/components/components/camp';
 import { PageHeader } from '@/components/components';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 import { campContext } from '@buxa/server/composers/index.server';
 

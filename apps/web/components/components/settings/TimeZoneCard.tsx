@@ -2,8 +2,7 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { CAMP_TIME_ZONE_OPTIONS } from '@buxa/domain';
-import { HiddenField, Select } from '@/components/atoms';
-import { Button } from '@/components/elements';
+import { HiddenField, Select, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { fieldError, idle } from '@buxa/shared';
 import { setTimeZoneAction } from '@/actions/camp';

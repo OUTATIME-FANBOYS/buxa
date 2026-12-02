@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormPopUp } from '@/components/components';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { publishSessionAction, setSessionArchivedAction } from '@/actions/classes';
 import type { Session } from '@buxa/contracts';

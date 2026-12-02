@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** A comment box with @mention suggestions drawn from the workspace members. */
 export function CommentComposer({ taskId, members }: { taskId: string; members: { id: string; name: string }[] }) {

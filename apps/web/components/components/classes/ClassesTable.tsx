@@ -1,7 +1,8 @@
 import type { Series } from '@buxa/contracts';
 import { sessionPath } from '@/config/routes';
 import { priceSummary, seriesDaysLabel } from '@buxa/shared';
-import { Button, Pill } from '@/components/elements';
+import { Pill } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { seatFor, seatsLeft } from '@buxa/domain';
 import { EditSeriesButton, type InstructorChoice } from './forms';
 import { ServerActionButton } from '../ServerActionButton';

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { InviteTeacherInputSchema } from '@buxa/contracts';
-import { Button, Field } from '@/components/elements';
+import { Field } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { createTeacherInviteAction } from '@/actions/invites';
 

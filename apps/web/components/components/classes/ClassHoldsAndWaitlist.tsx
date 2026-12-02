@@ -3,7 +3,8 @@
 import { useActionState } from 'react';
 import type { ClockFormat } from '@buxa/domain';
 import { formatCampDateTime, idle } from '@buxa/shared';
-import { Button, Pill } from '@/components/elements';
+import { Pill } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { promoteWaitlistAction } from '@/actions/classes';
 import { ActionMessage } from './forms';
 

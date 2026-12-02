@@ -1,4 +1,3 @@
-export * from '../atoms';
 export * from './Avatar';
 export * from './Field';
 export * from './KindDot';

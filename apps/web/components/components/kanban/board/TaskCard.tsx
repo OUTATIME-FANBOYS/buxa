@@ -7,7 +7,7 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import { firstNameOf } from '@buxa/shared/names';
 import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { Avatar } from '@/components/elements';
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import { Menu } from '@/components/components';
 import { subtaskProgress } from '@buxa/shared';
 import { justDragged } from '@buxa/shared';

@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { HiddenField, TextField } from '@/components/atoms';
-import { Button } from '@/components/elements';
+import { HiddenField, TextField, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { fieldError, idle } from '@buxa/shared';
 import { renameCampAction } from '@/actions/camp';

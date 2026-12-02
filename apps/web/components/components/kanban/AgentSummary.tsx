@@ -4,7 +4,7 @@ import { HBars } from '@/components/components/charts';
 import { Legend } from '@/components/elements';
 import { Avatar } from '@/components/elements';
 import { ROUTES } from '@/config/routes';
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import * as A from '@buxa/shared';
 
 /** Agent work at a glance. Renders nothing unless agents are on and this workspace has one, so plain boards stay plain. */

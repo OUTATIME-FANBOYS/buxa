@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Dialog } from '@/components/components';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { selectCampAction, unarchiveCamp, type ArchivedCamp, type CampActionResult } from '@/actions/camp';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 import { DeleteCampButton } from './DeleteCampButton';
 import { readRecent, writeRecent } from './CampSwitcher';

@@ -2,8 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Dialog } from '@/components/components/Dialog';
-import { Button } from '@/components/elements';
-import { TextField } from '@/components/atoms';
+import { TextField, Button } from '@/components/atoms';
 
 /**
  * `danger` is the red action with the trash icon, used for every delete. `neutral` is a primary action (Archive, Continue).

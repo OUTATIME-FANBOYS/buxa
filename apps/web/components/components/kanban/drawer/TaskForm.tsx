@@ -1,8 +1,8 @@
 import type { Project, Task } from '@buxa/shared';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { Dialog } from '@/components/components';
-import { Field, Button, TAG } from '@/components/elements';
-import { Select } from '@/components/atoms';
+import { Field, TAG } from '@/components/elements';
+import { Select, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useTaskCommands } from '@buxa/middleware/hooks/hooks';
 import { useTaskDraft } from '@buxa/middleware/hooks/hooks';

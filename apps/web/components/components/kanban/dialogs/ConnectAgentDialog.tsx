@@ -1,7 +1,8 @@
 'use client';
 
 import { Dialog } from '@/components/components';
-import { Field, Button } from '@/components/elements';
+import { Field } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { UNREACHABLE, type AgentConnection } from '@buxa/shared';

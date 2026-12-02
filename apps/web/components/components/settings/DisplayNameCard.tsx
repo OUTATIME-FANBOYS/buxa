@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TextField } from '@/components/atoms';
-import { Button } from '@/components/elements';
+import { TextField, Button } from '@/components/atoms';
 import { updateProfileAction } from '@/actions/account';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { NAME_BUTTON, NAME_FIELD, NAME_FIELDS, NAME_FORM, SETTINGS_TILE_HEADING } from './styles';

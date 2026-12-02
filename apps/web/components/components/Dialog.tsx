@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 import { createPortal } from 'react-dom';
 import { project, reduceMotion, rubberband, springAnimate, VelocityTracker } from '@buxa/shared';
 import { FOCUSABLE } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 // The scrim behind a dialog or drawer. Its fade and the panel's pop or slide keyframes live in the Tailwind theme.
 const SCRIM =

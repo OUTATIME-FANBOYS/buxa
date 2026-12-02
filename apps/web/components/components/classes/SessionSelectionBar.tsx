@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** The bar above the sessions table while one or more are selected: the count, Clear, and Delete selected. */
 export function SessionSelectionBar({

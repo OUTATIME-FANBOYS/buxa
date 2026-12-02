@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect } from 'react';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { restoreOccurrenceAction } from '@/actions/classes';
 import { idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';

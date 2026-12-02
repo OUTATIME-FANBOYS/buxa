@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { Empty } from '@/components/components';
-import { Icon, Button } from '@/components/elements';
 import { Segmented } from '@/components/elements';
-import { Select } from '@/components/atoms';
+import { Select, Icon, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { AgentDialog } from '@/components/components/kanban/dialogs';

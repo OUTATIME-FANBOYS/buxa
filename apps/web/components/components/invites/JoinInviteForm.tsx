@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Button, TextField } from '@/components/elements';
-import { HiddenField } from '@/components/atoms';
+import { HiddenField, Button, TextField } from '@/components/atoms';
 import { fieldError, idle } from '@buxa/shared';
 import { joinInviteAction } from '@/actions/invites';
 

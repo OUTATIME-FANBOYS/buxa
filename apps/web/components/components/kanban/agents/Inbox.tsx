@@ -1,4 +1,5 @@
-import { Avatar, Button } from '@/components/elements';
+import { Avatar } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { Empty } from '@/components/components';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useStore } from '@buxa/middleware/providers/providers';

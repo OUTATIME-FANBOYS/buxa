@@ -3,7 +3,7 @@ import { can } from '@buxa/domain';
 import { loadMembers, campContext } from '@buxa/server/composers/index.server';
 import { ManageAccessTable } from '@/components/components/camp';
 import { PageHeader } from '@/components/components';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 
 /** Manage access: each member's role, changed one row at a time. Only people who may change roles see it. */

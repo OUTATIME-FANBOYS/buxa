@@ -5,7 +5,7 @@ import type { RegistrationForm } from '@buxa/contracts';
 import { idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { FormPopUp } from '@/components/components';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { publishFormAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';
 import { FormEditor } from './FormEditor';

@@ -1,5 +1,5 @@
 import type { Project, Task } from '@buxa/shared';
-import { Icon, Button } from '@/components/elements';
+import { Icon, Button } from '@/components/atoms';
 import { Menu } from '@/components/components';
 import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { useTaskCommands } from '@buxa/middleware/hooks/hooks';

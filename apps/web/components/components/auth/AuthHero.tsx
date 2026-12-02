@@ -1,4 +1,5 @@
-import { BrandMark, Icon } from '@/components/elements';
+import { BrandMark } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 
 /** The brand panel beside the sign-in form. Decorative, so hidden from assistive technology. */
 export function AuthHero() {

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { BrandMark, Button } from '@/components/elements';
+import { BrandMark } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { AuthForm, type AuthMode } from './AuthForm';
 
 /** The sign-in card: switches between signing in and creating an account. The page around it is rendered on the server. */

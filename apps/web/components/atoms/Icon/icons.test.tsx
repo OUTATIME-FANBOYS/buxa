@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ICONS } from '@/components/elements';
+import { ICONS } from '@/components/atoms';
 import { PriorityIcon, StatusIcon } from './icons';
 
 describe('StatusIcon', () => {

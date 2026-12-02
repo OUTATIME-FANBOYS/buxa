@@ -1,4 +1,5 @@
-import { Icon, Pill } from '@/components/elements';
+import { Pill } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import type { Tone } from '@buxa/shared';
 import { dueInfo, type DueTone } from '@buxa/shared';
 

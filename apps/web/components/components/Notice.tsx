@@ -1,4 +1,4 @@
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import type { Tone } from '@buxa/shared';
 
 interface Props {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { rotateCalendarTokenAction, rotateOwnCalendarTokenAction } from '@/actions/camp';
 
 /**

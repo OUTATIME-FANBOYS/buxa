@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { BadgeView } from './BadgeView';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { showBadgeAction } from '@/actions/people';
 import type { ShowBadgeState } from '@buxa/shared';
 

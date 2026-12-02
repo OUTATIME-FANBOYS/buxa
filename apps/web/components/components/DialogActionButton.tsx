@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { idle, type ActionState } from '@buxa/shared';
-import { Button, type ButtonProps } from '@/components/elements';
+import { Button, type ButtonProps } from '@/components/atoms';
 import { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 import { FormPopUp, type FormPopUpProps } from './FormPopUp';
 

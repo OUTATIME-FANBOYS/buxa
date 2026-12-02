@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Dialog } from '@/components/components/Dialog';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 export interface FormPopUpProps {
   title: string;

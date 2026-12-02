@@ -1,7 +1,8 @@
 'use client';
 
 import { BadgeCard } from './BadgeCard';
-import { Button, PrintButton } from '@/components/elements';
+import { PrintButton } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 export interface BadgeViewProps {
   personName: string;

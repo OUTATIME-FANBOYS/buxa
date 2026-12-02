@@ -2,8 +2,7 @@ import Form from 'next/form';
 import { CAMP_ROLES, CAMP_ROLE_LABELS } from '@buxa/domain';
 import { ROUTES } from '@/config/routes';
 import type { ListParams } from '@buxa/shared';
-import { Button } from '@/components/elements';
-import { SearchField, Select } from '@/components/atoms';
+import { SearchField, Select, Button } from '@/components/atoms';
 
 /**
  * A GET form (`?q=` and `?role=`, so the search is bookmarkable and works without JavaScript). next/form navigates on the

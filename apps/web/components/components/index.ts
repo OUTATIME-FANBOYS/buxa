@@ -13,8 +13,8 @@ export * from './PageHeaderRow';
 export * from './Popover';
 export * from './Toast';
 export * from './ViewerTimeZone';
-/** The app's error and not-found pages reach Button through this barrel: app may import components, not elements. */
-export { Button } from '@/components/elements';
+/** The app's error and not-found pages reach Button through this barrel: app may import components, and components re-export the Button atom. */
+export { Button } from '@/components/atoms';
 export * from './invites';
 export * from './gate';
 export * from './ServerActionButton';

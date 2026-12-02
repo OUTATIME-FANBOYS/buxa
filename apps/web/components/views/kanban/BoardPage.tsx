@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Avatar, Button } from '@/components/elements';
+import { Avatar } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { Empty } from '@/components/components';
 import { Progress } from '@/components/elements';
 import { Segmented } from '@/components/elements';

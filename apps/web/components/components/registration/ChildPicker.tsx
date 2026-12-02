@@ -1,8 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { SearchField } from '@/components/atoms';
-import { Button } from '@/components/elements';
+import { SearchField, Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 
 export interface ChildOption {

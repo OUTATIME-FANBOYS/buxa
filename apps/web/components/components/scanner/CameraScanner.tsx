@@ -3,7 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { createScanDeduper } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * Reads a QR code with the phone camera and calls `onScan` once per distinct code. The camera never starts on its own:
