@@ -6,6 +6,8 @@
  * The colours are the sign-in page's (apps/web/styles/tokens.css), copied here because this page is served without the app's styles.
  */
 
+import { brandMarkSvg } from '@buxa/shared/brand/mark';
+
 export const HOLDING_NOTICE_PARAM = 'notice';
 export const HOLDING_NOTICE = 'building';
 
@@ -34,8 +36,8 @@ export function holdingRedirectPath(): string {
   return `/?${HOLDING_NOTICE_PARAM}=${HOLDING_NOTICE}`;
 }
 
-/** The Buxa mark (the same drawing as BrandMark in the app). */
-const MARK = `<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#0f7173"/><path d="M6 27 L16 10 L26 27 Z" fill="#ffffff"/><path d="M16 19 L11.5 27 L20.5 27 Z" fill="#0f7173"/><path d="M16 10 V5" stroke="#ffffff" stroke-width="1.2" fill="none"/><path d="M16 5 L21 6.5 L16 8 Z" fill="#ffffff"/></svg>`;
+/** The Buxa mark, drawn from the same path data as BrandMark in the app (@buxa/shared/brand/mark). */
+const MARK = brandMarkSvg();
 
 /** Escapes text for HTML. The headline comes from the list above, but the rule costs nothing. */
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
