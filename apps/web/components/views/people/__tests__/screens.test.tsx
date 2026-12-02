@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Household, Membership, Person, PersonSummary } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { forbidden, notFound as notFoundError } from '@buxa/server/http/errors';
+import { forbidden, notFound as notFoundError } from '@buxa/server/shared/http/errors';
 import { settle } from '@buxa/domain';
 
 const notFound = vi.hoisted(() =>
@@ -28,14 +28,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services }) }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () =>
     settle(() => ({ user: { id: 'u1', email: 'a@example.test', name: 'Ana' }, memberships: [session.camp] })),
   getCurrentCamp: () => settle(() => session.camp),
   toActor: (_s: unknown, camp: Membership) => ({ userId: 'u1', orgId: camp.orgId, role: camp.role }),
 }));
-vi.mock('@buxa/server/composers/people/camp', () => ({
+vi.mock('@buxa/server/composers/admin/people/camp', () => ({
   currentActor: () =>
     settle(() => (session.camp ? { userId: 'u1', orgId: session.camp.orgId, role: session.camp.role } : null)),
 }));

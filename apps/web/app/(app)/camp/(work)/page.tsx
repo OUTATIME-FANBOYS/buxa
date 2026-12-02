@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { NewCampForm } from '@/components/components/camp';
 import { HomePage } from '@/components/views/kanban';
 import { loadHomeCamp } from '@/components/views/kanban';
-import { getCurrentCamp, requireSession } from '@buxa/server/session/index';
+import { getCurrentCamp, requireSession } from '@buxa/server/shared/session/index';
 
 export const metadata: Metadata = { title: 'Home' };
 

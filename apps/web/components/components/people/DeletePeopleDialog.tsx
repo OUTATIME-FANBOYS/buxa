@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ConfirmDialog } from '@/components/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/components/shared';
 import { deletePeopleAction, type PeopleDeletion } from '@/actions/people';
 
 export interface PersonRef {

@@ -5,7 +5,7 @@ import { GET as members } from '../../app/v1/members/route';
 import { GET as getOrg, PATCH as patchOrg } from '../../app/v1/org/route';
 import { POST as createOrg } from '../../app/v1/orgs/route';
 
-export { BASE_ENV, startRuntime } from '@buxa/server/__tests__/runtimeHarness';
+export { BASE_ENV, startRuntime } from '@buxa/server/shared/__tests__/runtimeHarness';
 
 type Handler = (request: Request) => Response | Promise<Response>;
 

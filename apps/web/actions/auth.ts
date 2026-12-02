@@ -1,7 +1,7 @@
 'use server';
-import { signIn as signInImpl } from '@buxa/server/composers/auth/signIn';
-import { signUp as signUpImpl } from '@buxa/server/composers/auth/signUp';
-import { signOut as signOutImpl } from '@buxa/server/composers/auth/signOut';
+import { signIn as signInImpl } from '@buxa/server/composers/shared/auth/signIn';
+import { signUp as signUpImpl } from '@buxa/server/composers/shared/auth/signUp';
+import { signOut as signOutImpl } from '@buxa/server/composers/shared/auth/signOut';
 
 // Server action wrappers for the auth screens. Client components import this module, never @buxa/server. Next.js allows only
 // async functions to be exported from a 'use server' file, so each action is wrapped rather than re-exported.

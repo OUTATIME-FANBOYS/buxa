@@ -5,10 +5,10 @@ import type { PersonCard } from '@buxa/shared';
 import { ResultPanel } from '@/components/components/attendance';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/attendance/checkIn', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkIn', () => ({
   checkInAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'archived' } })),
 }));
-vi.mock('@buxa/server/composers/attendance/checkOut', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkOut', () => ({
   checkOutAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'not_on_site' } })),
 }));
 

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { groupsPath } from '@/config/routes';
-import { Button, PrintButton } from '@/components/elements';
+import { PrintButton } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { RosterSheet } from '@/components/components/groups';
 import { currentActor, loadRoster } from '@buxa/server/composers/index.server';
 

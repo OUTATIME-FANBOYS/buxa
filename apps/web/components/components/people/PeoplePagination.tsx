@@ -1,5 +1,5 @@
 import { peoplePageHref, type ListParams } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * The bar under the people table: the range shown, Previous and Next, and "Page X of Y". Previous is off on the first page and

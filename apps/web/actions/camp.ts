@@ -1,19 +1,19 @@
 'use server';
-import { selectCampAction as selectCampActionImpl } from '@buxa/server/composers/camp/selectCampAction';
-import { createCampAction as createCampActionImpl } from '@buxa/server/composers/camp/createCampAction';
-import { renameCampAction as renameCampActionImpl } from '@buxa/server/composers/camp/renameCampAction';
-import { changeMemberRoleAction as changeMemberRoleActionImpl } from '@buxa/server/composers/camp/changeMemberRoleAction';
-import { setMemberExpiryAction as setMemberExpiryActionImpl } from '@buxa/server/composers/camp/setMemberExpiryAction';
-import { setHoldLengthAction as setHoldLengthActionImpl } from '@buxa/server/composers/camp/setHoldLengthAction';
-import { setTimeZoneAction as setTimeZoneActionImpl } from '@buxa/server/composers/camp/setTimeZoneAction';
-import { archiveCamp as archiveCampImpl } from '@buxa/server/composers/camp/archiveCamp';
-import { deleteCamp as deleteCampImpl } from '@buxa/server/composers/camp/deleteCamp';
-import { unarchiveCamp as unarchiveCampImpl } from '@buxa/server/composers/camp/unarchiveCamp';
-import { listArchivedCamps as listArchivedCampsImpl } from '@buxa/server/composers/camp/listArchivedCamps';
+import { selectCampAction as selectCampActionImpl } from '@buxa/server/composers/admin/camp/selectCampAction';
+import { createCampAction as createCampActionImpl } from '@buxa/server/composers/admin/camp/createCampAction';
+import { renameCampAction as renameCampActionImpl } from '@buxa/server/composers/admin/camp/renameCampAction';
+import { changeMemberRoleAction as changeMemberRoleActionImpl } from '@buxa/server/composers/admin/camp/changeMemberRoleAction';
+import { setMemberExpiryAction as setMemberExpiryActionImpl } from '@buxa/server/composers/admin/camp/setMemberExpiryAction';
+import { setHoldLengthAction as setHoldLengthActionImpl } from '@buxa/server/composers/admin/camp/setHoldLengthAction';
+import { setTimeZoneAction as setTimeZoneActionImpl } from '@buxa/server/composers/admin/camp/setTimeZoneAction';
+import { archiveCamp as archiveCampImpl } from '@buxa/server/composers/admin/camp/archiveCamp';
+import { deleteCamp as deleteCampImpl } from '@buxa/server/composers/admin/camp/deleteCamp';
+import { unarchiveCamp as unarchiveCampImpl } from '@buxa/server/composers/admin/camp/unarchiveCamp';
+import { listArchivedCamps as listArchivedCampsImpl } from '@buxa/server/composers/admin/camp/listArchivedCamps';
 import {
   rotateCalendarTokenAction as rotateCalendarTokenActionImpl,
   rotateOwnCalendarTokenAction as rotateOwnCalendarTokenActionImpl,
-} from '@buxa/server/composers/camp/rotateCalendarTokenAction';
+} from '@buxa/server/composers/admin/camp/rotateCalendarTokenAction';
 
 // Server action wrappers for the camp screens. Client components import this module, never @buxa/server. Next.js allows only
 // async functions to be exported from a 'use server' file, so each action is wrapped rather than re-exported.

@@ -10,10 +10,10 @@ import { ConfirmDialog } from '@/components/components';
 /** The form's invite button reads the UI provider, so every render sits inside one, as the app does. */
 const inUi = (form: ReactElement) => renderToStaticMarkup(<UiProvider Dialog={ConfirmDialog}>{form}</UiProvider>);
 
-vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => idle),
 }));
-vi.mock('@buxa/server/composers/people/createPersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({
   createPersonAction: () => settle(() => idle),
 }));
 

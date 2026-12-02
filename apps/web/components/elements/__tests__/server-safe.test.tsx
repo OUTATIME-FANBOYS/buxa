@@ -12,19 +12,9 @@ beforeAll(async () => {
   Object.assign(globalThis, { React });
   // Built from the files, not the retired barrel, so each module is one import.
   ui = {
-    ...(await import('@/components/elements')),
-    ...(await import('@/components/elements')),
-    ...(await import('@/components/elements')),
-    ...(await import('@/components/components')),
-    ...(await import('@/components/components')),
-    ...(await import('@/components/elements')),
-    ...(await import('@/components/elements')),
+    ...(await import('@/components/atoms')),
     ...(await import('@/components/elements')),
     ...(await import('@/components/components')),
-    ...(await import('@/components/components')),
-    ...(await import('@/components/components')),
-    ...(await import('@/components/components')),
-    ...(await import('@buxa/shared')),
   };
 });
 
@@ -61,7 +51,7 @@ describe('server-safe components', () => {
           <input />
         </Field>,
       ),
-    ).toMatch(/<span class="field-error [^"]*" role="alert">Bad<\/span>/);
+    ).toMatch(/<span class="field-error" role="alert">Bad<\/span>/);
     expect(renderToStaticMarkup(<Progress value={250} />)).toContain('aria-valuenow="100"');
     expect(renderToStaticMarkup(<Icon name="check" size={20} />)).toContain('width="20"');
   });

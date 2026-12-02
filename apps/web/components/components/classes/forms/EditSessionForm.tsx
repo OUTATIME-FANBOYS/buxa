@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, Field } from '@/components/elements';
-import { Checkbox, DatePicker, TextField } from '@/components/atoms';
+import { Field } from '@/components/elements';
+import { Checkbox, DatePicker, TextField, Button } from '@/components/atoms';
 import { fieldError, flaggedClassesSummary, idle } from '@buxa/shared';
 import type { Session } from '@buxa/contracts';
 import { previewSessionDatesAction, updateSessionAction } from '@/actions/classes';

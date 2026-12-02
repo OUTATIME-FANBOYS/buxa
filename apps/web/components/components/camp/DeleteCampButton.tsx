@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/components';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { deleteCamp, type CampActionResult } from '@/actions/camp';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 type Step = 'ask' | 'type';
 
@@ -79,7 +79,7 @@ export function DeleteCampDialog({
   };
 
   const errorLine = error ? (
-    <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+    <p className="field-error" role="alert">
       {error}
     </p>
   ) : null;

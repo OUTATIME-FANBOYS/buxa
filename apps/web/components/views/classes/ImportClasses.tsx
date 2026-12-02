@@ -5,7 +5,7 @@ import { Empty, PageHeader } from '@/components/components';
 import { currentActor } from '@buxa/server/composers/index.server';
 import { FORBIDDEN_MANAGE } from '@buxa/shared';
 import { ImportForm } from '@/components/components/classes/forms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * Bulk import: download the template, fill it in a spreadsheet, upload it, read the preview, then confirm. Viewers get the forbidden

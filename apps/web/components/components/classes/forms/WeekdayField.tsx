@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** ISO weekdays as the recurring rule reads them: 1 is Monday, 7 is Sunday. `letter` is the chip's text; `name` its accessible name. */
 export const WEEKDAYS = [

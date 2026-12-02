@@ -7,10 +7,10 @@ vi.hoisted(() => {
 
 import { NextRequest } from 'next/server';
 import { SECURITY_HEADERS } from './config/security';
-import { createTestIdentityProvider } from '@buxa/server/__tests__/tokens';
-import { gotrue, stubIdentityProvider } from '@buxa/server/session/__tests__/gotrue';
-import { SESSION_COOKIE, sessionCookieValue } from '@buxa/server/session/__tests__/support';
-import { refreshSessionCookies } from '@buxa/server/session/refresh';
+import { createTestIdentityProvider } from '@buxa/server/shared/__tests__/tokens';
+import { gotrue, stubIdentityProvider } from '@buxa/server/shared/session/__tests__/gotrue';
+import { SESSION_COOKIE, sessionCookieValue } from '@buxa/server/shared/session/__tests__/support';
+import { refreshSessionCookies } from '@buxa/server/shared/session/refresh';
 import { proxy } from './proxy';
 import { settle } from '@buxa/domain';
 

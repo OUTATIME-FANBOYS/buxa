@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { can } from '@buxa/domain';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { rosterCsvPath, rosterPrintPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
 import { GroupDialog, GroupsTable, RoomDialog, RoomsTable } from '@/components/components/groups';

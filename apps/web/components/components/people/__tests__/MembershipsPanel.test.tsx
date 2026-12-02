@@ -5,10 +5,10 @@ import { MembershipsPanel } from '@/components/components/people';
 import { settle } from '@buxa/domain';
 import { UiProvider } from '@buxa/middleware/providers/providers';
 
-vi.mock('@buxa/server/composers/people/addMembershipAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/addMembershipAction', () => ({
   addMembershipAction: () => settle(() => ({ status: 'idle' })),
 }));
-vi.mock('@buxa/server/composers/people/revokeMembershipAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/revokeMembershipAction', () => ({
   revokeMembershipAction: () => settle(() => ({ status: 'idle' })),
 }));
 

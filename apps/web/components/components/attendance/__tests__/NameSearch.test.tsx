@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NameSearch } from '@/components/components/attendance';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/attendance/searchPeople', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/searchPeople', () => ({
   searchPeopleAction: () => settle(() => ({ kind: 'ok', value: [] })),
 }));
 

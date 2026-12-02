@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useRef } from 'react';
-import { Button } from '@/components/elements';
-import { FileField, HiddenField } from '@/components/atoms';
+import { FileField, HiddenField, Button } from '@/components/atoms';
 import { IMPORT_IDLE } from '@buxa/shared';
 import { importClassesAction } from '@/actions/classes';
 import { ImportResults } from './ImportResults';
@@ -33,7 +32,7 @@ export function ImportForm() {
       </form>
 
       {state.status === 'error' && (
-        <p role="alert" className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]">
+        <p role="alert" className="field-error">
           {state.message}
         </p>
       )}
@@ -67,7 +66,7 @@ export function ImportForm() {
             {state.fileName}: {state.written} sessions saved. {state.counts.refused} rows were refused and not saved.
           </p>
           {state.changedSincePreview && (
-            <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]">
+            <p className="field-error">
               The camp&apos;s sessions changed after the preview, so some rows may have a different result from what you
               saw. Check the schedule.
             </p>

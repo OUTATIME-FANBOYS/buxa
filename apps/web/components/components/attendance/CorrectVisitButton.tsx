@@ -6,10 +6,9 @@ import { parseCampLocal } from '@buxa/domain';
 import type { ClockFormat } from '@buxa/domain';
 import { campLocalInput, correctionRefusalMessage, formatCampDateTime } from '@buxa/shared';
 import { correctVisit } from '@/actions/attendance';
-import { DateTimeField } from '@/components/atoms';
-import { FormPopUp } from '@/components/components/FormPopUp';
-import { Notice } from '@/components/components/Notice';
-import { Button } from '@/components/elements';
+import { DateTimeField, Button } from '@/components/atoms';
+import { FormPopUp } from '@/components/components/shared';
+import { Notice } from '@/components/components/shared';
 
 const FORM_ID = 'correct-visit-form';
 

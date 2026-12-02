@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/config/routes';
-import { JoinInviteForm } from '@/components/components/invites';
-import { getOptionalSession } from '@buxa/server/session/index';
+import { JoinInviteForm } from '@/components/components/people/invites';
+import { getOptionalSession } from '@buxa/server/shared/session/index';
 import { loadInvitePage } from '@buxa/server/composers/index.server';
 import { invitePath } from '@buxa/shared/invites/invitePath';
 

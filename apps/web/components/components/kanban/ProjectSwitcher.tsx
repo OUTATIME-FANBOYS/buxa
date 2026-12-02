@@ -1,6 +1,6 @@
 'use client';
 
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import { Menu } from '@/components/components';
 import { ROUTES, boardPath } from '@/config/routes';
 import type { Project } from '@buxa/shared';

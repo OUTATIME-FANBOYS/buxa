@@ -4,7 +4,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 // The shared packages (@buxa/*) are npm workspaces, and their paths are also aliased here so tests resolve them the way tsconfig
 // does. `@/` is the web app's alias; `server-only` is a Next.js build-time guard that has no meaning under test.
 const web = (path: string) => fileURLToPath(new URL(`./apps/web/${path}`, import.meta.url));
-const pkg = (name: 'shared' | 'server' | 'middleware') => fileURLToPath(new URL(`./apps/${name}/src`, import.meta.url));
+const pkg = (name: 'shared' | 'server' | 'middleware') => fileURLToPath(new URL(`./layers/${name}/src`, import.meta.url));
 export default defineConfig({
   // Other agents' and editors' working copies live in .claude/worktrees; their tests are not this project's tests.
   test: { exclude: [...configDefaults.exclude, '.claude/**'], setupFiles: ['./test/setup.ts'] },

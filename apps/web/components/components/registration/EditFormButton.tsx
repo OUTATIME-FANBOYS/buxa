@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import type { RegistrationForm } from '@buxa/contracts';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { RegistrationFormDialog } from './RegistrationFormDialog';
 
 /** Edit form on a form's page. It opens the edit pop-up; the page shows it only to staff with registration:manage. */

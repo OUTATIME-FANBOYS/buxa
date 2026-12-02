@@ -13,7 +13,7 @@ import type { PersonCard } from '@buxa/shared';
 import { attendanceDisplayName } from '@buxa/shared';
 import type { CheckInState } from '@buxa/shared';
 import type { ClockFormat } from '@buxa/domain';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 interface Props {
   state: CheckInState;

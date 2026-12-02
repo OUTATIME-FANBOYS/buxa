@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import type { RegistrationForm } from '@buxa/contracts';
 import { decideFormDeletion, FORM_HAS_REGISTRATIONS_MESSAGE } from '@buxa/domain';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { DeleteFormDialog } from './DeleteFormDialog';
 import { FormViewDialog } from './FormViewDialog';
 import { RegistrationFormDialog } from './RegistrationFormDialog';

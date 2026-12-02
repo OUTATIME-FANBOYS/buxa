@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import type { Person } from '@buxa/contracts';
 import { emergencyContactComplete } from '@buxa/domain';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { EmergencyContactForm } from '@/components/components/people/forms';
 
 /**

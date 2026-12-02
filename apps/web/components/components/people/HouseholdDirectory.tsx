@@ -1,7 +1,7 @@
 import type { Household } from '@buxa/contracts';
 import { householdPath, ROUTES } from '@/config/routes';
-import { Button, Pill } from '@/components/elements';
-import { HiddenField, SearchField } from '@/components/atoms';
+import { Pill } from '@/components/elements';
+import { HiddenField, SearchField, Button } from '@/components/atoms';
 import { householdRoleLabel } from './householdRoles';
 
 const countLine = (n: number) => (n === 1 ? '1 household' : `${n} households`);

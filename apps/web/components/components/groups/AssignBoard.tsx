@@ -1,6 +1,6 @@
 import type { Assignment, Group, Room } from '@buxa/contracts';
 import { ratioText } from './GroupsTable';
-import { UnassignButton } from './UnassignButton';
+import { ServerActionButton } from '@/components/components/shared';
 import type { AssignChoices } from './AssignDialog';
 import { UnplacedCampers } from './UnplacedCampers';
 
@@ -82,7 +82,8 @@ export function AssignBoard({
                           {canManage && (
                             <td className="classes-actions-cell">
                               <div className="classes-row-actions">
-                                <UnassignButton
+                                <ServerActionButton
+                                  variant="unassign"
                                   sessionId={sessionId}
                                   personId={a.personId}
                                   personName={a.personName}

@@ -28,12 +28,7 @@ export function FormMessage({ state }: { state: ActionState }) {
   }
 
   return (
-    <p
-      ref={ref}
-      tabIndex={-1}
-      role="alert"
-      className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]"
-    >
+    <p ref={ref} tabIndex={-1} role="alert" className="field-error">
       {state.message}
     </p>
   );

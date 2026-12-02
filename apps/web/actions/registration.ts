@@ -1,21 +1,21 @@
 'use server';
-import { createFormAction as createFormActionImpl } from '@buxa/server/composers/registration/formActions';
-import { updateFormAction as updateFormActionImpl } from '@buxa/server/composers/registration/formActions';
+import { createFormAction as createFormActionImpl } from '@buxa/server/composers/operations/registration/formActions';
+import { updateFormAction as updateFormActionImpl } from '@buxa/server/composers/operations/registration/formActions';
 import {
   deleteFormAction as deleteFormActionImpl,
   publishFormAction as publishFormActionImpl,
   removeFormFileAction as removeFormFileActionImpl,
-} from '@buxa/server/composers/registration/formActions';
-import { submitRegistrationAction as submitRegistrationActionImpl } from '@buxa/server/composers/registration/submitRegistrationAction';
-import { confirmRegistrationAction as confirmRegistrationActionImpl } from '@buxa/server/composers/registration/confirmRegistrationAction';
-import { recordPaymentAction as recordPaymentActionImpl } from '@buxa/server/composers/registration/paymentAction';
-import { reviewDocumentAction as reviewDocumentActionImpl } from '@buxa/server/composers/registration/documentActions';
+} from '@buxa/server/composers/operations/registration/formActions';
+import { submitRegistrationAction as submitRegistrationActionImpl } from '@buxa/server/composers/operations/registration/submitRegistrationAction';
+import { confirmRegistrationAction as confirmRegistrationActionImpl } from '@buxa/server/composers/operations/registration/confirmRegistrationAction';
+import { recordPaymentAction as recordPaymentActionImpl } from '@buxa/server/composers/operations/registration/paymentAction';
+import { reviewDocumentAction as reviewDocumentActionImpl } from '@buxa/server/composers/operations/registration/documentActions';
 import {
   archiveRegistrationAction as archiveRegistrationActionImpl,
   deleteRegistrationAction as deleteRegistrationActionImpl,
   unarchiveRegistrationAction as unarchiveRegistrationActionImpl,
   withdrawRegistrationAction as withdrawRegistrationActionImpl,
-} from '@buxa/server/composers/registration/lifecycleActions';
+} from '@buxa/server/composers/operations/registration/lifecycleActions';
 
 // Server action wrappers for the registration screens. Client components import this module, never @buxa/server. Next.js allows only
 // async functions to be exported from a 'use server' file, so each action is wrapped rather than re-exported.

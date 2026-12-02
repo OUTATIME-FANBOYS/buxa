@@ -1,4 +1,4 @@
-import { Icon, Button } from '@/components/elements';
+import { Icon, Button } from '@/components/atoms';
 import { Pill } from '@/components/elements';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useStore } from '@buxa/middleware/providers/providers';

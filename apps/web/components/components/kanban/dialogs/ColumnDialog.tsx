@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { Dialog } from '@/components/components';
-import { Button } from '@/components/elements';
-import { Select, TextField } from '@/components/atoms';
+import { Select, TextField, Button } from '@/components/atoms';
 import { useStore } from '@buxa/middleware/providers/providers';
 import type { Column, ColumnKind } from '@buxa/shared';
 

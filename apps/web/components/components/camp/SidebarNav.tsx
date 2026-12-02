@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import { isActive, type NavGroup } from '@buxa/shared';
 
 /**

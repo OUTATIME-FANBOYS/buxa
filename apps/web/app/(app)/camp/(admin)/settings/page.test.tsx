@@ -11,7 +11,7 @@ const session = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () =>
     settle(() => ({
       user: { id: 'u-1', email: 'rosa@example.com', name: 'Rosa Delgado', firstName: 'Rosa', lastName: 'Delgado' },

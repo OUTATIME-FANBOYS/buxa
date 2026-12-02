@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getRuntime } from '@buxa/server/runtime';
+import { getRuntime } from '@buxa/server/shared/runtime';
 import { formatWhen } from '@buxa/server/publicSessions/PublicSessionService';
 import { priceSummary } from '@buxa/shared';
 

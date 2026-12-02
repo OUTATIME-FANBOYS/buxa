@@ -1,17 +1,16 @@
 'use client';
 
-import { PriorityMark, Button } from '@/components/elements';
+import { PriorityMark } from '@/components/elements';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import type { Filter, DueFilter, Project, Sort } from '@buxa/shared';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Icon } from '@/components/elements';
 import { Menu } from '@/components/components';
 import { Popover } from '@/components/components';
 import { Avatar } from '@/components/elements';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { PRIORITIES, emptyFilter, isFilterActive } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
-import { Checkbox, RadioGroup, SearchField, TextField } from '@/components/atoms';
+import { Checkbox, RadioGroup, SearchField, TextField, Button, Icon } from '@/components/atoms';
 
 function Chip({
   label,

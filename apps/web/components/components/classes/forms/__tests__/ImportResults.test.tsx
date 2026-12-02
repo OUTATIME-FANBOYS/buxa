@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { planImport, readImportFile } from '@buxa/domain';
 import { CAMP_TZ } from '@buxa/server/classes/__tests__/fixtures';
-import { SEASON_CSV } from '@buxa/server/composers/classes/__tests__/seasonFixture';
+import { SEASON_CSV } from '@buxa/server/composers/operations/classes/__tests__/seasonFixture';
 import { ImportResults, countsLine } from '@/components/components/classes/forms';
 
 /*

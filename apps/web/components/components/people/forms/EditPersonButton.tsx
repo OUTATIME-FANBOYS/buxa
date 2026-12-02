@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import type { Person } from '@buxa/contracts';
 import type { HouseholdChoice } from '@buxa/shared';
 import { FormPopUp } from '@/components/components';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { loadPersonAction } from '@/actions/people';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { PersonForm } from './PersonForm';

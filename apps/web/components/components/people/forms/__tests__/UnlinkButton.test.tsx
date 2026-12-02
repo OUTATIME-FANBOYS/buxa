@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { UnlinkButton } from '@/components/components/people/forms';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/unlinkHouseholdAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/unlinkHouseholdAction', () => ({
   unlinkHouseholdAction: () => settle(() => ({ status: 'idle' })),
 }));
 

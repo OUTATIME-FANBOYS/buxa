@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DatePicker } from './DatePicker';
+import { DatePicker } from './index';
 
 describe('DatePicker: read only', () => {
   it('marks a read-only date with the read-only class and the readonly attribute, and keeps its value to submit', () => {

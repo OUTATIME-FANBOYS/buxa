@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import type { ButtonSize, ButtonVariant } from '@/components/atoms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { AssignPopUp, type AssignChoices } from './AssignDialog';
 
 export interface PlaceButtonProps {

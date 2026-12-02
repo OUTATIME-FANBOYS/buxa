@@ -4,7 +4,7 @@ import { ROUTES } from '@/config/routes';
 import { NewCampForm } from '@/components/components/camp';
 import { AccountMenu } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
-import { InstallHint } from '@/components/components/install';
+import { InstallHint } from '@/components/components/camp/install';
 import { navGroupsFor } from '@buxa/shared';
 import { ArchivedBanner, Shell } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';

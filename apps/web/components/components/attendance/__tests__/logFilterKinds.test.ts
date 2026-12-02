@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonSummary } from '@buxa/contracts';
 import type { LogFilterChoices } from '@buxa/shared';
-import { applyChoice, appliedChips, type ChoiceFilterKind } from '@/components/components/filters';
+import { applyChoice, appliedChips, type ChoiceFilterKind } from '@/components/components/shared/filters';
 import { logFilterKinds } from '../logFilterKinds';
 
 const people = [{ id: 'p-1', givenName: 'Ada', familyName: 'Lee' }] as unknown as PersonSummary[];

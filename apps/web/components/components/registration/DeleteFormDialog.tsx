@@ -5,7 +5,7 @@ import type { RegistrationForm } from '@buxa/contracts';
 import { idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { deleteFormAction } from '@/actions/registration';
-import { ConfirmDialog } from '@/components/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/components/shared';
 import { ActionMessage } from '@/components/components/classes/forms';
 
 /**

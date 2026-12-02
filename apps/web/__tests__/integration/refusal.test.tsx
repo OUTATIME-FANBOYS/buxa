@@ -21,11 +21,11 @@ import { MAINTENANCE_MESSAGE } from '@buxa/shared';
 import { signIn } from '@buxa/server/composers/index';
 import { signUp } from '@buxa/server/composers/index';
 import { idle } from '@buxa/shared';
-import { MAINTENANCE_PATH, isRefusing } from '@buxa/server/availability';
-import { installRuntime } from '@buxa/server/runtime';
-import { requireSession } from '@buxa/server/session/index';
-import { FakeCookieStore } from '@buxa/server/session/__tests__/support';
-import { gotrue, stubIdentityProvider } from '@buxa/server/session/__tests__/gotrue';
+import { MAINTENANCE_PATH, isRefusing } from '@buxa/server/shared/availability';
+import { installRuntime } from '@buxa/server/shared/runtime';
+import { requireSession } from '@buxa/server/shared/session/index';
+import { FakeCookieStore } from '@buxa/server/shared/session/__tests__/support';
+import { gotrue, stubIdentityProvider } from '@buxa/server/shared/session/__tests__/gotrue';
 import { startRuntime } from './harness';
 import { settle } from '@buxa/domain';
 
