@@ -59,6 +59,7 @@
 @import './features/kanban/charts.css';
 @import './components/toasts.css';
 @import './components/page-head-row.css';
+@import './components/filter-bar.css';
 @import './layout/auth.css';
 @import './responsive.css';
 @import './features/kanban/agents.css';
