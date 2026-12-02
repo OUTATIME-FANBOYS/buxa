@@ -22,6 +22,6 @@
       "@buxa/middleware/*": ["./apps/middleware/src/*"]
     }
   },
-  "include": ["packages", "apps/shared", "apps/server", "apps/middleware", "scripts", "test", "vitest.config.ts"],
+  "include": ["apps/packages/contracts", "apps/packages/db", "apps/packages/domain", "apps/shared", "apps/server", "apps/middleware", "scripts", "test", "vitest.config.ts"],
   "exclude": ["node_modules", "apps/web"]
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { requirePresent } from '@buxa/domain';
 
-// Rules for the four packages (apps/web, apps/middleware, apps/shared, apps/server) and the three shared libraries in packages/.
+// Rules for the four packages (apps/web, apps/middleware, apps/shared, apps/server) and the three shared libraries in apps/packages/contracts, apps/packages/db and apps/domain.
 // Dependencies point one way: web -> middleware -> shared, and web -> server -> shared. Client code never reaches the server package.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -34,9 +34,9 @@ const PKG_DIRS: [string, Pkg][] = [
   ['apps/middleware/src/', 'middleware'],
   ['apps/shared/src/', 'shared'],
   ['apps/server/src/', 'server'],
-  ['packages/domain/', 'domain'],
-  ['packages/contracts/', 'contracts'],
-  ['packages/db/', 'db'],
+  ['apps/packages/domain/', 'domain'],
+  ['apps/packages/contracts/', 'contracts'],
+  ['apps/packages/db/', 'db'],
 ];
 const pkgOf = (rel: string): Pkg => {
   for (const [prefix, pkg] of PKG_DIRS) {
@@ -48,7 +48,7 @@ const pkgOf = (rel: string): Pkg => {
   return 'other';
 };
 
-const SRC_ROOTS = ['apps/web', 'apps/middleware/src', 'apps/shared/src', 'apps/server/src', 'packages'];
+const SRC_ROOTS = ['apps/web', 'apps/middleware/src', 'apps/shared/src', 'apps/server/src', 'apps/packages'];
 const SKIP = new Set(['node_modules', '.next', '.git']);
 
 function walk(dir: string, out: string[] = []): string[] {

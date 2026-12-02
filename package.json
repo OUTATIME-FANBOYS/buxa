@@ -13,12 +13,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:unit": "vitest run --exclude '**/*.pg.test.ts' --exclude '**/limiter.test.ts' --exclude '**/PgOrgRepository.*.test.ts' --exclude 'packages/db/test/**' --exclude 'apps/web/__tests__/integration/**'",
-    "test:db": "vitest run pg.test limiter.test PgOrgRepository packages/db/test apps/web/__tests__/integration",
+    "test:unit": "vitest run --exclude '**/*.pg.test.ts' --exclude '**/limiter.test.ts' --exclude '**/PgOrgRepository.*.test.ts' --exclude 'apps/packages/db/test/**' --exclude 'apps/web/__tests__/integration/**'",
+    "test:db": "vitest run pg.test limiter.test PgOrgRepository apps/packages/db/test apps/web/__tests__/integration",
     "server": "tsx apps/server/src/agents/index.ts",
     "server:dev": "tsx watch apps/server/src/agents/index.ts",
     "start": "next start apps/web",
-    "db:migrate": "tsx --env-file-if-exists=apps/web/.env.local packages/db/src/cli.ts",
+    "db:migrate": "tsx --env-file-if-exists=apps/web/.env.local apps/packages/db/src/cli.ts",
     "seed:mock": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts",
     "measure:checkin": "tsx scripts/measure-checkin.ts",
     "seed:reset": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts --reset",
@@ -61,7 +61,9 @@
     "vitest": "^2.1.9"
   },
   "workspaces": [
-    "packages/*",
+    "apps/packages/contracts",
+    "apps/packages/db",
+    "apps/packages/domain",
     "apps/shared",
     "apps/server",
     "apps/middleware"

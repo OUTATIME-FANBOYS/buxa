@@ -5,7 +5,7 @@ import { createOrgService } from '../orgs';
 import { createCamp, type Camp } from './support';
 
 /**
- * Team access expiry, in memory (the Postgres side is migration 0043 and packages/db/test/membership-expiry.test.ts).
+ * Team access expiry, in memory (the Postgres side is migration 0043 and apps/packages/db/test/membership-expiry.test.ts).
  * An expired membership is no membership: the sign-in session does not list the camp, so the server refuses it the same way
  * it refuses a stranger. The owner rule and the audit rows match the database function.
  */

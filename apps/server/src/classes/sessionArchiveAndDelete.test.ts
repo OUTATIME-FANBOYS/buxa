@@ -4,7 +4,7 @@ import { SESSION_HAS_ENROLMENTS_MESSAGE } from './errors';
 import { CAMPER_ADA, JULY_SESSION, as, classWithSession, setup } from './__tests__/fixtures';
 
 // Sessions (rows of `classes`) can be archived, and a session with classes can be deleted with them by an admin or the owner.
-// Session names are unique in a camp, ignoring case and spaces. The database rules are tested in packages/db/test.
+// Session names are unique in a camp, ignoring case and spaces. The database rules are tested in apps/packages/db/test.
 
 const sessionNameOf = async (service: ReturnType<typeof setup>['service'], id: string): Promise<string> => {
   const found = await service.getSession(as('admin'), id);

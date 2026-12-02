@@ -20,7 +20,7 @@ const toClass = (): string => ROUTES.sessions;
 const toSession = (sessionId: string): string => sessionPath(sessionId);
 
 /**
- * The audit actions that notify, and whom. Each rule is decided by the permission matrix (packages/domain), so the recipients
+ * The audit actions that notify, and whom. Each rule is decided by the permission matrix (apps/packages/domain), so the recipients
  * match what the people can do. A new notifying event is added here, and nowhere else.
  */
 export const NOTIFY_RULES: Partial<Record<AuditAction, NotifyRule>> = {

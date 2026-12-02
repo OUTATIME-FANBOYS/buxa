@@ -12,9 +12,9 @@ apps/web            Next.js app: app/ (routes only), actions/ (server action wra
 apps/middleware     client-side React: hooks/ and providers/. No server code.
 apps/server         the backend: services, repositories, auth, http, session, rate limiting, runtime and the composers
 apps/shared         pure helpers: dates, CSV, tones, validation, ids, sorting, routes, theme, QR rendering. No React, no database
-packages/domain     pure rules and permissions, no I/O
-packages/db         migrations, transactions, tenant isolation
-packages/contracts  zod schemas shared by the server and the browser
+apps/packages/domain     pure rules and permissions, no I/O
+apps/packages/db         migrations, transactions, tenant isolation
+apps/packages/contracts  zod schemas shared by the server and the browser
 docs/               roadmap, ADRs, security, auth, deploy, phase specs, audit
 ```
 
@@ -80,9 +80,9 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **`strict` is on.** The root `tsconfig.json` sets `strict: true`, and `apps/web/tsconfig.json` extends it.
 - **No `any`, no `as unknown as`.** A few uses remain in non-test code (for example `apps/shared/src/kanban/agents.ts`). Do not add more; restructure the types instead.
 - **No non-null assertions (`!`).** Some remain in non-test code, mostly in the kanban demo (`apps/web/components/components/kanban/`). Do not copy them. If a type cannot prove a value, return a non-null type from a function that checks it, or pass the value as a prop.
-- **Validate at every boundary; do not cast.** Request bodies, Server Action inputs, environment variables (`apps/server/src/config.ts`) and stored data are parsed with zod. Shared request and response shapes live in `packages/contracts`. Database rows are typed with `query<Row>`.
-- **Closed sets are unions or `as const` arrays** (for example `Role` and `Action` in `packages/domain`). They are never loose strings.
-- **Shared business rules are written once,** in `packages/domain` (for example `authorize`, `isUuid`, `isSlug`), and imported by the API and the web app.
+- **Validate at every boundary; do not cast.** Request bodies, Server Action inputs, environment variables (`apps/server/src/config.ts`) and stored data are parsed with zod. Shared request and response shapes live in `apps/packages/contracts`. Database rows are typed with `query<Row>`.
+- **Closed sets are unions or `as const` arrays** (for example `Role` and `Action` in `apps/packages/domain`). They are never loose strings.
+- **Shared business rules are written once,** in `apps/packages/domain` (for example `authorize`, `isUuid`, `isSlug`), and imported by the API and the web app.
 - **Errors are recognised by a marker, not `instanceof`.** Next.js can load one server module more than once, so `instanceof` fails across copies. `HttpError` carries `kind = 'http-error'` and is checked with `isHttpError` (`apps/server/src/http/errors.ts`). Other error classes follow the same pattern.
 - **Domain errors, not driver errors.** Repository adapters translate database errors into domain errors. HTTP code maps domain errors to statuses.
 - **No implicit state machines.** Two or more values that together say where a flow is (`busy` + `error` + `done`) are a discriminated union with a reducer, and the transitions are tested (`apps/shared/src/attendance/checkInState.ts`, `checkOutState.ts`). Independent values such as a text field or an open menu may use `useState`.
@@ -93,10 +93,10 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **One concern per file.** If a file needs a section comment to separate two jobs, split it. The aim is under about 120 lines per file and about 30 per function. This is guidance, not a lint rule: some non-test files are longer than that today.
 - **Barrels: the file name says which kind.** These are the barrels in the code today, and a new one follows the same pattern:
   - `index.ts` in every component folder under `apps/web/components/` (for example `elements/`, `components/attendance/` and `views/attendance/`). The two top-level folders, `components/` and `views/`, have none. Code outside a folder imports the folder by name (for example `@/components/elements`), never a file inside it (rule 3 in section 3).
-  - `index.ts` for each package entry point (`apps/shared`, `apps/server`, `apps/middleware`, `packages/domain`, `packages/contracts`, `packages/db`) and for the server and domain subfolders that group related code (for example `apps/server/src/session/index.ts`, `apps/server/src/services/index.ts`, `packages/domain/src/people/index.ts`).
+  - `index.ts` for each package entry point (`apps/shared`, `apps/server`, `apps/middleware`, `apps/packages/domain`, `apps/packages/contracts`, `apps/packages/db`) and for the server and domain subfolders that group related code (for example `apps/server/src/session/index.ts`, `apps/server/src/services/index.ts`, `apps/packages/domain/src/people/index.ts`).
   - `hooks/hooks.ts` and `providers/providers.ts` in `apps/middleware`, named for their folder. The app imports `@buxa/middleware/hooks/hooks` and `@buxa/middleware/providers/providers`.
   - There is no `logic/` or `common/` barrel in the code. Do not add one to match a pattern you read elsewhere; add the barrel the folder needs.
-- **Single source of truth.** A URL, permission, validation rule, theme key or piece of copy is defined once and imported everywhere. URLs come from `config/routes.ts`; permissions come from `packages/domain`; the theme storage key is in `config/theme.ts`. If you are about to write the same string a second time, move it first.
+- **Single source of truth.** A URL, permission, validation rule, theme key or piece of copy is defined once and imported everywhere. URLs come from `config/routes.ts`; permissions come from `apps/packages/domain`; the theme storage key is in `config/theme.ts`. If you are about to write the same string a second time, move it first.
 
 ## 6. Lint
 
@@ -116,16 +116,16 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **Vitest is the unit test runner** for the whole repo (`npm test` runs `vitest run`). Unit tests sit next to the file (`x.test.ts`) or in a `__tests__/` folder beside it. A test counts only if it imports the file directly.
 - **Test first for files being changed or moved.** Before a file is changed or moved, a test for its current behaviour is written (or confirmed) and is green. Tests move with their subject and their imports are updated in the same commit. Existing untested files need no test before an unrelated change.
 - **New behaviour gets tests** when it is introduced. A rule gets a unit test at its seam. A permission gets a role × action test (`apps/shared/src/camp/__tests__/abilities.test.ts`). A new state machine gets a transition table test.
-- **Postgres tests run only with `DATABASE_URL`.** They are `*.pg.test.ts` files or sit in `__tests__/`, and they use `describe.skipIf(!url)`, so `npm test` still works without a database on a laptop. CI runs them in the `database` chunk (`npm run test:db`) with `DATABASE_URL` set, and the unit chunk (`npm run test:unit`) leaves them out (`.github/workflows/ci.yml`). A new Postgres test file must match the `test:db` filter in `package.json`, or it runs in the unit chunk and skips there. `packages/db/test/ci-guard.test.ts` fails the build in CI if the URL is missing, so no Postgres test skips silently there.
+- **Postgres tests run only with `DATABASE_URL`.** They are `*.pg.test.ts` files or sit in `__tests__/`, and they use `describe.skipIf(!url)`, so `npm test` still works without a database on a laptop. CI runs them in the `database` chunk (`npm run test:db`) with `DATABASE_URL` set, and the unit chunk (`npm run test:unit`) leaves them out (`.github/workflows/ci.yml`). A new Postgres test file must match the `test:db` filter in `package.json`, or it runs in the unit chunk and skips there. `apps/packages/db/test/ci-guard.test.ts` fails the build in CI if the URL is missing, so no Postgres test skips silently there.
 - **Prefer real signed tokens and a real database.** Use the in-memory repositories (`InMemory*Repository`) to test routes without one.
-- **Structure tests** check that the database tables have tenant columns and forced row-level security (`packages/db/test/audit-and-catalog.test.ts`, `packages/db/test/narrow-privileges.test.ts`). They fail the build when a rule is broken.
+- **Structure tests** check that the database tables have tenant columns and forced row-level security (`apps/packages/db/test/audit-and-catalog.test.ts`, `apps/packages/db/test/narrow-privileges.test.ts`). They fail the build when a rule is broken.
 
 ## 8. Security basics
 
 - **No secrets in the repo.** `.env` and `.env.*` are git-ignored; `apps/web/.env.example` (no values) is the only env file committed. Only publishable keys go in `NEXT_PUBLIC_*` variables. Everything else is read on the server and validated by `apps/server/src/config.ts`.
 - **Errors do not leak internals.** An unexpected error is logged and returned as a generic 500 (`apps/server/src/http/route.ts`). Tests check that the database URL does not appear in a response.
-- **Permission checks run in services.** A service calls `assertAllowed(actor, action, resource)` (`apps/server/src/auth/authorize.ts`) before any read or write. The matrix is in `packages/domain`. The UI hides controls for convenience only; the server enforces the same rules.
-- **Tenant data goes through `withOrg()`** (`packages/db/src/tenant.ts`). Tenant tables have `org_id` and forced row-level security. Cross-tenant lookups are listed in [auth.md](auth.md).
+- **Permission checks run in services.** A service calls `assertAllowed(actor, action, resource)` (`apps/server/src/auth/authorize.ts`) before any read or write. The matrix is in `apps/packages/domain`. The UI hides controls for convenience only; the server enforces the same rules.
+- **Tenant data goes through `withOrg()`** (`apps/packages/db/src/tenant.ts`). Tenant tables have `org_id` and forced row-level security. Cross-tenant lookups are listed in [auth.md](auth.md).
 - **Every write that matters is audited** through `recordAudit` in the same transaction (`apps/server/src/audit/recordAudit.ts`).
 - **Children's data.** Phase 1 holds names, date of birth, household links and attendance. Collect only what the phase needs. Real children's data is not stored until every open item in [security.md](security.md) (section 6) is done. The repository holds mock data only.
 

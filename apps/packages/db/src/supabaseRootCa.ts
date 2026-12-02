@@ -1,7 +1,7 @@
 /**
  * Supabase's root CA (Supabase Root 2021 CA, valid to 2031). The database connection checks the server's certificate
  * against this, so a build or a server does not trust any certificate that is not Supabase's.
- * The same PEM is kept in packages/db/certs/supabase-root-2021-ca.crt; a test keeps the two equal.
+ * The same PEM is kept in apps/packages/db/certs/supabase-root-2021-ca.crt; a test keeps the two equal.
  */
 export const SUPABASE_ROOT_CA_2021 = `-----BEGIN CERTIFICATE-----
 MIIDxDCCAqygAwIBAgIUbLxMod62P2ktCiAkxnKJwtE9VPYwDQYJKoZIhvcNAQEL

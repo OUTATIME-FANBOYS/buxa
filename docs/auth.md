@@ -11,7 +11,7 @@ signed access token a browser sends as `Authorization: Bearer <token>`.
 3. The user is found by the provider's user id (never by email), or created on first sign-in.
 4. The organisation comes from the `x-org-id` header and is honoured only if the user is a member.
    Unknown and forbidden organisations get the same 403 so ids can't be probed.
-5. The role in that organisation is checked with `authorize()` (`packages/domain`), then data is read through
+5. The role in that organisation is checked with `authorize()` (`apps/packages/domain`), then data is read through
    `withOrg()` so row-level security applies as well.
 
 ## Set up Supabase
@@ -50,7 +50,7 @@ There are no browser-only accounts and no shared demo password. Sample accounts 
 
 ## Roles and permissions
 
-Each login has one **organization access** level in a camp: **viewer**, **staff**, **admin** or **owner**. They form a ladder: a higher level has everything the lower ones have. The keys, labels and order are defined once, in `packages/domain/src/roles/roles.ts`. The agreed rules are in `docs/ROLES.md`, the first place to read before changing any role. There is no teacher access level. Teaching is the **instructor** person role, which is separate: a viewer whose person holds it gets the teaching view (below). The grant matrix is `packages/domain/src/permissions.ts`. Services check it on every read and write, and the screens only hide controls.
+Each login has one **organization access** level in a camp: **viewer**, **staff**, **admin** or **owner**. They form a ladder: a higher level has everything the lower ones have. The keys, labels and order are defined once, in `apps/packages/domain/src/roles/roles.ts`. The agreed rules are in `docs/ROLES.md`, the first place to read before changing any role. There is no teacher access level. Teaching is the **instructor** person role, which is separate: a viewer whose person holds it gets the teaching view (below). The grant matrix is `apps/packages/domain/src/permissions.ts`. Services check it on every read and write, and the screens only hide controls.
 
 | Area                                              | Viewer                          | Staff                              | Admin                                                         | Owner                                                                                          |
 | ------------------------------------------------- | ------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -82,7 +82,7 @@ An invite is sent from Add person with the Instructor role. The invited person o
 ## Code map
 
 `apps/web/app/v1/*/route.ts` (thin) → `apps/server/src/http/route.ts` (request id, authentication, error shape, logging) → `apps/server/src/services/` (permissions, then storage)
-→ `apps/server/src/orgs/` and `apps/server/src/users/` (repository interface + Postgres adapter) → `@buxa/db`. Every response shape is defined once in `packages/contracts`.
+→ `apps/server/src/orgs/` and `apps/server/src/users/` (repository interface + Postgres adapter) → `@buxa/db`. Every response shape is defined once in `apps/packages/contracts`.
 `GET /v1/org` returns `{ id, name, slug, createdAt, memberCount, timezone, clockFormat }`.
 
 ## Known limits (to fix before release)

@@ -11,7 +11,7 @@ The Worker is its own npm project. It does not use the web app's `package.json`.
 
 ## One-time setup (owner)
 
-Run these from this folder (`ops/cloudflare-cron`).
+Run these from this folder (`apps/ops/cloudflare-cron`).
 
 1. Install the dependencies:
 

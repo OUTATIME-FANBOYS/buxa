@@ -8,7 +8,7 @@ import { PgOrgRepository } from './PgOrgRepository';
 const url = process.env.DATABASE_URL;
 
 // The archive and delete functions (migration 0013) raise Postgres errors; the repository turns them into the errors the
-// service and the client understand. The cascade itself is covered in packages/db/test/camp-archive.test.ts.
+// service and the client understand. The cascade itself is covered in apps/packages/db/test/camp-archive.test.ts.
 describe.skipIf(!url)('PgOrgRepository archive and delete', () => {
   const pool = new pg.Pool({ connectionString: url });
   const repo = new PgOrgRepository(pool);

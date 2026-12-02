@@ -14,7 +14,7 @@ const consoleAllowed = [
   '**/*.test.{ts,tsx,mts}',
   '**/__tests__/**',
   'apps/server/src/agents/index.ts', // the local server's start-up banner, printed for the operator
-  'packages/db/src/cli.ts', // the migration command's output
+  'apps/packages/db/src/cli.ts', // the migration command's output
 ];
 
 // Typed rules that already fire in the existing code. They are warnings until the debt is cleared (counts in the PR that added this file).

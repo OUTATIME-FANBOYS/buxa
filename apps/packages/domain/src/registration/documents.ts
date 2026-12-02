@@ -1,6 +1,6 @@
 /*
  * Document questions and form attachments. Pure rules, no I/O: the closed sets, the size limit and the check of what a file really
- * is. The contract (packages/contracts) and the database both read these values; the browser's file type is never trusted.
+ * is. The contract (apps/packages/contracts) and the database both read these values; the browser's file type is never trusted.
  */
 
 /** The review a staff member gives a family's document. A document is pending until staff check it. */

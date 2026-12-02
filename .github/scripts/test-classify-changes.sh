@@ -24,8 +24,8 @@ check() {
 
 check "only ci.yml changed" "workflow" .github/workflows/ci.yml
 check "only apps/web/styles changed" "install typecheck lint unit build" apps/web/styles/globals.css
-check "only packages/db/migrations" "install database" packages/db/migrations/0012_example.sql
-check "only packages/db/test" "install typecheck lint database" packages/db/test/people-schema.test.ts
+check "only apps/packages/db/migrations" "install database" apps/packages/db/migrations/0012_example.sql
+check "only apps/packages/db/test" "install typecheck lint database" apps/packages/db/test/people-schema.test.ts
 check "package.json changed" "install typecheck lint unit database build workflow" package.json
 check "docs only" "install lint unit" docs/auth.md README.md
 check "server code changed" "install typecheck lint unit database build" apps/server/src/config.ts

@@ -3,8 +3,8 @@
 -- changed. Read-only apart from two scratch rows: it writes one table, verify_0069_before, which the "after" run reads and drops.
 --
 -- Run it on a COPY of the database, never the real one:
---   1. psql -v before=1 -f packages/db/scripts/verify-0069-roles.sql   (before 0069 is applied)
---   2. psql -v after=1  -f packages/db/scripts/verify-0069-roles.sql   (after 0069 is applied)
+--   1. psql -v before=1 -f apps/packages/db/scripts/verify-0069-roles.sql   (before 0069 is applied)
+--   2. psql -v after=1  -f apps/packages/db/scripts/verify-0069-roles.sql   (after 0069 is applied)
 -- Run inside BEGIN ... ROLLBACK if you only want to look at the result without keeping the scratch table.
 
 -- The snapshot of every login that is a teacher, or was (the same query in both runs).

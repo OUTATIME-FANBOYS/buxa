@@ -8,7 +8,7 @@ import { GET as ready } from '../app/ready/route';
 import { GET as health } from '../app/health/route';
 
 // /ready is the probe that refuses a database login able to bypass row-level security in production. These tests use a fake
-// pool that answers the login-attribute query, so no database is needed. The real logins are tested in packages/db.
+// pool that answers the login-attribute query, so no database is needed. The real logins are tested in apps/db.
 type Privileges = { superuser: boolean; bypass_rls: boolean; member_of_privileged_role: boolean };
 const LOGIN_QUERY = 'rolbypassrls';
 

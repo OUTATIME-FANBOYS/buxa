@@ -11,7 +11,7 @@ import { SessionNotFoundError } from './errors';
 
 /*
  * The database side of the session date flag (migration 0059). Each function runs inside the caller's transaction. The rules are in
- * packages/domain (planSessionDates); this file only reads what the rules need and writes the result.
+ * apps/packages/domain (planSessionDates); this file only reads what the rules need and writes the result.
  */
 
 interface PlanRow {

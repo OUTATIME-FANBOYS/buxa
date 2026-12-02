@@ -82,9 +82,9 @@ apps/web          Next.js app: app/ (routes only), actions/ (server action wrapp
 apps/server       the backend: services, repositories, auth, http, session, rate limiting, composers (server-only)
 apps/shared       pure helpers (dates, CSV, routes, attendance and class state, QR rendering) and the browser-only staff board data
 apps/middleware   client-side hooks and providers
-packages/domain   pure rules: roles, permissions, classes, people rules, slugs, ids
-packages/db       migrations, transactions, tenant isolation, database connection and TLS settings
-packages/contracts  zod shapes shared by the server and the web app
+apps/packages/domain   pure rules: roles, permissions, classes, people rules, slugs, ids
+apps/packages/db       migrations, transactions, tenant isolation, database connection and TLS settings
+apps/packages/contracts  zod shapes shared by the server and the web app
 docs/             roadmap, ADRs, auth, deploy, security, seed data, phase specs, architecture diagrams, audit
 ```
 

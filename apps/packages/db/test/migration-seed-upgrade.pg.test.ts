@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate, poolConfigFor } from '../src';
 
-// The history is squashed into one baseline (packages/db/migrations/0001_baseline.sql). The per-migration upgrade tests that
+// The history is squashed into one baseline (apps/packages/db/migrations/0001_baseline.sql). The per-migration upgrade tests that
 // used to live here applied a numbered file to a database that already held data, and those files no longer exist. Old
 // databases are rebuilt, not upgraded, so there is no upgrade path left to test. What these tests keep is the end state:
 // each test builds a fresh database with migrate() and checks a rule or a shape that the old migrations had added.
