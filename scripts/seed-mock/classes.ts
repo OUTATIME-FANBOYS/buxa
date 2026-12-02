@@ -115,6 +115,9 @@ export const TEACHER_PLAN = {
   givenName: 'Tess',
   familyName: 'Harrow',
   email: 'teacher.demo@example.test',
+  // Required on a person (the baseline makes date of birth and phone NOT NULL).
+  dateOfBirth: '1985-06-15',
+  phone: '+1 555 0100',
 } as const;
 
 export interface ClassCounts {
@@ -400,8 +403,16 @@ export async function seedClasses(
   if (!teacherPersonId) {
     teacherPersonId = (
       await pool.query<{ id: string }>(
-        `INSERT INTO people (org_id, given_name, family_name, email, user_id) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [orgId, TEACHER_PLAN.givenName, TEACHER_PLAN.familyName, TEACHER_PLAN.email, teacher.id],
+        `INSERT INTO people (org_id, given_name, family_name, email, user_id, date_of_birth, phone) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [
+          orgId,
+          TEACHER_PLAN.givenName,
+          TEACHER_PLAN.familyName,
+          TEACHER_PLAN.email,
+          teacher.id,
+          TEACHER_PLAN.dateOfBirth,
+          TEACHER_PLAN.phone,
+        ],
       )
     ).rows[0].id;
     created++;
