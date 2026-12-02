@@ -57,7 +57,7 @@ export function JoinInviteForm({ token, defaults }: { token: string; defaults: J
         {...bind('phone')}
       />
       {state.status === 'error' && !state.fieldErrors && (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {state.message}
         </p>
       )}

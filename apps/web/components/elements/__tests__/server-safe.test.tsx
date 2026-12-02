@@ -61,7 +61,7 @@ describe('server-safe components', () => {
           <input />
         </Field>,
       ),
-    ).toMatch(/<span class="field-error [^"]*" role="alert">Bad<\/span>/);
+    ).toMatch(/<span class="field-error" role="alert">Bad<\/span>/);
     expect(renderToStaticMarkup(<Progress value={250} />)).toContain('aria-valuenow="100"');
     expect(renderToStaticMarkup(<Icon name="check" size={20} />)).toContain('width="20"');
   });

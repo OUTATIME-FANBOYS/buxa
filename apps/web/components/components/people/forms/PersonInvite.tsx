@@ -114,7 +114,7 @@ export function PersonInvite({
         {pending ? 'Sending…' : label}
       </Button>
       {message && (
-        <p className="field-error buxa:basis-full buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error buxa:basis-full" role="alert">
           {message}
         </p>
       )}

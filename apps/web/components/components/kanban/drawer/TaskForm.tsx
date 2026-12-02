@@ -100,7 +100,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 }}
               />
               {d.errs.title && (
-                <span className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+                <span className="field-error" role="alert">
                   {d.errs.title}
                 </span>
               )}

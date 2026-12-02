@@ -84,17 +84,17 @@ export function NewCampForm({ first }: { first: boolean }) {
           />
           {timezone && <p className="muted">Camp time zone: {timezone}. You can change it in settings.</p>}
           {noZone && (
-            <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+            <p className="field-error" role="alert">
               This browser did not give a time zone, so the camp cannot be created here. Try another browser.
             </p>
           )}
           {fieldError(state, 'timezone') && (
-            <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+            <p className="field-error" role="alert">
               {fieldError(state, 'timezone')}
             </p>
           )}
           {formMessage && (
-            <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+            <p className="field-error" role="alert">
               {formMessage}
             </p>
           )}

@@ -58,7 +58,7 @@ export function HoldLengthCard({ campId, currentMinutes }: { campId: string; cur
         </Button>
       </form>
       {formMessage && (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {formMessage}
         </p>
       )}

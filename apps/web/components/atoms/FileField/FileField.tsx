@@ -77,7 +77,7 @@ export function FileField({
         </span>
       </div>
       {error ? (
-        <span className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <span className="field-error" role="alert">
           {error}
         </span>
       ) : null}

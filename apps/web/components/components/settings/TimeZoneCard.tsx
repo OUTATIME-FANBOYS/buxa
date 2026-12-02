@@ -64,7 +64,7 @@ export function TimeZoneCard({
           </form>
           <p className="muted">{HELP}</p>
           {formMessage && (
-            <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+            <p className="field-error" role="alert">
               {formMessage}
             </p>
           )}

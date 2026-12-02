@@ -44,7 +44,7 @@ export function AuthForm({ mode, next, email = '' }: { mode: AuthMode; next: str
         {...bind('password')}
       />
       {state.status === 'error' && (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {state.message}
         </p>
       )}
