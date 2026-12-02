@@ -12,12 +12,12 @@ export const DueChip = ({ due, kind }: { due?: string; kind: 'open' | 'active' |
     return null;
   }
 
-  // Overdue by two days or more is the icon alone; its words are the accessible name and the tooltip.
+  // Overdue by two days or more: the clock-alert icon, then the words.
   if (d.overdue) {
     return (
       <Pill tone={TONE[d.tone]} dot={false} className="due">
-        <Icon name="clock-alert" size={14} />
-        <span className="sr-only">{d.label}</span>
+        <Icon name="clock-alert" size={12} />
+        {d.label}
       </Pill>
     );
   }
