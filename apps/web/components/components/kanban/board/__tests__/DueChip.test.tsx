@@ -14,8 +14,10 @@ describe('DueChip', () => {
     expect(html).toContain('pill tone-warn due');
     expect(html).toContain('Today');
   });
-  it('shows an overdue task in words, not colour alone', () => {
-    expect(renderToStaticMarkup(<DueChip due="2027-07-07" kind="active" />)).toContain('3d overdue');
+  it('shows an overdue task as the overdue icon, with its words as the accessible name', () => {
+    const html = renderToStaticMarkup(<DueChip due="2027-07-07" kind="active" />);
+    expect(html).toContain('<svg');
+    expect(html).toContain('<span class="sr-only">3d overdue</span>');
   });
   it('shows a finished task with its date and a check', () => {
     const html = renderToStaticMarkup(<DueChip due="2027-07-02" kind="done" />);
