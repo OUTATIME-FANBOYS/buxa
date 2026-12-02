@@ -24,8 +24,8 @@ docs/               roadmap, ADRs, security, auth, deploy, phase specs, audit
 
 ## 2. Next.js App Router
 
-- **Routes stay thin.** `app/**/page.tsx`, `layout.tsx` and `route.ts` only wire things together. A route handler parses the request, finds the actor, calls a service and returns the result. The `authedRoute` wrapper in `layers/server/src/http/route.ts` does this for `/v1` (see `app/v1/members/route.ts`).
-- **Server Actions** are `'use server'` files. Composers live in `layers/server/src/composers/`, and client components call them through the wrappers in `apps/web/actions/` (see `apps/web/actions/attendance.ts` and `layers/server/src/composers/attendance/checkIn.ts`). They validate input with a zod schema and call a service through the runtime (`getRuntime()`).
+- **Routes stay thin.** `app/**/page.tsx`, `layout.tsx` and `route.ts` only wire things together. A route handler parses the request, finds the actor, calls a service and returns the result. The `authedRoute` wrapper in `layers/server/src/shared/http/route.ts` does this for `/v1` (see `app/v1/members/route.ts`).
+- **Server Actions** are `'use server'` files. Composers live in `layers/server/src/composers/`, and client components call them through the wrappers in `apps/web/actions/` (see `apps/web/actions/attendance.ts` and `layers/server/src/composers/operations/attendance/checkIn.ts`). They validate input with a zod schema and call a service through the runtime (`getRuntime()`).
 - **Target: pages and components do not fetch data.** They receive data from a composer in `layers/server/src/composers/` (see the layers in section 3). Today the readiness route (`app/ready/route.ts`) still runs its own database check. New code does not add more of these.
 - **Server-only code is marked.** A module that holds secrets, reads the database or runs a service imports `'server-only'`.
 - **Target: explicit server entry points.** A server-only module is exported only through a server entry point (for example `layers/server/src/composers/index.server.ts`), never through a barrel that a Client Component can import. Few exist yet.
@@ -80,10 +80,10 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **`strict` is on.** The root `tsconfig.json` sets `strict: true`, and `apps/web/tsconfig.json` extends it.
 - **No `any`, no `as unknown as`.** A few uses remain in non-test code (for example `layers/shared/src/kanban/agents.ts`). Do not add more; restructure the types instead.
 - **No non-null assertions (`!`).** Some remain in non-test code, mostly in the kanban demo (`apps/web/components/components/kanban/`). Do not copy them. If a type cannot prove a value, return a non-null type from a function that checks it, or pass the value as a prop.
-- **Validate at every boundary; do not cast.** Request bodies, Server Action inputs, environment variables (`layers/server/src/config.ts`) and stored data are parsed with zod. Shared request and response shapes live in `libs/contracts`. Database rows are typed with `query<Row>`.
+- **Validate at every boundary; do not cast.** Request bodies, Server Action inputs, environment variables (`layers/server/src/shared/config.ts`) and stored data are parsed with zod. Shared request and response shapes live in `libs/contracts`. Database rows are typed with `query<Row>`.
 - **Closed sets are unions or `as const` arrays** (for example `Role` and `Action` in `libs/domain`). They are never loose strings.
 - **Shared business rules are written once,** in `libs/domain` (for example `authorize`, `isUuid`, `isSlug`), and imported by the API and the web app.
-- **Errors are recognised by a marker, not `instanceof`.** Next.js can load one server module more than once, so `instanceof` fails across copies. `HttpError` carries `kind = 'http-error'` and is checked with `isHttpError` (`layers/server/src/http/errors.ts`). Other error classes follow the same pattern.
+- **Errors are recognised by a marker, not `instanceof`.** Next.js can load one server module more than once, so `instanceof` fails across copies. `HttpError` carries `kind = 'http-error'` and is checked with `isHttpError` (`layers/server/src/shared/http/errors.ts`). Other error classes follow the same pattern.
 - **Domain errors, not driver errors.** Repository adapters translate database errors into domain errors. HTTP code maps domain errors to statuses.
 - **No implicit state machines.** Two or more values that together say where a flow is (`busy` + `error` + `done`) are a discriminated union with a reducer, and the transitions are tested (`layers/shared/src/attendance/checkInState.ts`, `checkOutState.ts`). Independent values such as a text field or an open menu may use `useState`.
 
@@ -93,7 +93,7 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **One concern per file.** If a file needs a section comment to separate two jobs, split it. The aim is under about 120 lines per file and about 30 per function. This is guidance, not a lint rule: some non-test files are longer than that today.
 - **Barrels: the file name says which kind.** These are the barrels in the code today, and a new one follows the same pattern:
   - `index.ts` in every component folder under `apps/web/components/` (for example `elements/`, `components/attendance/` and `views/attendance/`). The two top-level folders, `components/` and `views/`, have none. Code outside a folder imports the folder by name (for example `@/components/elements`), never a file inside it (rule 3 in section 3).
-  - `index.ts` for each package entry point (`layers/shared`, `layers/server`, `layers/middleware`, `libs/domain`, `libs/contracts`, `libs/db`) and for the server and domain subfolders that group related code (for example `layers/server/src/session/index.ts`, `layers/server/src/services/index.ts`, `libs/domain/src/people/index.ts`).
+  - `index.ts` for each package entry point (`layers/shared`, `layers/server`, `layers/middleware`, `libs/domain`, `libs/contracts`, `libs/db`) and for the server and domain subfolders that group related code (for example `layers/server/src/shared/session/index.ts`, `layers/server/src/services/index.ts`, `libs/domain/src/people/index.ts`).
   - `hooks/hooks.ts` and `providers/providers.ts` in `layers/middleware`, named for their folder. The app imports `@buxa/middleware/hooks/hooks` and `@buxa/middleware/providers/providers`.
   - There is no `logic/` or `common/` barrel in the code. Do not add one to match a pattern you read elsewhere; add the barrel the folder needs.
 - **Single source of truth.** A URL, permission, validation rule, theme key or piece of copy is defined once and imported everywhere. URLs come from `config/routes.ts`; permissions come from `libs/domain`; the theme storage key is in `config/theme.ts`. If you are about to write the same string a second time, move it first.
@@ -122,11 +122,11 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 
 ## 8. Security basics
 
-- **No secrets in the repo.** `.env` and `.env.*` are git-ignored; `apps/web/.env.example` (no values) is the only env file committed. Only publishable keys go in `NEXT_PUBLIC_*` variables. Everything else is read on the server and validated by `layers/server/src/config.ts`.
-- **Errors do not leak internals.** An unexpected error is logged and returned as a generic 500 (`layers/server/src/http/route.ts`). Tests check that the database URL does not appear in a response.
-- **Permission checks run in services.** A service calls `assertAllowed(actor, action, resource)` (`layers/server/src/auth/authorize.ts`) before any read or write. The matrix is in `libs/domain`. The UI hides controls for convenience only; the server enforces the same rules.
+- **No secrets in the repo.** `.env` and `.env.*` are git-ignored; `apps/web/.env.example` (no values) is the only env file committed. Only publishable keys go in `NEXT_PUBLIC_*` variables. Everything else is read on the server and validated by `layers/server/src/shared/config.ts`.
+- **Errors do not leak internals.** An unexpected error is logged and returned as a generic 500 (`layers/server/src/shared/http/route.ts`). Tests check that the database URL does not appear in a response.
+- **Permission checks run in services.** A service calls `assertAllowed(actor, action, resource)` (`layers/server/src/shared/auth/authorize.ts`) before any read or write. The matrix is in `libs/domain`. The UI hides controls for convenience only; the server enforces the same rules.
 - **Tenant data goes through `withOrg()`** (`libs/db/src/tenant.ts`). Tenant tables have `org_id` and forced row-level security. Cross-tenant lookups are listed in [auth.md](auth.md).
-- **Every write that matters is audited** through `recordAudit` in the same transaction (`layers/server/src/audit/recordAudit.ts`).
+- **Every write that matters is audited** through `recordAudit` in the same transaction (`layers/server/src/shared/audit/recordAudit.ts`).
 - **Children's data.** Phase 1 holds names, date of birth, household links and attendance. Collect only what the phase needs. Real children's data is not stored until every open item in [security.md](security.md) (section 6) is done. The repository holds mock data only.
 
 ## 9. UI
