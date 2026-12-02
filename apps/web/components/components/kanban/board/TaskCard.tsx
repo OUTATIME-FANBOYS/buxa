@@ -81,13 +81,9 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
           items={taskMenuItems(task, project, readOnly, cmd)}
         />
       </div>
-      {task.due && (
-        <div className="card-due">
-          <DueChip due={task.due} kind={kind} />
-        </div>
-      )}
       <div className="card-meta">
         <PriorityMark priority={task.priority} />
+        <DueChip due={task.due} kind={kind} />
         {sp.total > 0 && (
           <span
             className="meta buxa:inline-flex buxa:items-center buxa:gap-[3px] buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)]"

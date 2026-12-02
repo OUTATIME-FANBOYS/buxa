@@ -161,12 +161,7 @@ body.dragging-card * {
   }
 }
 /* One line: priority, due date, the counts, the Archived badge and the avatar last. The title wraps above it. */
-.card-due {
-  display: flex;
-  margin-top: 6px;
-}
-/* A due date stays on one line: the day count never wraps. */
-.card-due .pill,
+/* A due date stays on the footer line with the counts: the day count never wraps. */
 .card-meta .due {
   white-space: nowrap;
 }
