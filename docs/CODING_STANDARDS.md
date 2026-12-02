@@ -145,6 +145,7 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **Icons come from lucide-react through the `Icon` element.** `components/elements/Icon.tsx` renders a name from the map in `components/elements/icons.tsx`, which points each name at its closest lucide glyph. Call sites write `<Icon name="..."/>`. Nobody hand-draws icon SVG: to add an icon, add a name to the map. The brand mark (`BrandMark`) is the one drawn mark, and it is not an icon.
 - **A segmented control fits its container.** Its options share the width of the card they sit in and wrap their labels, so it never runs past the border at any width (`.settings-page .segmented` in `styles/features/settings.css`).
 - **The sign-in backgrounds are tokens.** The light and dark hero and dot-grid colours are `--hero-bg`, `--hero-fg`, `--hero-fg-2`, `--auth-glow`, `--auth-stars` and `--auth-dots` in `styles/tokens.css`, defined for `:root` and for `[data-theme="dark"]`. `styles/layout/auth.css` reads them, and the text on them meets 4.5:1.
+- **Named classes before `buxa:` utilities.** `buxa:` utilities (Tailwind v4, see `apps/web/styles/tailwind.css`) are for one-off spacing or alignment inside a single component. When the same utility set appears in two or more places, make it one named class in the feature stylesheet (`styles/features/`) or the layout stylesheet (`styles/layout/`) and use that class. Do not add new hex, rgb or hsl values in `buxa:` utilities; use the palette tokens.
 
 ## 10. Git
 
