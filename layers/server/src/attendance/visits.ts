@@ -3,7 +3,7 @@ import type { AttendanceEntry } from '@buxa/contracts';
 import type { CheckInRecord } from './AttendanceRepository';
 import type { OrgRepository } from '../orgs/OrgRepository';
 import type { PeopleRepository } from '../people/PeopleRepository';
-import { displayName } from '../shared/views';
+import { displayName } from '@buxa/shared/name';
 import type { PickupOption } from './AttendanceService';
 
 /**

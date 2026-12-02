@@ -6,7 +6,7 @@ import { today } from '../dates';
  * The kanban's own role for each camp role. The camp role is the rule (see libs/domain permissions):
  * staff may create, update, move and comment on tasks, which is the kanban's `member`; only owners and admins manage boards.
  */
-export const KANBAN_ROLE_FOR_CAMP: Record<CampRole, Role> = {
+const KANBAN_ROLE_FOR_CAMP: Record<CampRole, Role> = {
   owner: 'owner',
   admin: 'admin',
   staff: 'member',

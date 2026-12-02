@@ -66,10 +66,7 @@ export function log(s: AppState, taskId: string, verb: string, detail = ''): App
 }
 export function notify(
   s: AppState,
-  userId: string | undefined,
-  kind: Notice['kind'],
-  text: string,
-  task?: Task,
+  { userId, kind, text, task }: { userId: string | undefined; kind: Notice['kind']; text: string; task?: Task },
 ): AppState {
   if (!userId || userId === s.session.userId) {
     return s;
@@ -126,7 +123,12 @@ export function createTask(s: AppState, id: string, d: TaskDraft): AppState {
   };
   let n = log({ ...s, tasks: [...s.tasks, task] }, id, 'created');
   if (task.assigneeId) {
-    n = notify(n, task.assigneeId, 'assign', `${nameOf(n, actor)} assigned you “${task.title}”`, task);
+    n = notify(n, {
+      userId: task.assigneeId,
+      kind: 'assign',
+      text: `${nameOf(n, actor)} assigned you “${task.title}”`,
+      task,
+    });
   }
 
   return n;
@@ -152,7 +154,12 @@ export function updateTask(s: AppState, id: string, patch: TaskPatch): AppState 
   if ('assigneeId' in patch && patch.assigneeId !== old.assigneeId) {
     if (patch.assigneeId) {
       n = log(n, id, 'assigned', `to ${nameOf(s, patch.assigneeId)}`);
-      n = notify(n, patch.assigneeId, 'assign', `${actor} assigned you “${old.title}”`, old);
+      n = notify(n, {
+        userId: patch.assigneeId,
+        kind: 'assign',
+        text: `${actor} assigned you “${old.title}”`,
+        task: old,
+      });
     } else {
       n = log(n, id, 'unassigned');
     }
@@ -214,15 +221,14 @@ export function moveTask(s: AppState, id: string, columnId: string, beforeId: st
   }
   const actor = nameOf(s, s.session.userId);
   n = completing ? log(n, id, 'completed') : log(n, id, 'moved', `to ${col.name}`);
-  n = notify(
-    n,
-    t.assigneeId,
-    completing ? 'complete' : 'status',
-    completing ? `${actor} completed “${t.title}”` : `${actor} moved “${t.title}” to ${col.name}`,
-    t,
-  );
+  n = notify(n, {
+    userId: t.assigneeId,
+    kind: completing ? 'complete' : 'status',
+    text: completing ? `${actor} completed “${t.title}”` : `${actor} moved “${t.title}” to ${col.name}`,
+    task: t,
+  });
   if (completing && t.createdBy !== t.assigneeId) {
-    n = notify(n, t.createdBy, 'complete', `${actor} completed “${t.title}”`, t);
+    n = notify(n, { userId: t.createdBy, kind: 'complete', text: `${actor} completed “${t.title}”`, task: t });
   }
 
   return n;
@@ -279,7 +285,7 @@ export function toggleSubtask(s: AppState, id: string, sid: string): AppState {
 }
 
 /** Mentions are `@FirstName` of a user; mentioned users are notified, otherwise the assignee is. */
-export const mentionedUserIds = (s: AppState, body: string): string[] =>
+const mentionedUserIds = (s: AppState, body: string): string[] =>
   Array.from(
     new Set(
       Array.from(body.matchAll(/@([\p{L}]+)/gu))
@@ -305,10 +311,10 @@ export function addComment(s: AppState, id: string, body: string): AppState {
   );
   const mentioned = mentionedUserIds(s, body);
   mentioned.forEach(u => {
-    n = notify(n, u, 'mention', `${actor} mentioned you in “${t.title}”`, t);
+    n = notify(n, { userId: u, kind: 'mention', text: `${actor} mentioned you in “${t.title}”`, task: t });
   });
   if (t.assigneeId && !mentioned.includes(t.assigneeId)) {
-    n = notify(n, t.assigneeId, 'comment', `${actor} commented on “${t.title}”`, t);
+    n = notify(n, { userId: t.assigneeId, kind: 'comment', text: `${actor} commented on “${t.title}”`, task: t });
   }
 
   return n;
@@ -379,11 +385,13 @@ export const moveColumn = (s: AppState, projectId: string, colId: string, before
 /* ---------- projects, workspaces, people ---------- */
 export const createProject = (
   s: AppState,
-  id: string,
-  workspaceId: string,
-  name: string,
-  description: string,
-  deadline?: string,
+  {
+    id,
+    workspaceId,
+    name,
+    description,
+    deadline,
+  }: { id: string; workspaceId: string; name: string; description: string; deadline?: string },
 ): AppState => ({
   ...s,
   projects: [
@@ -453,7 +461,14 @@ export function invite(
     ),
   };
 
-  return { state: notify(n, user.id, 'invite', `${nameOf(s, s.session.userId)} added you to ${ws.name}`), error: null };
+  return {
+    state: notify(n, {
+      userId: user.id,
+      kind: 'invite',
+      text: `${nameOf(s, s.session.userId)} added you to ${ws.name}`,
+    }),
+    error: null,
+  };
 }
 export const setRole = (s: AppState, workspaceId: string, userId: string, role: Role): AppState => ({
   ...s,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Column, Project, Task } from '@buxa/shared';
 import { useStore } from '../providers/providers';
@@ -18,8 +18,12 @@ export function useBoardDnd(project: Project, tasks: Task[], manual: boolean) {
   const [dnd, dispatch] = useReducer(boardDndReducer, idleDnd);
   const scroller = useRef<HTMLDivElement>(null);
 
+  // The drag reads the latest values when the pointer moves. A layout effect refreshes them before the browser paints,
+  // and never during render, so an abandoned render cannot leave a stale value behind.
   const latest = useRef({ moveTask: actions.moveTask, tasks, manual, columns: project.columns, toast });
-  latest.current = { moveTask: actions.moveTask, tasks, manual, columns: project.columns, toast };
+  useLayoutEffect(() => {
+    latest.current = { moveTask: actions.moveTask, tasks, manual, columns: project.columns, toast };
+  });
   const [dragger] = useState(() =>
     createDrag({
       batch: flushSync,

@@ -7,5 +7,3 @@ export const formatLocalDate = (day: string): string =>
     timeZone: 'UTC',
   });
 
-/** "Anna Lee": first name, then family name. */
-export const displayName = (p: { givenName: string; familyName: string }): string => `${p.givenName} ${p.familyName}`;

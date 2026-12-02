@@ -9,7 +9,7 @@
 export const BRAND_MARK_SIZE = 32;
 
 export const BRAND_TILE_COLOUR = '#0f7173';
-export const BRAND_PAPER_COLOUR = '#ffffff';
+const BRAND_PAPER_COLOUR = '#ffffff';
 
 /** The rounded teal tile behind the mark. */
 export const BRAND_TILE = { width: BRAND_MARK_SIZE, height: BRAND_MARK_SIZE, rx: 8 } as const;

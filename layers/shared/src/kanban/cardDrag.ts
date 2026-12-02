@@ -27,7 +27,13 @@ interface DragDeps {
     toast: (t: string) => void;
   };
 }
-interface DragState {
+/**
+ * A grab moves through explicit phases, so no optional field has to be read to know where it is:
+ * pressed (pointer down, not moved far enough yet) → dragging (ghost lifted, following the pointer).
+ */
+type Phase = { kind: 'pressed'; timer?: number } | { kind: 'dragging'; ghost: HTMLElement; raf?: number };
+
+interface DragSession {
   id: string;
   el: HTMLElement;
   type: string;
@@ -40,21 +46,24 @@ interface DragState {
   offY: number;
   w: number;
   h: number;
-  ghost?: HTMLElement;
   vel: VelocityTracker;
-  timer?: number;
-  raf?: number;
   over: Over | null;
   colEl?: HTMLElement;
+  phase: Phase;
 }
 
+const ghostOf = (session: DragSession): HTMLElement | undefined =>
+  session.phase.kind === 'dragging' ? session.phase.ghost : undefined;
+
 export function createDrag(d: DragDeps) {
-  let s: DragState | null = null;
+  // The one grab in progress, if any. A drop's settle animation runs alongside a new grab, so it is tracked apart.
+  let session: DragSession | null = null;
   let settling: (() => void) | null = null;
 
   const findOver = (): Over | null => {
     const root = d.root();
-    if (!root || !s) {
+    const cur = session;
+    if (!root || !cur) {
       return null;
     }
     const cols = Array.from(root.querySelectorAll<HTMLElement>('.column'));
@@ -64,22 +73,18 @@ export function createDrag(d: DragDeps) {
     const dist = (c: HTMLElement) => {
       const r = c.getBoundingClientRect();
 
-      return requirePresent(s, 's').x < r.left
-        ? r.left - requirePresent(s, 's').x
-        : requirePresent(s, 's').x > r.right
-          ? requirePresent(s, 's').x - r.right
-          : 0;
+      return cur.x < r.left ? r.left - cur.x : cur.x > r.right ? cur.x - r.right : 0;
     };
     const col = cols.reduce((a, b) => (dist(b) < dist(a) ? b : a));
-    s.colEl = col;
+    cur.colEl = col;
     let before: string | null = null;
     if (d.latest().manual) {
       for (const el of Array.from(col.querySelectorAll<HTMLElement>('[data-card-id]'))) {
-        if (el.dataset.cardId === s.id) {
+        if (el.dataset.cardId === cur.id) {
           continue;
         }
         const r = el.getBoundingClientRect();
-        if (s.y < r.top + r.height / 2) {
+        if (cur.y < r.top + r.height / 2) {
           before = requirePresent(el.dataset.cardId, 'el.dataset.cardId');
           break;
         }
@@ -90,36 +95,38 @@ export function createDrag(d: DragDeps) {
   };
   const refresh = () => {
     const o = findOver();
-    if (!o || !s) {
+    if (!o || !session) {
       return;
     }
-    if (s.over?.columnId !== o.columnId || s.over.beforeId !== o.beforeId) {
-      s.over = o;
+    if (session.over?.columnId !== o.columnId || session.over.beforeId !== o.beforeId) {
+      session.over = o;
       d.setOver(o);
     }
   };
   const loop = () => {
-    if (!s?.ghost) {
+    const cur = session;
+    if (!cur || cur.phase.kind !== 'dragging') {
       return;
     }
     const root = d.root();
     if (!root) {
       return;
     }
+    const phase = cur.phase;
     let dx = 0;
     let dy = 0;
     const r = root.getBoundingClientRect();
-    if (s.x < r.left + 56) {
-      dx = -Math.min(14, Math.ceil((56 - (s.x - r.left)) / 4));
-    } else if (s.x > r.right - 56) {
-      dx = Math.min(14, Math.ceil((56 - (r.right - s.x)) / 4));
+    if (cur.x < r.left + 56) {
+      dx = -Math.min(14, Math.ceil((56 - (cur.x - r.left)) / 4));
+    } else if (cur.x > r.right - 56) {
+      dx = Math.min(14, Math.ceil((56 - (r.right - cur.x)) / 4));
     }
-    const body = s.colEl?.querySelector<HTMLElement>('.col-body');
+    const body = cur.colEl?.querySelector<HTMLElement>('.col-body');
     if (body) {
       const b = body.getBoundingClientRect();
-      if (s.y < b.top + 40) {
+      if (cur.y < b.top + 40) {
         dy = -10;
-      } else if (s.y > b.bottom - 40) {
+      } else if (cur.y > b.bottom - 40) {
         dy = 10;
       }
     }
@@ -132,46 +139,51 @@ export function createDrag(d: DragDeps) {
     if (dx || dy) {
       refresh();
     }
-    s.raf = requestAnimationFrame(loop);
+    phase.raf = requestAnimationFrame(loop);
   };
   const place = () => {
-    if (s?.ghost) {
-      s.ghost.style.translate = `${s.x - s.offX}px ${s.y - s.offY}px`;
+    const cur = session;
+    const ghost = cur && ghostOf(cur);
+    if (cur && ghost) {
+      ghost.style.translate = `${cur.x - cur.offX}px ${cur.y - cur.offY}px`;
     }
   };
 
+  /** pressed → dragging: lift a copy of the card under the pointer. */
   const begin = () => {
-    if (!s || s.ghost) {
+    const cur = session;
+    if (!cur || cur.phase.kind !== 'pressed') {
       return;
     }
-    window.clearTimeout(s.timer);
-    const g = s.el.cloneNode(true) as HTMLElement;
+    window.clearTimeout(cur.phase.timer);
+    const g = cur.el.cloneNode(true) as HTMLElement;
     ['data-card-id', 'tabindex'].forEach(a => g.removeAttribute(a));
     g.setAttribute('aria-hidden', 'true');
     g.classList.add('card-ghost');
-    g.style.width = s.w + 'px';
-    g.style.height = s.h + 'px';
+    g.style.width = cur.w + 'px';
+    g.style.height = cur.h + 'px';
     g.style.opacity = '';
     document.body.appendChild(g);
-    s.ghost = g;
+    cur.phase = { kind: 'dragging', ghost: g };
     place();
     requestAnimationFrame(() => g.classList.add('lift'));
     document.body.classList.add('dragging-card');
     haptic(8);
-    d.setDrag({ kind: 'task', id: s.id });
-    s.over = findOver();
-    d.setOver(s.over);
+    d.setDrag({ kind: 'task', id: cur.id });
+    cur.over = findOver();
+    d.setOver(cur.over);
     loop();
   };
   const onMove = (e: PointerEvent) => {
-    if (!s || e.pointerId !== s.pid) {
+    const cur = session;
+    if (!cur || e.pointerId !== cur.pid) {
       return;
     }
-    s.x = e.clientX;
-    s.y = e.clientY;
-    if (!s.ghost) {
-      const dist = Math.hypot(s.x - s.sx, s.y - s.sy);
-      if (s.type === 'touch') {
+    cur.x = e.clientX;
+    cur.y = e.clientY;
+    if (cur.phase.kind === 'pressed') {
+      const dist = Math.hypot(cur.x - cur.sx, cur.y - cur.sy);
+      if (cur.type === 'touch') {
         if (dist > 10) {
           teardown();
         }
@@ -182,49 +194,52 @@ export function createDrag(d: DragDeps) {
       return;
     }
     place();
-    s.vel.push(s.x, s.y);
+    cur.vel.push(cur.x, cur.y);
     refresh();
   };
   const onUp = (e: PointerEvent) => {
-    if (s && e.pointerId === s.pid) {
+    if (session && e.pointerId === session.pid) {
       finish(true);
     }
   };
   const onCancel = (e: PointerEvent) => {
-    if (s && e.pointerId === s.pid) {
+    if (session && e.pointerId === session.pid) {
       finish(false);
     }
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && s?.ghost) {
+    if (e.key === 'Escape' && session?.phase.kind === 'dragging') {
       e.stopPropagation();
       finish(false);
     }
   };
+  /** Ends the grab and removes its listeners. The ghost, if any, is left for finish to settle or remove. */
   const teardown = () => {
-    if (!s) {
+    const cur = session;
+    if (!cur) {
       return;
     }
-    window.clearTimeout(s.timer);
-    if (s.raf) {
-      cancelAnimationFrame(s.raf);
+    if (cur.phase.kind === 'pressed') {
+      window.clearTimeout(cur.phase.timer);
+    } else if (cur.phase.raf) {
+      cancelAnimationFrame(cur.phase.raf);
     }
     removeEventListener('pointermove', onMove);
     removeEventListener('pointerup', onUp);
     removeEventListener('pointercancel', onCancel);
     removeEventListener('keydown', onKey, true);
     document.body.classList.remove('dragging-card');
-    s = null;
+    session = null;
   };
 
   const finish = (commit: boolean) => {
-    const cur = s;
+    const cur = session;
     if (!cur) {
       return;
     }
     const v = cur.vel.get();
     const over = cur.over;
-    const ghost = cur.ghost;
+    const ghost = ghostOf(cur);
     const from = [cur.x - cur.offX, cur.y - cur.offY];
     teardown();
     if (!ghost) {
@@ -278,18 +293,18 @@ export function createDrag(d: DragDeps) {
   };
 
   return {
-    active: () => !!s?.ghost,
+    active: () => session?.phase.kind === 'dragging',
     grab(e: React.PointerEvent<HTMLElement>, id: string) {
       if (e.pointerType === 'mouse' && e.button !== 0) {
         return;
       }
       settling?.();
-      if (s) {
+      if (session) {
         return;
       }
       const el = e.currentTarget;
       const r = el.getBoundingClientRect();
-      s = {
+      const cur: DragSession = {
         id,
         el,
         type: e.pointerType,
@@ -304,17 +319,23 @@ export function createDrag(d: DragDeps) {
         h: r.height,
         vel: new VelocityTracker(),
         over: null,
+        phase: { kind: 'pressed' },
       };
+      session = cur;
       addEventListener('pointermove', onMove);
       addEventListener('pointerup', onUp);
       addEventListener('pointercancel', onCancel);
       addEventListener('keydown', onKey, true);
       if (e.pointerType === 'touch') {
-        s.timer = window.setTimeout(() => {
-          if (s && !s.ghost) {
-            begin();
-          }
-        }, 230);
+        // A touch that holds still for a moment lifts the card; moving first scrolls the page instead.
+        cur.phase = {
+          kind: 'pressed',
+          timer: window.setTimeout(() => {
+            if (session?.phase.kind === 'pressed') {
+              begin();
+            }
+          }, 230),
+        };
       }
     },
     destroy() {

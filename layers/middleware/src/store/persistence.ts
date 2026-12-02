@@ -9,7 +9,7 @@ const LEGACY_KEY = 'tessera.state.v1'; // the key from before the app was rename
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
 /** The theme the person chose, as saved by the account menu or the settings page. Null when nothing valid is stored. */
-export function savedTheme(): ThemePref | null {
+function savedTheme(): ThemePref | null {
   try {
     const raw = localStorage.getItem(THEME_KEY) ?? localStorage.getItem(LEGACY_THEME_KEY);
     const value: unknown = raw === null ? null : JSON.parse(raw);

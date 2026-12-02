@@ -1,5 +1,5 @@
 /** How long the same code is ignored after it was accepted (a scanner that fires twice, a double Enter). */
-export const DUPLICATE_WINDOW_MS = 1500;
+const DUPLICATE_WINDOW_MS = 1500;
 
 export interface ScanDeduper {
   accept(code: string): boolean;
