@@ -1,4 +1,4 @@
-export * from './Buttons';
+export * from './Button';
 export * from './Checkbox';
 export * from './DatePicker';
 export * from './DateTimeField';
