@@ -12,6 +12,17 @@ export const DueChip = ({ due, kind }: { due?: string; kind: 'open' | 'active' |
     return null;
   }
 
+  // Overdue by two days or more: the clock-alert icon and the day count. The full wording is for screen readers only.
+  if (d.overdue) {
+    return (
+      <Pill tone={TONE[d.tone]} dot={false} className="due">
+        <Icon name="clock-alert" size={12} />
+        {d.shortLabel}
+        <span className="sr-only">{d.label}</span>
+      </Pill>
+    );
+  }
+
   return (
     <Pill tone={TONE[d.tone]} dot={false} className="due">
       <Icon name={d.tone === 'done' ? 'check' : 'clock'} size={12} />

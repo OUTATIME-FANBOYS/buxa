@@ -26,10 +26,39 @@ export function isLocalDate(value: unknown): value is LocalDate {
 export const DEFAULT_TIMEZONE = 'UTC';
 
 /**
- * The IANA zone names a camp may use: every canonical zone this runtime lists, plus UTC (which the list leaves out in some
- * runtimes). Built once. An alias, an offset ("+05:00") or any other text is not in it.
+ * The standard zones a camp may use: one per standard offset and region, so there are no near-duplicates. The label is the standard
+ * offset and a name ("(GMT+01:00) Paris"); daylight saving moves the clock in summer and the zone name still applies. UTC is always
+ * here. Built once.
  */
-const CAMP_TIME_ZONES: ReadonlySet<string> = new Set([...Intl.supportedValuesOf('timeZone'), 'UTC']);
+export const CAMP_TIME_ZONE_OPTIONS: readonly { readonly zone: string; readonly label: string }[] = [
+  { zone: 'Pacific/Honolulu', label: '(GMT-10:00) Hawaii' },
+  { zone: 'America/Anchorage', label: '(GMT-09:00) Alaska' },
+  { zone: 'America/Los_Angeles', label: '(GMT-08:00) Pacific Time (US & Canada)' },
+  { zone: 'America/Denver', label: '(GMT-07:00) Mountain Time (US & Canada)' },
+  { zone: 'America/Chicago', label: '(GMT-06:00) Central Time (US & Canada)' },
+  { zone: 'America/New_York', label: '(GMT-05:00) Eastern Time (US & Canada)' },
+  { zone: 'America/Halifax', label: '(GMT-04:00) Atlantic Time (Canada)' },
+  { zone: 'America/St_Johns', label: '(GMT-03:30) Newfoundland' },
+  { zone: 'America/Sao_Paulo', label: '(GMT-03:00) Brasilia' },
+  { zone: 'UTC', label: '(GMT+00:00) UTC' },
+  { zone: 'Europe/London', label: '(GMT+00:00) London' },
+  { zone: 'Europe/Paris', label: '(GMT+01:00) Paris' },
+  { zone: 'Africa/Cairo', label: '(GMT+02:00) Cairo' },
+  { zone: 'Europe/Athens', label: '(GMT+02:00) Athens' },
+  { zone: 'Europe/Istanbul', label: '(GMT+03:00) Istanbul' },
+  { zone: 'Asia/Dubai', label: '(GMT+04:00) Dubai' },
+  { zone: 'Asia/Karachi', label: '(GMT+05:00) Karachi' },
+  { zone: 'Asia/Kolkata', label: '(GMT+05:30) India' },
+  { zone: 'Asia/Dhaka', label: '(GMT+06:00) Dhaka' },
+  { zone: 'Asia/Bangkok', label: '(GMT+07:00) Bangkok' },
+  { zone: 'Asia/Singapore', label: '(GMT+08:00) Singapore' },
+  { zone: 'Asia/Tokyo', label: '(GMT+09:00) Tokyo' },
+  { zone: 'Australia/Adelaide', label: '(GMT+09:30) Adelaide' },
+  { zone: 'Australia/Sydney', label: '(GMT+10:00) Sydney' },
+  { zone: 'Pacific/Auckland', label: '(GMT+12:00) Auckland' },
+];
+
+const CAMP_TIME_ZONES: ReadonlySet<string> = new Set(CAMP_TIME_ZONE_OPTIONS.map(option => option.zone));
 
 /** Every zone a camp may use, sorted, for a picker. */
 export const campTimeZones: readonly string[] = [...CAMP_TIME_ZONES].sort((a, b) => a.localeCompare(b));

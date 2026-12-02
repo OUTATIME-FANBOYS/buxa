@@ -1,0 +1,91 @@
+import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { migrate, poolConfigFor } from '../src';
+
+const url = process.env.DATABASE_URL;
+
+// Form attachments (migration 0062) and registration documents (migration 0063) are part of the baseline. This test builds a
+// fresh database, stores a form with its published version and a registration with its answers, and checks that the answers
+// come back unchanged and that the document tables are in place and empty. It used to check an upgrade from 0059; the squash
+// removed those files, so the upgrade path no longer exists to test.
+describe.skipIf(!url)('registration documents on a fresh database', () => {
+  const tag = randomBytes(4).toString('hex');
+  const dbName = `buxa_docs_${tag}`;
+  let root: pg.Pool | null = null;
+  let pool: pg.Pool | null = null;
+  let applied: string[] = [];
+  let registrationId = '';
+  const answers = {
+    standard: { camperFirstName: 'Ada', camperLastName: 'Lovelace', camperBirthDate: '2014-03-09' },
+    custom: { photos: true },
+  };
+
+  beforeAll(async () => {
+    if (!url) {
+      return;
+    }
+    root = new pg.Pool(poolConfigFor(url));
+    root.on('error', () => {});
+    await root.query(`CREATE DATABASE "${dbName}"`);
+    const parsed = new URL(url);
+    parsed.pathname = `/${dbName}`;
+    pool = new pg.Pool(poolConfigFor(parsed.toString()));
+    pool.on('error', () => {});
+    applied = await migrate(pool);
+
+    const org = await pool.query<{ id: string }>(`INSERT INTO orgs (name, slug) VALUES ($1, $2) RETURNING id`, [
+      `Docs ${tag}`,
+      `docs-${tag}`,
+    ]);
+    const orgId = org.rows[0].id;
+    const form = await pool.query<{ id: string }>(
+      `INSERT INTO registration_forms (org_id, name, draft_name) VALUES ($1, 'Summer', 'Summer') RETURNING id`,
+      [orgId],
+    );
+    const formId = form.rows[0].id;
+    await pool.query(
+      `INSERT INTO registration_form_versions (org_id, form_id, version, fields) VALUES ($1, $2, 1, '[]'::jsonb)`,
+      [orgId, formId],
+    );
+    await pool.query('UPDATE registration_forms SET published_version = 1 WHERE id = $1', [formId]);
+    const registration = await pool.query<{ id: string }>(
+      `INSERT INTO registrations (org_id, form_id, form_version, answers) VALUES ($1, $2, 1, $3::jsonb) RETURNING id`,
+      [orgId, formId, JSON.stringify(answers)],
+    );
+    registrationId = registration.rows[0].id;
+  });
+
+  afterAll(async () => {
+    if (pool) {
+      await pool.end().catch(() => {});
+    }
+    if (root) {
+      await root.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`).catch(() => {});
+      await root.end().catch(() => {});
+    }
+  });
+
+  it('applies the baseline, which includes the form attachment and document tables', () => {
+    if (!pool) {
+      return;
+    }
+    expect(applied).toEqual(['0001_baseline.sql']);
+  });
+
+  it('keeps the stored answers exactly as they were written, and the document tables are empty', async () => {
+    if (!pool) {
+      return;
+    }
+    const row = await pool.query<{ answers: unknown }>('SELECT answers FROM registrations WHERE id = $1', [
+      registrationId,
+    ]);
+    expect(row.rows[0]?.answers).toEqual(answers);
+
+    const files = await pool.query<{ forms: string; registrations: string }>(
+      `SELECT (SELECT count(*) FROM registration_form_files)::text AS forms,
+              (SELECT count(*) FROM registration_files)::text AS registrations`,
+    );
+    expect(files.rows[0]).toEqual({ forms: '0', registrations: '0' });
+  });
+});

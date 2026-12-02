@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { campTimeZones } from '@buxa/domain';
+import { CAMP_TIME_ZONE_OPTIONS } from '@buxa/domain';
 import { HiddenField, Select } from '@/components/atoms';
 import { Button } from '@/components/elements';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
@@ -37,7 +37,7 @@ export function TimeZoneCard({
   }, [done, toast]);
 
   const formMessage = state.status === 'error' && !state.fieldErrors ? state.message : undefined;
-  const options = campTimeZones.map(value => ({ value, label: value }));
+  const options = CAMP_TIME_ZONE_OPTIONS.map(option => ({ value: option.zone, label: option.label }));
 
   return (
     <section className="panel settings-tile" aria-labelledby="camp-timezone-title">
@@ -56,13 +56,13 @@ export function TimeZoneCard({
               value={zone}
               onChange={value => setZone(value ?? '')}
               error={fieldError(state, 'timezone')}
-              hint={HELP}
               isRequired
             />
             <Button type="submit" variant="glass" disabled={pending || zone === currentZone} className={NAME_BUTTON}>
               Update
             </Button>
           </form>
+          <p className="muted">{HELP}</p>
           {formMessage && (
             <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
               {formMessage}

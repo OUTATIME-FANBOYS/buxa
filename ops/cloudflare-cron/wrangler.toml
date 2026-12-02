@@ -1,0 +1,12 @@
+name = "buxa-close-visits"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Hourly, on the hour. One trigger covers every camp time zone: the route closes each camp at its own 23:00, and stamps the
+# check-out with that 23:00 (not with the run time), so a run up to an hour later changes only when the close is recorded.
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+# Replace with the live camp address, for example https://buxa.app (origin only, no path).
+CAMP_URL = "https://replace-with-camp-address.example"

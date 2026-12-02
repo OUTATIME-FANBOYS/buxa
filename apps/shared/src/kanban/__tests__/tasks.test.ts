@@ -52,8 +52,8 @@ describe('dueInfo', () => {
     expect(dueInfo(undefined, 'open')).toBeNull();
   });
   it('marks overdue, today, tomorrow and later dates', () => {
-    expect(dueInfo('2027-07-09', 'open')).toMatchObject({ label: 'Yesterday', tone: 'overdue' });
-    expect(dueInfo('2027-07-07', 'open')).toMatchObject({ label: '3d overdue', tone: 'overdue' });
+    expect(dueInfo('2027-07-09', 'open')).toMatchObject({ label: 'Yesterday', tone: 'overdue', overdue: false });
+    expect(dueInfo('2027-07-07', 'open')).toMatchObject({ label: '3d overdue', tone: 'overdue', overdue: true });
     expect(dueInfo('2027-07-10', 'open')).toMatchObject({ label: 'Today', tone: 'soon' });
     expect(dueInfo('2027-07-11', 'active')).toMatchObject({ label: 'Tomorrow', tone: 'soon' });
     expect(dueInfo('2027-07-20', 'open')?.tone).toBe('normal');

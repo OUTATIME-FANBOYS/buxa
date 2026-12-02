@@ -1,0 +1,66 @@
+import type { PersonSummary } from '@buxa/contracts';
+import {
+  attendanceDisplayName,
+  classAfterSessionChange,
+  classesOfSession,
+  METHOD_LABEL,
+  type LogFilterChoices,
+} from '@buxa/shared';
+import type { FilterKind } from '@/components/components/filters';
+
+/**
+ * The attendance log's filter kinds, in menu order. The URL parameters are the ones the log already uses (parseLogFilter), so the
+ * address, the server and the CSV export read the same names. Choosing a session drops a class from another session.
+ */
+export function logFilterKinds(people: readonly PersonSummary[], choices: LogFilterChoices): FilterKind[] {
+  return [
+    {
+      type: 'choice',
+      param: 'sessionId',
+      label: 'Session',
+      options: () => choices.sessions.map(session => ({ value: session.id, label: session.name })),
+      adjust: values => ({
+        ...values,
+        classId: classAfterSessionChange(values.classId ?? '', choices.classes, values.sessionId ?? ''),
+      }),
+    },
+    {
+      type: 'choice',
+      param: 'classId',
+      label: 'Class',
+      options: values =>
+        classesOfSession(choices.classes, values.sessionId ?? '').map(cls => ({ value: cls.id, label: cls.name })),
+    },
+    {
+      type: 'choice',
+      param: 'personId',
+      label: 'Person',
+      options: () => people.map(person => ({ value: person.id, label: attendanceDisplayName(person) })),
+    },
+    {
+      type: 'choice',
+      param: 'method',
+      label: 'Method',
+      options: () => [
+        { value: 'qr', label: METHOD_LABEL.qr },
+        { value: 'manual', label: METHOD_LABEL.manual },
+      ],
+    },
+    {
+      type: 'choice',
+      param: 'checkedInBy',
+      label: 'Checked in by',
+      options: () => choices.staff.map(member => ({ value: member.id, label: member.name })),
+    },
+    {
+      type: 'choice',
+      param: 'status',
+      label: 'Status',
+      options: () => [
+        { value: 'on_site', label: 'Still on site' },
+        { value: 'checked_out', label: 'Checked out' },
+      ],
+    },
+    { type: 'range', label: 'Date range', fromParam: 'from', toParam: 'to' },
+  ];
+}
