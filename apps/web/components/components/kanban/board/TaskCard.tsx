@@ -41,7 +41,7 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
 
   return (
     <article
-      className={`card ${dragging ? 'is-dragging' : ''} ${task.archived ? 'is-archived' : ''} ${task.priority === 'critical' ? 'is-critical' : ''} ${project.columns[idx] ? `status-${statusMark(project.columns[idx]).colour}` : ''}`}
+      className={`card ${dragging ? 'is-dragging' : ''} ${task.archived ? 'is-archived' : ''} ${task.priority === 'critical' ? 'is-critical' : ''} ${task.priority === 'medium' ? 'is-medium' : ''} ${project.columns[idx] ? `status-${statusMark(project.columns[idx]).colour}` : ''}`}
       data-card-id={task.id}
       tabIndex={0}
       onPointerDown={e => {
