@@ -65,7 +65,7 @@ async function seedClassAndForm(pool: pg.Pool, tag: string, className: string) {
     [orgId, className],
   );
   const form = await pool.query<{ id: string }>(
-    `INSERT INTO registration_forms (org_id, name) VALUES ($1, 'Form') RETURNING id`,
+    `INSERT INTO registration_forms (org_id, name, draft_name) VALUES ($1, 'Form', 'Form') RETURNING id`,
     [orgId],
   );
   await pool.query(
