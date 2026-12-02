@@ -82,9 +82,12 @@ export function Settings({
       </header>
       <div className={`settings-grid ${SETTINGS_GRID}`}>
         {camp?.canRename && !camp.archived && <CampNameCard campId={camp.id} currentName={camp.name} />}
-        {camp?.canRename && !camp.archived && <HoldLengthCard campId={camp.id} currentMinutes={camp.holdMinutes} />}
+        {/* The hold length and the camp time zone sit side by side, each half the width; they stack on a narrow screen. */}
         {camp && (
-          <TimeZoneCard campId={camp.id} currentZone={camp.timezone} canChange={camp.canRename && !camp.archived} />
+          <div className="settings-pair">
+            {camp.canRename && !camp.archived && <HoldLengthCard campId={camp.id} currentMinutes={camp.holdMinutes} />}
+            <TimeZoneCard campId={camp.id} currentZone={camp.timezone} canChange={camp.canRename && !camp.archived} />
+          </div>
         )}
         <section className="panel settings-tile">
           <h2 className={SETTINGS_TILE_HEADING}>Agents</h2>

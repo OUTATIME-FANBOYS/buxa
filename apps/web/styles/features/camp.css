@@ -58,6 +58,21 @@
 .settings-page .settings-grid {
   gap: var(--s4);
 }
+.settings-page .settings-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+  align-items: stretch;
+}
+/* The two cards in a pair are the same height: each fills its cell. */
+.settings-page .settings-pair > .panel {
+  height: 100%;
+}
+@media (max-width: 720px) {
+  .settings-page .settings-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .settings-page .panel {
   gap: var(--s3);
   padding: var(--s5);

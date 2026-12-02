@@ -112,7 +112,11 @@ describe('the camp settings page', () => {
         </UiProvider>,
       ),
     );
-  const tiles = () => Array.from(document.querySelectorAll<HTMLElement>('.settings-grid > section.panel'));
+  // Cards are direct children of the grid, or of a settings pair (the hold length and the time zone sit side by side).
+  const tiles = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('.settings-grid > section.panel, .settings-pair > section.panel'),
+    );
   const titles = () => tiles().map(tile => tile.querySelector('h2, h3')?.textContent);
   const tile = (title: string) => {
     const found = tiles().find(t => t.querySelector('h2, h3')?.textContent === title);
@@ -207,7 +211,7 @@ describe('the camp settings page', () => {
     const values = Array.from(select.options).map(option => option.value);
     expect(values).toContain('Europe/Paris');
     expect(values).toContain('UTC');
-    expect(values).toEqual([...values].sort((a, b) => a.localeCompare(b)));
+    expect(Array.from(select.options).map(option => option.textContent)).toContain('(GMT+01:00) Paris');
   });
 
   it('shows the camp time zone read-only for an archived camp, even to its owner', () => {
