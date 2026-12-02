@@ -53,7 +53,20 @@ describe('seed projects', () => {
 describe('seed task builder', () => {
   it('turns a spec into a task in the right column with relative dates', () => {
     const projects = buildProjects();
-    const [task] = buildTasks([spec(PROJECT.registration, 2, 'Write form', 'high', USER.tom, 0, 3)], projects);
+    const [task] = buildTasks(
+      [
+        spec({
+          project: PROJECT.registration,
+          slot: 2,
+          title: 'Write form',
+          priority: 'high',
+          who: USER.tom,
+          start: 0,
+          due: 3,
+        }),
+      ],
+      projects,
+    );
     expect(task.columnId).toBe(projects[0].columns[2].id);
     expect(task.priority).toBe('high');
     expect(task.assigneeId).toBe(USER.tom);
@@ -62,7 +75,9 @@ describe('seed task builder', () => {
   });
   it('marks a done spec as completed and gives subtasks, comments and attachments ids', () => {
     const projects = buildProjects();
-    const specs = [doneSpec(PROJECT.staffing, 'Hire', 'low', USER.sam, -2)];
+    const specs = [
+      doneSpec({ project: PROJECT.staffing, title: 'Hire', priority: 'low', who: USER.sam, finishedDaysAgo: -2 }),
+    ];
     const [task] = buildTasks(
       [
         {
@@ -78,9 +93,22 @@ describe('seed task builder', () => {
     expect(task.attachments[0]).toMatchObject({ id: 't-1-file-0', name: 'x.pdf' });
   });
   it('throws when a spec points at a column the project does not have', () => {
-    expect(() => buildTasks([spec(PROJECT.registration, 4, 'x', 'low', undefined, null, null)], [])).toThrow(
-      /missing column/,
-    );
+    expect(() =>
+      buildTasks(
+        [
+          spec({
+            project: PROJECT.registration,
+            slot: 4,
+            title: 'x',
+            priority: 'low',
+            who: undefined,
+            start: null,
+            due: null,
+          }),
+        ],
+        [],
+      ),
+    ).toThrow(/missing column/);
   });
 });
 

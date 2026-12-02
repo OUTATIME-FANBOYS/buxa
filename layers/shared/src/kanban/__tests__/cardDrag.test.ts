@@ -107,7 +107,11 @@ describe('card drag', () => {
       vi.stubGlobal('requestAnimationFrame', () => 0);
       const setDrag = vi.fn();
       const moveTask = vi.fn();
-      const drag = createDrag({ ...deps(), setDrag, latest: () => ({ moveTask, tasks: [], manual: true, columns: [], toast: vi.fn() }) });
+      const drag = createDrag({
+        ...deps(),
+        setDrag,
+        latest: () => ({ moveTask, tasks: [], manual: true, columns: [], toast: vi.fn() }),
+      });
       const { event } = press('mouse');
       drag.grab(event as never, 'c1');
       move(30, 30);

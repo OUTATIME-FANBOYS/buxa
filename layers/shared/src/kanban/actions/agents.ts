@@ -7,7 +7,7 @@ export function agentActions({ set, get }: ActionContext) {
   return {
     setAgentsEnabled: (on: boolean) => set(s => ({ ...s, ui: { ...s.ui, agentsEnabled: on } })),
     addAgent: (workspaceId: string, name: string, model: string, purpose: string, scope: string[]) =>
-      set(s => Ag.addAgent(s, workspaceId, name, model, purpose, scope)),
+      set(s => Ag.addAgent(s, { workspaceId, name, model, purpose, scope })),
     updateAgent: (id: string, patch: Parameters<typeof Ag.updateAgent>[2]) => set(s => Ag.updateAgent(s, id, patch)),
     setTrust: (id: string, kind: Parameters<typeof Ag.setTrust>[2], level: Parameters<typeof Ag.setTrust>[3]) =>
       set(s => Ag.setTrust(s, id, kind, level)),

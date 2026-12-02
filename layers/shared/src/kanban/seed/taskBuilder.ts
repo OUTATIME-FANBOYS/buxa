@@ -25,29 +25,44 @@ export type TaskSpec = {
 };
 
 /** Dates are days from today; null means "not set". */
-export const spec = (
-  project: ProjectId,
-  slot: ColumnSlot,
-  title: string,
-  priority: Priority,
-  who: string | undefined,
-  start: number | null,
-  due: number | null,
-  extras: Extras = {},
-): TaskSpec => ({ project, slot, title, priority, who, start, due, extras });
+export interface SpecInput {
+  project: ProjectId;
+  slot: ColumnSlot;
+  title: string;
+  priority: Priority;
+  who: string | undefined;
+  start: number | null;
+  due: number | null;
+  extras?: Extras;
+}
+
+export const spec = ({ extras = {}, ...input }: SpecInput): TaskSpec => ({ ...input, extras });
 
 /** A finished task: `finishedDaysAgo` is negative, and the start/due dates are derived around it. */
-export const doneSpec = (
-  project: ProjectId,
-  title: string,
-  priority: Priority,
-  who: string,
-  finishedDaysAgo: number,
+export const doneSpec = ({
+  project,
+  title,
+  priority,
+  who,
+  finishedDaysAgo,
   createdOffset = 5,
-): TaskSpec =>
-  spec(project, 4, title, priority, who, finishedDaysAgo - 6, finishedDaysAgo + 1, {
-    created: finishedDaysAgo - createdOffset,
-    done: finishedDaysAgo,
+}: {
+  project: ProjectId;
+  title: string;
+  priority: Priority;
+  who: string;
+  finishedDaysAgo: number;
+  createdOffset?: number;
+}): TaskSpec =>
+  spec({
+    project,
+    slot: 4,
+    title,
+    priority,
+    who,
+    start: finishedDaysAgo - 6,
+    due: finishedDaysAgo + 1,
+    extras: { created: finishedDaysAgo - createdOffset, done: finishedDaysAgo },
   });
 
 export function buildTasks(specs: TaskSpec[], projects: Project[]): Task[] {

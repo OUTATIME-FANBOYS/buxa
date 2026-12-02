@@ -383,11 +383,13 @@ export function revertRun(s: AppState, runId: string): { state: AppState; revert
 /* ---------- agents ---------- */
 export function addAgent(
   s: AppState,
-  workspaceId: string,
-  name: string,
-  model: string,
-  purpose: string,
-  scope: string[],
+  {
+    workspaceId,
+    name,
+    model,
+    purpose,
+    scope,
+  }: { workspaceId: string; name: string; model: string; purpose: string; scope: string[] },
 ): AppState {
   const id = 'u-agent-' + D.clock.id();
   const user: User = { id, name, email: `${id}@agents.local`, title: model, agent: true };

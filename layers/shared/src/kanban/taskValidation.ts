@@ -12,7 +12,12 @@ export interface TaskFormErrors {
 }
 
 /** Every message a new task needs fixed before it can be created. The form shows them all at once. */
-export function newTaskErrors(input: { title: string; start: string; due: string; hasProject: boolean }): TaskFormErrors {
+export function newTaskErrors(input: {
+  title: string;
+  start: string;
+  due: string;
+  hasProject: boolean;
+}): TaskFormErrors {
   return {
     title: titleError(input.title),
     due: datesError(input.start, input.due),

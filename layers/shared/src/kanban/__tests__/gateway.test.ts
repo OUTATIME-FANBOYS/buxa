@@ -157,7 +157,13 @@ describe('writes become proposals, judged by policy', () => {
 describe('review rights', () => {
   const R = 'u-agent-reviewer';
   beforeEach(() => {
-    s = A.addAgent(s, WORKSPACE.camp, 'Reviewer', 'Claude', '', [PROJECT.registration]);
+    s = A.addAgent(s, {
+      workspaceId: WORKSPACE.camp,
+      name: 'Reviewer',
+      model: 'Claude',
+      purpose: '',
+      scope: [PROJECT.registration],
+    });
     const id = requirePresent(s.agents.at(-1), 's.agents.at(-1)').userId;
     s = {
       ...s,

@@ -256,7 +256,13 @@ describe('agents approving agents', () => {
   const REVIEWER = 'u-agent-reviewer';
   let pid: string;
   beforeEach(() => {
-    s = A.addAgent(s, WORKSPACE.camp, 'Reviewer', 'Claude', '', [PROJECT.registration]);
+    s = A.addAgent(s, {
+      workspaceId: WORKSPACE.camp,
+      name: 'Reviewer',
+      model: 'Claude',
+      purpose: '',
+      scope: [PROJECT.registration],
+    });
     const rid = requirePresent(s.agents.at(-1), 's.agents.at(-1)').userId;
     s = {
       ...s,
