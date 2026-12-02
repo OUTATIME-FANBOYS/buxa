@@ -2,8 +2,8 @@ import type pg from 'pg';
 import type { ClassInput, ClassPriceInput } from '@buxa/contracts';
 import type { Actor } from '@buxa/domain';
 import type { Outcome } from '@buxa/server/classes/outcome';
-import type { Repositories } from '@buxa/server/repositories';
-import type { Services } from '@buxa/server/runtime';
+import type { Repositories } from '@buxa/server/shared/repositories';
+import type { Services } from '@buxa/server/shared/runtime';
 import { fictionalAuthId } from './camp';
 import { families } from './roster';
 

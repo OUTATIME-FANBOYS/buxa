@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { isUniqueViolation, withOrg } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { PersonNotFoundError } from '../people/PeopleRepository';
 import { personExists } from '../people/PgPersonQueries';
 import { nullableIso, toIso, type Db } from '../people/pgRows';

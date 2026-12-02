@@ -3,8 +3,8 @@ import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { createPgFixture } from '../../people/__tests__/pgFixture';
 import { samplePerson, tokenHash, type RepositoryFixture } from '../../people/__tests__/fixture';
-import { untilBlocked } from '../../__tests__/untilBlocked';
-import { translateRepositoryError } from '../../services/shared/errors';
+import { untilBlocked } from '../../shared/__tests__/untilBlocked';
+import { translateRepositoryError } from '../../shared/errors';
 import { isBadgeConflict } from '../CredentialRepository';
 
 const url = process.env.DATABASE_URL;

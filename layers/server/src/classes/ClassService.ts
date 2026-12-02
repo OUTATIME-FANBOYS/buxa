@@ -24,7 +24,7 @@ import {
   type SessionDeleteImpact,
   type SessionEditInput,
 } from '@buxa/contracts';
-import { assertAllowed } from '../auth/authorize';
+import { assertAllowed } from '../shared/auth/authorize';
 import type { CampWaitlistEntry, ClassRecord, ClassRepository } from './ClassRepository';
 import { activeDays, assertNoLocationClash, dayOf, otherPlaces } from './locationClash';
 import { detailsOfInput, detailsOfSeries, fieldsOf, scheduleOfSeries } from './seriesSchedule';

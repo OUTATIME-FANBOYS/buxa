@@ -1,7 +1,7 @@
 import type { Actor } from '@buxa/domain';
 import type { Person } from '@buxa/contracts';
-import { isHttpError } from '../http/errors';
-import type { PeopleService } from '../services/people/PeopleService';
+import { isHttpError } from '../shared/http/errors';
+import type { PeopleService } from '../people/PeopleService';
 import type { CamperRecord } from '@buxa/shared';
 
 /** The people calls a registration makes: read a child and a guardian, update a guardian, add one. A test can supply just these. */

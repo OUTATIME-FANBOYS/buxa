@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor, FeedClass } from '@buxa/domain';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import { createCalendarService } from './CalendarService';
 import { generateCalendarToken, hashCalendarToken, looksLikeCalendarToken } from './calendarToken';
 import { InMemoryCalendarRepository } from './InMemoryCalendarRepository';

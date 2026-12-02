@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SignInForm } from '@/components/components/shared/auth';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/auth/signIn', () => ({ signIn: () => settle(() => ({ status: 'idle' })) }));
-vi.mock('@buxa/server/composers/auth/signUp', () => ({ signUp: () => settle(() => ({ status: 'idle' })) }));
+vi.mock('@buxa/server/composers/shared/auth/signIn', () => ({ signIn: () => settle(() => ({ status: 'idle' })) }));
+vi.mock('@buxa/server/composers/shared/auth/signUp', () => ({ signUp: () => settle(() => ({ status: 'idle' })) }));
 
 describe('SignInForm', () => {
   it('opens in sign-in mode and offers to create an account', () => {

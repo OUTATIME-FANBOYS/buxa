@@ -1,6 +1,6 @@
 'use server';
-import { createTeacherInviteAction as createTeacherInviteActionImpl } from '@buxa/server/composers/invites/inviteActions';
-import { joinInviteAction as joinInviteActionImpl } from '@buxa/server/composers/invites/joinInviteAction';
+import { createTeacherInviteAction as createTeacherInviteActionImpl } from '@buxa/server/composers/admin/invites/inviteActions';
+import { joinInviteAction as joinInviteActionImpl } from '@buxa/server/composers/admin/invites/joinInviteAction';
 
 // Server action wrappers for the teacher invites. Client components import this module, never @buxa/server.
 

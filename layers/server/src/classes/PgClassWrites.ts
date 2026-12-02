@@ -1,7 +1,7 @@
 import { isUuid, type Actor } from '@buxa/domain';
 import { decideCancel, decideRestore, type OccurrenceCommand, type OccurrenceStatus } from '@buxa/domain';
 import type { NewSessionInput, SessionDeleteImpact, SessionEditInput, SessionStatus } from '@buxa/contracts';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { type Db } from '../people/pgRows';
 import type { ClassRecord } from './ClassRepository';
 import {

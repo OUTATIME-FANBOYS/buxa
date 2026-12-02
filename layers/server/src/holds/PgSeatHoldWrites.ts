@@ -1,5 +1,5 @@
 import { classDatesRefusal, isUuid, type Actor } from '@buxa/domain';
-import { recordAudit, type AuditActor } from '../audit/recordAudit';
+import { recordAudit, type AuditActor } from '../shared/audit/recordAudit';
 import { toIso, type Db } from '../people/pgRows';
 import { lockSession, promoteWaitlist } from '../classes/PgSeats';
 import { classAcceptanceOf } from '../classes/PgClassQueries';

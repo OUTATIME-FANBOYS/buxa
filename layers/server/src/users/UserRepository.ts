@@ -1,6 +1,6 @@
 import type { ClockFormat, Membership, User } from '@buxa/contracts';
 import type { Actor, MemberOption } from '@buxa/domain';
-import type { Identity } from '../auth/identity';
+import type { Identity } from '../shared/auth/identity';
 
 /** Raised when a different identity already owns this email address. */
 export class EmailInUseError extends Error {

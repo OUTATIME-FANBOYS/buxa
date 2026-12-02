@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Actor } from '@buxa/domain';
-import type { Repositories } from '../../repositories';
+import type { Repositories } from '../../shared/repositories';
 import type { NewPersonRecord } from '../PeopleRepository';
 
 /**

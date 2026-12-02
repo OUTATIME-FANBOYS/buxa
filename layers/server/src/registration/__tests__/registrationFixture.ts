@@ -2,10 +2,10 @@ import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { withOrg } from '@buxa/db';
 import type { Actor, Role } from '@buxa/domain';
-import { createPgRepositories } from '../../repositories';
-import { createPeopleService } from '../../services/people/createPeopleService';
-import type { PeopleService } from '../../services/people/PeopleService';
-import { systemClock } from '../../services/clock';
+import { createPgRepositories } from '../../shared/repositories';
+import { createPeopleService } from '../../people/createPeopleService';
+import type { PeopleService } from '../../people/PeopleService';
+import { systemClock } from '../../shared/clock';
 
 /*
  * A camp with one session (a date range) and four classes, two children, and a household for each child. Used by the Postgres

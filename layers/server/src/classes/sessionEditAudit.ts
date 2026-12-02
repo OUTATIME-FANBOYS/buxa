@@ -1,4 +1,4 @@
-import type { AuditData } from '../audit/types';
+import type { AuditData } from '../shared/audit/types';
 
 /** A session's editable details, as stored: the price is not one of them. Dates are YYYY-MM-DD, or null before a class has one. */
 export interface SessionDetails {

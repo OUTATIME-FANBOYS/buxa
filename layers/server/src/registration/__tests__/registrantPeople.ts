@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Person, Household, HouseholdMember } from '@buxa/contracts';
-import { notFound } from '../../http/errors';
+import { notFound } from '../../shared/http/errors';
 import type { RegistrantPeople } from '../registrantPeople';
 
 /*

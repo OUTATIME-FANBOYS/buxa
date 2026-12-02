@@ -1,6 +1,6 @@
 import { decideSelections, type Actor } from '@buxa/domain';
 import type { RegistrationStatus } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { settleClassesInTx, takeClassPlaceInTx } from './PgRegistrationPlaces';
 import { insertDocumentsInTx } from './PgRegistrationFiles';

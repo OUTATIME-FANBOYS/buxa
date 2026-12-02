@@ -9,7 +9,7 @@ import { requirePresent } from '@buxa/domain';
 import { UiProvider } from '@buxa/middleware/providers/providers';
 
 const addMembership = vi.hoisted(() => vi.fn());
-vi.mock('@buxa/server/composers/people/addMembershipAction', () => ({ addMembershipAction: addMembership }));
+vi.mock('@buxa/server/composers/admin/people/addMembershipAction', () => ({ addMembershipAction: addMembership }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const NoDialog = () => null;

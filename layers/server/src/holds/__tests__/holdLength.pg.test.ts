@@ -11,9 +11,9 @@ import {
   uniqueLocation,
   type ClassFixture,
 } from '../../classes/__tests__/pgClassFixture';
-import { isHttpError } from '../../http/errors';
+import { isHttpError } from '../../shared/http/errors';
 import { PgOrgRepository } from '../../orgs/PgOrgRepository';
-import { createOrgService, type OrgService } from '../../services/orgs';
+import { createOrgService, type OrgService } from '../../orgs/orgs';
 import { householdWithChild } from './holdFixture';
 import { PgSeatHoldRepository } from '../PgSeatHoldRepository';
 import { createSeatHoldService, type SeatHoldService } from '../SeatHoldService';

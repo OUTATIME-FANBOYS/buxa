@@ -9,8 +9,8 @@ import {
   type RowResult,
   settle,
 } from '@buxa/domain';
-import { assertAllowed } from '../../auth/authorize';
-import { badRequest } from '../../http/errors';
+import { assertAllowed } from '../../shared/auth/authorize';
+import { badRequest } from '../../shared/http/errors';
 import type { ClassRepository } from '../ClassRepository';
 import type { ImportRepository } from './ImportRepository';
 import { importErrorReportCsv, importTemplateCsv } from './importCsv';

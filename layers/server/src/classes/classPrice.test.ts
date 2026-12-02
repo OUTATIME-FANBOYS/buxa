@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassPriceInput } from '@buxa/contracts';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import {
   as,
   classAt,

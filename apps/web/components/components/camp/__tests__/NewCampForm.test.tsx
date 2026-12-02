@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NewCampForm } from '@/components/components/camp';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/camp/createCampAction', () => ({
+vi.mock('@buxa/server/composers/admin/camp/createCampAction', () => ({
   createCampAction: () => settle(() => ({ status: 'idle' })),
 }));
 

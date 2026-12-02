@@ -1,5 +1,5 @@
 import { holdExpiresAt, holdLengthMinutes, type Actor } from '@buxa/domain';
-import { assertAllowed } from '../auth/authorize';
+import { assertAllowed } from '../shared/auth/authorize';
 import { attempt, type Outcome } from '../classes/outcome';
 import type { CampActiveHold, ClassRepository } from '../classes/ClassRepository';
 import type { ActiveHold, SeatHold, SeatHoldRepository } from './SeatHoldRepository';

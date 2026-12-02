@@ -1,6 +1,6 @@
 import { can, decideEnrolment, formatClash, toLocalDate, type Actor } from '@buxa/domain';
 import type { CancelEnrolmentInput, Enrolment, EnrolInput } from '@buxa/contracts';
-import { assertAllowed } from '../auth/authorize';
+import { assertAllowed } from '../shared/auth/authorize';
 import type { ClassRepository, EnrolmentRule } from './ClassRepository';
 import type { ClassServiceDeps } from './ClassService';
 import { attempt, type Failure, type Outcome } from './outcome';

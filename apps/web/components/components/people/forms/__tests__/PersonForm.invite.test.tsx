@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/components';
 import { settle } from '@buxa/domain';
 import { inviteProblem } from '@/components/components/people/forms/PersonInvite';
 
-vi.mock('@buxa/server/composers/people/createPersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({
   createPersonAction: () => settle(() => ({ status: 'idle' })),
 }));
 

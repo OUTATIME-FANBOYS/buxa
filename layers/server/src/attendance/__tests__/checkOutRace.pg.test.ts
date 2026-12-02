@@ -3,7 +3,7 @@ import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { createPgFixture } from '../../people/__tests__/pgFixture';
 import { samplePerson, type RepositoryFixture } from '../../people/__tests__/fixture';
-import { untilBlocked } from '../../__tests__/untilBlocked';
+import { untilBlocked } from '../../shared/__tests__/untilBlocked';
 import { isNotOnSite, type CheckInRecord } from '../AttendanceRepository';
 
 const url = process.env.DATABASE_URL;

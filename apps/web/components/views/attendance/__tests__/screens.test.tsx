@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttendanceEntry, PersonSummary } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
-import type { OnSiteEntry } from '@buxa/server/services/attendance/AttendanceService';
+import type { OnSiteEntry } from '@buxa/server/attendance/AttendanceService';
 import type { LogFilterChoices } from '@buxa/shared/attendance/types';
 import { settle } from '@buxa/domain';
 
@@ -33,7 +33,7 @@ const services = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound, useRouter: () => ({ refresh() {}, push() {} }) }));
-vi.mock('@buxa/server/runtime', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({
     services,
     // A teacher's instructor flag and member options are read here (withMemberOptions): only a teacher is an instructor, and none are on.
@@ -45,7 +45,7 @@ vi.mock('@buxa/server/runtime', () => ({
     },
   }),
 }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => settle(() => ({ user: { id: 'u1', email: 'a@example.test', name: 'Ada' }, memberships: [] })),
   getCurrentCamp: () =>
     settle(() => (session.camp ? { orgId: 'o1', role: session.role, name: 'Sunrise', slug: 'sunrise' } : null)),
@@ -60,13 +60,13 @@ vi.mock('@/components/components/attendance/scanner', () => ({
   CameraScanner: () => 'CAMERA',
   canReadQrWithCamera: () => true,
 }));
-vi.mock('@buxa/server/composers/attendance/searchPeople', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/searchPeople', () => ({
   searchPeopleAction: () => settle(() => ({ kind: 'ok', value: [] })),
 }));
-vi.mock('@buxa/server/composers/attendance/checkIn', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkIn', () => ({
   checkInAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'archived' } })),
 }));
-vi.mock('@buxa/server/composers/attendance/checkOut', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkOut', () => ({
   checkOutAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'not_on_site' } })),
 }));
 

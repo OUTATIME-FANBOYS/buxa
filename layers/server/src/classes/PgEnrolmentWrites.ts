@@ -7,7 +7,7 @@ import {
   type LocalDate,
 } from '@buxa/domain';
 import type { Enrolment } from '@buxa/contracts';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { toIso, type Db } from '../people/pgRows';
 import type { EnrolRequest, EnrolmentRule, GatheredEnrolmentFacts } from './ClassRepository';
 import {

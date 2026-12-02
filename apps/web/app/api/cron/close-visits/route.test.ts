@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const closeCamperVisitsEverywhere = vi.fn(() => Promise.resolve({ camps: 1, closed: 2 }));
-vi.mock('@buxa/server/runtime', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({
     config: { cronSecret: process.env.CRON_SECRET },
     services: { attendance: { closeCamperVisitsEverywhere } },

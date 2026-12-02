@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
-import { recordAudit } from '../../audit/recordAudit';
+import { recordAudit } from '../../shared/audit/recordAudit';
 import { listNotificationRows, markNotificationsRead } from '../notificationRows';
 
 const url = process.env.DATABASE_URL;

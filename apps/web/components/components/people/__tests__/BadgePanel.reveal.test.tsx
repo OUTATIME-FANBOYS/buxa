@@ -12,9 +12,9 @@ const h = vi.hoisted(() => ({
   revoke: vi.fn<() => Promise<ActionState>>(),
   show: vi.fn<() => Promise<unknown>>(),
 }));
-vi.mock('@buxa/server/composers/people/issueBadgeAction', () => ({ issueBadgeAction: h.issue }));
-vi.mock('@buxa/server/composers/people/revokeBadgeAction', () => ({ revokeBadgeAction: h.revoke }));
-vi.mock('@buxa/server/composers/people/showBadgeAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/issueBadgeAction', () => ({ issueBadgeAction: h.issue }));
+vi.mock('@buxa/server/composers/admin/people/revokeBadgeAction', () => ({ revokeBadgeAction: h.revoke }));
+vi.mock('@buxa/server/composers/admin/people/showBadgeAction', () => ({
   showBadgeAction: h.show,
   reprintBadgeAction: () => Promise.resolve({ status: 'failed', message: 'unused' }),
 }));

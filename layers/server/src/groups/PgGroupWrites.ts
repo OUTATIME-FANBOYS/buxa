@@ -1,8 +1,8 @@
 import { isUniqueViolation } from '@buxa/db';
 import type { Actor } from '@buxa/domain';
 import type { Group, GroupInput, RoomInput } from '@buxa/contracts';
-import { recordAudit } from '../audit/recordAudit';
-import type { AuditData } from '../audit/types';
+import { recordAudit } from '../shared/audit/recordAudit';
+import type { AuditData } from '../shared/audit/types';
 import type { Db } from '../people/pgRows';
 import { CapacityBelowPlacedError, GroupNotFoundError, NameTakenError, RoomNotFoundError } from './errors';
 import { requireGroup, requireRoom, requireSessionRow } from './PgGroupQueries';

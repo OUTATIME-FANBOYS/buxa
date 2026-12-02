@@ -10,7 +10,7 @@ import {
   revokeDeviceAction,
   rotateGateLinkAction,
 } from '@buxa/server/composers/index.server';
-import { clientAddress } from '@buxa/server/rateLimit/limiter';
+import { clientAddress } from '@buxa/server/shared/rateLimit/limiter';
 import type { GateCheckInOutcome } from '@buxa/server/gate/GateRepository';
 import { GATE_DEVICE_COOKIE, type CodeCheckReply, type CodeReply, type GateChildLine } from '@buxa/shared';
 import type { ActionOutcome } from '@buxa/shared';

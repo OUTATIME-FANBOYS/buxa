@@ -24,9 +24,9 @@ import { OccurrenceRefusedError } from './errors';
 import { seriesView } from './seriesView';
 import { priceChangeAudit, samePrice } from './priceAudit';
 import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './sessionEditAudit';
-import { systemClock, type Clock } from '../services/clock';
+import { systemClock, type Clock } from '../shared/clock';
 import type { AuditRecord } from '../people/InMemoryDatabase';
-import type { AuditData } from '../audit/types';
+import type { AuditData } from '../shared/audit/types';
 import type {
   CampActiveHold,
   SeriesFields,

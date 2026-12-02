@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createBadgeCipher, parseBadgeKey } from '../../credentials/badgeCipher';
-import { camperIdsFor } from '../../__tests__/fakes';
-import { createCredentialService } from '../../services/credentials/createCredentialService';
-import { createCamp, TEST_BADGE_KEY, type Camp } from '../../services/__tests__/support';
+import { camperIdsFor } from '../../shared/__tests__/fakes';
+import { createCredentialService } from '../../credentials/createCredentialService';
+import { createCamp, TEST_BADGE_KEY, type Camp } from '../../shared/__tests__/support';
 import { InMemoryRegistrationRepository } from '../InMemoryRegistrationRepository';
 import { createRegistrationService, type RegistrationService } from '../RegistrationService';
 

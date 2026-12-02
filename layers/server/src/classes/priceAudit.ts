@@ -1,5 +1,5 @@
 import type { ClassPriceInput } from '@buxa/contracts';
-import type { AuditData } from '../audit/types';
+import type { AuditData } from '../shared/audit/types';
 
 /**
  * The audit entry for a class price change. Audit data is flat, so the old and the new price are written as `previous*` and

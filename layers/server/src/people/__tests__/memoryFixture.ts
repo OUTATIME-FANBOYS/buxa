@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Actor } from '@buxa/domain';
-import { createInMemoryRepositories } from '../../__tests__/fakes';
+import { createInMemoryRepositories } from '../../shared/__tests__/fakes';
 import type { RepositoryFixture } from './fixture';
 import { settle } from '@buxa/domain';
 

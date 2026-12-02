@@ -7,15 +7,15 @@ import type { CustomField } from '@buxa/contracts';
 import { PgRegistrationRepository } from './PgRegistrationRepository';
 import { createRegistrationService, type RegistrationService } from './RegistrationService';
 import { RegistrationFileNotFoundError, RegistrationInvalidError } from './errors';
-import { HttpError } from '../http/errors';
+import { HttpError } from '../shared/http/errors';
 import { createRegistrationFixture, pgPeopleService, type RegistrationFixture } from './__tests__/registrationFixture';
-import { createCredentialService } from '../services/credentials/createCredentialService';
+import { createCredentialService } from '../credentials/createCredentialService';
 import { createBadgeCipher, parseBadgeKey } from '../credentials/badgeCipher';
 import { PgPeopleRepository } from '../people/PgPeopleRepository';
 import { PgMembershipRepository } from '../memberships/PgMembershipRepository';
 import { PgAttendanceRepository } from '../attendance/PgAttendanceRepository';
 import { PgOrgRepository } from '../orgs/PgOrgRepository';
-import { systemClock } from '../services/clock';
+import { systemClock } from '../shared/clock';
 import { ATTACHMENT_MAX_BYTES } from '@buxa/domain';
 
 /** A fixed test key (32 bytes, base64). Never a real key. */

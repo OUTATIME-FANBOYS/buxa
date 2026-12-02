@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { CheckInMethod } from '@buxa/contracts';
 import type { AuditAction, CampRole, LocalDate } from '@buxa/domain';
-import type { AuditData } from '../audit/types';
+import type { AuditData } from '../shared/audit/types';
 import type { SealedToken } from '../credentials/badgeCipher';
 
 /** One audit row, as the in-memory adapters record it (the same fields as an audit_log row). */

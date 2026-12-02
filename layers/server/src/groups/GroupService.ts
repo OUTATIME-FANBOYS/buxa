@@ -7,7 +7,7 @@ import {
   type AssignmentRefusal,
 } from '@buxa/domain';
 import type { AssignInput, Assignment, Group, GroupInput, Room, RoomInput, UnassignInput } from '@buxa/contracts';
-import { assertAllowed } from '../auth/authorize';
+import { assertAllowed } from '../shared/auth/authorize';
 import type { AssignRequest, GroupRepository, Unassigned } from './GroupRepository';
 import {
   isAssignmentConflict,

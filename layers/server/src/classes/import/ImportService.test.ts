@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IMPORT_COLUMNS, type Actor, settle } from '@buxa/domain';
-import { isHttpError } from '../../http/errors';
+import { isHttpError } from '../../shared/http/errors';
 import { CAMP_TZ, JULY_SESSION, ORG, USER, as } from '../__tests__/fixtures';
 import { InMemoryClassRepository } from '../InMemoryClassRepository';
 import { InMemoryImportRepository } from './InMemoryImportRepository';

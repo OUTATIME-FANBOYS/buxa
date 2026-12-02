@@ -1,5 +1,5 @@
 import type { Actor, RegistrationStatus } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { cancelInTransaction } from '../classes/PgEnrolmentWrites';
 import { releaseHoldInTransaction } from '../holds/PgSeatHoldWrites';

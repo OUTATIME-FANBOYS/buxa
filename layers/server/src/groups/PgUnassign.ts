@@ -1,5 +1,5 @@
 import type { Actor } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import type { UnassignRequest, Unassigned } from './GroupRepository';
 import { AssignmentConflictError, GroupNotFoundError, NotAssignedError, PersonNotFoundError } from './errors';

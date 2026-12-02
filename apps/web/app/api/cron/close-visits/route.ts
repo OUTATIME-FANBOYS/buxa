@@ -1,5 +1,5 @@
 import { runScheduledJob } from '@buxa/server/holds/cronAuth';
-import { getRuntime } from '@buxa/server/runtime';
+import { getRuntime } from '@buxa/server/shared/runtime';
 
 export const dynamic = 'force-dynamic';
 

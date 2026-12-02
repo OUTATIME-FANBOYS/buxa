@@ -25,7 +25,7 @@ Client code never reaches the server package. Any module marked `'use client'`, 
 - `app/layout.tsx`: root layout.
 - `proxy.ts`: request gate (nonce, headers, session refresh).
 - `app/(app)/camp/(operations)/check-in/page.tsx`: an example screen. It renders `components/views/attendance/CheckInScreen`.
-- `app/v1/*/route.ts`: JSON route handlers built with `authedRoute` from `@buxa/server/http/route`.
+- `app/v1/*/route.ts`: JSON route handlers built with `authedRoute` from `@buxa/server/shared/http/route`.
 - `actions/*.ts`: the server actions client code calls.
 
 ## Tests

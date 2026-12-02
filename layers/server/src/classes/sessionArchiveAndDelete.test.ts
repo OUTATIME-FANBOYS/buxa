@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import { SESSION_HAS_ENROLMENTS_MESSAGE } from './errors';
 import { CAMPER_ADA, JULY_SESSION, as, classWithSession, setup } from './__tests__/fixtures';
 

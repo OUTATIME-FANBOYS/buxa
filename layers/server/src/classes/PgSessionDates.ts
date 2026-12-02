@@ -5,7 +5,7 @@ import {
   type SessionDatesPlan,
   type SessionDays,
 } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { toIso, type Db } from '../people/pgRows';
 import { SessionNotFoundError } from './errors';
 

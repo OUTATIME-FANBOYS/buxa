@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import { CAMPER_ADA, JULY_SESSION, as, classAt, monday9to12, robotics, setup } from './__tests__/fixtures';
 
 // The session lifecycle: a new session is a draft, an admin or the owner takes it live, and an archived session is closed. A draft

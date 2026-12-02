@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AccountMenu } from '@/components/components/camp';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/auth/signOut', () => ({ signOut: () => settle(() => undefined) }));
+vi.mock('@buxa/server/composers/shared/auth/signOut', () => ({ signOut: () => settle(() => undefined) }));
 vi.mock('@/actions/account', () => ({
   updateTimeFormatAction: () => Promise.resolve({ status: 'success', message: '' }),
 }));

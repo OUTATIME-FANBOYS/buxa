@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Pool } from 'pg';
 import { UNRESTRICTED_LOGIN_MESSAGE } from '@buxa/db';
-import { createLogger } from '@buxa/server/log';
-import { createMemoryRateLimiter } from '@buxa/server/rateLimit/limiter';
-import { installRuntime, type Runtime } from '@buxa/server/runtime';
+import { createLogger } from '@buxa/server/shared/log';
+import { createMemoryRateLimiter } from '@buxa/server/shared/rateLimit/limiter';
+import { installRuntime, type Runtime } from '@buxa/server/shared/runtime';
 import { GET as ready } from '../app/ready/route';
 import { GET as health } from '../app/health/route';
 

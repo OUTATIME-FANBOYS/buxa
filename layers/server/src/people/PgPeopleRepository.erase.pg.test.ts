@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate } from '@buxa/db';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import { PgPeopleRepository } from './PgPeopleRepository';
 
 const url = process.env.DATABASE_URL;

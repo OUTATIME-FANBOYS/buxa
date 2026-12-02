@@ -1,5 +1,5 @@
 import { settle } from '@buxa/domain';
-import type { Logger } from '../log';
+import type { Logger } from '../shared/log';
 
 /** A code message. Its text is the same whether it is sent or shown in development. */
 export interface CodeMessage {

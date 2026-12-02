@@ -2,8 +2,8 @@ import type { Pool } from 'pg';
 import type { ClockFormat, Membership, User } from '@buxa/contracts';
 import { isUniqueViolation, withOrg } from '@buxa/db';
 import type { Actor, MemberOption } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
-import type { Identity } from '../auth/identity';
+import { recordAudit } from '../shared/audit/recordAudit';
+import type { Identity } from '../shared/auth/identity';
 import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from './UserRepository';
 
 /**

@@ -1,5 +1,5 @@
 import type { Actor } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { type Db } from '../people/pgRows';
 import type { ClassRecord, SeriesFields, SeriesRecord, SeriesSchedule } from './ClassRepository';
 import { ClassNotFoundError, SessionNotFoundError } from './errors';

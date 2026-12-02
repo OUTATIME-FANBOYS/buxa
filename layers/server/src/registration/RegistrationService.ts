@@ -24,7 +24,7 @@ import {
   type RegistrationFormInput,
   type RegistrationRow,
 } from '@buxa/contracts';
-import { assertAllowed } from '../auth/authorize';
+import { assertAllowed } from '../shared/auth/authorize';
 import {
   readCamper,
   saveParent,
@@ -34,7 +34,7 @@ import {
   type RegistrantPeople,
 } from './registrantPeople';
 import { PARENT_NAME_NEEDS_TWO_WORDS, parentOnFile, splitName, standardAnswers } from '@buxa/shared';
-import type { CredentialService } from '../services/credentials/CredentialService';
+import type { CredentialService } from '../credentials/CredentialService';
 import type { CredentialRepository } from '../credentials/CredentialRepository';
 import {
   RegistrationClassNotFoundError,

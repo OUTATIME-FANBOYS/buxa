@@ -6,7 +6,7 @@ import { CampSwitcher } from '@/components/components/camp';
 import { settle } from '@buxa/domain';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, refresh() {} }) }));
-vi.mock('@buxa/server/composers/camp/selectCampAction', () => ({ selectCampAction: () => settle(() => undefined) }));
+vi.mock('@buxa/server/composers/admin/camp/selectCampAction', () => ({ selectCampAction: () => settle(() => undefined) }));
 
 describe('CampSwitcher', () => {
   it('shows the current camp name in the crumb, and a menu labelled to switch camp', () => {

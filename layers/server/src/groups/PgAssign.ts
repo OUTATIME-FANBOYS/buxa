@@ -1,6 +1,6 @@
 import { isUniqueViolation } from '@buxa/db';
 import { STAFF_ROLES, type Actor, type AssignRole, type AssignmentFacts } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import type { AssignRequest, AssignmentRule } from './GroupRepository';
 import {

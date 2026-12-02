@@ -18,11 +18,11 @@ const services = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound, redirect: vi.fn() }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services }) }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => Promise.resolve({ user: { clockFormat: null } }),
 }));
-vi.mock('@buxa/server/composers/people/camp', () => ({
+vi.mock('@buxa/server/composers/admin/people/camp', () => ({
   currentActor: () =>
     settle(() =>
       session.role

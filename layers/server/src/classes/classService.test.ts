@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import {
   CAMPER_ADA,
   CAMPER_BEN,

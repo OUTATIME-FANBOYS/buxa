@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Actor, ExistingSession, PlannedWrite } from '@buxa/domain';
-import { systemClock, type Clock } from '../../services/clock';
+import { systemClock, type Clock } from '../../shared/clock';
 import type { AuditRecord } from '../../people/InMemoryDatabase';
 import { ClassNotFoundError, SessionNotFoundError } from '../errors';
 import type { ClassRepository } from '../ClassRepository';

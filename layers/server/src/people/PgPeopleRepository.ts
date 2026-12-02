@@ -1,9 +1,9 @@
 import type { Pool } from 'pg';
 import { errorMessage, withOrg } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { PersonNotFoundError } from './PeopleRepository';
-import { forbidden } from '../http/errors';
+import { forbidden } from '../shared/http/errors';
 import type {
   EmergencyContactRecord,
   HouseholdLinkRecord,

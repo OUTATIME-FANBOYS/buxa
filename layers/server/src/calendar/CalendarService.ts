@@ -1,5 +1,5 @@
-import { assertAllowed } from '../auth/authorize';
-import { forbidden } from '../http/errors';
+import { assertAllowed } from '../shared/auth/authorize';
+import { forbidden } from '../shared/http/errors';
 import { isTeachingView, serializeCalendar, type Actor, type FeedClass } from '@buxa/domain';
 import { generateCalendarToken, hashCalendarToken, looksLikeCalendarToken } from './calendarToken';
 

@@ -14,11 +14,11 @@ import {
   type GateRequestCodeInput,
   type GateVerifyInput,
 } from '@buxa/contracts';
-import { assertAllowed } from '../auth/authorize';
+import { assertAllowed } from '../shared/auth/authorize';
 import type { BadgeCipher } from '../credentials/badgeCipher';
-import { badRequest, forbidden, HttpError, notFound } from '../http/errors';
-import { enforceRateLimit, RATE_RULES, type RateLimiter } from '../rateLimit/limiter';
-import type { Clock } from '../services/clock';
+import { badRequest, forbidden, HttpError, notFound } from '../shared/http/errors';
+import { enforceRateLimit, RATE_RULES, type RateLimiter } from '../shared/rateLimit/limiter';
+import type { Clock } from '../shared/clock';
 import { codeHashFor, emailIdentity, gateCode, gateToken, hashGateSecret } from './gateSecrets';
 import type { CodePurpose, GateCamp, GateRepository, GateScope } from './GateRepository';
 import type { CodeSender } from './codeSender';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NewSeriesInput } from '@buxa/contracts';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import { CAMPER_ADA, JULY_SESSION, ORG, as, monday9to12, robotics, setup } from './__tests__/fixtures';
 
 const expect403 = async (p: Promise<unknown>) => {

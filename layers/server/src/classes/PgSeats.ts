@@ -1,5 +1,5 @@
 import { seatsLeft } from '@buxa/domain';
-import { recordAudit, type AuditActor } from '../audit/recordAudit';
+import { recordAudit, type AuditActor } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { ClassNotFoundError } from './errors';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHttpError } from '../http/errors';
+import { isHttpError } from '../shared/http/errors';
 import { as, setup } from './__tests__/fixtures';
 
 const expect403 = async (p: Promise<unknown>) => {

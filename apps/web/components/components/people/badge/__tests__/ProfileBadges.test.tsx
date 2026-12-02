@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ProfileBadges } from '@/components/components/people/badge';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/showBadgeAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/showBadgeAction', () => ({
   showBadgeAction: () => settle(() => ({ status: 'failed', message: 'unused' })),
   reprintBadgeAction: () => settle(() => ({ status: 'failed', message: 'unused' })),
 }));

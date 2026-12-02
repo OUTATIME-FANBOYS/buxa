@@ -9,8 +9,8 @@ import { ConfirmDialog } from '@/components/components';
 import { EditPersonButton } from '@/components/components/people/forms';
 
 const loadPerson = vi.hoisted(() => vi.fn());
-vi.mock('@buxa/server/composers/people/loadPersonAction', () => ({ loadPersonAction: loadPerson }));
-vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/loadPersonAction', () => ({ loadPersonAction: loadPerson }));
+vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => ({ status: 'idle' })),
 }));
 

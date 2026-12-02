@@ -6,13 +6,13 @@ import { PgRegistrationRepository } from './PgRegistrationRepository';
 import { createRegistrationService } from './RegistrationService';
 import { RegistrationRefusedError } from './errors';
 import { createRegistrationFixture, pgPeopleService, type RegistrationFixture } from './__tests__/registrationFixture';
-import { createCredentialService } from '../services/credentials/createCredentialService';
+import { createCredentialService } from '../credentials/createCredentialService';
 import { createBadgeCipher, parseBadgeKey } from '../credentials/badgeCipher';
 import { PgPeopleRepository } from '../people/PgPeopleRepository';
 import { PgMembershipRepository } from '../memberships/PgMembershipRepository';
 import { PgAttendanceRepository } from '../attendance/PgAttendanceRepository';
 import { PgOrgRepository } from '../orgs/PgOrgRepository';
-import { systemClock } from '../services/clock';
+import { systemClock } from '../shared/clock';
 
 /** A fixed test key (32 bytes, base64). Never a real key. */
 const TEST_KEY = Buffer.alloc(32, 3).toString('base64');

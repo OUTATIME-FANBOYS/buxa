@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import type { Actor } from '@buxa/domain';
-import { createPgRepositories } from '../../repositories';
+import { createPgRepositories } from '../../shared/repositories';
 import type { RepositoryFixture } from './fixture';
 
 async function insertOrg(pool: Pool, slug: string): Promise<string> {

@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { toIso } from '../people/pgRows';
 import {
   InviteRefusedError,

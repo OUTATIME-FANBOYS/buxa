@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { CampFrame } from '@/components/views/camp';
-import { getCurrentCamp, requireSession, toActor } from '@buxa/server/session/index';
-import { teachingViewOf } from '@buxa/server/composers/members/withMemberOptions';
+import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
+import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
-import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
+import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
 export default async function CampLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();

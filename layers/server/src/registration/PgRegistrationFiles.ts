@@ -1,5 +1,5 @@
 import type { Actor, DocumentReviewStatus } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { RegistrationFileNotFoundError } from './errors';
 import type { FileDownload, NewDocument, StoredFileInput } from './RegistrationRepository';

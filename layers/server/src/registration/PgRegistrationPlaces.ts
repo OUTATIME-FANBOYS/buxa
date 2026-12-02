@@ -9,7 +9,7 @@ import {
   type Actor,
   type ClassPrice,
 } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { activeFactsFor } from '../classes/PgClassQueries';
 import { isClassError, isEnrolmentRefusal } from '../classes/errors';

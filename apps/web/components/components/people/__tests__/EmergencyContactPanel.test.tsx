@@ -4,7 +4,7 @@ import type { Person } from '@buxa/contracts';
 import { settle } from '@buxa/domain';
 import { EmergencyContactPanel } from '@/components/components/people';
 
-vi.mock('@buxa/server/composers/people/updateEmergencyContactAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/updateEmergencyContactAction', () => ({
   updateEmergencyContactAction: () => settle(() => ({ status: 'idle' })),
 }));
 

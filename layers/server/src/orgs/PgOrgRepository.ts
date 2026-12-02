@@ -2,9 +2,9 @@ import type { Pool } from 'pg';
 import type { CreatedOrg, Member, NewOrgInput, Org, OrgPatchInput, OrgSummary } from '@buxa/contracts';
 import { errorMessage, isUniqueViolation, withOrg } from '@buxa/db';
 import type { Actor, Role } from '@buxa/domain';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import { nullableIso } from '../people/pgRows';
-import { badRequest, conflict, forbidden } from '../http/errors';
+import { badRequest, conflict, forbidden } from '../shared/http/errors';
 import { OrgNotFoundError, SlugTakenError, type ArchivedCampRecord, type OrgRepository } from './OrgRepository';
 
 interface OrgRow {

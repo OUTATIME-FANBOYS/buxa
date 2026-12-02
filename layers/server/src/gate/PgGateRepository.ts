@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
-import { recordAudit } from '../audit/recordAudit';
+import { recordAudit } from '../shared/audit/recordAudit';
 import type { SealedToken } from '../credentials/badgeCipher';
 import type {
   CodePurpose,

@@ -11,10 +11,10 @@ import { ConfirmDialog } from '@/components/components';
 import { PERSON, formHelpers } from './personFormFixtures';
 
 const actions = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
-vi.mock('@buxa/server/composers/people/createPersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({
   createPersonAction: actions.create,
 }));
-vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
   updatePersonAction: actions.update,
 }));
 
