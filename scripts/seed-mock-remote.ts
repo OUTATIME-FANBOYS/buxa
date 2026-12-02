@@ -1,6 +1,7 @@
 /**
  * Seeds "Camp Birchwood" into a REMOTE database (staging Supabase). Run with `npm run seed:remote`, or add --reset to clear the
- * camp's mock people and seed again. The URL comes only from SEED_REMOTE_DATABASE_URL (apps/web/.env.local), never DATABASE_URL,
+ * camp's mock people and seed again. --owner-email, --admin-email, --staff-email and --viewer-email make existing accounts members
+ * (only when the camp is first created). The URL comes only from SEED_REMOTE_DATABASE_URL (apps/web/.env.local), never DATABASE_URL,
  * so the app's own database cannot be seeded by accident.
  *
  * Before anything is written, the command prints the host and asks you to type it. Use the migration (owner) login for the URL:
@@ -14,10 +15,12 @@ import { hostConfirmed, remoteHost } from './seed-mock/remoteTarget';
 import type { SeedOptions } from './seed-mock/run';
 
 async function main(): Promise<void> {
-  const reset = process.argv.slice(2).includes('--reset');
-  if (process.argv.slice(2).some(arg => arg !== '--reset')) {
-    throw new Error('The remote seed accepts only --reset.');
+  const { parseArgs } = await import('./seed-mock');
+  const cli = parseArgs(process.argv.slice(2));
+  if (cli.yes) {
+    throw new Error('The remote seed does not accept --yes: a remote reset is always confirmed by typing.');
   }
+  const { reset, ...accounts } = cli;
   const url = process.env.SEED_REMOTE_DATABASE_URL;
   const host = remoteHost(url);
   const typed = await askLine(`This writes to the REMOTE database ${host}. Type the host to continue: `);
@@ -50,7 +53,14 @@ async function main(): Promise<void> {
         }
       }
     }
-    const options: SeedOptions = { reset, developerEmail: process.env.SEED_OWNER_EMAIL || undefined };
+    const options: SeedOptions = {
+      owner: accounts.owner,
+      admin: accounts.admin,
+      staff: accounts.staff,
+      viewer: accounts.viewer,
+      reset,
+      developerEmail: process.env.SEED_OWNER_EMAIL || undefined,
+    };
     const result = await seedMock(pool, options);
     if (result.status === 'already-seeded') {
       console.log(`Camp Birchwood is already seeded on ${host}. Run \`npm run seed:remote -- --reset\` to rebuild it.`);
