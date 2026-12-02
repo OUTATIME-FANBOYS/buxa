@@ -131,29 +131,18 @@ body.dragging-card * {
   animation: fade 0.12s linear;
 }
 /* Hovering a card outlines it in its status colour. A critical task always has the red outline, also on hover. */
-/* Every card border is 1px. Hovering outlines a card in its status colour. A medium task keeps the medium priority colour and a
-   critical task the critical one, also on hover. */
-.card.status-pink:hover {
-  outline: 1px solid var(--status-pink);
+/* A critical task always has a red border. Other cards show their priority colour on hover. Every border is 1px. */
+.card.priority-low:hover {
+  outline: 1px solid var(--p-low);
 }
-.card.status-blue:hover {
-  outline: 1px solid var(--status-blue);
-}
-.card.status-orange:hover {
-  outline: 1px solid var(--status-orange);
-}
-.card.status-purple:hover {
-  outline: 1px solid var(--status-purple);
-}
-.card.status-green:hover {
-  outline: 1px solid var(--status-green);
-}
-.card.is-medium,
-.card.is-medium:hover {
+.card.priority-medium:hover {
   outline: 1px solid var(--p-medium);
 }
-.card.is-critical,
-.card.is-critical:hover {
+.card.priority-high:hover {
+  outline: 1px solid var(--p-high);
+}
+.card.priority-critical:hover,
+.card.is-critical {
   outline: 1px solid var(--p-critical);
 }
 .card.is-archived {

@@ -1,7 +1,6 @@
 'use client';
 
 import { PriorityMark, TAG } from '@/components/elements';
-import { statusMark } from '@/components/components/kanban/drawer';
 import { memo } from 'react';
 import type { Project, Task } from '@buxa/shared';
 import { useStore } from '@buxa/middleware/providers/providers';
@@ -41,7 +40,7 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
 
   return (
     <article
-      className={`card ${dragging ? 'is-dragging' : ''} ${task.archived ? 'is-archived' : ''} ${task.priority === 'critical' ? 'is-critical' : ''} ${task.priority === 'medium' ? 'is-medium' : ''} ${project.columns[idx] ? `status-${statusMark(project.columns[idx]).colour}` : ''}`}
+      className={`card ${dragging ? 'is-dragging' : ''} ${task.archived ? 'is-archived' : ''} ${task.priority === 'critical' ? 'is-critical' : ''} priority-${task.priority}`}
       data-card-id={task.id}
       tabIndex={0}
       onPointerDown={e => {
