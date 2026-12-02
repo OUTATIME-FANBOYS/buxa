@@ -60,20 +60,6 @@ export async function createTeacherInviteAction(input: {
  * Sends the invite again: the old link stops working and a new one is returned for the same pop-up. Only a pending invite of
  * this camp can be sent again.
  */
-export async function resendTeacherInviteAction(inviteId: string): Promise<InviteSendResult> {
-  const context = await findCampContext();
-  if (!context) {
-    return NOT_IN_CAMP;
-  }
-  try {
-    const { invite, token } = await getRuntime().services.invites.resendInvite(context.actor, inviteId);
-
-    return { status: 'sent', inviteId: invite.id, email: invite.email, link: await linkFor(token) };
-  } catch (error) {
-    return failureFrom(error, 'Could not send the invite again. Try again.');
-  }
-}
-
 /** The full link: the request's origin plus /invite/<token>. Built only here, for the one response that shows it. */
 async function linkFor(token: string): Promise<string> {
   return `${await requestOrigin()}${invitePath(token)}`;

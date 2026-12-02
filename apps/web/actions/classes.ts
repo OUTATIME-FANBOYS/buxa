@@ -4,7 +4,6 @@ import { enrolAction as enrolActionImpl } from '@buxa/server/composers/classes/e
 import { promoteWaitlistAction as promoteWaitlistActionImpl } from '@buxa/server/composers/classes/promoteWaitlistAction';
 import { importClassesAction as importClassesActionImpl } from '@buxa/server/composers/classes/importClassesAction';
 import { createSessionAction as createSessionActionImpl } from '@buxa/server/composers/classes/createSessionAction';
-import { deleteClassAction as deleteClassActionImpl } from '@buxa/server/composers/classes/deleteClassAction';
 import { addSeriesAction as addSeriesActionImpl } from '@buxa/server/composers/classes/addSeriesAction';
 import {
   cancelOccurrenceAction as cancelOccurrenceActionImpl,
@@ -14,7 +13,6 @@ import {
 } from '@buxa/server/composers/classes/seriesActions';
 import { updateSessionAction as updateSessionActionImpl } from '@buxa/server/composers/classes/updateSessionAction';
 import { previewSessionDatesAction as previewSessionDatesActionImpl } from '@buxa/server/composers/classes/previewSessionDatesAction';
-import { deleteSessionAction as deleteSessionActionImpl } from '@buxa/server/composers/classes/deleteSessionAction';
 import { deleteSessionsAction as deleteSessionsActionImpl } from '@buxa/server/composers/classes/deleteSessionsAction';
 import { deleteSessionWithClassesAction as deleteSessionWithClassesActionImpl } from '@buxa/server/composers/classes/deleteSessionWithClassesAction';
 import { setSessionArchivedAction as setSessionArchivedActionImpl } from '@buxa/server/composers/classes/setSessionArchivedAction';
@@ -40,10 +38,6 @@ export async function createSessionAction(...args: Parameters<typeof createSessi
   return createSessionActionImpl(...args);
 }
 
-export async function deleteClassAction(...args: Parameters<typeof deleteClassActionImpl>) {
-  return deleteClassActionImpl(...args);
-}
-
 export async function addSeriesAction(...args: Parameters<typeof addSeriesActionImpl>) {
   return addSeriesActionImpl(...args);
 }
@@ -54,10 +48,6 @@ export async function updateSessionAction(...args: Parameters<typeof updateSessi
 
 export async function previewSessionDatesAction(...args: Parameters<typeof previewSessionDatesActionImpl>) {
   return previewSessionDatesActionImpl(...args);
-}
-
-export async function deleteSessionAction(...args: Parameters<typeof deleteSessionActionImpl>) {
-  return deleteSessionActionImpl(...args);
 }
 
 export async function deleteSessionsAction(...args: Parameters<typeof deleteSessionsActionImpl>) {

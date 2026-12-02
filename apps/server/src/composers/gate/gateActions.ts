@@ -136,11 +136,6 @@ export function revokeDeviceAction(deviceId: string): Promise<ActionOutcome<null
   });
 }
 
-/** The camp's link token, for an admin. Null before one was made. Never shown to a page's props: the web app passes it to the printable page only. */
-export async function loadGateLinkToken(): Promise<ActionOutcome<string | null>> {
-  return withCampActor(actor => getRuntime().services.gate.linkToken(actor));
-}
-
 export function rotateGateLinkAction(): Promise<ActionOutcome<string>> {
   return withCampActor(actor => getRuntime().services.gate.rotateLink(actor));
 }

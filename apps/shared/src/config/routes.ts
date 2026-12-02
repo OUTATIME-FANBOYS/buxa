@@ -36,7 +36,6 @@ export const ROUTES = {
   // Registration: forms that cover sessions. Reading submissions needs registration:read; building a form needs
   // registration:manage; taking a registration needs registration:submit.
   registration: '/camp/registration',
-  newRegistrationForm: '/camp/registration/new',
   // Work: tasks kept in this browser (the kanban demo), shown in the same shell.
   tasks: '/camp/tasks',
   projects: '/camp/projects',

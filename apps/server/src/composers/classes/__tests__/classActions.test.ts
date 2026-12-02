@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionPath } from '@buxa/shared/config/routes';
 import { idle } from '@buxa/shared';
 import { createSessionAction } from '../createSessionAction';
-import { deleteClassAction } from '../deleteClassAction';
 import { formOf, IDS } from './form';
 import { settle } from '@buxa/domain';
 
@@ -76,35 +75,3 @@ describe('createSessionAction (the date range)', () => {
   });
 });
 
-describe('deleteClassAction', () => {
-  it('deletes the class and refreshes its session page', async () => {
-    h.classes.deleteClass.mockResolvedValue({ ok: true, value: null });
-    expect(await deleteClassAction(idle, formOf({ classId: IDS.cls, sessionId: IDS.session }))).toEqual({
-      status: 'success',
-      message: 'Class deleted.',
-    });
-    expect(h.classes.deleteClass).toHaveBeenCalledWith(h.actor, IDS.cls);
-    expect(h.revalidatePath).toHaveBeenCalledWith(sessionPath(IDS.session));
-  });
-
-  it('refuses, with the reason, a class that has enrolments', async () => {
-    h.classes.deleteClass.mockResolvedValue({
-      ok: false,
-      failure: {
-        reason: 'class_has_enrolments',
-        message: 'This class has enrolments, so it cannot be deleted. Cancel them first.',
-      },
-    });
-    expect(await deleteClassAction(idle, formOf({ classId: IDS.cls, sessionId: IDS.session }))).toEqual({
-      status: 'error',
-      message: 'This class has enrolments, so it cannot be deleted. Cancel them first.',
-    });
-  });
-
-  it('refuses a missing id before calling the service', async () => {
-    expect(await deleteClassAction(idle, formOf({ classId: '', sessionId: IDS.session }))).toMatchObject({
-      status: 'error',
-    });
-    expect(h.classes.deleteClass).not.toHaveBeenCalled();
-  });
-});

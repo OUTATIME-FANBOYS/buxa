@@ -25,11 +25,6 @@ async function guarded<T>(work: () => Promise<T>): Promise<LoadedRegistration<T>
   }
 }
 
-/** Every registration form in the camp. Needs registration:read. */
-export function loadForms(actor: Actor): Promise<LoadedRegistration<RegistrationForm[]>> {
-  return guarded(() => getRuntime().services.registration.listForms(actor));
-}
-
 /** One form and its submissions, for the form page. Needs registration:read. */
 export function loadFormPage(
   actor: Actor,
