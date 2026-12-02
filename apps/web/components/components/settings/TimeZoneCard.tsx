@@ -56,13 +56,13 @@ export function TimeZoneCard({
               value={zone}
               onChange={value => setZone(value ?? '')}
               error={fieldError(state, 'timezone')}
-              hint={HELP}
               isRequired
             />
             <Button type="submit" variant="glass" disabled={pending || zone === currentZone} className={NAME_BUTTON}>
               Update
             </Button>
           </form>
+          <p className="muted">{HELP}</p>
           {formMessage && (
             <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
               {formMessage}

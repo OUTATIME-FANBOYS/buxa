@@ -26,10 +26,65 @@ export function isLocalDate(value: unknown): value is LocalDate {
 export const DEFAULT_TIMEZONE = 'UTC';
 
 /**
- * The IANA zone names a camp may use: every canonical zone this runtime lists, plus UTC (which the list leaves out in some
- * runtimes). Built once. An alias, an offset ("+05:00") or any other text is not in it.
+ * The standard zones a camp may use: one or more per region, the usual city for each standard time. Not every zone the runtime knows
+ * (a country has many); a camp in an unlisted zone picks the nearest standard one. UTC is always here. Built once.
  */
-const CAMP_TIME_ZONES: ReadonlySet<string> = new Set([...Intl.supportedValuesOf('timeZone'), 'UTC']);
+const STANDARD_TIME_ZONES = [
+  'UTC',
+  // Americas
+  'America/Anchorage',
+  'America/Los_Angeles',
+  'America/Denver',
+  'America/Phoenix',
+  'America/Chicago',
+  'America/New_York',
+  'America/Halifax',
+  'America/St_Johns',
+  'America/Mexico_City',
+  'America/Bogota',
+  'America/Lima',
+  'America/Argentina/Buenos_Aires',
+  'America/Sao_Paulo',
+  'Pacific/Honolulu',
+  // Europe
+  'Europe/London',
+  'Europe/Dublin',
+  'Europe/Lisbon',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Europe/Madrid',
+  'Europe/Rome',
+  'Europe/Amsterdam',
+  'Europe/Stockholm',
+  'Europe/Athens',
+  'Europe/Helsinki',
+  'Europe/Istanbul',
+  'Europe/Moscow',
+  // Africa
+  'Africa/Lagos',
+  'Africa/Cairo',
+  'Africa/Johannesburg',
+  'Africa/Nairobi',
+  // Asia
+  'Asia/Dubai',
+  'Asia/Karachi',
+  'Asia/Kolkata',
+  'Asia/Dhaka',
+  'Asia/Bangkok',
+  'Asia/Singapore',
+  'Asia/Hong_Kong',
+  'Asia/Shanghai',
+  'Asia/Tokyo',
+  'Asia/Seoul',
+  // Oceania
+  'Australia/Perth',
+  'Australia/Adelaide',
+  'Australia/Brisbane',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+] as const;
+
+const CAMP_TIME_ZONES: ReadonlySet<string> = new Set(STANDARD_TIME_ZONES);
 
 /** Every zone a camp may use, sorted, for a picker. */
 export const campTimeZones: readonly string[] = [...CAMP_TIME_ZONES].sort((a, b) => a.localeCompare(b));
