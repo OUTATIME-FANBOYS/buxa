@@ -350,6 +350,8 @@ export async function seedClasses(
       }),
       `Session ${plan.name}`,
     );
+    // A new session is a draft. The seed's enrolments need it live, so it is published as the owner would.
+    unwrap(await services.classes.publishSession(owner, session.id), `Publish ${plan.name}`);
     sessionIds.set(plan.name, session.id);
     created++;
   }
