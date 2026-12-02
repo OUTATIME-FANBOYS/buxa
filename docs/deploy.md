@@ -38,18 +38,18 @@ Paste secrets only into Vercel's form, never into the repo or a chat.
 ## Database requirements
 
 - Postgres 15 or newer. Row-level security is how tenants are kept apart, so it is not optional.
-- Migrations are the `.sql` files in `apps/packages/db/migrations`, applied in filename order. The history is one baseline, `0001_baseline.sql`, which holds the whole schema after the old migrations `0001` to `0075` (see "Squashed history" below). The next migration is `0002`. Do not add a migration under a number that is already used.
+- Migrations are the `.sql` files in `libs/db/migrations`, applied in filename order. The history is one baseline, `0001_baseline.sql`, which holds the whole schema after the old migrations `0001` to `0075` (see "Squashed history" below). The next migration is `0002`. Do not add a migration under a number that is already used.
   There are two logins. They must be different, and the web app must only ever hold the restricted one.
   The names: `buxa_app` is a `NOLOGIN` role that the baseline creates; tenant queries switch to it. `buxa_runtime` is the runtime login the operator creates (see "Operator steps"). The migration login is whatever login `MIGRATION_DATABASE_URL` names. On Supabase it may be the owner role (`postgres`), which `docs/security.md` (section 7.5) describes as a permanent limit.
 
-- **Migration login** (`MIGRATION_DATABASE_URL`). Applies migrations. It needs `CREATEROLE` and must be able to bypass row-level security (a superuser, or Supabase's `postgres` role). Migration `0004` lets it switch to `buxa_app`. The three privileged functions from migration `0009` run with its rights, so it keeps that ability. The migrate command (`npm run db:migrate`, `apps/packages/db/src/cli.ts`) reads this URL and nothing else: with only `DATABASE_URL` set it exits with an error. Locally, set `MIGRATION_DATABASE_URL` to the same superuser as `DATABASE_URL` (the docker compose database).
+- **Migration login** (`MIGRATION_DATABASE_URL`). Applies migrations. It needs `CREATEROLE` and must be able to bypass row-level security (a superuser, or Supabase's `postgres` role). Migration `0004` lets it switch to `buxa_app`. The three privileged functions from migration `0009` run with its rights, so it keeps that ability. The migrate command (`npm run db:migrate`, `libs/db/src/cli.ts`) reads this URL and nothing else: with only `DATABASE_URL` set it exits with an error. Locally, set `MIGRATION_DATABASE_URL` to the same superuser as `DATABASE_URL` (the docker compose database).
 - **Runtime login** (`DATABASE_URL`, production and preview). Serves every request. It must be a member of `buxa_app` and must **not** have `SUPERUSER`, `BYPASSRLS` or `CREATEROLE`. Every tenant query switches to `buxa_app` (`withOrg`). The three cross-organisation paths (the sign-in user row, the sign-in membership lookup, and organisation creation) are `SECURITY DEFINER` functions that only `buxa_app` may run.
 
-The web app never reads `MIGRATION_DATABASE_URL`. If it is the only database URL set, the app refuses to start with a message that says so (`apps/server/src/config.ts`). The migrate command refuses to run without it (`apps/packages/db/src/migrate.ts`, `migrationDatabaseUrl`).
+The web app never reads `MIGRATION_DATABASE_URL`. If it is the only database URL set, the app refuses to start with a message that says so (`layers/server/src/config.ts`). The migrate command refuses to run without it (`libs/db/src/migrate.ts`, `migrationDatabaseUrl`).
 
 ### Startup check: the app refuses a privileged login
 
-On the first request, and on every `/ready` call, the app reads the attributes of the login it connects with (`apps/packages/db/src/connection.ts`, `loginPrivilegesOf`): `SUPERUSER`, `BYPASSRLS`, and membership, direct or indirect, of a role that has either. The result is remembered for each pool, so it costs one query per instance.
+On the first request, and on every `/ready` call, the app reads the attributes of the login it connects with (`libs/db/src/connection.ts`, `loginPrivilegesOf`): `SUPERUSER`, `BYPASSRLS`, and membership, direct or indirect, of a role that has either. The result is remembered for each pool, so it costs one query per instance.
 
 - **In production**, a privileged login is refused. `/ready` answers `503 {"status":"unrestricted_login","message":"..."}`, and every tenant query fails (`withOrg`). Nothing is served through that login.
 - **In development and tests** the check does not refuse (the local superuser is expected), so local work is not blocked.
@@ -90,7 +90,7 @@ Do these **in this order**. Before step 3, the new release refuses to serve tena
 - If the site must come back before that is fixed, promote the **previous** deployment (Vercel → Deployments → Promote to Production). The previous release runs without this check, so it works with either login. Record the reason in the PR that fixes it, and treat it as a security incident, because tenant data was served through a privileged login until then.
 - `503 unavailable` (not `unrestricted_login`) means the database itself cannot be reached. The login check is not the cause; look at the connection string and the pooler.
 
-The code path is covered by `apps/server/src/users/__tests__/runtimeLogin.pg.test.ts`, which runs the sign-in and organisation repositories through a login with these attributes. `apps/packages/db/test/login-privileges.pg.test.ts` tests the check itself against real logins, with and without `BYPASSRLS`, and through a membership.
+The code path is covered by `layers/server/src/users/__tests__/runtimeLogin.pg.test.ts`, which runs the sign-in and organisation repositories through a login with these attributes. `libs/db/test/login-privileges.pg.test.ts` tests the check itself against real logins, with and without `BYPASSRLS`, and through a membership.
 
 ### Deploy job and secrets
 
@@ -101,7 +101,7 @@ The code path is covered by `apps/server/src/users/__tests__/runtimeLogin.pg.tes
 - Use Supabase's **Session pooler** connection string (Project Settings → Database → Connection string). Vercel connects over IPv4, and the direct
   connection is IPv6-only on the free plan; session mode also supports the advisory lock migrations use.
 - **URL form:** `postgresql://<user>:<password>@<pooler host>:<port>/<database>` (`postgres://` works too). The app refuses any other scheme. Never paste the URL into the repo, a chat or a log.
-- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `apps/packages/db/src/supabaseRootCa.ts`. The same certificate is in `apps/packages/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any `sslmode` in the URL is removed, so it cannot weaken that check. Local databases use no TLS.
+- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `libs/db/src/supabaseRootCa.ts`. The same certificate is in `libs/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any `sslmode` in the URL is removed, so it cannot weaken that check. Local databases use no TLS.
 - CI runs the database and server tests as a non-superuser to catch anything that only works for a superuser.
 
 ### Network rules (operator steps; nothing here is automated)
@@ -130,7 +130,7 @@ The migrations `0001_foundation.sql` to `0075_auto_check_out.sql` were replaced 
 
 ## Badge encryption key (migration 0041)
 
-Migration `0041` adds an encrypted copy of each active badge's token (`credentials.token_ciphertext`, `token_iv`, `token_auth_tag`). The key that seals them is `BADGE_ENCRYPTION_KEY`, read only by the server when a badge is issued or shown (`apps/server/src/credentials/badgeCipher.ts`). Set it in Production and in Preview, and mark it Sensitive in Vercel's form, before the first badge is issued there. Badges issued before `0041` have no copy: the camp reissues them to show them. Do not put the value in a repository, a log or a chat.
+Migration `0041` adds an encrypted copy of each active badge's token (`credentials.token_ciphertext`, `token_iv`, `token_auth_tag`). The key that seals them is `BADGE_ENCRYPTION_KEY`, read only by the server when a badge is issued or shown (`layers/server/src/credentials/badgeCipher.ts`). Set it in Production and in Preview, and mark it Sensitive in Vercel's form, before the first badge is issued there. Badges issued before `0041` have no copy: the camp reissues them to show them. Do not put the value in a repository, a log or a chat.
 
 ## Preferred name removal (migration 0044)
 

@@ -16,7 +16,7 @@ export interface FamilyCodeFormProps<T> {
 }
 
 /**
- * The two steps of a code: the email, then the six digits. The steps are one reducer (apps/shared/src/gate/entryFlow.ts), so the form
+ * The two steps of a code: the email, then the six digits. The steps are one reducer (layers/shared/src/gate/entryFlow.ts), so the form
  * is always in one step. Both the gate and the desk use it.
  */
 export function FamilyCodeForm<T>({ requestCode, verifyCode, onVerified, intro }: FamilyCodeFormProps<T>) {

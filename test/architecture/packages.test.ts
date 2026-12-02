@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { requirePresent } from '@buxa/domain';
 
-// Rules for the four packages (apps/web, apps/middleware, apps/shared, apps/server) and the three shared libraries in apps/packages/contracts, apps/packages/db and apps/domain.
+// Rules for the four packages (apps/web, layers/middleware, layers/shared, layers/server) and the three shared libraries in libs/contracts, libs/db and libs/domain.
 // Dependencies point one way: web -> middleware -> shared, and web -> server -> shared. Client code never reaches the server package.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -31,12 +31,12 @@ const BANNED_EXTERNAL: Partial<Record<Pkg, RegExp>> = {
 
 const PKG_DIRS: [string, Pkg][] = [
   ['apps/web/', 'web'],
-  ['apps/middleware/src/', 'middleware'],
-  ['apps/shared/src/', 'shared'],
-  ['apps/server/src/', 'server'],
-  ['apps/packages/domain/', 'domain'],
-  ['apps/packages/contracts/', 'contracts'],
-  ['apps/packages/db/', 'db'],
+  ['layers/middleware/src/', 'middleware'],
+  ['layers/shared/src/', 'shared'],
+  ['layers/server/src/', 'server'],
+  ['libs/domain/', 'domain'],
+  ['libs/contracts/', 'contracts'],
+  ['libs/db/', 'db'],
 ];
 const pkgOf = (rel: string): Pkg => {
   for (const [prefix, pkg] of PKG_DIRS) {
@@ -48,7 +48,7 @@ const pkgOf = (rel: string): Pkg => {
   return 'other';
 };
 
-const SRC_ROOTS = ['apps/web', 'apps/middleware/src', 'apps/shared/src', 'apps/server/src', 'apps/packages'];
+const SRC_ROOTS = ['apps/web', 'layers/middleware/src', 'layers/shared/src', 'layers/server/src', 'libs'];
 const SKIP = new Set(['node_modules', '.next', '.git']);
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -120,7 +120,7 @@ function resolveSpec(spec: string, from: string): { file?: string; pkg?: Pkg; ex
   }
   const m = /^@buxa\/(shared|server|middleware)(\/.*)?$/.exec(spec);
   if (m) {
-    const dir = { shared: 'apps/shared/src', server: 'apps/server/src', middleware: 'apps/middleware/src' }[
+    const dir = { shared: 'layers/shared/src', server: 'layers/server/src', middleware: 'layers/middleware/src' }[
       m[1] as 'shared' | 'server' | 'middleware'
     ];
     const sub = (m[2] ?? '').slice(1);
@@ -168,7 +168,7 @@ describe('package dependency direction', () => {
     expect(bad).toEqual([]);
   });
 
-  it('shared and server never import apps/web or apps/middleware, and shared never imports React or the database', () => {
+  it('shared and server never import apps/web or layers/middleware, and shared never imports React or the database', () => {
     const bad: string[] = [];
     for (const [file, list] of edges) {
       const from = pkgOf(file);
@@ -299,9 +299,9 @@ describe('workspace packages', () => {
   it('each package has a package.json with its name, and the root workspaces list includes them', () => {
     const root = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { workspaces: string[] };
     const expected: [string, string][] = [
-      ['apps/shared', '@buxa/shared'],
-      ['apps/server', '@buxa/server'],
-      ['apps/middleware', '@buxa/middleware'],
+      ['layers/shared', '@buxa/shared'],
+      ['layers/server', '@buxa/server'],
+      ['layers/middleware', '@buxa/middleware'],
     ];
     for (const [dir, name] of expected) {
       expect(root.workspaces).toContain(dir);

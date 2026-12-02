@@ -1,7 +1,7 @@
 import { parseDate, toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date';
 
 /*
- * The boundary between the DatePicker atom and the server. The server's contracts (apps/packages/contracts, LocalDateSchema)
+ * The boundary between the DatePicker atom and the server. The server's contracts (libs/contracts, LocalDateSchema)
  * take a YYYY-MM-DD string, so a form converts with these two functions and never hands a CalendarDate to an action.
  */
 

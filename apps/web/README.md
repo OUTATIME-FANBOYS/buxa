@@ -1,6 +1,6 @@
 # apps/web
 
-The Buxa web app: a Next.js 16 app (App Router) that serves the pages, the `/v1` route handlers and the server actions the browser calls. It is the only app that renders HTML. The business rules live in `apps/packages/domain` and `apps/server`, not here.
+The Buxa web app: a Next.js 16 app (App Router) that serves the pages, the `/v1` route handlers and the server actions the browser calls. It is the only app that renders HTML. The business rules live in `libs/domain` and `layers/server`, not here.
 
 ## What it may import
 

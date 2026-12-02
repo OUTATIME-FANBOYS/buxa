@@ -19,11 +19,11 @@ while IFS= read -r file; do
     docs/* | *.md) docs=true ;;
     apps/web/__tests__/integration/*) web_integration=true ;;
     apps/web/*) web=true ;;
-    apps/server/* | apps/shared/* | apps/middleware/* | apps/packages/domain/* | apps/packages/contracts/* | apps/packages/db/src/* | scripts/*)
+    layers/server/* | layers/shared/* | layers/middleware/* | libs/domain/* | libs/contracts/* | libs/db/src/* | scripts/*)
       server=true ;;
     # Migrations are only run by the database chunk. The database tests are Postgres-backed and run there too.
-    apps/packages/db/migrations/*) db=true ;;
-    apps/packages/db/test/*) db_test=true ;;
+    libs/db/migrations/*) db=true ;;
+    libs/db/test/*) db_test=true ;;
     # Anything not listed above runs everything, so a new area is never skipped by accident.
     *) all=true ;;
   esac

@@ -28,7 +28,7 @@ Each value is a production value, not a copy of the staging one. Set it in Verce
 
 ## c. Migrations 0074 and 0075
 
-Migrations 0074 and 0075 are now part of the squashed baseline `apps/packages/db/migrations/0001_baseline.sql` (see `docs/deploy.md`, "Squashed history"). The checks below still hold on a database built from it.
+Migrations 0074 and 0075 are now part of the squashed baseline `libs/db/migrations/0001_baseline.sql` (see `docs/deploy.md`, "Squashed history"). The checks below still hold on a database built from it.
 
 - [ ] **Before the first production build that includes 0074**, count the people who lack a date of birth or a phone. Migration 0074 makes both required, and its change fails while any person lacks one. It writes no values itself.
       Run in the production database:
