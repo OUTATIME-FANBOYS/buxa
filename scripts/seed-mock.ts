@@ -63,7 +63,7 @@ async function main(): Promise<void> {
     if (options.reset) {
       const plan = await planReset(pool);
       if (plan !== null) {
-        console.log(describeReset(plan));
+        console.log(describeReset(plan, 'the local database'));
         if (!options.yes && !(await confirmReset())) {
           console.log('Not confirmed. Nothing was deleted. (Without a terminal, pass --yes.)');
           process.exitCode = 1;

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { findCampId } from './camp';
+import { DELETED_HOUSEHOLDS_WHERE, DELETED_PEOPLE_WHERE, findCampId } from './camp';
 
 /** How many rows a reset would delete from the mock camp. Everything else in the database is left alone. */
 export interface ResetPlan {
@@ -27,12 +27,14 @@ export async function planReset(pool: pg.Pool): Promise<ResetPlan | null> {
   if (orgId === null) {
     return null;
   }
+  // The same predicates resetCamp uses, so the plan lists exactly the rows the reset will delete.
   const { rows } = await pool.query<CountRow>(
-    `SELECT (SELECT count(*) FROM people WHERE org_id = $1)::int AS people,
-            (SELECT count(*) FROM households WHERE org_id = $1)::int AS households,
-            (SELECT count(*) FROM memberships WHERE org_id = $1)::int AS memberships,
-            (SELECT count(*) FROM credentials WHERE org_id = $1)::int AS badges,
-            (SELECT count(*) FROM check_ins WHERE org_id = $1)::int AS check_ins`,
+    `WITH doomed AS (SELECT id FROM people WHERE ${DELETED_PEOPLE_WHERE})
+     SELECT (SELECT count(*) FROM doomed)::int AS people,
+            (SELECT count(*) FROM households WHERE ${DELETED_HOUSEHOLDS_WHERE})::int AS households,
+            (SELECT count(*) FROM memberships WHERE org_id = $1 AND person_id IN (SELECT id FROM doomed))::int AS memberships,
+            (SELECT count(*) FROM credentials WHERE org_id = $1 AND person_id IN (SELECT id FROM doomed))::int AS badges,
+            (SELECT count(*) FROM check_ins WHERE org_id = $1 AND person_id IN (SELECT id FROM doomed))::int AS check_ins`,
     [orgId],
   );
   const row = rows[0];
