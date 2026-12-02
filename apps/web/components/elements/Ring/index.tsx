@@ -1,4 +1,4 @@
-import type { ChartTone } from './chartTone';
+import type { ChartTone } from '../chartTone';
 
 /**
  * A circular gauge. It fills one round-capped arc to `value` (0 to 100), with the percentage and `label` in the centre. Pass `summary`

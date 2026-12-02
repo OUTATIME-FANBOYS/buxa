@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Icon } from '../atoms';
+import { Button, Icon } from '../../atoms';
 
 export function Segmented<T extends string>({
   value,

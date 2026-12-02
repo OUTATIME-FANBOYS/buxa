@@ -1,3 +1,4 @@
+// buttonClassName is a plain function (no 'use client'), so a server component can call it through this folder's index.
 'use client';
 
 import Link from 'next/link';
@@ -160,3 +161,5 @@ export function Button({
     </button>
   );
 }
+
+export * from './buttonClass';

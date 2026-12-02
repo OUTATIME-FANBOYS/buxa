@@ -88,3 +88,5 @@ export function DatePicker({
     </div>
   );
 }
+
+export * from './localDate';

@@ -12,3 +12,5 @@ export function Icon({ name, size = 16, className }: { name: string; size?: numb
 
   return <Glyph className={className} size={size} strokeWidth={1.75} aria-hidden="true" focusable="false" />;
 }
+
+export * from './icons';

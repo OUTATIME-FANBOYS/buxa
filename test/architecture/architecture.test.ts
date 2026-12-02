@@ -234,6 +234,9 @@ describe('server-only code stays out of client barrels', () => {
   });
 });
 
+/** A folder's entry file: index.ts, or index.tsx for a folder whose component is its entry (Button/index.tsx). */
+const ENTRY = /\/index\.tsx?$/;
+
 describe('components folders are used through their index.ts', () => {
   // Every folder under components/ (elements, components, views and their subfolders) has an index.ts that re-exports its
   // public items. A file outside a folder imports the folder's index.ts, never one of the files inside it.
@@ -248,7 +251,7 @@ describe('components folders are used through their index.ts', () => {
         continue;
       }
       for (const { to, spec } of list) {
-        if (!to.startsWith(COMPONENTS) || to.endsWith('/index.ts')) {
+        if (!to.startsWith(COMPONENTS) || ENTRY.test(to)) {
           continue;
         }
         const folder = folderOf(to);
@@ -265,7 +268,7 @@ describe('components folders are used through their index.ts', () => {
     const folders = new Set(
       [...source.keys()].filter(f => f.startsWith(COMPONENTS) && !/\/__tests__\/|\.test\.tsx?$/.test(f)).map(folderOf),
     );
-    const missing = [...folders].filter(folder => !source.has(`${folder}/index.ts`));
+    const missing = [...folders].filter(folder => ![...source.keys()].some(f => ENTRY.test(f) && folderOf(f) === folder));
     expect(missing).toEqual([]);
   });
 });
