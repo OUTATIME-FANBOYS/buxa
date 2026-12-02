@@ -1,5 +1,6 @@
 export * from './AppShellProviders';
 export * from './ConfirmDialog';
+export * from './DialogActionButton';
 export * from './Dialog';
 export * from './FormPopUp';
 export * from './Empty';
