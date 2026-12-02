@@ -111,10 +111,23 @@ export async function actorsFor(pool: pg.Pool, orgId: string): Promise<CampRef['
 }
 
 /**
- * Clears the camp's people, households, memberships, badges and check-ins (cascading from people and households). The camp
- * row, its members and its audit history stay: the audit log is append-only by design, and the slug stays stable.
+ * A reset deletes only mock people. A person linked to a login (people.user_id), such as a teacher who signed up, is kept with
+ * its roles, memberships and check-ins. Memberships, badges and check-ins of the deleted people go with them (they cascade).
+ */
+export const DELETED_PEOPLE_WHERE = 'org_id = $1 AND user_id IS NULL';
+
+/** A household is deleted only when no kept person is in it, so a kept person keeps its household. */
+export const DELETED_HOUSEHOLDS_WHERE = `org_id = $1 AND NOT EXISTS (
+  SELECT 1 FROM household_members hm
+  JOIN people p ON p.org_id = hm.org_id AND p.id = hm.person_id
+  WHERE hm.org_id = households.org_id AND hm.household_id = households.id AND p.user_id IS NOT NULL
+)`;
+
+/**
+ * Clears the mock people, then the households nobody kept is in. The camp row, its members and its audit history stay: the audit
+ * log is append-only by design, and the slug stays stable.
  */
 export async function resetCamp(pool: pg.Pool, orgId: string): Promise<void> {
-  await pool.query('DELETE FROM people WHERE org_id = $1', [orgId]);
-  await pool.query('DELETE FROM households WHERE org_id = $1', [orgId]);
+  await pool.query(`DELETE FROM people WHERE ${DELETED_PEOPLE_WHERE}`, [orgId]);
+  await pool.query(`DELETE FROM households WHERE ${DELETED_HOUSEHOLDS_WHERE}`, [orgId]);
 }

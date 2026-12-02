@@ -16,3 +16,16 @@ export async function confirmReset(): Promise<boolean> {
     rl.close();
   }
 }
+
+/** Reads one line from the terminal. Without a terminal there is no one to answer, so the answer is empty. */
+export async function askLine(question: string): Promise<string> {
+  if (!process.stdin.isTTY) {
+    return '';
+  }
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await rl.question(question);
+  } finally {
+    rl.close();
+  }
+}

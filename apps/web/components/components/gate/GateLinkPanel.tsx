@@ -1,3 +1,4 @@
+// Kept for the check-in link phase: it is not rendered yet. Do not delete it.
 'use client';
 
 import { useEffect, useState } from 'react';

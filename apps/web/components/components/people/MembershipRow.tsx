@@ -7,7 +7,7 @@ import { AccessPill } from './AccessPill';
 import { RevokeMembershipForm } from '@/components/components/people/forms';
 import { formatLocalDate } from '@buxa/shared';
 import type { ClockFormat } from '@buxa/domain';
-import { buttonClassName } from '@/components/atoms/Button';
+import { Button } from '@/components/atoms';
 
 interface MembershipRowProps {
   membership: PersonMembership;
@@ -45,15 +45,15 @@ export function MembershipRow({ membership, personId, canManage, timeZone, clock
         {/* The pill and the Revoke button are direct children of the row, so the three share one centre line and one gap. */}
         <AccessPill status={membership.status} />
         {revocable && (
-          <button
+          <Button
             type="button"
-            className={buttonClassName({ variant: 'danger-soft' })}
+            variant="danger-soft"
             aria-expanded={revoking}
             aria-controls={formId}
             onClick={() => setRevoking(open => !open)}
           >
             {revoking ? 'Cancel' : 'Revoke'}
-          </button>
+          </Button>
         )}
       </div>
       {revocable && revoking && (
