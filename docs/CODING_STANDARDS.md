@@ -45,7 +45,7 @@ docs/               roadmap, ADRs, security, auth, deploy, phase specs, audit
 
 ## 3. Layers and packages
 
-Four packages do the work. Their imports point one way:
+Six packages do the work: three layers (`layers/`) and three libraries (`libs/`). Their imports point one way:
 
 ```
 apps/web  ->  layers/middleware  ->  layers/shared

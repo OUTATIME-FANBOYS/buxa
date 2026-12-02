@@ -40,7 +40,7 @@ Database tests need the local database: `docker compose up -d db`, then `export 
 
 ## Testing
 
-Vitest is the unit test runner for the whole repo, including `apps/web`, `apps/*` and `test/`. Next.js does not replace it: `npm test` runs `vitest run` from the root.
+Vitest is the unit test runner for the whole repo, including `apps/web`, `layers/*`, `libs/*` and `test/`. Next.js does not replace it: `npm test` runs `vitest run` from the root.
 
 ## Merging
 

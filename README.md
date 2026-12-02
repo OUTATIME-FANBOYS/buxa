@@ -78,14 +78,15 @@ npm run dev                                   # http://localhost:5173  (the web 
 ## Layout
 
 ```
-apps/web          Next.js app: app/ (routes only), actions/ (server action wrappers), components/ (elements, components, views), config/, styles/, proxy.ts
-layers/server       the backend: services, repositories, auth, http, session, rate limiting, composers (server-only)
-layers/shared       pure helpers (dates, CSV, routes, attendance and class state, QR rendering) and the browser-only staff board data
-layers/middleware   client-side hooks and providers
-libs/domain   pure rules: roles, permissions, classes, people rules, slugs, ids
-libs/db       migrations, transactions, tenant isolation, database connection and TLS settings
-libs/contracts  zod shapes shared by the server and the web app
-docs/             roadmap, ADRs, auth, deploy, security, seed data, phase specs, architecture diagrams, audit
+apps/web                 Next.js app: app/ (routes only), actions/ (server action wrappers), components/ (elements, components, views), config/, styles/, proxy.ts
+apps/ops/cloudflare-cron Cloudflare Worker that calls the close-visits cron route hourly (its own package and lockfile)
+layers/server           the backend: services, repositories, auth, http, session, rate limiting, composers (server-only)
+layers/shared           pure helpers (dates, CSV, routes, attendance and class state, QR rendering) and the browser-only staff board data
+layers/middleware       client-side hooks and providers
+libs/domain             pure rules: roles, permissions, classes, people rules, slugs, ids
+libs/db                 migrations, transactions, tenant isolation, database connection and TLS settings
+libs/contracts          zod shapes shared by the server and the web app
+docs/                   roadmap, ADRs, auth, deploy, security, seed data, phase specs, architecture diagrams, audit
 ```
 
 Rules for the code are in `docs/CODING_STANDARDS.md`; how to contribute is in `docs/CONTRIBUTING.md`.
