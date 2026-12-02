@@ -90,9 +90,9 @@ export function roomForm(form: FormData): PersonParsed<RoomInput> {
 }
 
 /** The field key a refusal for one person is reported under: `refused:<personId>`, with the reason as its message. */
-export const REFUSED_KEY_PREFIX = 'refused:';
+const REFUSED_KEY_PREFIX = 'refused:';
 /** The field key a ratio refusal for one person is reported under: `ratio:<personId>`. The override pop-up posts those people again. */
-export const RATIO_KEY_PREFIX = 'ratio:';
+const RATIO_KEY_PREFIX = 'ratio:';
 
 export const refusedKey = (personId: string): string => `${REFUSED_KEY_PREFIX}${personId}`;
 export const ratioKey = (personId: string): string => `${RATIO_KEY_PREFIX}${personId}`;

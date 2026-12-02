@@ -1,8 +1,8 @@
+import { DAY_MS } from '../../dates';
 import type { ActivityItem, Notice, Task } from '../types';
 import { iso } from '../../dates';
 import { PROJECT, TASK_TITLE, USER } from './ids';
 
-const DAY = 86400000;
 
 /** Looks a seeded task up by title; the seed lists are written together, so a miss is a programming error. */
 function find(tasks: Task[], title: string): Task {
@@ -28,7 +28,7 @@ export function buildActivity(tasks: Task[]): ActivityItem[] {
 
     return {
       id: nextId(),
-      at: new Date(Date.now() + daysAgo * DAY).toISOString(),
+      at: new Date(Date.now() + daysAgo * DAY_MS).toISOString(),
       actorId,
       verb,
       taskTitle: title,

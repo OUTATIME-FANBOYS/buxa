@@ -1,4 +1,5 @@
 /** Read-side rules: what "done", "overdue" and "progress" mean. One definition, used by every screen. */
+import { DAY_MS } from '../dates';
 import type { ColumnKind, Priority, Task } from './types';
 import { addDays, diffDays, fmt, isoDay, today } from '../dates';
 import { PRIORITIES } from './tasks';
@@ -6,7 +7,7 @@ import { PRIORITIES } from './tasks';
 export type KindOf = (t: Task) => ColumnKind;
 
 export const isLive = (t: Task) => !t.archived;
-export const isDone = (t: Task, kindOf: KindOf) => kindOf(t) === 'done';
+const isDone = (t: Task, kindOf: KindOf) => kindOf(t) === 'done';
 export const isOverdue = (t: Task, kindOf: KindOf, on = today()) => !!t.due && t.due < on && kindOf(t) !== 'done';
 
 export interface Progress {
@@ -55,7 +56,7 @@ export function healthOf(p: Progress, deadline?: string, on = today()): Health {
   if (deadline < on) {
     return 'late';
   }
-  const daysLeft = Math.round((Date.parse(deadline) - Date.parse(on)) / 86400000);
+  const daysLeft = Math.round((Date.parse(deadline) - Date.parse(on)) / DAY_MS);
 
   return daysLeft <= 7 && p.pct < 80 ? 'risk' : 'track';
 }

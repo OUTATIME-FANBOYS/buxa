@@ -1,3 +1,4 @@
+import { DAY_MS } from '../dates';
 /** Team access ending within this many days shows its date in the team list. */
 export const EXPIRY_SOON_DAYS = 14;
 
@@ -16,7 +17,7 @@ export function expiryState(expiresAt: string | null | undefined, now: Date): Ex
     return 'expired';
   }
 
-  return at - now.getTime() <= EXPIRY_SOON_DAYS * 86400000 ? 'soon' : 'later';
+  return at - now.getTime() <= EXPIRY_SOON_DAYS * DAY_MS ? 'soon' : 'later';
 }
 
 /** The day an expiry falls on, as YYYY-MM-DD. */

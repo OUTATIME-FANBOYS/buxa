@@ -16,7 +16,7 @@ import { requirePresent } from '@buxa/domain';
 export type Out<T> = { state: AppState; value?: T; error?: string };
 const fail = (state: AppState, error: string): Out<never> => ({ state, error });
 
-export const LIMITS = { title: 200, description: 5000, body: 2000, reason: 300, results: 100 };
+const LIMITS = { title: 200, description: 5000, body: 2000, reason: 300, results: 100 };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RUN_GAP_MS = 10 * 60 * 1000;
 

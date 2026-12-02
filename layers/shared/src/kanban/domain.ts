@@ -279,7 +279,7 @@ export function toggleSubtask(s: AppState, id: string, sid: string): AppState {
 }
 
 /** Mentions are `@FirstName` of a user; mentioned users are notified, otherwise the assignee is. */
-export const mentionedUserIds = (s: AppState, body: string): string[] =>
+const mentionedUserIds = (s: AppState, body: string): string[] =>
   Array.from(
     new Set(
       Array.from(body.matchAll(/@([\p{L}]+)/gu))

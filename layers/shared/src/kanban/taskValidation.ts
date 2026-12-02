@@ -1,4 +1,4 @@
-export const MAX_TITLE = 140;
+const MAX_TITLE = 140;
 export const TITLE_REQUIRED = 'A task needs a title.';
 export const TITLE_TOO_LONG = 'Keep titles under 140 characters.';
 export const DUE_BEFORE_START = 'Due date can’t be before the start date.';

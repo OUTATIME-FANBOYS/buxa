@@ -1,3 +1,4 @@
+import { DAY_MS } from '../dates';
 import { isStaffRole, toLocalDate, type CampRole, type LocalDate } from '@buxa/domain';
 
 /** A visit as the summary reads it: who, when in, and when out (null while still on site). */
@@ -54,7 +55,6 @@ interface PlacedVisit {
 }
 
 const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
 
 /** Every camp day from `from` to `to`, inclusive, as YYYY-MM-DD. A pure calendar walk: no zone is involved. */
 export function campDays(from: LocalDate, to: LocalDate): LocalDate[] {

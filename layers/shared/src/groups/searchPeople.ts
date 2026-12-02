@@ -1,5 +1,5 @@
 /** A name folded for search: accents removed, case lowered, and the spaces at its ends trimmed. */
-export function foldForSearch(text: string): string {
+function foldForSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 

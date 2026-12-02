@@ -1,3 +1,5 @@
+/** The length of one day in milliseconds. */
+export const DAY_MS = 86_400_000;
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => toISO(new Date());
@@ -13,7 +15,7 @@ export const addDays = (s: string, n: number) => {
   return toISO(d);
 };
 /** whole days a − b */
-export const diffDays = (a: string, b: string) => Math.round((parse(a).getTime() - parse(b).getTime()) / 86400000);
+export const diffDays = (a: string, b: string) => Math.round((parse(a).getTime() - parse(b).getTime()) / DAY_MS);
 export const isoDay = (iso: string) => toISO(new Date(iso));
 export const fmt = (s: string, withYear = false) =>
   parse(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) });

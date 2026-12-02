@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { displayName, formatLocalDate } from '../format';
+import { formatLocalDate } from '../format';
+import { displayName } from '../../name';
 
 describe('people format', () => {
   it('formats a camp day as an English date without shifting it by time zone', () => {

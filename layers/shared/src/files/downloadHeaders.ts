@@ -4,7 +4,7 @@
  */
 
 /** A file name safe in a header: plain ASCII for the fallback, the full name UTF-8 encoded in `filename*`. */
-export function downloadFileName(name: string): { ascii: string; encoded: string } {
+function downloadFileName(name: string): { ascii: string; encoded: string } {
   const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
 
   return { ascii: ascii.trim() === '' ? 'download' : ascii, encoded: encodeURIComponent(name) };
