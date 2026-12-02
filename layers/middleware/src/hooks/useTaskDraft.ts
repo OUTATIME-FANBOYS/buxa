@@ -4,12 +4,8 @@ import { useState } from 'react';
 import type { Priority, Project, Task } from '@buxa/shared';
 import { useStore } from '../providers/providers';
 import { useTaskDrawer } from '../providers/providers';
-import { datesError, titleError } from '@buxa/shared';
+import { datesError, newTaskErrors, titleError, type TaskFormErrors } from '@buxa/shared';
 import { useUi } from '../providers/UiProvider';
-
-type Errors = { title?: string; due?: string; project?: string };
-
-const PROJECT_REQUIRED = 'Choose a project for this task.';
 
 /**
  * The drawer's form. A new task is held locally until "Create"; an existing task is written through to the store on each change.
@@ -36,7 +32,7 @@ export function useTaskDraft(
   const [columnId, setColumnId] = useState(task?.columnId ?? defaults?.columnId ?? project?.columns[0]?.id ?? '');
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium');
   const [assignee, setAssignee] = useState(task?.assigneeId ?? me?.id ?? '');
-  const [errs, setErrs] = useState<Errors>({});
+  const [errs, setErrs] = useState<TaskFormErrors>({});
 
   const commitTitle = () => {
     if (!task) {
@@ -65,11 +61,7 @@ export function useTaskDraft(
     setErrs(e => ({ ...e, project: undefined }));
   };
   const create = () => {
-    const er: Errors = {
-      title: titleError(title),
-      due: datesError(start, due),
-      project: project ? undefined : PROJECT_REQUIRED,
-    };
+    const er = newTaskErrors({ title, start, due, hasProject: !!project });
     setErrs(er);
     if (!project || er.title || er.due) {
       return;
