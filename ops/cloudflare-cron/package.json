@@ -1,0 +1,17 @@
+{
+  "name": "buxa-close-visits",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that calls the Buxa 23:00 check-out route hourly",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.170.0"
+  }
+}
