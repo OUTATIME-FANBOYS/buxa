@@ -40,7 +40,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
     ]);
     const orgId = org.rows[0].id;
     const form = await pool.query<{ id: string }>(
-      `INSERT INTO registration_forms (org_id, name) VALUES ($1, 'Summer') RETURNING id`,
+      `INSERT INTO registration_forms (org_id, name, draft_name) VALUES ($1, 'Summer', 'Summer') RETURNING id`,
       [orgId],
     );
     const formId = form.rows[0].id;
