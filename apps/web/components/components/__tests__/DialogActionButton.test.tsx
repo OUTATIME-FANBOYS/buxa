@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { requirePresent } from '@buxa/domain';
+import type { ActionState } from '@buxa/shared';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { DialogActionButton, type DialogActionApi } from '@/components/components/DialogActionButton';
 
@@ -156,5 +157,97 @@ describe('DialogActionButton', () => {
     await flush();
 
     expect(dialog()).not.toBeNull();
+  });
+});
+
+describe('DialogActionButton server shell', () => {
+  let root: Root;
+  let host: HTMLDivElement;
+  let api: DialogActionApi | undefined;
+
+  beforeEach(() => {
+    api = undefined;
+    host = document.body.appendChild(document.createElement('div'));
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  const action = vi.fn<(state: ActionState, formData: FormData) => ActionState>(() => ({
+    status: 'error',
+    message: 'Not allowed.',
+  }));
+
+  const renderServer = (succeedWith: ActionState) => {
+    action.mockImplementation(() => succeedWith);
+
+    return act(() =>
+      root.render(
+        <UiProvider Dialog={NoDialog}>
+          <DialogActionButton
+            trigger={{ variant: 'glass-danger', children: 'Remove thing' }}
+            shell="server"
+            formId="remove-thing-form"
+            action={action}
+            successMessage="Thing removed."
+            title="Remove thing?"
+            variant="danger"
+            confirmLabel="Remove"
+            pendingLabel="Removing..."
+          >
+            {current => {
+              api = current;
+
+              return <p>Remove the thing</p>;
+            }}
+          </DialogActionButton>
+        </UiProvider>,
+      ),
+    );
+  };
+
+  const submitForm = async () => {
+    const form = requirePresent(document.querySelector<HTMLFormElement>('#remove-thing-form'), 'the server form');
+    await act(async () => {
+      form.requestSubmit();
+      await new Promise(r => setTimeout(r, 0));
+    });
+  };
+  const trigger = () =>
+    requirePresent(
+      Array.from(host.querySelectorAll('button')).find(b => b.textContent === 'Remove thing'),
+      'the trigger',
+    );
+
+  it('submits the form to the action and shows a refusal in the body', async () => {
+    renderServer({ status: 'error', message: 'Not allowed.' });
+    act(() => trigger().click());
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 0));
+    });
+
+    await submitForm();
+
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(requirePresent(api, 'the api').state).toEqual({ status: 'error', message: 'Not allowed.' });
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  it('closes on success and toasts the shell success message when the action gives none', async () => {
+    renderServer({ status: 'success' });
+    act(() => trigger().click());
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 0));
+    });
+
+    await submitForm();
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 250));
+    });
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.textContent).toContain('Thing removed.');
   });
 });

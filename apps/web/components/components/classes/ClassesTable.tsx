@@ -3,7 +3,8 @@ import { sessionPath } from '@/config/routes';
 import { priceSummary, seriesDaysLabel } from '@buxa/shared';
 import { Button, Pill } from '@/components/elements';
 import { seatFor, seatsLeft } from '@buxa/domain';
-import { DeleteClassButton, EditSeriesButton, type InstructorChoice } from './forms';
+import { EditSeriesButton, type InstructorChoice } from './forms';
+import { ServerActionButton } from '../ServerActionButton';
 
 /** The series' instructors by name, comma separated. A series with none says so. */
 export const instructorNames = (series: Pick<Series, 'instructors'>): string =>
@@ -125,7 +126,14 @@ export function ClassesTable({
                         detailsOnly={!canManage}
                       />
                     )}
-                    {canManage && <DeleteClassButton seriesId={s.id} sessionId={sessionId} className={s.name} />}
+                    {canManage && (
+                      <ServerActionButton
+                        variant="deleteClass"
+                        seriesId={s.id}
+                        sessionId={sessionId}
+                        className={s.name}
+                      />
+                    )}
                   </div>
                 </td>
               </tr>
