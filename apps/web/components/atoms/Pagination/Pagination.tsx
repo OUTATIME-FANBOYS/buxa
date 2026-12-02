@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { DEFAULT_PAGE_SIZE, pageOf } from '@buxa/shared';
-import { Button } from '../Button';
+import { Button } from '../Buttons';
 
 /*
  * Pages a list instead of letting it scroll. The caller passes every item and renders the current page through `children`.

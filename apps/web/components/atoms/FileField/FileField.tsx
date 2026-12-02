@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type Ref } from 'react';
-import { Button } from '../Button';
+import { Button } from '../Buttons';
 
 /*
  * A file chooser. The native input is always hidden: the app opens it from its own glass "Choose files" button, so the field

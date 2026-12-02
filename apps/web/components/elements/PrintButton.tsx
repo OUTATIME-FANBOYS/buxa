@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '../atoms/Button';
+import { Button } from '../atoms/Buttons';
 
 /** Opens the browser's print dialog. The badge's and the roster's print styles hide the button itself in print. */
 export function PrintButton({
