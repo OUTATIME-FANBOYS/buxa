@@ -6,18 +6,28 @@ import { dueInfo, type DueTone } from '@buxa/shared';
 // neutral, a finished task green.
 const TONE: Record<DueTone, Tone> = { overdue: 'crit', soon: 'warn', normal: 'neutral', done: 'ok' };
 
-export const DueChip = ({ due, kind }: { due?: string; kind: 'open' | 'active' | 'done' }) => {
+/** `compact` (the card) shows an overdue date as the icon and its day count; the full words stay as screen-reader text. */
+export const DueChip = ({
+  due,
+  kind,
+  compact = false,
+}: {
+  due?: string;
+  kind: 'open' | 'active' | 'done';
+  compact?: boolean;
+}) => {
   const d = dueInfo(due, kind);
   if (!d) {
     return null;
   }
 
-  // Overdue by two days or more: the clock-alert icon, then the words.
+  // Overdue by two days or more: the clock-alert icon, then the words (or the day count on a card).
   if (d.overdue) {
     return (
       <Pill tone={TONE[d.tone]} dot={false} className="due">
         <Icon name="clock-alert" size={12} />
-        {d.label}
+        {compact ? d.shortLabel : d.label}
+        {compact && <span className="sr-only">{d.label}</span>}
       </Pill>
     );
   }

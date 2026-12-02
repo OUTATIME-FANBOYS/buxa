@@ -26,29 +26,29 @@ export type DueTone = 'overdue' | 'soon' | 'normal' | 'done';
 export function dueInfo(
   due: string | undefined,
   kind: ColumnKind,
-): { label: string; tone: DueTone; overdue: boolean } | null {
+): { label: string; shortLabel: string; tone: DueTone; overdue: boolean } | null {
   if (!due) {
     return null;
   }
   const n = diffDays(due, today());
   const date = new Date(due + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   if (kind === 'done') {
-    return { label: date, tone: 'done', overdue: false };
+    return { label: date, shortLabel: date, tone: 'done', overdue: false };
   }
   if (n < -1) {
-    return { label: `${-n}d overdue`, tone: 'overdue', overdue: true };
+    return { label: `${-n}d overdue`, shortLabel: `${-n}d`, tone: 'overdue', overdue: true };
   }
   if (n === -1) {
-    return { label: 'Yesterday', tone: 'overdue', overdue: false };
+    return { label: 'Yesterday', shortLabel: 'Yesterday', tone: 'overdue', overdue: false };
   }
   if (n === 0) {
-    return { label: 'Today', tone: 'soon', overdue: false };
+    return { label: 'Today', shortLabel: 'Today', tone: 'soon', overdue: false };
   }
   if (n === 1) {
-    return { label: 'Tomorrow', tone: 'soon', overdue: false };
+    return { label: 'Tomorrow', shortLabel: 'Tomorrow', tone: 'soon', overdue: false };
   }
 
-  return { label: date, tone: 'normal', overdue: false };
+  return { label: date, shortLabel: date, tone: 'normal', overdue: false };
 }
 
 export function matchesFilter(t: Task, f: Filter, kind: ColumnKind): boolean {
