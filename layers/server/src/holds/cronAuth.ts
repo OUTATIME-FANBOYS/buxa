@@ -29,3 +29,20 @@ export function checkCronSecret(authorization: string | null, secret: string | u
 
   return { ok: true };
 }
+
+/**
+ * Runs a scheduled job behind the secret check, and answers with its result as JSON. A refused request never reaches `job`, so the
+ * sweep cannot run without the secret. Each cron route passes its own sweep and the secret from the validated config.
+ */
+export async function runScheduledJob(
+  request: Request,
+  secret: string | undefined,
+  job: () => Promise<unknown>,
+): Promise<Response> {
+  const check = checkCronSecret(request.headers.get('authorization'), secret);
+  if (!check.ok) {
+    return Response.json({ error: check.message }, { status: check.status });
+  }
+
+  return Response.json(await job());
+}
