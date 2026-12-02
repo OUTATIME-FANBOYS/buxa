@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ProfileBadges } from '@/components/components/badge';
+import { ProfileBadges } from '@/components/components/people/badge';
 import { settle } from '@buxa/domain';
 
 vi.mock('@buxa/server/composers/people/showBadgeAction', () => ({

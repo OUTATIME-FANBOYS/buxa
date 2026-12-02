@@ -1,6 +1,6 @@
 import type { RegistrationForm } from '@buxa/contracts';
 import { fmtSize } from '@buxa/shared';
-import { Dialog } from '@/components/components/Dialog';
+import { Dialog } from '@/components/components/shared';
 import { Pill } from '@/components/elements';
 import { Button } from '@/components/atoms';
 import { registrationFormFilePath } from '@/config/routes';

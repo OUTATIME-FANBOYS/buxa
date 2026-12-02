@@ -1,6 +1,6 @@
 import type { Assignment, Group, Room } from '@buxa/contracts';
 import { ratioText } from './GroupsTable';
-import { ServerActionButton } from '../ServerActionButton';
+import { ServerActionButton } from '@/components/components/shared';
 import type { AssignChoices } from './AssignDialog';
 import { UnplacedCampers } from './UnplacedCampers';
 

@@ -56,7 +56,7 @@ vi.mock('@buxa/server/session/index', () => ({
     instructor: camp.role === 'teacher',
   }),
 }));
-vi.mock('@/components/components/scanner/CameraScanner', () => ({
+vi.mock('@/components/components/attendance/scanner', () => ({
   CameraScanner: () => 'CAMERA',
   canReadQrWithCamera: () => true,
 }));

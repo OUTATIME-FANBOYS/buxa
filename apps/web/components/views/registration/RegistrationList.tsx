@@ -12,7 +12,7 @@ import {
 import { ROUTES } from '@/config/routes';
 import { currentActor, loadFormSubmissions, loadSessions } from '@buxa/server/composers/index.server';
 import { Empty, PageHeader, PageHeaderRow } from '@/components/components';
-import { SessionFilter } from '@/components/components/filters';
+import { SessionFilter } from '@/components/components/shared/filters';
 import {
   FormsTable,
   NewRegistrationFormButton,

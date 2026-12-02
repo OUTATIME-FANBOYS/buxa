@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BadgeCard } from '@/components/components/badge';
+import { BadgeCard } from '@/components/components/people/badge';
 
 describe('BadgeCard', () => {
   const html = renderToStaticMarkup(

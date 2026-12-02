@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Dialog } from '@/components/components/Dialog';
+import { Dialog } from '@/components/components/shared/Dialog';
 import { Button } from '@/components/atoms';
 
 export interface FormPopUpProps {

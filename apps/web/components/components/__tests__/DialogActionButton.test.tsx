@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { requirePresent } from '@buxa/domain';
 import type { ActionState } from '@buxa/shared';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { DialogActionButton, type DialogActionApi } from '@/components/components/DialogActionButton';
+import { DialogActionButton, type DialogActionApi } from '@/components/components/shared';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }) }));
 

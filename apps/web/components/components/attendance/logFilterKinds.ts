@@ -6,7 +6,7 @@ import {
   METHOD_LABEL,
   type LogFilterChoices,
 } from '@buxa/shared';
-import type { FilterKind } from '@/components/components/filters';
+import type { FilterKind } from '@/components/components/shared/filters';
 
 /**
  * The attendance log's filter kinds, in menu order. The URL parameters are the ones the log already uses (parseLogFilter), so the

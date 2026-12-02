@@ -1,6 +1,6 @@
 import { useStore } from '@buxa/middleware/providers/providers';
 import { Ring } from '@/components/elements';
-import { HBars } from '@/components/components/charts';
+import { HBars } from '@/components/components/kanban/charts';
 import { Legend } from '@/components/elements';
 import { Avatar } from '@/components/elements';
 import { ROUTES } from '@/config/routes';

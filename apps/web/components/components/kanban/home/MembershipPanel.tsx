@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { MembershipStatusCounts } from '@buxa/shared/camp/campHomeTypes';
 import { ROUTES } from '@/config/routes';
-import { ChartCard } from '@/components/components/charts';
+import { ChartCard } from '@/components/components/kanban/charts';
 import { type ChartTone, Ring } from '@/components/elements';
 
 /** The statuses in the order the ring and legend show them, each with the tone it is filled with. */

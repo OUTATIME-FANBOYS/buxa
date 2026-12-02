@@ -9,9 +9,9 @@ import {
   EmailCard,
   TimeFormatCard,
   SETTINGS_GRID,
-} from '@/components/components/settings';
+} from '@/components/components/camp/settings';
 import { fullNameOf } from '@buxa/shared/names';
-import { ProfileBadges } from '@/components/components/badge';
+import { ProfileBadges } from '@/components/components/people/badge';
 import type { ProfileBadgeRow } from '@buxa/shared';
 
 /**

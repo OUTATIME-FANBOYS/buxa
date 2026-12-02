@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { idle, type ActionState } from '@buxa/shared';
 import { Button } from '@/components/atoms';
-import { ConfirmDialog } from '@/components/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/components/shared';
 import {
   archiveRegistrationAction,
   deleteRegistrationAction,

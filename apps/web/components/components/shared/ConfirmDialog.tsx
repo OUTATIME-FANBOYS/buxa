@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Dialog } from '@/components/components/Dialog';
+import { Dialog } from '@/components/components/shared/Dialog';
 import { TextField, Button } from '@/components/atoms';
 
 /**

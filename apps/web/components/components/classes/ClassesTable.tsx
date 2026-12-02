@@ -5,7 +5,7 @@ import { Pill } from '@/components/elements';
 import { Button } from '@/components/atoms';
 import { seatFor, seatsLeft } from '@buxa/domain';
 import { EditSeriesButton, type InstructorChoice } from './forms';
-import { ServerActionButton } from '../ServerActionButton';
+import { ServerActionButton } from '@/components/components/shared';
 
 /** The series' instructors by name, comma separated. A series with none says so. */
 export const instructorNames = (series: Pick<Series, 'instructors'>): string =>

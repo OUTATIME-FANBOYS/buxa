@@ -5,7 +5,7 @@ import { ATTENDANCE_FIELD_IDS, ATTENDANCE_FIELD_LABELS, DEFAULT_ATTENDANCE_FIELD
 import type { AttendanceField, AttendanceFilter } from '@buxa/contracts';
 import { attendanceExportPath, orderFields } from '@buxa/shared';
 import { Checkbox, Button } from '@/components/atoms';
-import { FormPopUp } from '@/components/components/FormPopUp';
+import { FormPopUp } from '@/components/components/shared';
 
 const FORM_ID = 'attendance-csv-fields';
 

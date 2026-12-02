@@ -3,7 +3,7 @@ import { formatCampDateTime } from '@buxa/shared';
 import type { ClockFormat } from '@buxa/domain';
 import { Pill } from '@/components/elements';
 import { RestoreDayButton } from './forms';
-import { ServerActionButton } from '../ServerActionButton';
+import { ServerActionButton } from '@/components/components/shared';
 
 /**
  * The days of one series, in order: each day's date and time, and whether it is active or cancelled. A cancelled day shows its

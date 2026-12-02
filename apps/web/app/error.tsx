@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/components';
+import { Button } from '@/components/atoms';
 
 /** Shown when something unexpected breaks while rendering. The message is for the person; the error goes to the console. */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {

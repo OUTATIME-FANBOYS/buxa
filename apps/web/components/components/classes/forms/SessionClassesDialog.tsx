@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { ConfirmDialog } from '@/components/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/components/shared';
 import { Button } from '@/components/atoms';
 import type { SessionDeleteImpact, SessionStatus } from '@buxa/contracts';
 import { deleteSessionWithClassesAction, sessionDeleteImpactAction, setSessionArchivedAction } from '@/actions/classes';

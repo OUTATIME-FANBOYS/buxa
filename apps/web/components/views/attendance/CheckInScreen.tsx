@@ -4,7 +4,7 @@ import { CHECK_IN_TABS, resolveCheckInTab, type CheckInTab } from '@buxa/shared'
 import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
 import { CheckInConsole, CheckInTabs } from '@/components/components/attendance';
-import { DeskFamilyCheckIn, PhonesVerifiedPanel, type DeviceLine } from '@/components/components/gate';
+import { DeskFamilyCheckIn, PhonesVerifiedPanel, type DeviceLine } from '@/components/components/attendance/gate';
 import { campActor, campClock, loadCheckInSessions, loadDeskDevices } from '@buxa/server/composers/index.server';
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;

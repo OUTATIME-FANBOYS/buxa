@@ -14,7 +14,7 @@ import {
   SETTINGS_TILE_HEADING,
   SETTINGS_TILE_TEXT,
   TimeZoneCard,
-} from '@/components/components/settings';
+} from '@/components/components/camp/settings';
 import { ArchivedCampsCard, CalendarLinkCard, DangerZone } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 

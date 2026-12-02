@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CameraScanner } from '@/components/components/scanner';
+import { CameraScanner } from '@/components/components/attendance/scanner';
 
 describe('CameraScanner', () => {
   it('renders no buttons of its own before the camera is started: the parent owns open and close', () => {

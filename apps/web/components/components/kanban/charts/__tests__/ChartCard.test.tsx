@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ChartCard } from '@/components/components/charts/ChartCard';
-import { Sparkline } from '@/components/components/charts/Sparkline';
-import { smoothPath } from '@/components/components/charts/smoothPath';
+import { ChartCard } from '@/components/components/kanban/charts/ChartCard';
+import { Sparkline } from '@/components/components/kanban/charts/Sparkline';
+import { smoothPath } from '@/components/components/kanban/charts/smoothPath';
 
 describe('ChartCard', () => {
   it('shows the title, the bold value, the subtitle, a legend of dots and a table view', () => {

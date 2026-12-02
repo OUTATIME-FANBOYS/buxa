@@ -2,7 +2,7 @@
 import { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CameraScanner, type CameraScannerHandle } from '@/components/components/scanner';
+import { CameraScanner, type CameraScannerHandle } from '@/components/components/attendance/scanner';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

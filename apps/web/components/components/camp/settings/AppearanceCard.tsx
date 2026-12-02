@@ -1,7 +1,7 @@
 'use client';
 
 import type { ThemePref } from '@buxa/shared';
-import { useAppearance } from '@/components/components/camp';
+import { useAppearance } from '@/components/components/camp/useAppearance';
 import { Segmented } from '@/components/elements';
 import {
   CARD_SEGMENTED,

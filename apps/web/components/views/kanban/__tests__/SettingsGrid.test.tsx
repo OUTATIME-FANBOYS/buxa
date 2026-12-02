@@ -287,7 +287,7 @@ describe('the settings layout styles', () => {
   // The layout is Tailwind utilities on the markup. Vitest runs from the repository root (npm test), so the files are read from there.
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
   const page = read('apps/web/components/views/kanban/Settings.tsx');
-  const classes = read('apps/web/components/components/settings/styles.ts');
+  const classes = read('apps/web/components/components/camp/settings/styles.ts');
 
   it('defines one full-width column, with no half-width tiles', () => {
     expect(classes).toMatch(/SETTINGS_GRID = '[^']*buxa:grid-cols-\[minmax\(0,1fr\)\]/);

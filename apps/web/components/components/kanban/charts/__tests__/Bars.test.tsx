@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Bars } from '@/components/components/charts';
+import { Bars } from '@/components/components/kanban/charts';
 
 describe('Bars', () => {
   it('draws a labelled chart with an axis label for the data', () => {
