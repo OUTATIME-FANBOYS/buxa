@@ -17,7 +17,8 @@ describe('DueChip', () => {
   it('shows an overdue task as the overdue icon followed by its words', () => {
     const html = renderToStaticMarkup(<DueChip due="2027-07-07" kind="active" />);
     expect(html).toContain('<svg');
-    expect(html).toContain('3d overdue');
+    expect(html).toContain('>3d<');
+    expect(html).toContain('<span class="sr-only">3d overdue</span>');
   });
   it('shows a finished task with its date and a check', () => {
     const html = renderToStaticMarkup(<DueChip due="2027-07-02" kind="done" />);

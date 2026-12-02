@@ -165,6 +165,11 @@ body.dragging-card * {
   display: flex;
   margin-top: 6px;
 }
+/* A due date stays on one line: the day count never wraps. */
+.card-due .pill,
+.card-meta .due {
+  white-space: nowrap;
+}
 .card-meta {
   display: flex;
   align-items: center;

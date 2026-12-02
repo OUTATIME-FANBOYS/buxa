@@ -83,7 +83,7 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
       </div>
       {task.due && (
         <div className="card-due">
-          <DueChip due={task.due} kind={kind} compact />
+          <DueChip due={task.due} kind={kind} />
         </div>
       )}
       <div className="card-meta">
