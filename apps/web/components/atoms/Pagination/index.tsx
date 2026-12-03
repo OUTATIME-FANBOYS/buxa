@@ -49,25 +49,25 @@ export function Pagination<T>({
           <Button
             variant="glass"
             size="sm"
+            iconOnly
             type="button"
             icon="left"
             aria-label="Previous page"
+            title="Previous page"
             disabled={view.page <= 1}
             onClick={() => goTo(view.page - 1)}
-          >
-            Previous
-          </Button>
+          />
           <Button
             variant="glass"
             size="sm"
+            iconOnly
             type="button"
             icon="right"
             aria-label="Next page"
+            title="Next page"
             disabled={view.page >= view.pageCount}
             onClick={() => goTo(view.page + 1)}
-          >
-            Next
-          </Button>
+          />
         </nav>
       )}
     </>

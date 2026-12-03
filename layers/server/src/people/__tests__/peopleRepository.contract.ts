@@ -284,6 +284,47 @@ export function peopleRepositoryContract(factory: RepositoryFactory): void {
         expect(await fx.repos.people.listHouseholds(fx.otherActor.userId, fx.otherActor.orgId)).toEqual([]);
       });
 
+      it('listHouseholds and householdsOf give each household only its own members, in one read', async () => {
+        const a = await fx.repos.people.create(fx.actor, samplePerson({ roles: ['guardian'] }));
+        const b = await fx.repos.people.create(fx.actor, samplePerson({ roles: ['camper'] }));
+        const c = await fx.repos.people.create(fx.actor, samplePerson({ roles: ['camper'] }));
+        const first = await fx.repos.people.createHousehold(fx.actor, 'First');
+        const second = await fx.repos.people.createHousehold(fx.actor, 'Second');
+        await fx.repos.people.createHousehold(fx.actor, 'Empty');
+        const link = (householdId: string, personId: string) =>
+          fx.repos.people.link(fx.actor, {
+            householdId,
+            personId,
+            relationship: 'other',
+            isGuardian: false,
+            canPickup: false,
+          });
+        await link(first.id, a.id);
+        await link(first.id, b.id);
+        await link(second.id, b.id);
+        await link(second.id, c.id);
+
+        const listed = await fx.repos.people.listHouseholds(fx.actor.userId, fx.actor.orgId);
+        const memberIds = (name: string) =>
+          listed
+            .find(h => h.name === name)
+            ?.members.map(m => m.personId)
+            .sort();
+        expect(listed.map(h => h.name)).toEqual(['Empty', 'First', 'Second']);
+        expect(memberIds('Empty')).toEqual([]);
+        expect(memberIds('First')).toEqual([a.id, b.id].sort());
+        expect(memberIds('Second')).toEqual([b.id, c.id].sort());
+
+        const ofB = await fx.repos.people.householdsOf(fx.actor.userId, fx.actor.orgId, b.id);
+        expect(ofB.map(h => h.name).sort()).toEqual(['First', 'Second']);
+        expect(
+          ofB
+            .find(h => h.name === 'Second')
+            ?.members.map(m => m.personId)
+            .sort(),
+        ).toEqual([b.id, c.id].sort());
+      });
+
       it('link replaces the existing link for the same person', async () => {
         const person = await fx.repos.people.create(fx.actor, samplePerson());
         const household = await fx.repos.people.createHousehold(fx.actor, 'Home');

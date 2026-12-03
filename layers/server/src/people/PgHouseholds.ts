@@ -18,22 +18,39 @@ interface MemberRow {
   can_pickup: boolean;
 }
 
-async function membersOf(db: Db, householdId: string): Promise<HouseholdMemberRecord[]> {
-  const { rows } = await db.query<MemberRow>(
-    'SELECT person_id, relationship, is_guardian, can_pickup FROM household_members WHERE household_id = $1 ORDER BY person_id',
-    [householdId],
+/** The members of several households in one query, grouped by household (each group ordered by person, as membersOf is). */
+async function membersOfMany(db: Db, householdIds: readonly string[]): Promise<Map<string, HouseholdMemberRecord[]>> {
+  const groups = new Map<string, HouseholdMemberRecord[]>();
+  if (householdIds.length === 0) {
+    return groups;
+  }
+  const { rows } = await db.query<MemberRow & { household_id: string }>(
+    `SELECT household_id, person_id, relationship, is_guardian, can_pickup
+       FROM household_members WHERE household_id = ANY($1::uuid[]) ORDER BY household_id, person_id`,
+    [householdIds],
   );
+  for (const r of rows) {
+    const group = groups.get(r.household_id) ?? [];
+    group.push({
+      personId: r.person_id,
+      relationship: r.relationship,
+      isGuardian: r.is_guardian,
+      canPickup: r.can_pickup,
+    });
+    groups.set(r.household_id, group);
+  }
 
-  return rows.map(r => ({
-    personId: r.person_id,
-    relationship: r.relationship,
-    isGuardian: r.is_guardian,
-    canPickup: r.can_pickup,
-  }));
+  return groups;
 }
 
-async function withMembers(db: Db, row: HouseholdRow): Promise<HouseholdRecord> {
-  return { id: row.id, name: row.name, members: await membersOf(db, row.id) };
+/** Households with their members, loaded with one members query however many households there are. */
+async function withMembersMany(db: Db, rows: readonly HouseholdRow[]): Promise<HouseholdRecord[]> {
+  const members = await membersOfMany(
+    db,
+    rows.map(r => r.id),
+  );
+
+  return rows.map(r => ({ id: r.id, name: r.name, members: members.get(r.id) ?? [] }));
 }
 
 export async function getHousehold(db: Db, id: string): Promise<HouseholdRecord | null> {
@@ -43,7 +60,13 @@ export async function getHousehold(db: Db, id: string): Promise<HouseholdRecord 
   const { rows } = await db.query<HouseholdRow>('SELECT id, name FROM households WHERE id = $1', [id]);
   const row = rows[0];
 
-  return row ? withMembers(db, row) : null;
+  if (!row) {
+    return null;
+  }
+
+  const [household] = await withMembersMany(db, [row]);
+
+  return household;
 }
 
 export async function requireHousehold(db: Db, id: string): Promise<HouseholdRecord> {
@@ -57,12 +80,8 @@ export async function requireHousehold(db: Db, id: string): Promise<HouseholdRec
 
 export async function listHouseholds(db: Db): Promise<HouseholdRecord[]> {
   const { rows } = await db.query<HouseholdRow>('SELECT id, name FROM households ORDER BY name, id');
-  const result: HouseholdRecord[] = [];
-  for (const row of rows) {
-    result.push(await withMembers(db, row));
-  }
 
-  return result;
+  return withMembersMany(db, rows);
 }
 
 export async function householdsOf(db: Db, personId: string): Promise<HouseholdRecord[]> {
@@ -75,12 +94,8 @@ export async function householdsOf(db: Db, personId: string): Promise<HouseholdR
       ORDER BY h.name, h.id`,
     [personId],
   );
-  const result: HouseholdRecord[] = [];
-  for (const row of rows) {
-    result.push(await withMembers(db, row));
-  }
 
-  return result;
+  return withMembersMany(db, rows);
 }
 
 export async function insertHousehold(db: Db, orgId: string, name: string): Promise<string> {

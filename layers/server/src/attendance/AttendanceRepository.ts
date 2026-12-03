@@ -119,8 +119,8 @@ export const MAX_LOG_ROWS = 5000;
 export interface AttendanceRepository {
   /** The person's open visit, or null. */
   openFor(userId: string, orgId: string, personId: string): Promise<CheckInRecord | null>;
-  /** Everyone on site now, oldest arrival first. */
-  onSite(userId: string, orgId: string): Promise<CheckInRecord[]>;
+  /** Everyone on site now, oldest arrival first. With `personIds`, only those people (an empty list gives none). */
+  onSite(userId: string, orgId: string, personIds?: readonly string[]): Promise<CheckInRecord[]>;
   /** Audits `attendance.check_in`, and `attendance.override` as well when `overrideReason` is set. Throws AlreadyCheckedInError if a visit is open (the database refuses a second one even under a race), PersonNotFoundError. */
   checkIn(actor: Actor, input: NewCheckIn): Promise<CheckInRecord>;
   /** Closes the open visit. Audits `attendance.check_out` (and `attendance.override`). Throws NotOnSiteError. */

@@ -11,6 +11,7 @@ import { updatePersonAction as updatePersonActionImpl } from '@buxa/server/compo
 import { linkHouseholdAction as linkHouseholdActionImpl } from '@buxa/server/composers/admin/people/linkHouseholdAction';
 import { createPersonAction as createPersonActionImpl } from '@buxa/server/composers/admin/people/createPersonAction';
 import { loadPersonAction as loadPersonActionImpl } from '@buxa/server/composers/admin/people/loadPersonAction';
+import { loadHouseholdChoicesAction as loadHouseholdChoicesActionImpl } from '@buxa/server/composers/admin/people/loadHouseholdChoicesAction';
 import { revokeMembershipAction as revokeMembershipActionImpl } from '@buxa/server/composers/admin/people/revokeMembershipAction';
 import { unlinkHouseholdAction as unlinkHouseholdActionImpl } from '@buxa/server/composers/admin/people/unlinkHouseholdAction';
 import { deletePeopleAction as deletePeopleActionImpl } from '@buxa/server/composers/admin/people/deletePeopleAction';
@@ -57,6 +58,10 @@ export async function createPersonAction(...args: Parameters<typeof createPerson
 
 export async function loadPersonAction(...args: Parameters<typeof loadPersonActionImpl>) {
   return loadPersonActionImpl(...args);
+}
+
+export async function loadHouseholdChoicesAction() {
+  return loadHouseholdChoicesActionImpl();
 }
 
 export async function revokeMembershipAction(...args: Parameters<typeof revokeMembershipActionImpl>) {

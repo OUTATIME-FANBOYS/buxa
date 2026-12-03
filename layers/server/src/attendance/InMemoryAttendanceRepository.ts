@@ -56,10 +56,12 @@ export class InMemoryAttendanceRepository implements AttendanceRepository {
     });
   }
 
-  onSite(userId: string, orgId: string): Promise<CheckInRecord[]> {
+  onSite(userId: string, orgId: string, personIds?: readonly string[]): Promise<CheckInRecord[]> {
     return settle(() => {
+      const wanted = personIds === undefined ? undefined : new Set(personIds);
+
       return [...this.db.checkIns.values()]
-        .filter(v => v.orgId === orgId && v.checkedOutAt === null)
+        .filter(v => v.orgId === orgId && v.checkedOutAt === null && (wanted === undefined || wanted.has(v.personId)))
         .sort((a, b) => compareText(a.checkedInAt, b.checkedInAt) || compareText(a.id, b.id))
         .map(toRecord);
     });

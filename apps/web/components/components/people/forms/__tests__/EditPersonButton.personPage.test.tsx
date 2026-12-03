@@ -10,6 +10,10 @@ import { EditPersonButton } from '@/components/components/people/forms';
 
 const loadPerson = vi.hoisted(() => vi.fn());
 vi.mock('@buxa/server/composers/admin/people/loadPersonAction', () => ({ loadPersonAction: loadPerson }));
+const loadHouseholds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
+vi.mock('@buxa/server/composers/admin/people/loadHouseholdChoicesAction', () => ({
+  loadHouseholdChoicesAction: loadHouseholds,
+}));
 vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => ({ status: 'idle' })),
 }));
