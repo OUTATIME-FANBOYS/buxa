@@ -268,7 +268,9 @@ describe('components folders are used through their index.ts', () => {
     const folders = new Set(
       [...source.keys()].filter(f => f.startsWith(COMPONENTS) && !/\/__tests__\/|\.test\.tsx?$/.test(f)).map(folderOf),
     );
-    const missing = [...folders].filter(folder => ![...source.keys()].some(f => ENTRY.test(f) && folderOf(f) === folder));
+    const missing = [...folders].filter(
+      folder => ![...source.keys()].some(f => ENTRY.test(f) && folderOf(f) === folder),
+    );
     expect(missing).toEqual([]);
   });
 });

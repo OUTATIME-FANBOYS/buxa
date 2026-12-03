@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { Roster, RosterMember, RosterGroup } from '@buxa/domain';
 import { ROSTER_ROLE_LABEL } from '@buxa/shared';
 
-
 /** The people placed in a group, across all of its rooms. A group with none is shown as empty. */
 function membersOf(group: RosterGroup): RosterMember[] {
   return group.rooms.flatMap(room => room.members);

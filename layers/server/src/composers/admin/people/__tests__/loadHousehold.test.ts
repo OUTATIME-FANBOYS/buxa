@@ -4,7 +4,9 @@ import { HttpError } from '../../../../shared/http/errors';
 import { loadHousehold } from '../loadHousehold';
 
 const h = vi.hoisted(() => ({ getHousehold: vi.fn() }));
-vi.mock('../../../../shared/runtime', () => ({ getRuntime: () => ({ services: { people: { getHousehold: h.getHousehold } } }) }));
+vi.mock('../../../../shared/runtime', () => ({
+  getRuntime: () => ({ services: { people: { getHousehold: h.getHousehold } } }),
+}));
 
 const ACTOR = { userId: 'u-1' } as unknown as Actor;
 

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuditAction } from '@buxa/domain';
-import {
-  NOTIFY_RULES,
-  recipientsFor,
-  type MemberRole,
-  type NotifyRule,
-} from '../rules';
+import { NOTIFY_RULES, recipientsFor, type MemberRole, type NotifyRule } from '../rules';
 
 const ruleFor = (action: AuditAction): NotifyRule => {
   const rule = NOTIFY_RULES[action];

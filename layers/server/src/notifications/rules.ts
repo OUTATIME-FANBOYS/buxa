@@ -117,4 +117,3 @@ export function recipientsFor(
     )
     .map(member => member.userId);
 }
-
