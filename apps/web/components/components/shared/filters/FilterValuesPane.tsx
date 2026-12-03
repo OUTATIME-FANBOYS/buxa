@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, DatePicker } from '@/components/atoms';
+import { Button, DatePicker, Icon } from '@/components/atoms';
+import { CHECK, CHOICE } from '../Menu';
 import {
   applyChoice,
   applyRange,
@@ -67,28 +68,17 @@ function ChoicePane({
           onChange={event => setQuery(event.target.value)}
         />
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        role="menuitemradio"
-        aria-checked={current === ''}
-        className="filter-value"
-        onClick={() => onChoose(applyChoice(kind, values, ''))}
-      >
+      <ValueRow checked={current === ''} onClick={() => onChoose(applyChoice(kind, values, ''))}>
         All
-      </Button>
+      </ValueRow>
       {shown.map(option => (
-        <Button
+        <ValueRow
           key={option.value}
-          variant="ghost"
-          size="sm"
-          role="menuitemradio"
-          aria-checked={option.value === current}
-          className="filter-value"
+          checked={option.value === current}
           onClick={() => onChoose(applyChoice(kind, values, option.value))}
         >
           {option.label}
-        </Button>
+        </ValueRow>
       ))}
     </div>
   );
@@ -110,21 +100,34 @@ function RangePane({
 
   return (
     <div role="menu" aria-label="Date range" data-menu-flyout className="filter-values filter-range">
-      <Button
-        variant="ghost"
-        size="sm"
-        role="menuitemradio"
-        aria-checked={from === '' && to === ''}
-        className="filter-value"
-        onClick={onAll}
-      >
+      <ValueRow checked={from === '' && to === ''} onClick={onAll}>
         All
-      </Button>
+      </ValueRow>
       <DatePicker label="From" value={start} onChange={next => setStart(next ?? '')} isRequired />
       <DatePicker label="To" value={end} onChange={next => setEnd(next ?? '')} isRequired />
       <Button variant="primary" size="sm" disabled={start === '' || end === ''} onClick={() => onApply(start, end)}>
         Apply
       </Button>
     </div>
+  );
+}
+
+/**
+ * One value in a filter flyout, drawn like the Appearance menu's choices: the label on the left, a check mark on the applied one.
+ * The label truncates with "..." when it is wider than the flyout, so a long name never scrolls the list sideways.
+ */
+function ValueRow({ checked, onClick, children }: { checked: boolean; onClick: () => void; children: string }) {
+  return (
+    <Button
+      variant="ghost"
+      type="button"
+      role="menuitemradio"
+      aria-checked={checked}
+      className={`filter-value ${CHOICE}`}
+      onClick={onClick}
+    >
+      <span className="filter-value-label">{children}</span>
+      {checked && <Icon name="check" size={14} className={`menu-check ${CHECK}`} />}
+    </Button>
   );
 }

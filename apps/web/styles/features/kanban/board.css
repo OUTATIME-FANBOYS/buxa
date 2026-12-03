@@ -16,7 +16,6 @@
   flex-direction: column;
   background: var(--surface-3);
   border-radius: var(--r-3);
-  corner-shape: squircle;
   padding: var(--s2);
   scroll-snap-align: start;
   position: relative;
@@ -72,7 +71,6 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-1);
   border-radius: var(--r-2);
-  corner-shape: squircle;
   padding: var(--s3);
   display: grid;
   gap: var(--s3);
@@ -216,7 +214,6 @@ body.dragging-card * {
 .col-empty {
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-2);
-  corner-shape: squircle;
   padding: var(--s4);
   text-align: center;
   color: var(--text-3);
@@ -232,7 +229,6 @@ body.dragging-card * {
   gap: var(--s2);
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-3);
-  corner-shape: squircle;
   color: var(--text-2);
   font-weight: 600;
 }
@@ -245,7 +241,6 @@ body.dragging-card * {
   gap: var(--s2);
   background: var(--surface);
   border-radius: var(--r-2);
-  corner-shape: squircle;
   padding: var(--s2);
 }
 .quick-add textarea {

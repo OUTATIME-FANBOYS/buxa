@@ -31,16 +31,8 @@ export interface DailySummaryRow {
   averageMinutes: number | null;
 }
 
-/** Arrivals in one hour of the camp day, one count per day (aligned with `DailySummary.days`). */
-export interface ArrivalHourRow {
-  hour: number;
-  counts: number[];
-}
-
 export interface DailySummary {
   days: DailySummaryRow[];
-  /** Only the hours that had an arrival in the range, in order. */
-  arrivalsByHour: ArrivalHourRow[];
 }
 
 type PersonKind = 'staff' | 'camper' | null;
@@ -51,7 +43,6 @@ interface PlacedVisit {
   checkedOutAt: string | null;
   inDay: LocalDate;
   outDay: LocalDate | null;
-  hour: number;
 }
 
 const MINUTE_MS = 60_000;
@@ -68,16 +59,8 @@ export function campDays(from: LocalDate, to: LocalDate): LocalDate[] {
   return days;
 }
 
-/** The hour of day (0 to 23) of an instant, in the given zone. */
-export function hourIn(instant: Date, timeZone: string): number {
-  const hour = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(instant);
-
-  return Number(hour) % 24;
-}
-
 /**
- * The daily summary for a range of camp days. Days group by the camp's zone, as the log does, and the arrivals-by-hour table is in
- * camp time too, so an arrival sits under the day it counts on. The visits are the rows the log loaded for the range: a visit that
+ * The daily summary for a range of camp days. Days group by the camp's zone, as the log does, so an arrival sits under the day it counts on. The visits are the rows the log loaded for the range: a visit that
  * checked in before the range is not among them, so the on-site count is only complete from the range's first day onward.
  */
 export function dailySummary(
@@ -88,15 +71,8 @@ export function dailySummary(
 ): DailySummary {
   const kindOf = new Map(people.map(person => [person.id, personKind(person.roles)] as const));
   const placed = visits.map(visit => placeVisit(visit, timeZone));
-  const inRange = placed.filter(visit => days.includes(visit.inDay));
-  const rows = days.map(day => dayRow(placed, kindOf, day));
-  const hours = [...new Set(inRange.map(visit => visit.hour))].sort((a, b) => a - b);
-  const arrivalsByHour = hours.map(hour => ({
-    hour,
-    counts: days.map(day => inRange.filter(visit => visit.inDay === day && visit.hour === hour).length),
-  }));
 
-  return { days: rows, arrivalsByHour };
+  return { days: days.map(day => dayRow(placed, kindOf, day)) };
 }
 
 function placeVisit(visit: SummaryVisit, timeZone: string): PlacedVisit {
@@ -104,7 +80,6 @@ function placeVisit(visit: SummaryVisit, timeZone: string): PlacedVisit {
     ...visit,
     inDay: toLocalDate(new Date(visit.checkedInAt), timeZone),
     outDay: visit.checkedOutAt === null ? null : toLocalDate(new Date(visit.checkedOutAt), timeZone),
-    hour: hourIn(new Date(visit.checkedInAt), timeZone),
   };
 }
 

@@ -28,9 +28,9 @@ const isItem = (x: MenuItem | false | null): x is MenuItem => !!x;
 const ROW =
   'buxa:box-border buxa:flex! buxa:items-center buxa:justify-start! buxa:text-left! buxa:font-normal! buxa:gap-[var(--s3)] buxa:h-[34px]! buxa:pl-[5px]! buxa:pr-[var(--s3)]! buxa:py-0! buxa:rounded-[var(--r-1)]! buxa:whitespace-nowrap buxa:w-full! buxa:no-underline buxa:text-[inherit]! buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none! buxa:disabled:opacity-[0.4]! buxa:disabled:cursor-default!';
 // A choice in a flyout: a radio-style row, as wide as the flyout and left aligned.
-const CHOICE =
+export const CHOICE =
   'buxa:box-border buxa:flex! buxa:items-center buxa:font-normal! buxa:gap-[var(--s3)] buxa:h-[32px]! buxa:px-[var(--s3)]! buxa:py-0! buxa:border-0! buxa:rounded-[var(--r-1)]! buxa:bg-transparent! buxa:[font:inherit]! buxa:text-[inherit]! buxa:whitespace-nowrap buxa:w-full! buxa:justify-start! buxa:text-left! buxa:cursor-pointer buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none!';
-const CHECK = 'buxa:ml-auto buxa:text-[var(--accent)]';
+export const CHECK = 'buxa:ml-auto buxa:text-[var(--accent)]';
 
 /** A menu item that opens a group of choices beneath it. */
 /**

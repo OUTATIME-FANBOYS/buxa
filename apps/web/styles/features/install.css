@@ -6,7 +6,6 @@
   margin-top: var(--s4);
   padding: var(--s4);
   border-radius: var(--r-3);
-  corner-shape: squircle;
   background: var(--accent-soft);
   color: var(--accent-deep);
   border: 1px solid var(--accent);

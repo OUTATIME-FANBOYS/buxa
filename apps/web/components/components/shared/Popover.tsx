@@ -69,8 +69,11 @@ export function Popover({
         anchor?.focus();
       }
     };
+    // A scroll inside this pop-up or a flyout it opened (a long list) is not a reason to close it.
     const scroll = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) {
+      const t = e.target as Node;
+      const inFlyout = t instanceof Element && t.closest('[data-menu-flyout]') !== null;
+      if (!ref.current?.contains(t) && !inFlyout) {
         onClose();
       }
     };

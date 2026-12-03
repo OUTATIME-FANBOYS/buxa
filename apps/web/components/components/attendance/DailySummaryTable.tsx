@@ -12,8 +12,8 @@ const dayLabel = (day: string): string =>
 const averageText = (row: DailySummaryRow): string => (row.averageMinutes === null ? '—' : `${row.averageMinutes} min`);
 
 /**
- * The daily summary for the chosen days: one row per camp day, then the arrivals by hour as a small table (one column per day).
- * Days and hours are in camp time, the same as the log's day grouping. The counts are plain numbers, so the table reads without a chart.
+ * The daily summary for the chosen days: one row per camp day, in camp time, the same as the log's day grouping.
+ * The counts are plain numbers, so the table reads without a chart.
  */
 export function DailySummaryTable({ summary }: { summary: DailySummary }) {
   return (
@@ -49,38 +49,6 @@ export function DailySummaryTable({ summary }: { summary: DailySummary }) {
           </tbody>
         </table>
       </div>
-      {summary.arrivalsByHour.length > 0 && (
-        <>
-          <h3>Arrivals by hour</h3>
-          <div className="table-wrap">
-            <table className="table">
-              <caption className="sr-only">Arrivals in each hour of the camp day, by day</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Hour</th>
-                  {summary.days.map(row => (
-                    <th key={row.day} scope="col">
-                      {dayLabel(row.day)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {summary.arrivalsByHour.map(line => (
-                  <tr key={line.hour}>
-                    <th scope="row">{`${String(line.hour).padStart(2, '0')}:00`}</th>
-                    {line.counts.map((count, index) => (
-                      <td key={summary.days[index]?.day ?? index} className="num">
-                        {count}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
     </section>
   );
 }
