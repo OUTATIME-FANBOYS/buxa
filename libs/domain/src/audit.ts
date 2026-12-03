@@ -87,5 +87,11 @@ export const AUDIT_ACTIONS = [
   'gate.verify',
   'gate.device_issue',
   'gate.device_revoke',
+  'pool.create',
+  'pool.update',
+  'rule.create',
+  'rule.update',
+  'rule.delete',
+  'booking.create',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

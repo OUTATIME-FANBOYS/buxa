@@ -6,7 +6,10 @@ import type { HouseholdRecord, PeopleRepository, PersonRecord } from '../people/
 import type { OrgRepository } from '../orgs/OrgRepository';
 
 /** The camp's zone. "Today" and every shown time come from here. */
-export async function campZone(orgs: OrgRepository, actor: Pick<Actor, 'userId' | 'orgId'>): Promise<string> {
+export async function campZone(
+  orgs: Pick<OrgRepository, 'get'>,
+  actor: Pick<Actor, 'userId' | 'orgId'>,
+): Promise<string> {
   return (await orgs.get(actor.userId, actor.orgId)).timezone;
 }
 
