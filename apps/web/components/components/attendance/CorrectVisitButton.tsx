@@ -46,7 +46,7 @@ export function CorrectVisitButton({ visit, timeZone, clockFormat }: Props) {
         type="button"
         variant="glass"
         size="sm"
-        icon="edit"
+        icon="calendar-cog"
         aria-label={`Correct times for ${visit.personName}`}
         onClick={() => setOpen(true)}
       >
