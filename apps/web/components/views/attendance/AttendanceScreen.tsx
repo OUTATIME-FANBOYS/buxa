@@ -47,7 +47,11 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       <PageHeader
         title="Attendance"
         subtitle="Who came in and out. The days are camp days."
-        actions={<Button href={helpLink('exports')}>{HELP_LINK_LABEL}</Button>}
+        actions={
+          <Button size="sm" href={helpLink('exports')}>
+            {HELP_LINK_LABEL}
+          </Button>
+        }
       />
       {viewerZone !== timeZone && <p className="muted">Times are shown in your time zone ({viewerZone}).</p>}
       <div className="log-toolbar">

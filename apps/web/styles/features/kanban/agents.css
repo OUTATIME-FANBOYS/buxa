@@ -200,6 +200,7 @@
   align-items: flex-start;
   background: var(--surface-3);
   border-radius: var(--r-2);
+  corner-shape: squircle;
   padding: var(--s3);
 }
 .copy-box code,

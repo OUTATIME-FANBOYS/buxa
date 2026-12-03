@@ -14,6 +14,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-3);
+  corner-shape: squircle;
   padding: var(--s6);
   display: grid;
   grid-template-columns: minmax(0, 1fr);

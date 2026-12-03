@@ -41,7 +41,7 @@ export function AttendanceCsvDownload({
 
   return (
     <>
-      <Button type="button" className="log-export" icon="download" onClick={() => setOpen(true)}>
+      <Button type="button" size="sm" className="log-export" icon="download" onClick={() => setOpen(true)}>
         Download CSV
       </Button>
       {open ? (

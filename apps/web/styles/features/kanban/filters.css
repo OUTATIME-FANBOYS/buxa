@@ -14,6 +14,7 @@
   padding: 0 var(--s3);
   background: var(--surface);
   border-radius: var(--r-1);
+  corner-shape: squircle;
   border: 1px solid var(--line-strong);
   color: var(--text-3);
   width: 220px;
@@ -40,6 +41,7 @@
   height: 32px;
   padding: 0 var(--s3);
   border-radius: var(--r-1);
+  corner-shape: squircle;
   border: 1px solid var(--line-strong);
   background: var(--surface);
   font-weight: 600;
@@ -63,6 +65,7 @@
   height: 32px;
   padding: 0 var(--s3);
   border-radius: var(--r-1);
+  corner-shape: squircle;
   flex: none;
 }
 .chip-count {
@@ -86,6 +89,7 @@
   gap: var(--s3);
   padding: 7px var(--s3);
   border-radius: var(--r-1);
+  corner-shape: squircle;
   cursor: pointer;
 }
 .check-row:hover {
@@ -110,6 +114,7 @@
   display: inline-flex;
   background: var(--surface-3);
   border-radius: var(--r-1);
+  corner-shape: squircle;
   padding: 2px;
   gap: 2px;
 }
@@ -120,6 +125,7 @@
   height: 30px;
   padding: 0 var(--s3);
   border-radius: 5px;
+  corner-shape: squircle;
   font-weight: 600;
   color: var(--text-2);
 }

@@ -19,6 +19,7 @@
   background: var(--text);
   color: var(--bg);
   border-radius: var(--r-1);
+  corner-shape: squircle;
   padding: 4px 10px;
   font-size: var(--fs-s);
   pointer-events: none;
