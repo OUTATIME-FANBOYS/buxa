@@ -3,7 +3,7 @@ import { can, isTeachingView } from '@buxa/domain';
 import { Empty } from '@/components/components';
 import { loadHouseholdList, loadPeoplePageOrForbidden } from '@buxa/server/composers/index.server';
 import { currentActor } from '@buxa/server/composers/index.server';
-import { readListParams, resolvePeopleTab, toHouseholdChoices } from '@buxa/shared';
+import { readListParams, resolvePeopleTab } from '@buxa/shared';
 import { HouseholdDirectory, PeoplePagination, PeopleTabs } from '@/components/components/people';
 import { PeopleSearch } from '@/components/components/people';
 import { PeopleTable } from '@/components/components/people';
@@ -29,7 +29,6 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
   const canAdd = can(actor, 'people:create');
   const canEdit = can(actor, 'people:update');
   // The header button and the Add pop-up's household picker only appear on the People tab.
-  const households = tab === 'people' && (canAdd || canEdit) ? toHouseholdChoices(await loadHouseholdList(actor)) : [];
   // ?add=person opens the Add person pop-up on the People tab (the link from a registration form); ?household= joins it to that family.
   const addOpen = canAdd && tab === 'people' && searchParams.add === 'person';
   const householdId = typeof searchParams.household === 'string' ? searchParams.household : undefined;
@@ -43,7 +42,7 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
         </div>
         {canAdd && tab === 'people' && (
           <div className="page-actions">
-            <AddPersonButton households={households} initialOpen={addOpen} householdId={householdId} />
+            <AddPersonButton initialOpen={addOpen} householdId={householdId} />
           </div>
         )}
       </header>
@@ -51,7 +50,7 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
       {tab === 'households' ? (
         <HouseholdsTab actor={actor} query={params.q} />
       ) : (
-        <PeopleListTab actor={actor} params={params} canAdd={canAdd} canEdit={canEdit} households={households} />
+        <PeopleListTab actor={actor} params={params} canAdd={canAdd} canEdit={canEdit} />
       )}
     </div>
   );
@@ -62,13 +61,11 @@ async function PeopleListTab({
   params,
   canAdd,
   canEdit,
-  households,
 }: {
   actor: Actor;
   params: ListParams;
   canAdd: boolean;
   canEdit: boolean;
-  households: ReturnType<typeof toHouseholdChoices>;
 }) {
   const result = await listFor(actor, params);
   const filtered = params.q !== '' || params.role !== '';
@@ -96,7 +93,7 @@ async function PeopleListTab({
                     ? 'Add the first child, parent or staff member to start the camp list.'
                     : 'Nobody has been added to the camp yet.'
                 }
-                action={canAdd && <AddPersonButton households={households} />}
+                action={canAdd && <AddPersonButton />}
               />
             )
           ) : (
@@ -106,7 +103,6 @@ async function PeopleListTab({
                 people={result.people}
                 staffView={can(actor, 'people:read_contact')}
                 canEdit={canEdit}
-                households={households}
                 canDelete={can(actor, 'data:erase')}
               />
               <PeoplePagination

@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import type { Person } from '@buxa/contracts';
-import type { HouseholdChoice } from '@buxa/shared';
 import { FormPopUp } from '@/components/components';
 import { Button } from '@/components/atoms';
 import { loadPersonAction } from '@/actions/people';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { PersonForm } from './PersonForm';
+import { useHouseholdChoices } from './useHouseholdChoices';
 
 /** The pop-up's person: fetched when it opens, since the list row carries only a summary. */
 type Loaded = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; person: Person } | { status: 'missing' };
@@ -20,7 +20,6 @@ type Loaded = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; pe
  */
 export function EditPersonButton({
   personId,
-  households = [],
   label = 'Edit',
   variant = 'glass',
   iconOnly = false,
@@ -28,8 +27,6 @@ export function EditPersonButton({
   initiallyOpen = false,
 }: {
   personId: string;
-  /** The camp's households, for the Household section's select. */
-  households?: readonly HouseholdChoice[];
   label?: string;
   /** The button's look. The rows use the neutral glass; the person page's main action is primary. */
   variant?: ComponentProps<typeof Button>['variant'];
@@ -118,15 +115,7 @@ export function EditPersonButton({
           className="person-dialog"
         >
           {loaded.status === 'ready' && (
-            <PersonForm
-              mode="edit"
-              variant="dialog"
-              formId={formId}
-              person={loaded.person}
-              households={households}
-              onPendingChange={setPending}
-              onSaved={saved}
-            />
+            <EditPersonForm formId={formId} person={loaded.person} onPendingChange={setPending} onSaved={saved} />
           )}
           {loaded.status === 'missing' && (
             <p className="muted">This person could not be opened. Refresh the list and try again.</p>
@@ -135,5 +124,38 @@ export function EditPersonButton({
         </FormPopUp>
       )}
     </>
+  );
+}
+
+/** The form for a loaded person. Its household list loads now, while the pop-up is open. */
+function EditPersonForm({
+  formId,
+  person,
+  onPendingChange,
+  onSaved,
+}: {
+  formId: string;
+  person: Person;
+  onPendingChange: (pending: boolean) => void;
+  onSaved: (message: string) => void;
+}) {
+  const households = useHouseholdChoices();
+  if (households.status === 'loading') {
+    return <p className="muted">Loading…</p>;
+  }
+  if (households.status === 'failed') {
+    return <p className="muted">The households could not be loaded. Close and try again.</p>;
+  }
+
+  return (
+    <PersonForm
+      mode="edit"
+      variant="dialog"
+      formId={formId}
+      person={person}
+      households={households.choices}
+      onPendingChange={onPendingChange}
+      onSaved={onSaved}
+    />
   );
 }

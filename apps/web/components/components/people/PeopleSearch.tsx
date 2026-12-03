@@ -13,7 +13,7 @@ export function PeopleSearch({ params }: { params: ListParams }) {
     <Form
       role="search"
       action={ROUTES.people}
-      className="form-row buxa:flex buxa:flex-wrap buxa:gap-[var(--s3)] buxa:items-end buxa:[&>.field]:flex-[1_1_180px] buxa:[&>.field]:min-w-0 buxa:[&>.button]:flex-none buxa:[&>a.button]:flex-none"
+      className="form-row people-search buxa:flex buxa:flex-wrap buxa:gap-[var(--s3)] buxa:items-end buxa:[&>.field]:flex-[1_1_180px] buxa:[&>.field]:min-w-0 buxa:[&>.button]:flex-none buxa:[&>a.button]:flex-none"
     >
       <SearchField label="Search by name" name="q" defaultValue={params.q} maxLength={80} autoComplete="off" />
       <Select

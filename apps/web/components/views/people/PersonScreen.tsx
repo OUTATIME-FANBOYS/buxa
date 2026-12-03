@@ -4,7 +4,6 @@ import { ROUTES } from '@buxa/shared/config/routes';
 import { displayName } from '@buxa/shared';
 import { can, CAMP_ROLE_LABELS, type Actor, type CampRole } from '@buxa/domain';
 import { campClock, loadCampProfile } from '@buxa/server/composers/index.server';
-import { loadHouseholdList } from '@buxa/server/composers/index.server';
 import { loadVisitHistory, loadSessions } from '@buxa/server/composers/index.server';
 import { ArchivePersonButton, EditPersonButton, isFamilyRole } from '@/components/components/people/forms';
 import { AttendanceHistory } from '@/components/components/people';
@@ -15,7 +14,6 @@ import { HouseholdPanel } from '@/components/components/people';
 import { MembershipsPanel } from '@/components/components/people';
 import { PersonHeader } from '@/components/components/people';
 import { currentActor } from '@buxa/server/composers/index.server';
-import { toHouseholdChoices } from '@buxa/shared';
 import { loadPerson } from '@buxa/server/composers/index.server';
 
 /**
@@ -36,10 +34,8 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
 
   const { canUpdate, canManage, canBadge, canArchive, canSeeVisits } = permissionsFor(actor);
   // Every time on this page is shown in the viewer's zone (the camp's zone is only for camp days). Every role may read the camp.
-  const [visits, households, camp, clock, sessions] = await Promise.all([
+  const [visits, camp, clock, sessions] = await Promise.all([
     canSeeVisits ? loadVisitHistory(actor, person.id) : Promise.resolve([]),
-    // The household choices for the Edit person pop-up only; the household card itself is links.
-    canUpdate ? loadHouseholdList(actor) : Promise.resolve([]),
     loadCampProfile(actor),
     campClock(actor),
     // The camp's sessions for the Add membership pop-up. A viewer, or anyone who may not read sessions, gets none.
@@ -60,13 +56,7 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
         actions={
           <>
             {canUpdate && (
-              <EditPersonButton
-                personId={person.id}
-                households={toHouseholdChoices(households)}
-                label="Edit details"
-                variant="primary"
-                initiallyOpen={editOpen}
-              />
+              <EditPersonButton personId={person.id} label="Edit details" variant="primary" initiallyOpen={editOpen} />
             )}
             {canArchive && !person.archived && (
               <ArchivePersonButton personId={person.id} personName={`${person.givenName} ${person.familyName}`} />

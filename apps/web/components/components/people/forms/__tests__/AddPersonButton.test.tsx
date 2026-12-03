@@ -6,6 +6,10 @@ import { failure, success } from '@buxa/shared';
 import { AddPersonButton } from '@/components/components/people/forms';
 import { requirePresent } from '@buxa/domain';
 import { UiProvider } from '@buxa/middleware/providers/providers';
+const loadHouseholds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
+vi.mock('@buxa/server/composers/admin/people/loadHouseholdChoicesAction', () => ({
+  loadHouseholdChoicesAction: loadHouseholds,
+}));
 
 const createPerson = vi.hoisted(() => vi.fn());
 vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({ createPersonAction: createPerson }));
@@ -53,7 +57,7 @@ describe('AddPersonButton (the People page)', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={NoDialog}>
-          <AddPersonButton households={[]} />
+          <AddPersonButton />
         </UiProvider>,
       ),
     );
@@ -69,7 +73,7 @@ describe('AddPersonButton (the People page)', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={NoDialog}>
-          <AddPersonButton households={[]} />
+          <AddPersonButton />
         </UiProvider>,
       ),
     );
@@ -88,7 +92,7 @@ describe('AddPersonButton (the People page)', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={NoDialog}>
-          <AddPersonButton households={[]} />
+          <AddPersonButton />
         </UiProvider>,
       ),
     );
@@ -112,7 +116,7 @@ describe('AddPersonButton (the People page)', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={NoDialog}>
-          <AddPersonButton households={[]} />
+          <AddPersonButton />
         </UiProvider>,
       ),
     );
@@ -137,7 +141,7 @@ describe('AddPersonButton (the People page)', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={NoDialog}>
-          <AddPersonButton households={[]} />
+          <AddPersonButton />
         </UiProvider>,
       ),
     );
@@ -173,7 +177,7 @@ describe('AddPersonButton (the People page)', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={NoDialog}>
-          <AddPersonButton households={[]} />
+          <AddPersonButton />
         </UiProvider>,
       ),
     );
