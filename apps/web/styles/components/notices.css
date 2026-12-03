@@ -1,6 +1,7 @@
 /* ---------- Notices ---------- */
 .notice {
   border-radius: var(--r-3);
+  corner-shape: squircle;
   padding: var(--s3) var(--s4);
   display: grid;
   gap: var(--s1);

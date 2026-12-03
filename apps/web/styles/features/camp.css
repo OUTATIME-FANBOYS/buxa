@@ -49,6 +49,7 @@
   padding: var(--s3) var(--s4);
   border: 1px solid var(--line-strong);
   border-radius: 8px;
+  corner-shape: squircle;
   background: var(--surface-2);
   font-weight: 600;
 }

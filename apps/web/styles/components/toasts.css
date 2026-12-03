@@ -20,6 +20,7 @@
   color: var(--bg);
   padding: var(--s3) var(--s4);
   border-radius: var(--r-2);
+  corner-shape: squircle;
   box-shadow: var(--shadow);
   animation: pop 0.22s var(--ease-out);
 }
@@ -40,6 +41,7 @@
   width: min(420px, calc(100vw - 32px));
   padding: var(--s2) var(--s2) var(--s2) var(--s4);
   border-radius: var(--r-3);
+  corner-shape: squircle;
   background: var(--hue-grey-soft);
   box-shadow:
     var(--shadow),
