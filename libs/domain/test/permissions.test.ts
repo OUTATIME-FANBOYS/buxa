@@ -70,6 +70,9 @@ const MATRIX: Record<Action, string> = {
   'registration:manage': '..YY',
   'registration:confirm': '.YYY',
   'registration:delete': '..YY',
+  'scheduling:read': '.YYY',
+  'scheduling:book': '.YYY',
+  'scheduling:manage': '..YY',
 };
 
 describe('role grants', () => {

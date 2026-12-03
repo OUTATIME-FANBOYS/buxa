@@ -157,6 +157,12 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'tasks:manage_board',
     ],
   },
+  Scheduling: {
+    viewer: [],
+    staff: ['scheduling:read', 'scheduling:book'],
+    admin: ['scheduling:read', 'scheduling:book', 'scheduling:manage'],
+    owner: ['scheduling:read', 'scheduling:book', 'scheduling:manage'],
+  },
   Admin: {
     viewer: ['org:read'],
     staff: ['org:read'],
