@@ -18,6 +18,7 @@ import {
   type VisitCorrectionOutcome,
 } from './AttendanceRepository';
 import { AUTO_CHECK_OUT_NOTE, settle } from '@buxa/domain';
+import { LOG_ROLE_FILTERS } from '@buxa/shared';
 
 const toRecord = (v: StoredCheckIn): CheckInRecord => ({
   id: v.id,
@@ -176,6 +177,7 @@ export class InMemoryAttendanceRepository implements AttendanceRepository {
     return settle(() => {
       const from = instant(query.from);
       const to = instant(query.to);
+      const roleKeys = query.role === undefined ? undefined : LOG_ROLE_FILTERS[query.role].roles;
 
       return [...this.db.checkIns.values()]
         .filter(
@@ -188,7 +190,8 @@ export class InMemoryAttendanceRepository implements AttendanceRepository {
             (query.method === undefined || v.method === query.method) &&
             (query.checkedInBy === undefined || v.checkedInBy === query.checkedInBy) &&
             (query.onSiteOnly !== true || v.checkedOutAt === null) &&
-            (query.checkedOutOnly !== true || v.checkedOutAt !== null),
+            (query.checkedOutOnly !== true || v.checkedOutAt !== null) &&
+            (roleKeys === undefined || (this.db.people.get(v.personId)?.roles ?? []).some(r => roleKeys.includes(r))),
         )
         .sort((a, b) => compareText(b.checkedInAt, a.checkedInAt) || compareText(b.id, a.id))
         .slice(0, MAX_LOG_ROWS)

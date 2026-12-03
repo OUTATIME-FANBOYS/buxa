@@ -86,4 +86,12 @@ describe('parseLogFilter', () => {
     expect(parseLogFilter({ classId: 'art' }, '2026-11-13')).toMatchObject({ ok: false });
     expect(parseLogFilter({ checkedInBy: 'rosa' }, '2026-11-13')).toMatchObject({ ok: false });
   });
+
+  it('reads the role: campers, instructors or organizers; an unknown role is refused', () => {
+    expect(parseLogFilter({ from: '2026-11-10', to: '2026-11-12', role: 'camper' }, '2026-11-13')).toEqual({
+      ok: true,
+      filter: { from: '2026-11-10', to: '2026-11-12', role: 'camper' },
+    });
+    expect(parseLogFilter({ role: 'guests' }, '2026-11-13').ok).toBe(false);
+  });
 });

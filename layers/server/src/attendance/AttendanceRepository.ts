@@ -1,5 +1,6 @@
 import type { Actor } from '@buxa/domain';
 import type { CheckInMethod } from '@buxa/contracts';
+import type { LogRoleFilter } from '@buxa/domain';
 
 /** One visit. Instants are ISO strings. User ids are resolved to names by the service, not here. */
 export interface CheckInRecord {
@@ -64,6 +65,8 @@ export interface AttendanceQuery {
   classId?: string;
   method?: CheckInMethod;
   checkedInBy?: string;
+  /** Visits whose person holds one of the roles the choice counts. */
+  role?: LogRoleFilter;
 }
 
 /** A camp that has at least one open visit of a camper: one member to act as (row-level security needs a member) and the camp's zone. */

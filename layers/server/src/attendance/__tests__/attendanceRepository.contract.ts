@@ -1,3 +1,4 @@
+import type { LogRoleFilter } from '@buxa/domain';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isAlreadyCheckedIn, isNotOnSite } from '../AttendanceRepository';
@@ -103,6 +104,27 @@ export function attendanceRepositoryContract(factory: RepositoryFactory): void {
       const again = await arrive(personId, NEXT_DAY);
       expect(again.checkedOutAt).toBeNull();
       expect(await fx.repos.attendance.onSite(fx.actor.userId, fx.actor.orgId)).toEqual([again]);
+    });
+
+    it('the role filter keeps the visits of people with the roles it counts', async () => {
+      const teacher = (await fx.repos.people.create(fx.actor, samplePerson({ roles: ['instructor'] }))).id;
+      const camper = (await fx.repos.people.create(fx.actor, samplePerson({ roles: ['camper'] }))).id;
+      const organizer = (await fx.repos.people.create(fx.actor, samplePerson({ roles: ['organizer'] }))).id;
+      const participant = (await fx.repos.people.create(fx.actor, samplePerson({ roles: ['participant'] }))).id;
+      await arrive(teacher, MORNING);
+      await arrive(camper, MORNING);
+      await arrive(organizer, MORNING);
+      await arrive(participant, MORNING);
+      const window = { from: '2027-07-01T00:00:00.000Z', to: '2027-07-03T00:00:00.000Z' };
+      const ids = async (role?: LogRoleFilter) =>
+        (await fx.repos.attendance.log(fx.actor.userId, fx.actor.orgId, { ...window, role }))
+          .map(v => v.personId)
+          .sort();
+      expect(await ids('instructor')).toEqual([teacher]);
+      expect(await ids('camper')).toEqual([camper]);
+      expect(await ids('organizer')).toEqual([organizer]);
+      expect(await ids('participant')).toEqual([participant]);
+      expect(await ids()).toEqual([teacher, camper, organizer, participant].sort());
     });
 
     it('onSite with personIds reads only those people who are on site, and none for an empty list', async () => {

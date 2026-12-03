@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CameraScanner, canReadQrWithCamera, type CameraScannerHandle } from '@/components/components/attendance/scanner';
+import {
+  CameraScanner,
+  canReadQrWithCamera,
+  type CameraScannerHandle,
+} from '@/components/components/attendance/scanner';
 import { Dialog } from '@/components/components/shared';
 import { Button } from '@/components/atoms';
 

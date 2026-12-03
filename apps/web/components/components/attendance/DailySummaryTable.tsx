@@ -19,7 +19,7 @@ export function DailySummaryTable({ summary }: { summary: DailySummary }) {
   return (
     <section className="daily-summary" aria-labelledby="daily-summary-title">
       <h2 id="daily-summary-title">Daily summary</h2>
-      <p className="muted">
+      <p className="muted buxa:mb-[var(--s4)]">
         One row per camp day, in camp time. Average time on site is for the visits that closed that day.
       </p>
       <div className="table-wrap">

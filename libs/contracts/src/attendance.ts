@@ -1,5 +1,6 @@
 /** Check-in and check-out: inputs and the records shown on screens. */
 import { z } from 'zod';
+import { LOG_ROLE_FILTER_KEYS } from '@buxa/domain';
 import { LocalDateSchema } from './people';
 
 export const CHECK_IN_METHODS = ['qr', 'search', 'manual'] as const;
@@ -112,6 +113,9 @@ export const AttendanceStatusSchema = z.enum(ATTENDANCE_STATUSES, { message: 'Ch
  * The log's filter. Every part is optional except the days, and the parts combine (a visit must match all of them). `sessionId`
  * and `classId` name rows of classes and class_series; `checkedInBy` is a staff member's user id.
  */
+/** The attendance log's role filter: a person role from the domain (campers, instructors or organizers). */
+export const LogRoleFilterSchema = z.enum(LOG_ROLE_FILTER_KEYS);
+
 export const AttendanceFilterSchema = z
   .object({
     /** Camp-local days, inclusive. */
@@ -123,6 +127,7 @@ export const AttendanceFilterSchema = z
     method: CheckInMethodSchema.optional(),
     checkedInBy: z.string().uuid({ message: 'Choose a staff member from the list.' }).optional(),
     status: AttendanceStatusSchema.optional(),
+    role: LogRoleFilterSchema.optional(),
     onSiteOnly: z.boolean().optional(),
   })
   .refine(v => v.to >= v.from, { message: 'The end date cannot be before the start date.', path: ['to'] });
