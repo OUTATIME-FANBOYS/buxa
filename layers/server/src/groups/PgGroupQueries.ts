@@ -125,7 +125,7 @@ export async function listAssignmentRows(db: Db, sessionId: string): Promise<Ass
        FROM assignments a
        JOIN people p ON p.id = a.person_id
       WHERE a.session_id = $1 AND a.active
-      ORDER BY lower(p.family_name), lower(p.given_name), a.id`,
+      ORDER BY lower(p.given_name), lower(p.family_name), a.id`,
     [sessionId],
   );
 

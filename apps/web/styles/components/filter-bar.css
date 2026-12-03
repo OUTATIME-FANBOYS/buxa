@@ -34,8 +34,8 @@
 .filter-kinds,
 .filter-values {
   display: grid;
-  width: 200px;
-  max-width: min(240px, 90vw);
+  width: 160px;
+  max-width: min(200px, 90vw);
   /* The search field and the rows use this height, so the Person list is slimmer. */
   --control-h: 30px;
 }
