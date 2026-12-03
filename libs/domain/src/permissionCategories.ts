@@ -12,6 +12,7 @@ export const PERMISSION_CATEGORIES = [
   'Registration',
   'Team',
   'Work',
+  'Scheduling',
   'Admin',
 ] as const;
 export type PermissionCategory = (typeof PERMISSION_CATEGORIES)[number];
@@ -68,6 +69,7 @@ export const CATEGORY_PERMISSIONS = {
     'tasks:delete',
     'tasks:manage_board',
   ],
+  Scheduling: ['scheduling:read', 'scheduling:book', 'scheduling:manage'],
   Admin: [
     'org:read',
     'org:update',

@@ -64,6 +64,9 @@ export const ACTIONS = [
   'registration:manage',
   'registration:confirm',
   'registration:delete',
+  'scheduling:read',
+  'scheduling:book',
+  'scheduling:manage',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -87,6 +90,9 @@ const STAFF: Action[] = [
   'registration:read',
   'registration:submit',
   'registration:confirm',
+  // Staff read the schedule and book resources. Only owners and admins set rules, pools and resources.
+  'scheduling:read',
+  'scheduling:book',
   // Staff may invite people to the camp. An invite is always for viewer access plus the instructor role (see docs/ROLES.md).
   'members:invite',
 ];
@@ -119,6 +125,7 @@ const ADMIN: Action[] = [
   'tasks:manage_board',
   'registration:manage',
   'registration:delete',
+  'scheduling:manage',
 ];
 const OWNER: Action[] = [...ADMIN, 'org:delete', 'org:transfer_ownership', 'data:erase'];
 /**

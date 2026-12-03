@@ -70,7 +70,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
     if (!pool) {
       return;
     }
-    expect(applied).toEqual(['0001_baseline.sql']);
+    expect(applied).toEqual(['0001_baseline.sql', '0002_scheduling_resources_bookings_rules.sql']);
   });
 
   it('keeps the stored answers exactly as they were written, and the document tables are empty', async () => {
