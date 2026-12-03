@@ -1,4 +1,5 @@
 import type { PersonSummary } from '@buxa/contracts';
+import { LOG_ROLE_FILTERS } from '@buxa/shared';
 import {
   attendanceDisplayName,
   classAfterSessionChange,
@@ -41,6 +42,12 @@ export function logFilterKinds(people: readonly PersonSummary[], choices: LogFil
       param: 'personId',
       label: 'Person',
       options: () => people.map(person => ({ value: person.id, label: attendanceDisplayName(person) })),
+    },
+    {
+      type: 'choice',
+      param: 'role',
+      label: 'Role',
+      options: () => Object.entries(LOG_ROLE_FILTERS).map(([value, { label }]) => ({ value, label })),
     },
     {
       type: 'choice',

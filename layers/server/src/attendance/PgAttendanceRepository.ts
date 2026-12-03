@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import { withOrg, isUniqueViolation } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
+import { LOG_ROLE_FILTERS } from '@buxa/shared';
 import { PersonNotFoundError } from '../people/PeopleRepository';
 import { personExists, requirePerson } from '../people/PgPersonQueries';
 import { closeVisit, closeVisitsAutomatically, insertCheckIn, replaceVisitTimes } from './PgCheckInWrites';
@@ -116,7 +117,8 @@ export class PgAttendanceRepository implements AttendanceRepository {
          AND ($6::uuid IS NULL OR class_id = $6::uuid)
          AND ($7::text IS NULL OR method = $7::text)
          AND ($8::uuid IS NULL OR checked_in_by = $8::uuid)
-         AND (NOT $9::boolean OR checked_out_at IS NOT NULL)`,
+         AND (NOT $9::boolean OR checked_out_at IS NOT NULL)
+         AND ($10::text[] IS NULL OR person_id IN (SELECT person_id FROM person_roles WHERE role = ANY($10::text[])))`,
         [
           query.from,
           query.to,
@@ -127,6 +129,7 @@ export class PgAttendanceRepository implements AttendanceRepository {
           query.method ?? null,
           query.checkedInBy ?? null,
           query.checkedOutOnly === true,
+          query.role === undefined ? null : [...LOG_ROLE_FILTERS[query.role].roles],
         ],
         'ORDER BY checked_in_at DESC, id DESC',
         MAX_LOG_ROWS,

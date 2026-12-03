@@ -34,6 +34,7 @@ describe('logFilterKinds', () => {
       'Session',
       'Class',
       'Person',
+      'Role',
       'Method',
       'Checked in by',
       'Status',
@@ -44,7 +45,7 @@ describe('logFilterKinds', () => {
   it('uses the URL parameter names the log already reads', () => {
     const params = kinds.map(kind => (kind.type === 'choice' ? kind.param : `${kind.fromParam}/${kind.toParam}`));
 
-    expect(params).toEqual(['sessionId', 'classId', 'personId', 'method', 'checkedInBy', 'status', 'from/to']);
+    expect(params).toEqual(['sessionId', 'classId', 'personId', 'role', 'method', 'checkedInBy', 'status', 'from/to']);
   });
 
   it('the class list follows the chosen session', () => {

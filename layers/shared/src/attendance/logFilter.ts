@@ -5,7 +5,7 @@ export type LogQuery = { ok: true; filter: AttendanceFilter } | { ok: false; mes
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
 
 /** The optional filter parts, by their URL names. A blank value is the same as no value (the "All" or "Any" choice). */
-const OPTIONAL_PARTS = ['personId', 'sessionId', 'classId', 'method', 'checkedInBy', 'status'] as const;
+const OPTIONAL_PARTS = ['personId', 'sessionId', 'classId', 'method', 'checkedInBy', 'status', 'role'] as const;
 
 /**
  * The log's filter from URL search parameters. Missing dates default to `today`, the camp's local day. Validation is the contract's

@@ -14,7 +14,7 @@ import { Button } from '@/components/atoms';
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
 
 /** The URL parameters the log's filters use (the same names parseLogFilter reads). */
-const FILTER_PARAMS = ['from', 'to', 'personId', 'sessionId', 'classId', 'method', 'checkedInBy', 'status'] as const;
+const FILTER_PARAMS = ['from', 'to', 'personId', 'sessionId', 'classId', 'method', 'checkedInBy', 'status', 'role'] as const;
 
 /** The attendance log for the chosen camp days (default: today, camp time), with an optional person and the CSV download. */
 export async function AttendanceScreen({ searchParams }: { searchParams: SearchParams }) {

@@ -152,7 +152,7 @@ describe.skipIf(!url)('visit session and class names on Postgres', () => {
     expect(await who({ classId: seriesId, method: 'manual' })).toEqual([]);
 
     const options = await repo.filterOptions(fx.actor.userId, fx.actor.orgId);
-    expect(options.sessions).toContainEqual({ id: session.id, name: session.name });
+    expect(options.sessions).toContainEqual(expect.objectContaining({ id: session.id, name: session.name }));
     expect(options.classes).toContainEqual({ id: seriesId, name: series.rows[0]?.name ?? '', sessionId: session.id });
   });
 

@@ -89,6 +89,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       classId: filter.classId,
       method: filter.method,
       checkedInBy: filter.checkedInBy,
+      role: filter.role,
       onSiteOnly: filter.onSiteOnly === true || filter.status === 'on_site',
       checkedOutOnly: filter.status === 'checked_out',
     };

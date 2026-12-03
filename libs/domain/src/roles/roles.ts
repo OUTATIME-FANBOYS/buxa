@@ -27,6 +27,15 @@ export const PERSON_ROLES = [
   { key: 'camper', label: 'Camper', type: 'family', priority: 5 },
 ] as const;
 export type PersonRole = (typeof PERSON_ROLES)[number]['key'];
+
+/** The person roles the attendance log can be filtered by (campers, instructors, organizers and participants), named as PERSON_ROLES names them. */
+export const LOG_ROLE_FILTER_KEYS = [
+  'camper',
+  'instructor',
+  'organizer',
+  'participant',
+] as const satisfies readonly PersonRole[];
+export type LogRoleFilter = (typeof LOG_ROLE_FILTER_KEYS)[number];
 export type PersonRoleType = (typeof PERSON_ROLES)[number]['type'];
 
 /** The keys as tuples, so zod's z.enum can take them directly. */

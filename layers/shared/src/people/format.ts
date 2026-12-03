@@ -6,4 +6,3 @@ export const formatLocalDate = (day: string): string =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-
