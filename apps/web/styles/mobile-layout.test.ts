@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const attendance = read('./features/attendance.css');
 const phoneBlock = attendance.slice(
   attendance.indexOf('@media (max-width: 720px)'),
-  attendance.indexOf('.log-filters'),
+  attendance.indexOf('.log-toolbar'),
 );
 const tsx = (path: string) => read(`../components/components/${path}`);
 
@@ -25,10 +25,6 @@ describe('phone layout for check-in, on site and the log', () => {
     expect(tsx('attendance/ScanPanel.tsx')).toContain('btn-camera');
   });
 
-  it('the scan field and the names are at least 16px, so iOS does not zoom', () => {
-    expect(phoneBlock).toMatch(/\.scan-panel input \{ font-size: 16px; \}/);
-  });
-
   it('on site cards keep the name and the compact check-out button in one row, and the dialog buttons share a row', () => {
     expect(phoneBlock).not.toContain('.onsite-head { flex-direction: column; align-items: stretch; }');
     expect(phoneBlock).toContain('.checkout-actions .button { flex: 1 1 0; }');
@@ -44,9 +40,9 @@ describe('phone layout for check-in, on site and the log', () => {
     expect(log).toContain('data-label={ATTENDANCE_FIELD_LABELS[field]}');
   });
 
-  it('the result comes right after the scan field on a phone, with the name search last', () => {
-    expect(attendance).toContain("grid-template-areas: 'input' 'result' 'find';");
-    expect(tsx('attendance/CheckInConsole.tsx')).toContain('className="checkin-find"');
+  it('the result comes right after the scan controls on a phone', () => {
+    expect(attendance).toContain("grid-template-areas: 'input' 'result';");
+    expect(tsx('attendance/CheckInConsole.tsx')).toContain('className="checkin-search"');
   });
 
   it('all touch controls use the 44px control height token, not a literal', () => {
@@ -68,11 +64,11 @@ describe('Add person form on a touch screen', () => {
   });
 });
 
-// The settings page's classes are Tailwind utilities on its markup, in components/components/settings/styles.ts.
-const settingsStyles = read('../components/components/settings/styles.ts');
+// The settings page's classes are Tailwind utilities on its markup, in components/components/camp/settings/styles.ts.
+const settingsStyles = read('../components/components/camp/settings/styles.ts');
 const settingsPage = read('../components/views/kanban/Settings.tsx');
-const cardSegmented = read('../components/components/settings/AppearanceCard.tsx');
-const timeFormatCard = read('../components/components/settings/TimeFormatCard.tsx');
+const cardSegmented = read('../components/components/camp/settings/AppearanceCard.tsx');
+const timeFormatCard = read('../components/components/camp/settings/TimeFormatCard.tsx');
 
 describe('settings grid', () => {
   it('is one full-width column at every width, with no fixed page width', () => {

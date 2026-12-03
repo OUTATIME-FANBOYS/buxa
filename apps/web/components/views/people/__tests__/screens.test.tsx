@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Household, Membership, Person, PersonSummary } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { forbidden, notFound as notFoundError } from '@buxa/server/http/errors';
+import { forbidden, notFound as notFoundError } from '@buxa/server/shared/http/errors';
 import { settle } from '@buxa/domain';
 
 const notFound = vi.hoisted(() =>
@@ -28,14 +28,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services }) }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () =>
     settle(() => ({ user: { id: 'u1', email: 'a@example.test', name: 'Ana' }, memberships: [session.camp] })),
   getCurrentCamp: () => settle(() => session.camp),
   toActor: (_s: unknown, camp: Membership) => ({ userId: 'u1', orgId: camp.orgId, role: camp.role }),
 }));
-vi.mock('@buxa/server/composers/people/camp', () => ({
+vi.mock('@buxa/server/composers/admin/people/camp', () => ({
   currentActor: () =>
     settle(() => (session.camp ? { userId: 'u1', orgId: session.camp.orgId, role: session.camp.role } : null)),
 }));
@@ -235,7 +235,7 @@ describe('PeopleList', () => {
     expect(html).toContain('>People<');
     expect(html).toContain('>Households<');
     expect(html).toContain('Ben Lee');
-    expect(services.people.listHouseholds).toHaveBeenCalled();
+    expect(services.people.listHouseholds).not.toHaveBeenCalled();
   });
 
   it('shows the Households tab from ?tab=households, and lists households without the people list', async () => {
@@ -346,18 +346,10 @@ describe('Add person pop-up on the People page', () => {
 });
 
 describe('Add person household picker', () => {
-  const stone: Household = { id: '66666666-6666-4666-8666-666666666666', name: 'Stone family', members: [] };
-
-  it('loads the camp’s households for the picker (the picker itself shows once a family role is chosen)', async () => {
-    services.people.listHouseholds.mockResolvedValueOnce([household, stone]);
+  it('does not load households with the People page; the pop-up loads them when it opens', async () => {
+    services.people.listHouseholds.mockClear();
     await PeopleList({ searchParams: { add: 'person' } });
-    expect(services.people.listHouseholds).toHaveBeenCalledWith({ userId: 'u1', orgId: 'o1', role: 'staff' });
-  });
-
-  it('gives the pop-up no households when the camp has none yet', async () => {
-    services.people.listHouseholds.mockResolvedValueOnce([]);
-    const button = findAddPersonButton(await PeopleList({ searchParams: { add: 'person' } }));
-    expect(button?.props.households).toEqual([]);
+    expect(services.people.listHouseholds).not.toHaveBeenCalled();
   });
 });
 

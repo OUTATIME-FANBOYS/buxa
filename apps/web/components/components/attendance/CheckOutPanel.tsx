@@ -7,7 +7,7 @@ import { checkOutRefusalCopy, type CheckOutRefusal } from '@buxa/shared';
 import { canSubmitCheckOut } from '@buxa/shared';
 import type { CheckOutDraft } from '@buxa/shared';
 import { PickupChoices } from './PickupChoices';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 export interface CheckOutPanelProps {
   id: string;

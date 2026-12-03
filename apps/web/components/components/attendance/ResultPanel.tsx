@@ -5,6 +5,7 @@ import type { CheckInMethod } from '@buxa/contracts';
 import { Empty } from '@/components/components';
 import { Notice } from '@/components/components';
 import { PersonCardView } from './PersonCardView';
+import { ScanCheckOut } from './ScanCheckOut';
 import { OverrideForm } from './OverrideForm';
 import { checkInRefusalCopy } from '@buxa/shared';
 import { formatCampTime } from '@buxa/shared';
@@ -12,7 +13,7 @@ import type { PersonCard } from '@buxa/shared';
 import { attendanceDisplayName } from '@buxa/shared';
 import type { CheckInState } from '@buxa/shared';
 import type { ClockFormat } from '@buxa/domain';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 interface Props {
   state: CheckInState;
@@ -26,7 +27,7 @@ interface Props {
 /** The result for the current state: nothing, a neutral unknown, an error, the person with their one action, a refusal, or the confirmation. */
 export function ResultPanel({ state, timeZone, clockFormat, canOverride, onCheckIn, onClear }: Props) {
   const primary = useRef<HTMLButtonElement>(null);
-  // Picking a name by mouse or keyboard puts focus on the action; a scan keeps focus in the scan field for the next badge.
+  // Picking a name by mouse or keyboard puts focus on the action; a scan leaves focus where it is.
   const pickedBySearch = state.phase === 'ready' && state.method === 'search';
   useEffect(() => {
     if (pickedBySearch) {
@@ -63,6 +64,20 @@ export function ResultPanel({ state, timeZone, clockFormat, canOverride, onCheck
     case 'refused':
     case 'failed': {
       const { card } = state;
+      // Someone already on site is checked out, not checked in: the same check-out form as the On-site list.
+      if (card.onSiteSince !== null) {
+        return (
+          <ScanCheckOut
+            key={card.person.id}
+            card={card}
+            since={card.onSiteSince}
+            timeZone={timeZone}
+            clockFormat={clockFormat}
+            canOverride={canOverride}
+            onClear={onClear}
+          />
+        );
+      }
       const busy = state.phase === 'submitting';
       // The one action is live only when the person can be checked in as they stand (or after a failure, to retry).
       const canSubmit = state.phase === 'ready' || state.phase === 'failed';

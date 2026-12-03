@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import { act, createRef } from 'react';
+import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScanPanel } from '@/components/components/attendance';
-import type { ScanFieldHandle } from '@/components/components/scanner';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -14,9 +13,11 @@ let frames: { rawValue: string }[] = [];
 let trackStop: ReturnType<typeof vi.fn>;
 let onCode: ReturnType<typeof vi.fn>;
 
-const buttons = () => [...host.querySelectorAll('button')];
-const buttonByText = (text: string) => buttons().find(b => b.textContent === text);
-const panel = () => host.querySelector('#camera-scanner');
+// The dialog is portalled to document.body, so the page buttons are in the host and the dialog's are not.
+const pageButtonByText = (text: string) => [...host.querySelectorAll('button')].find(b => b.textContent === text);
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const dialogButtonByText = (text: string) =>
+  [...(dialog()?.querySelectorAll('button') ?? [])].find(b => b.textContent === text);
 const flush = () =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -24,8 +25,12 @@ const flush = () =>
 
 function render() {
   act(() => {
-    root.render(<ScanPanel scanRef={createRef<ScanFieldHandle>()} disabled={false} onCode={onCode} />);
+    root.render(<ScanPanel disabled={false} onCode={onCode} />);
   });
+}
+
+function openDialog() {
+  act(() => pageButtonByText('Scan with camera')?.click());
 }
 
 function stubCameraBrowser() {
@@ -59,76 +64,92 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'mediaDevices');
 });
 
-describe('ScanPanel camera', () => {
-  it('one tap on Scan with camera opens the panel and starts the camera', () => {
+describe('ScanPanel camera dialog', () => {
+  it('the camera button opens a dialog titled Scan a badge, not an inline panel', () => {
     render();
-    expect(panel()?.hasAttribute('hidden')).toBe(true);
-    act(() => buttonByText('Scan with camera')?.click());
+    expect(dialog()).toBeNull();
+    openDialog();
+    expect(dialog()?.getAttribute('aria-label')).toBe('Scan a badge');
+    expect(host.querySelector('#camera-scanner')).toBeNull();
+    expect(host.querySelector('.camera-slot')).toBeNull();
+  });
+
+  it('opening the dialog starts the camera once', () => {
+    render();
+    openDialog();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
-    expect(panel()?.hasAttribute('hidden')).toBe(false);
-    expect(buttonByText('Close camera')?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('there is no second Start camera button', () => {
+  it('the dialog holds a 4:3 frame with a square guide and one status line', async () => {
     render();
-    act(() => buttonByText('Scan with camera')?.click());
-    expect(buttonByText('Start camera')).toBeUndefined();
-    expect(host.textContent).not.toContain('Start camera');
-  });
-
-  it('shows the starting message while the camera is starting', () => {
-    getUserMedia.mockReturnValueOnce(new Promise(() => undefined));
-    render();
-    act(() => buttonByText('Scan with camera')?.click());
-    expect(panel()?.textContent).toContain('Starting the camera...');
-  });
-
-  it('there is exactly one Close camera control, on the main button', () => {
-    render();
-    act(() => buttonByText('Scan with camera')?.click());
-    const closes = buttons().filter(b => b.textContent === 'Close camera');
-    expect(closes).toHaveLength(1);
-    expect(closes[0]?.className).toContain('btn-camera');
-    expect(panel()?.querySelector('button')).toBeNull();
-  });
-
-  it('closing with the main button stops the camera and hides the panel', async () => {
-    render();
-    act(() => buttonByText('Scan with camera')?.click());
+    openDialog();
+    expect(dialog()?.querySelector('.camera-frame')).not.toBeNull();
+    expect(dialog()?.querySelector('.camera-guide')).not.toBeNull();
+    expect(dialog()?.querySelector('.camera-status')?.textContent).toContain('Starting the camera...');
     await flush();
-    act(() => buttonByText('Close camera')?.click());
-    expect(trackStop).toHaveBeenCalledTimes(1);
-    expect(panel()?.hasAttribute('hidden')).toBe(true);
-    expect(buttonByText('Scan with camera')).toBeDefined();
+    expect(dialog()?.querySelector('.camera-status')?.textContent).toBe('Hold the badge in the frame.');
   });
 
-  it('a blocked camera shows the message and a retry that asks again', async () => {
+  it('the dialog has a Cancel button and no Close camera control anywhere', () => {
+    render();
+    openDialog();
+    expect(dialogButtonByText('Cancel')).toBeDefined();
+    expect(host.textContent).not.toContain('Close camera');
+    expect(document.body.textContent).not.toContain('Close camera');
+  });
+
+  it('Cancel closes the dialog, stops the camera and returns focus to the button', async () => {
+    render();
+    openDialog();
+    await flush();
+    act(() => dialogButtonByText('Cancel')?.click());
+    expect(dialog()).toBeNull();
+    expect(trackStop).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(pageButtonByText('Scan with camera'));
+  });
+
+  it('a blocked camera shows its message and Try again inside the dialog, and Try again asks again', async () => {
     getUserMedia.mockRejectedValueOnce(new DOMException('blocked', 'NotAllowedError'));
     render();
-    act(() => buttonByText('Scan with camera')?.click());
+    openDialog();
     await flush();
-    expect(panel()?.querySelector('[role="alert"]')?.textContent).toContain('Camera access is blocked.');
-    act(() => buttonByText('Try the camera again')?.click());
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain('Camera access is blocked.');
+    expect(dialog()?.textContent).toContain('find the name on the page');
+    act(() => dialogButtonByText('Try again')?.click());
     expect(getUserMedia).toHaveBeenCalledTimes(2);
   });
 
-  it('a browser that cannot read QR codes hides the camera button and keeps the message', async () => {
+  it('the camera button stays on the page while the dialog is open', () => {
+    render();
+    openDialog();
+    expect(host.querySelector('.camera-frame')).toBeNull();
+    expect(pageButtonByText('Scan with camera')).toBeDefined();
+  });
+
+  it('a browser with no camera API hides the camera button and shows the message on the page', async () => {
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+    render();
+    await flush();
+    expect(pageButtonByText('Scan with camera')).toBeUndefined();
+    expect(host.textContent).toContain('This browser cannot use the camera to scan a badge.');
+    expect(host.querySelector('input')).toBeNull();
+  });
+
+  it('a browser without the built-in QR reader still offers the camera (jsQR reads the frame)', async () => {
     Reflect.deleteProperty(globalThis, 'BarcodeDetector');
     render();
     await flush();
-    expect(buttonByText('Scan with camera')).toBeUndefined();
-    expect(host.textContent).toContain('This browser cannot read QR codes with the camera.');
-    expect(host.querySelector('input')).not.toBeNull();
+    expect(pageButtonByText('Scan with camera')).toBeDefined();
   });
 
-  it('a scan sends the code to the field and closes the camera', async () => {
+  it('a successful scan sends the code up and closes the dialog', async () => {
     frames = [{ rawValue: 'bx1.abc' }];
     render();
-    act(() => buttonByText('Scan with camera')?.click());
+    openDialog();
     await flush();
     expect(onCode).toHaveBeenCalledWith('bx1.abc');
     expect(trackStop).toHaveBeenCalledTimes(1);
-    expect(panel()?.hasAttribute('hidden')).toBe(true);
-    expect(buttonByText('Scan with camera')).toBeDefined();
+    expect(dialog()).toBeNull();
+    expect(pageButtonByText('Scan with camera')).toBeDefined();
   });
 });

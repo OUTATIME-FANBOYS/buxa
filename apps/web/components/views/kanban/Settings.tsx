@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { ROUTES } from '@/config/routes';
 import { AgentDialog } from '@/components/components/kanban/dialogs';
@@ -13,7 +13,8 @@ import {
   SETTINGS_GRID,
   SETTINGS_TILE_HEADING,
   SETTINGS_TILE_TEXT,
-} from '@/components/components/settings';
+  TimeZoneCard,
+} from '@/components/components/camp/settings';
 import { ArchivedCampsCard, CalendarLinkCard, DangerZone } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 
@@ -26,6 +27,8 @@ export interface SettingsCamp {
   name: string;
   /** The seat hold length in minutes, or null for the default (15). */
   holdMinutes: number | null;
+  /** The camp's IANA time zone (orgs.timezone). Everyone who sees settings reads it; org:update changes it. */
+  timezone: string;
   canRename: boolean;
   canArchive: boolean;
   canDelete: boolean;
@@ -79,7 +82,13 @@ export function Settings({
       </header>
       <div className={`settings-grid ${SETTINGS_GRID}`}>
         {camp?.canRename && !camp.archived && <CampNameCard campId={camp.id} currentName={camp.name} />}
-        {camp?.canRename && !camp.archived && <HoldLengthCard campId={camp.id} currentMinutes={camp.holdMinutes} />}
+        {/* The hold length and the camp time zone sit side by side, each half the width; they stack on a narrow screen. */}
+        {camp && (
+          <div className="settings-pair">
+            {camp.canRename && !camp.archived && <HoldLengthCard campId={camp.id} currentMinutes={camp.holdMinutes} />}
+            <TimeZoneCard campId={camp.id} currentZone={camp.timezone} canChange={camp.canRename && !camp.archived} />
+          </div>
+        )}
         <section className="panel settings-tile">
           <h2 className={SETTINGS_TILE_HEADING}>Agents</h2>
           <p className={`muted ${SETTINGS_TILE_TEXT}`}>

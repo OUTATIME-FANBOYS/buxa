@@ -10,12 +10,12 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@buxa/shared": ["../shared/src/index.ts"],
-      "@buxa/shared/*": ["../shared/src/*"],
-      "@buxa/server": ["../server/src/index.ts"],
-      "@buxa/server/*": ["../server/src/*"],
-      "@buxa/middleware": ["../middleware/src/index.ts"],
-      "@buxa/middleware/*": ["../middleware/src/*"]
+      "@buxa/shared": ["../../layers/shared/src/index.ts"],
+      "@buxa/shared/*": ["../../layers/shared/src/*"],
+      "@buxa/server": ["../../layers/server/src/index.ts"],
+      "@buxa/server/*": ["../../layers/server/src/*"],
+      "@buxa/middleware": ["../../layers/middleware/src/index.ts"],
+      "@buxa/middleware/*": ["../../layers/middleware/src/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

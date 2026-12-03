@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { CustomField, FieldKind } from '@buxa/contracts';
-import { Button, Checkbox, Select, TextField } from '@/components/elements';
+import { Button, Checkbox, Select, TextField } from '@/components/atoms';
 
 /*
  * The camp's own questions for a form: a plain list, one line each, and a single place to add the next one. The list posts as JSON

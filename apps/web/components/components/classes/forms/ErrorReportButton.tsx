@@ -1,6 +1,5 @@
 import { ROUTES } from '@/config/routes';
-import { Button } from '@/components/elements';
-import { HiddenField } from '@/components/atoms';
+import { HiddenField, Button } from '@/components/atoms';
 
 /**
  * Downloads the refused rows of the previewed file as CSV. It shows only when the preview has refused rows; with none, there is no

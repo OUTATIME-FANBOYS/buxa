@@ -26,13 +26,13 @@ const session = vi.hoisted(() => ({
 }));
 const requireSession = vi.hoisted(() => vi.fn(() => settle(() => session.current)));
 const getCurrentCamp = vi.hoisted(() => vi.fn(() => settle(() => null)));
-vi.mock('@buxa/server/session/index', () => ({ requireSession, getCurrentCamp }));
+vi.mock('@buxa/server/shared/session/index', () => ({ requireSession, getCurrentCamp }));
 
 // The badge section's data: the server lists names and flags only, never a code. A guardian's list includes each child.
 const badgeData = vi.hoisted(() => ({
   current: { campName: null as string | null, badges: [] as ProfileBadgeRow[] },
 }));
-vi.mock('@buxa/server/composers/people/loadProfileBadges', () => ({
+vi.mock('@buxa/server/composers/admin/people/loadProfileBadges', () => ({
   loadProfileBadges: () => settle(() => badgeData.current),
 }));
 

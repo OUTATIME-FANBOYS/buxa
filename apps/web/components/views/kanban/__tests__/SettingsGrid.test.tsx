@@ -22,6 +22,7 @@ vi.mock('@/actions/camp', () => ({
   unarchiveCamp: () => Promise.resolve({ ok: true }),
   renameCampAction: camp.rename,
   setHoldLengthAction: () => Promise.resolve({ status: 'success' }),
+  setTimeZoneAction: () => Promise.resolve({ status: 'success' }),
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -43,6 +44,7 @@ const OWNER_CAMP = {
   id: 'o-1',
   name: 'Camp Birchwood',
   holdMinutes: null,
+  timezone: 'America/Los_Angeles',
   canRename: true,
   canArchive: true,
   canDelete: true,
@@ -110,7 +112,11 @@ describe('the camp settings page', () => {
         </UiProvider>,
       ),
     );
-  const tiles = () => Array.from(document.querySelectorAll<HTMLElement>('.settings-grid > section.panel'));
+  // Cards are direct children of the grid, or of a settings pair (the hold length and the time zone sit side by side).
+  const tiles = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('.settings-grid > section.panel, .settings-pair > section.panel'),
+    );
   const titles = () => tiles().map(tile => tile.querySelector('h2, h3')?.textContent);
   const tile = (title: string) => {
     const found = tiles().find(t => t.querySelector('h2, h3')?.textContent === title);
@@ -168,7 +174,7 @@ describe('the camp settings page', () => {
 
   it('shows the camp name card first, and the danger zone at the bottom, to the owner', () => {
     render({ camp: OWNER_CAMP });
-    expect(titles()).toEqual(['Camp name', 'Seat hold length', ...TILES, 'Danger zone']);
+    expect(titles()).toEqual(['Camp name', 'Seat hold length', 'Camp time zone', ...TILES, 'Danger zone']);
     expect(tiles().at(-1)?.querySelector('h2')?.textContent).toBe('Danger zone');
     const labels = Array.from(document.querySelectorAll('.danger-zone button')).map(b => b.textContent);
     expect(labels).toEqual(['Archive camp', 'Delete camp']);
@@ -176,15 +182,42 @@ describe('the camp settings page', () => {
 
   it('gives an admin Archive camp in the danger zone, but no Delete camp', () => {
     render({ camp: ADMIN_CAMP });
-    expect(titles()).toEqual(['Camp name', 'Seat hold length', ...TILES, 'Danger zone']);
+    expect(titles()).toEqual(['Camp name', 'Seat hold length', 'Camp time zone', ...TILES, 'Danger zone']);
     const labels = Array.from(document.querySelectorAll('.danger-zone button')).map(b => b.textContent);
     expect(labels).toEqual(['Archive camp']);
   });
 
   it('hides the camp name card and the danger zone from a role that cannot rename, archive or delete', () => {
     render({ camp: STAFF_CAMP });
-    expect(titles()).toEqual(TILES);
+    expect(titles()).toEqual(['Camp time zone', ...TILES]);
     expect(document.querySelector('.danger-zone')).toBeNull();
+  });
+
+  it('shows the camp time zone to staff as text, with no time zone select', () => {
+    render({ camp: STAFF_CAMP });
+    const card = tile('Camp time zone');
+    expect(card.textContent).toContain('Camp time zone: America/Los_Angeles');
+    expect(card.querySelector('select')).toBeNull();
+    expect(card.textContent).toContain('Changing the time zone changes how days and the 23:00 check-out are counted.');
+  });
+
+  it('gives an owner or admin a select of the camp zones, with the current zone chosen', () => {
+    render({ camp: OWNER_CAMP });
+    const select = must(
+      tile('Camp time zone').querySelector<HTMLSelectElement>('select[name="timezone"]'),
+      'the zone select',
+    );
+    expect(select.value).toBe('America/Los_Angeles');
+    const values = Array.from(select.options).map(option => option.value);
+    expect(values).toContain('Europe/Paris');
+    expect(values).toContain('UTC');
+    expect(Array.from(select.options).map(option => option.textContent)).toContain('(GMT+01:00) Paris');
+  });
+
+  it('shows the camp time zone read-only for an archived camp, even to its owner', () => {
+    render({ camp: { ...OWNER_CAMP, archived: true } });
+    expect(tile('Camp time zone').querySelector('select')).toBeNull();
+    expect(tile('Camp time zone').textContent).toContain('Camp time zone: America/Los_Angeles');
   });
 
   it('renames the camp inline from the camp name card: the current name in a field, an Update button, no dialog', async () => {
@@ -254,7 +287,7 @@ describe('the settings layout styles', () => {
   // The layout is Tailwind utilities on the markup. Vitest runs from the repository root (npm test), so the files are read from there.
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
   const page = read('apps/web/components/views/kanban/Settings.tsx');
-  const classes = read('apps/web/components/components/settings/styles.ts');
+  const classes = read('apps/web/components/components/camp/settings/styles.ts');
 
   it('defines one full-width column, with no half-width tiles', () => {
     expect(classes).toMatch(/SETTINGS_GRID = '[^']*buxa:grid-cols-\[minmax\(0,1fr\)\]/);

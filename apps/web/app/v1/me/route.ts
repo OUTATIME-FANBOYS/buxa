@@ -1,5 +1,5 @@
 import type { Me } from '@buxa/contracts';
-import { authedRoute } from '@buxa/server/http/route';
+import { authedRoute } from '@buxa/server/shared/http/route';
 import { settle } from '@buxa/domain';
 
 export const dynamic = 'force-dynamic';

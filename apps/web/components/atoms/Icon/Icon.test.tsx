@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Icon } from '@/components/elements';
-import { ICONS } from '@/components/elements';
+import { Icon, ICONS } from '@/components/atoms';
 
 describe('Icon', () => {
   it('renders a decorative lucide svg for the named icon', () => {

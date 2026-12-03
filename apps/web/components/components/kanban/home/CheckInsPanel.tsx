@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { CheckInsByDay } from '@buxa/shared/camp/campHomeTypes';
 import { periodChange } from '@buxa/shared/kanban/homeCards';
 import { Pill, Segmented } from '@/components/elements';
-import { Bars, ChartCard } from '@/components/components/charts';
+import { Bars, ChartCard } from '@/components/components/kanban/charts';
 import { CHECK_IN_RANGES, type CheckInRange, chartTotals, dayOfMonth, lastDays, shortDate } from './homeChartMath';
 import { PARENTS_LABEL, STUDENTS_LABEL } from './ageGroups';
 

@@ -1,9 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { FormPopUp } from '@/components/components';
-import { Button } from '@/components/elements';
-import { useUi } from '@buxa/middleware/providers/UiProvider';
+import { DialogActionButton } from '@/components/components';
 import { ClassForm, type InstructorChoice } from './ClassForm';
 
 const FORM_ID = 'new-class-form';
@@ -21,45 +18,27 @@ export function NewClassButton({
   sessionName: string;
   instructors: readonly InstructorChoice[];
 }) {
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const { toast } = useUi();
-  // A saved form closes the pop-up and toasts the server's message.
-  const saved = useCallback(
-    (message: string) => {
-      toast(message);
-      setOpen(false);
-    },
-    [toast],
-  );
-
   return (
-    <>
-      <Button variant="glass" size="sm" type="button" icon="plus" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        New class
-      </Button>
-      {open && (
-        <FormPopUp
-          title="New class"
+    <DialogActionButton
+      trigger={{ variant: 'glass', size: 'sm', icon: 'plus', children: 'New class' }}
+      shell="form"
+      title="New class"
+      formId={FORM_ID}
+      submitLabel="Add class"
+      pendingLabel="Saving..."
+      submitIcon="plus"
+    >
+      {api => (
+        <ClassForm
+          sessionId={sessionId}
+          sessionName={sessionName}
+          instructors={instructors}
+          variant="dialog"
           formId={FORM_ID}
-          submitLabel="Add class"
-          pendingLabel="Saving..."
-          submitIcon="plus"
-          pending={pending}
-          onCancel={close}
-        >
-          <ClassForm
-            sessionId={sessionId}
-            sessionName={sessionName}
-            instructors={instructors}
-            variant="dialog"
-            formId={FORM_ID}
-            onPendingChange={setPending}
-            onSaved={saved}
-          />
-        </FormPopUp>
+          onPendingChange={api.setPending}
+          onSaved={api.succeed}
+        />
       )}
-    </>
+    </DialogActionButton>
   );
 }

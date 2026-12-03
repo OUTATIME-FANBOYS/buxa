@@ -1,5 +1,5 @@
 import { peoplePageHref, type ListParams } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * The bar under the people table: the range shown, Previous and Next, and "Page X of Y". Previous is off on the first page and
@@ -30,25 +30,51 @@ export function PeoplePagination({
       </p>
       <div className="buxa:flex buxa:flex-wrap buxa:items-center buxa:justify-center buxa:gap-3">
         {previous ? (
-          <Button href={previous} variant="glass">
-            Previous
-          </Button>
+          <Button
+            href={previous}
+            variant="glass"
+            size="sm"
+            iconOnly
+            icon="left"
+            aria-label="Previous page"
+            title="Previous page"
+          />
         ) : (
-          <Button type="button" variant="glass" disabled>
-            Previous
-          </Button>
+          <Button
+            type="button"
+            variant="glass"
+            size="sm"
+            iconOnly
+            icon="left"
+            aria-label="Previous page"
+            title="Previous page"
+            disabled
+          />
         )}
         <span className="muted">
           Page {page} of {pageCount}
         </span>
         {next ? (
-          <Button href={next} variant="glass">
-            Next
-          </Button>
+          <Button
+            href={next}
+            variant="glass"
+            size="sm"
+            iconOnly
+            icon="right"
+            aria-label="Next page"
+            title="Next page"
+          />
         ) : (
-          <Button type="button" variant="glass" disabled>
-            Next
-          </Button>
+          <Button
+            type="button"
+            variant="glass"
+            size="sm"
+            iconOnly
+            icon="right"
+            aria-label="Next page"
+            title="Next page"
+            disabled
+          />
         )}
       </div>
     </nav>

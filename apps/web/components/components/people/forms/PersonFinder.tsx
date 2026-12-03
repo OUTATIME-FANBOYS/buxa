@@ -1,5 +1,4 @@
-import { Button } from '@/components/elements';
-import { SearchField } from '@/components/atoms';
+import { SearchField, Button } from '@/components/atoms';
 
 interface PersonFinderProps {
   /** The page the search goes to (a household's page, when linking into it). */

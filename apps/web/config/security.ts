@@ -40,5 +40,6 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  // The camera is allowed for this site only (the badge scanner). Microphone and location stay off everywhere.
+  'permissions-policy': 'camera=(self), microphone=(), geolocation=()',
 };

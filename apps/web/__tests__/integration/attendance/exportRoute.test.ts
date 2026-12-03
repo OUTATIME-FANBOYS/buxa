@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Actor } from '@buxa/domain';
-import { forbidden } from '@buxa/server/http/errors';
+import { forbidden } from '@buxa/server/shared/http/errors';
 import { settle } from '@buxa/domain';
 
 const mocks = vi.hoisted(() => ({
@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   timeZone: 'UTC',
   exportCsv: vi.fn(),
 }));
-vi.mock('@buxa/server/runtime', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({
     services: {
       attendance: { exportCsv: mocks.exportCsv },
@@ -16,7 +16,7 @@ vi.mock('@buxa/server/runtime', () => ({
     },
   }),
 }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => settle(() => ({ user: {} })),
   getCurrentCamp: () => settle(() => ({})),
   toActor: () => mocks.actor,
@@ -41,7 +41,7 @@ describe('GET /camp/attendance/export', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('text/csv; charset=utf-8');
     expect(response.headers.get('Content-Disposition')).toBe(
-      'attachment; filename="attendance-2026-11-10-to-2026-11-12.csv"',
+      'attachment; filename="attendance-2026-11-10-to-2026-11-12-UTC.csv"',
     );
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     // Response.text() drops a byte-order mark, so read the bytes: EF BB BF, then the CSV.

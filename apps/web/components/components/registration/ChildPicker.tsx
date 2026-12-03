@@ -1,8 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { SearchField } from '@/components/atoms';
-import { Button } from '@/components/elements';
+import { SearchField, Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 
 export interface ChildOption {
@@ -101,7 +100,7 @@ export function ChildPicker({
           <p className="muted child-picker__none">No one matches</p>
         ))}
       {error ? (
-        <p id={errorId} className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p id={errorId} className="field-error" role="alert">
           {error}
         </p>
       ) : null}

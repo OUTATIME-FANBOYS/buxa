@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef } from 'react';
 import type { CustomField, FormAttachment } from '@buxa/contracts';
 import { ATTACHMENT_ACCEPT, ATTACHMENT_HINT, fieldError, idle } from '@buxa/shared';
-import { Button, FileField, TextField } from '@/components/elements';
+import { Button, FileField, TextField } from '@/components/atoms';
 import { createFormAction, removeFormFileAction, updateFormAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';
 import { QuestionBuilder } from './QuestionBuilder';

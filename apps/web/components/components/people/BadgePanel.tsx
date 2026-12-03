@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useReducer, useTransition } from 'react';
-import { BadgeView } from '@/components/components/badge';
+import { BadgeView } from '@/components/components/people/badge';
 import { BadgeActions } from '@/components/components/people/forms';
 import { Pill } from '@/components/elements';
 import { useUi } from '@buxa/middleware/providers/UiProvider';

@@ -17,3 +17,5 @@ export * from './DangerZone';
 export * from './DeleteCampButton';
 export * from './useAppearance';
 export * from './CalendarLinkCard';
+export * from './settings';
+export * from './install';

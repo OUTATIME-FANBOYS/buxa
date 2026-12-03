@@ -26,26 +26,30 @@ npm run build && npm start        # http://localhost:3000, uses apps/web/.env.lo
 | `BADGE_ENCRYPTION_KEY`                                             | Production and Preview (marked **Sensitive**) | A secret: 32 random bytes, base64 encoded. Encrypts badge codes at rest so a badge can be shown again. **Required** wherever badges are issued or shown; without it those actions answer with a configuration message, and the rest of the app still runs. Generate it on your machine (for example `openssl rand -base64 32`), paste it into Vercel's form only, and never reuse a value across environments. A new key is not compatible with badges issued under the old key: after a change, reissue each badge. Without it, confirming a registration fails and rolls back. |
 | `DB_POOL_MAX`                                                      | all (optional)                                | Connections per function instance (default 10). Use a small number such as `5`: many instances may run at once.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `LOG_LEVEL`                                                        | all (optional)                                | Default `info`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `CRON_SECRET`                                                      | Production and Preview (marked **Sensitive**) | Bearer token that Vercel Cron sends to `/api/cron/*`. 16 characters or more. With none set, the cron routes answer 503 and do nothing. See the scheduled job sections below.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `BUXA_HOLDING_PAGE`                                                | **Production only**                           | Set to `on` to show the holding page on the home address and redirect every other address to it. Any other value, or unset, runs the app normally. Never set it in Preview. See `apps/web/config/holdingPage.ts`.                                                                                                                                                                                                                                                                                                                                                                |
 
 If you connected the Supabase integration, **remove `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_JWT_SECRET`** from the project's variables. This app never uses them, and a secret that is not there cannot leak.
 The integration may also add `NEXT_PUBLIC_SUPABASE_ANON_KEY`; our name is `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, so set that one explicitly.
 Paste secrets only into Vercel's form, never into the repo or a chat.
 
+**Shared-environment risk.** Preview deployments use the same database as Production (`docs/deploy.md` "How a deploy works", step 4). Until a separate production database exists (issue #423; see `docs/launch-checklist.md`), a Preview can read and change the rows that hold real camp data. Do not test destructive actions in a Preview against real data, and do not enter real families' data into one.
+
 ## Database requirements
 
 - Postgres 15 or newer. Row-level security is how tenants are kept apart, so it is not optional.
-- Migrations are the `.sql` files in `packages/db/migrations`, applied in filename order. The current set is `0001` to `0045`. Do not add a migration under a number that is already used.
+- Migrations are the `.sql` files in `libs/db/migrations`, applied in filename order. The history is one baseline, `0001_baseline.sql`, which holds the whole schema after the old migrations `0001` to `0075` (see "Squashed history" below). The next migration is `0002`. Do not add a migration under a number that is already used.
   There are two logins. They must be different, and the web app must only ever hold the restricted one.
-  The names: `buxa_app` is a `NOLOGIN` role that migration `0001` creates; tenant queries switch to it. `buxa_runtime` is the runtime login the operator creates (see "Operator steps"). The migration login is whatever login `MIGRATION_DATABASE_URL` names. On Supabase it may be the owner role (`postgres`), which `docs/security.md` (section 7.5) describes as a permanent limit.
+  The names: `buxa_app` is a `NOLOGIN` role that the baseline creates; tenant queries switch to it. `buxa_runtime` is the runtime login the operator creates (see "Operator steps"). The migration login is whatever login `MIGRATION_DATABASE_URL` names. On Supabase it may be the owner role (`postgres`), which `docs/security.md` (section 7.5) describes as a permanent limit.
 
-- **Migration login** (`MIGRATION_DATABASE_URL`). Applies migrations. It needs `CREATEROLE` and must be able to bypass row-level security (a superuser, or Supabase's `postgres` role). Migration `0004` lets it switch to `buxa_app`. The three privileged functions from migration `0009` run with its rights, so it keeps that ability. The migrate command (`npm run db:migrate`, `packages/db/src/cli.ts`) reads this URL and nothing else: with only `DATABASE_URL` set it exits with an error. Locally, set `MIGRATION_DATABASE_URL` to the same superuser as `DATABASE_URL` (the docker compose database).
+- **Migration login** (`MIGRATION_DATABASE_URL`). Applies migrations. It needs `CREATEROLE` and must be able to bypass row-level security (a superuser, or Supabase's `postgres` role). Migration `0004` lets it switch to `buxa_app`. The three privileged functions from migration `0009` run with its rights, so it keeps that ability. The migrate command (`npm run db:migrate`, `libs/db/src/cli.ts`) reads this URL and nothing else: with only `DATABASE_URL` set it exits with an error. Locally, set `MIGRATION_DATABASE_URL` to the same superuser as `DATABASE_URL` (the docker compose database).
 - **Runtime login** (`DATABASE_URL`, production and preview). Serves every request. It must be a member of `buxa_app` and must **not** have `SUPERUSER`, `BYPASSRLS` or `CREATEROLE`. Every tenant query switches to `buxa_app` (`withOrg`). The three cross-organisation paths (the sign-in user row, the sign-in membership lookup, and organisation creation) are `SECURITY DEFINER` functions that only `buxa_app` may run.
 
-The web app never reads `MIGRATION_DATABASE_URL`. If it is the only database URL set, the app refuses to start with a message that says so (`apps/server/src/config.ts`). The migrate command refuses to run without it (`packages/db/src/migrate.ts`, `migrationDatabaseUrl`).
+The web app never reads `MIGRATION_DATABASE_URL`. If it is the only database URL set, the app refuses to start with a message that says so (`layers/server/src/shared/config.ts`). The migrate command refuses to run without it (`libs/db/src/migrate.ts`, `migrationDatabaseUrl`).
 
 ### Startup check: the app refuses a privileged login
 
-On the first request, and on every `/ready` call, the app reads the attributes of the login it connects with (`packages/db/src/connection.ts`, `loginPrivilegesOf`): `SUPERUSER`, `BYPASSRLS`, and membership, direct or indirect, of a role that has either. The result is remembered for each pool, so it costs one query per instance.
+On the first request, and on every `/ready` call, the app reads the attributes of the login it connects with (`libs/db/src/connection.ts`, `loginPrivilegesOf`): `SUPERUSER`, `BYPASSRLS`, and membership, direct or indirect, of a role that has either. The result is remembered for each pool, so it costs one query per instance.
 
 - **In production**, a privileged login is refused. `/ready` answers `503 {"status":"unrestricted_login","message":"..."}`, and every tenant query fails (`withOrg`). Nothing is served through that login.
 - **In development and tests** the check does not refuse (the local superuser is expected), so local work is not blocked.
@@ -86,7 +90,7 @@ Do these **in this order**. Before step 3, the new release refuses to serve tena
 - If the site must come back before that is fixed, promote the **previous** deployment (Vercel → Deployments → Promote to Production). The previous release runs without this check, so it works with either login. Record the reason in the PR that fixes it, and treat it as a security incident, because tenant data was served through a privileged login until then.
 - `503 unavailable` (not `unrestricted_login`) means the database itself cannot be reached. The login check is not the cause; look at the connection string and the pooler.
 
-The code path is covered by `apps/server/src/users/__tests__/runtimeLogin.pg.test.ts`, which runs the sign-in and organisation repositories through a login with these attributes. `packages/db/test/login-privileges.pg.test.ts` tests the check itself against real logins, with and without `BYPASSRLS`, and through a membership.
+The code path is covered by `layers/server/src/users/__tests__/runtimeLogin.pg.test.ts`, which runs the sign-in and organisation repositories through a login with these attributes. `libs/db/test/login-privileges.pg.test.ts` tests the check itself against real logins, with and without `BYPASSRLS`, and through a membership.
 
 ### Deploy job and secrets
 
@@ -97,7 +101,7 @@ The code path is covered by `apps/server/src/users/__tests__/runtimeLogin.pg.tes
 - Use Supabase's **Session pooler** connection string (Project Settings → Database → Connection string). Vercel connects over IPv4, and the direct
   connection is IPv6-only on the free plan; session mode also supports the advisory lock migrations use.
 - **URL form:** `postgresql://<user>:<password>@<pooler host>:<port>/<database>` (`postgres://` works too). The app refuses any other scheme. Never paste the URL into the repo, a chat or a log.
-- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `packages/db/src/supabaseRootCa.ts`. The same certificate is in `packages/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any `sslmode` in the URL is removed, so it cannot weaken that check. Local databases use no TLS.
+- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `libs/db/src/supabaseRootCa.ts`. The same certificate is in `libs/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any `sslmode` in the URL is removed, so it cannot weaken that check. Local databases use no TLS.
 - CI runs the database and server tests as a non-superuser to catch anything that only works for a superuser.
 
 ### Network rules (operator steps; nothing here is automated)
@@ -117,9 +121,16 @@ The rules are: **the database accepts connections only from the deploy job and f
 4. Pull requests get a **preview** deployment at their own address, against the same database but never migrating it: a PR that adds a migration will not see its new tables in the preview until it is merged. Test those locally.
 5. After a deploy, check `<address>/ready` (expect `{"status":"ready"}`), then sign in.
 
+## Squashed history (`0001_baseline.sql`)
+
+The migrations `0001_foundation.sql` to `0075_auto_check_out.sql` were replaced by one file, `0001_baseline.sql`, which is the schema after `0075` (generated by `pg_dump`, and checked against a database built from the old files before they were removed; issue #406). A fresh database (local, CI, Supabase) runs only the baseline.
+
+- **Old databases are rebuilt, not upgraded.** A database that has the old names in `schema_migrations` does not get the baseline applied on top of it. The owner has agreed that production is rerun from scratch, so production's old history is not kept.
+- The migration numbers in the headings below name the old files. They describe what those migrations did and are kept for the record; the files themselves no longer exist. The behaviour they added is in the baseline.
+
 ## Badge encryption key (migration 0041)
 
-Migration `0041` adds an encrypted copy of each active badge's token (`credentials.token_ciphertext`, `token_iv`, `token_auth_tag`). The key that seals them is `BADGE_ENCRYPTION_KEY`, read only by the server when a badge is issued or shown (`apps/server/src/credentials/badgeCipher.ts`). Set it in Production and in Preview, and mark it Sensitive in Vercel's form, before the first badge is issued there. Badges issued before `0041` have no copy: the camp reissues them to show them. Do not put the value in a repository, a log or a chat.
+Migration `0041` adds an encrypted copy of each active badge's token (`credentials.token_ciphertext`, `token_iv`, `token_auth_tag`). The key that seals them is `BADGE_ENCRYPTION_KEY`, read only by the server when a badge is issued or shown (`layers/server/src/credentials/badgeCipher.ts`). Set it in Production and in Preview, and mark it Sensitive in Vercel's form, before the first badge is issued there. Badges issued before `0041` have no copy: the camp reissues them to show them. Do not put the value in a repository, a log or a chat.
 
 ## Preferred name removal (migration 0044)
 
@@ -130,13 +141,21 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 `GET /api/cron/release-expired-holds` releases the expired seat holds in every camp and promotes the waitlists. Expired holds already stop counting on their own, so the job only tidies the table. It is safe to run twice.
 
 - **Secret:** `CRON_SECRET`, a random value of 16 characters or more (for example `openssl rand -base64 32`). Set it in Production and Preview, marked **Sensitive**. Vercel Cron sends it as `Authorization: Bearer <CRON_SECRET>`. With no secret set the route answers 503 and does nothing; a wrong or missing header gets 401.
-- **Schedule:** add this to `apps/web/vercel.json` (or set it in the project's Cron Jobs settings). A five-minute schedule needs a plan that allows it; on a plan that allows only daily runs use `0 3 * * *`.
+- **Schedule:** not in `apps/web/vercel.json` yet (that file lists only the 23:00 job below). To schedule it, add this to `apps/web/vercel.json` or set it in the project's Cron Jobs settings. A five-minute schedule needs a plan that allows it; on a plan that allows only daily runs use `0 3 * * *`.
 
 ```json
 "crons": [{ "path": "/api/cron/release-expired-holds", "schedule": "*/5 * * * *" }]
 ```
 
 The job runs as one member of each camp that has expired holds, because row-level security shows a camp's rows only to its members. Its audit entries carry no user (the system). The camp list comes from `buxa_orgs_with_expired_holds()`, a definer function that returns only ids.
+
+## Scheduled job: 23:00 check-out of campers (migration 0075)
+
+`GET /api/cron/close-visits` closes, in every camp, the open visits of people with the camper role at 23:00 camp time on the day each visit started (never before its check-in). It writes an `attendance.auto_check_out` audit entry per visit, and one notification per owner and admin of a camp that had visits closed, so they can correct times in the attendance log. Staff visits stay open. It is safe to run twice.
+
+- **Secret:** `CRON_SECRET`, the same variable as the job above (16 characters or more). Set it in Production and Preview, marked **Sensitive**. Without it the route answers 503 and closes nothing; a wrong or missing bearer token gets 401.
+- **Schedule:** `apps/web/vercel.json` runs it once a day at 12:00 UTC: `"crons": [{ "path": "/api/cron/close-visits", "schedule": "0 12 * * *" }]`. Each run closes every open camper visit whose camp-local 23:00 has passed, so one daily run covers all camps (their times are in different zones). Visits from a night stay on the on-site list until that run. Hobby allows daily cron jobs only. The 10-minute run is the Cloudflare Worker in `apps/ops/cloudflare-cron` (see its README), which calls this route every 10 minutes; the Vercel daily cron stays as a fallback, because the close is idempotent.
+- **Migration:** 0075 adds `buxa_camps_with_open_camper_visits()`, a definer function that returns only camp ids, one member and the zone. Apply it with the other migrations before the schedule goes live.
 
 ## Phase 3 migrations (0023 to 0040)
 
@@ -161,7 +180,7 @@ Migrations `0023` to `0040` add registration forms and registrations, session pr
 
 1. **Supabase, email confirmation.** Authentication → Providers → Email: keep **Confirm email** ON. The server reads this setting on first use. In production, if sign-ups are auto-confirmed, the **API answers 503** on every route and the **app shows a maintenance page** (no sign-in, sign-up or camp pages), so nobody can register with an address they do not own. If the check cannot run, it logs a warning and carries on.
 2. **Supabase, signing keys.** Project Settings → JWT Keys: an asymmetric (ECC/RSA) signing key must be current.
-3. **Vercel.** Add New → Project → import `OUTATIME-FANBOYS/buxa`. Set **Root Directory** to `apps/web` and keep **Include source files outside of the Root Directory** on (the shared packages live in `packages/`). `apps/web/vercel.json` does the rest. Add the environment variables above before the first build. Then Settings → Git → Production Branch: `develop`.
+3. **Vercel.** Add New → Project → import `OUTATIME-FANBOYS/buxa`. Set **Root Directory** to `apps/web` and keep **Include source files outside of the Root Directory** on (the shared packages live in `packages/`). `apps/web/vercel.json` does the rest. Add the environment variables above before the first build. Then Settings → Git → Production Branch: `main` (the live site). `develop` is the staging branch and is connected to the staging domain.
 4. **Region.** Settings → Functions → pick the region closest to your Supabase project, to keep database round trips short.
 5. **Supabase, sign-in links.** Authentication → URL Configuration: set **Site URL** to the Vercel address, and add `https://*.vercel.app/**` (or your team's preview pattern) to Redirect URLs so preview sign-ups work.
 6. **Optional hardening.** Supabase → Settings → Data API: turn it off. Migration `0005` already removes its access to our tables.

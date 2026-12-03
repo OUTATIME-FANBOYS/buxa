@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Class, Enrolment, PersonSummary, Session } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
 import { UiProvider } from '@buxa/middleware/providers/providers';
-import { forbidden } from '@buxa/server/http/errors';
+import { forbidden } from '@buxa/server/shared/http/errors';
 import { settle } from '@buxa/domain';
 import { seriesOf } from './seriesOf';
 
@@ -31,11 +31,11 @@ const services = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound, redirect: vi.fn(), useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services }) }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => Promise.resolve({ user: { clockFormat: null } }),
 }));
-vi.mock('@buxa/server/composers/people/camp', () => ({
+vi.mock('@buxa/server/composers/admin/people/camp', () => ({
   currentActor: () => settle(() => (session.role ? { userId: 'u1', orgId: 'o1', role: session.role } : null)),
 }));
 vi.mock('@/actions/classes', () => ({

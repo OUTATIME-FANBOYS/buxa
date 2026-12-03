@@ -67,7 +67,7 @@ Existing actions are reused; new ones are added to the matrix test (role × acti
 
 ## Screens and routes (all in `config/routes.ts`)
 
-`/camp/people` (list and search, add) · `/camp/people/new` · `/camp/people/[id]` (roles, household, membership with a status pill, badge to print, attendance history) · `/camp/check-in` (the fast screen) · `/camp/on-site` (who is here now, check-out) · `/camp/attendance` (log, filters, CSV export).
+`/camp/people` (list and search, add) · `/camp/people/new` (redirects to `/camp/people?add=person`, which opens the Add person pop-up) · `/camp/people/[id]` (roles, household, membership with a status pill, badge to print, attendance history) · `/camp/check-in` (the fast screen) · `/camp/on-site` (who is here now, check-out) · `/camp/attendance` (log, filters, CSV export).
 **Check-in screen:** one focused input that accepts a scanner or typing; large result cards with status in colour and words; a single primary action; a camera button; clear feedback. A person is never shown without their status.
 The UI reads in Server Components and writes through Server Actions, all through the same services. No `/v1` endpoints for these in this phase (the public API comes later); the shapes still live in `@buxa/contracts`.
 

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { publicEnv } from '@/config/env';
-import { AuthHero } from '@/components/components/auth';
-import { NotConfigured } from '@/components/components/auth';
-import { SignInForm } from '@/components/components/auth';
-import { MAINTENANCE_PATH, isServiceRefused } from '@buxa/server/availability';
-import { getSession } from '@buxa/server/session/index';
+import { AuthHero } from '@/components/components/shared/auth';
+import { NotConfigured } from '@/components/components/shared/auth';
+import { SignInForm } from '@/components/components/shared/auth';
+import { MAINTENANCE_PATH, isServiceRefused } from '@buxa/server/shared/availability';
+import { getSession } from '@buxa/server/shared/session/index';
 import { safeNext } from '@buxa/shared/invites/invitePath';
 
 export const metadata: Metadata = { title: 'Sign in' };

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ConfirmDialog } from '../ConfirmDialog';
+import { ConfirmDialog } from '@/components/components/shared';
 import { buttonClassName } from '@/components/atoms/Button/buttonClass';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -91,6 +91,24 @@ describe('ConfirmDialog', () => {
     const action = footerButtons()[1];
     expect(action?.className).toBe(buttonClassName({ variant: 'primary' }));
     expect(action?.querySelector('svg')).toBeNull();
+  });
+
+  it('puts the named confirmIcon before a neutral action label', () => {
+    act(() =>
+      root.render(
+        <ConfirmDialog
+          title="Unassign Ada"
+          variant="neutral"
+          confirmLabel="Unassign"
+          confirmIcon="user-minus"
+          onCancel={() => {}}
+          onConfirm={() => {}}
+        />,
+      ),
+    );
+    const action = footerButtons()[1];
+    expect(action?.querySelector('svg')).not.toBeNull();
+    expect(action?.textContent?.trim()).toBe('Unassign');
   });
 
   it('puts an extra action between Cancel and the action', () => {

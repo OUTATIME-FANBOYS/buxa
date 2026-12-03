@@ -4,14 +4,27 @@ import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
 import { loadFilterChoices, loadLogEntries, loadPeopleOptions } from '@buxa/server/composers/index.server';
 import { Notice } from '@/components/components';
-import { AttendanceCsvDownload, LogFilters } from '@/components/components/attendance';
+import { AttendanceCsvDownload, DailySummaryTable, LogFilterBar } from '@/components/components/attendance';
 import { LogTable } from '@/components/components/attendance';
 import { campActor, campClock } from '@buxa/server/composers/index.server';
-import { parseLogFilter } from '@buxa/shared';
+import { campDays, dailySummary, parseLogFilter } from '@buxa/shared';
 import { HELP_LINK_LABEL, helpLink } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
+
+/** The URL parameters the log's filters use (the same names parseLogFilter reads). */
+const FILTER_PARAMS = [
+  'from',
+  'to',
+  'personId',
+  'sessionId',
+  'classId',
+  'method',
+  'checkedInBy',
+  'status',
+  'role',
+] as const;
 
 /** The attendance log for the chosen camp days (default: today, camp time), with an optional person and the CSV download. */
 export async function AttendanceScreen({ searchParams }: { searchParams: SearchParams }) {
@@ -27,7 +40,7 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       </div>
     );
   }
-  const { timeZone, clockFormat } = await campClock(actor);
+  const { timeZone, viewerZone, clockFormat } = await campClock(actor);
   const parsed = parseLogFilter(searchParams, toLocalDate(new Date(), timeZone));
   const [people, entries, choices] = await Promise.all([
     loadPeopleOptions(actor),
@@ -35,43 +48,38 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
     loadFilterChoices(actor),
   ]);
   const canExport = authorize(actor, 'attendance:export').allow;
-  const values = parsed.ok
-    ? {
-        from: parsed.filter.from,
-        to: parsed.filter.to,
-        personId: parsed.filter.personId ?? '',
-        sessionId: parsed.filter.sessionId ?? '',
-        classId: parsed.filter.classId ?? '',
-        method: parsed.filter.method ?? '',
-        checkedInBy: parsed.filter.checkedInBy ?? '',
-        status: parsed.filter.status ?? '',
-      }
-    : {
-        from: readValue(searchParams, 'from'),
-        to: readValue(searchParams, 'to'),
-        personId: readValue(searchParams, 'personId'),
-        sessionId: readValue(searchParams, 'sessionId'),
-        classId: readValue(searchParams, 'classId'),
-        method: readValue(searchParams, 'method'),
-        checkedInBy: readValue(searchParams, 'checkedInBy'),
-        status: readValue(searchParams, 'status'),
-      };
+  const canCorrect = authorize(actor, 'attendance:override').allow;
+  // The applied filters are read from the address as typed, so the bar's chips match the URL exactly.
+  const values = Object.fromEntries(FILTER_PARAMS.map(name => [name, readValue(searchParams, name)]));
 
   return (
     <div className="page">
       <PageHeader
         title="Attendance"
-        subtitle="Who came in and out, in camp time."
-        actions={<Button href={helpLink('exports')}>{HELP_LINK_LABEL}</Button>}
+        subtitle="Who came in and out. The days are camp days."
+        actions={
+          <Button size="sm" href={helpLink('exports')}>
+            {HELP_LINK_LABEL}
+          </Button>
+        }
       />
-      <LogFilters values={values} people={people} choices={choices}>
+      {viewerZone !== timeZone && <p className="muted">Times are shown in your time zone ({viewerZone}).</p>}
+      <div className="log-toolbar">
+        <LogFilterBar values={values} people={people} choices={choices} />
         {parsed.ok && canExport && <AttendanceCsvDownload filter={parsed.filter} />}
-      </LogFilters>
+      </div>
       {!parsed.ok && <Notice tone="crit" title="Check the dates" body={parsed.message} />}
       {parsed.ok && entries.length === 0 && (
         <Empty icon="list" title="No visits for these days" body="Try a wider range, or another person." />
       )}
-      {parsed.ok && entries.length > 0 && <LogTable entries={entries} timeZone={timeZone} clockFormat={clockFormat} />}
+      {parsed.ok && entries.length > 0 && (
+        <DailySummaryTable
+          summary={dailySummary(entries, people, campDays(parsed.filter.from, parsed.filter.to), timeZone)}
+        />
+      )}
+      {parsed.ok && entries.length > 0 && (
+        <LogTable entries={entries} timeZone={viewerZone} clockFormat={clockFormat} canCorrect={canCorrect} />
+      )}
     </div>
   );
 }

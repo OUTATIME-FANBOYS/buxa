@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND');
   },
 }));
-vi.mock('@buxa/server/runtime', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({ services: { publicSessions: { getPage: () => Promise.resolve(page.value) } } }),
 }));
 

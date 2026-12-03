@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { RegistrationFormDialog } from './RegistrationFormDialog';
 
 /** The New Form button on the registration list. It opens the create pop-up, so the list stays in view. */

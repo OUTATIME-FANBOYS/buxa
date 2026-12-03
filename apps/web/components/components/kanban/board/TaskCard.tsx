@@ -7,7 +7,7 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import { firstNameOf } from '@buxa/shared/names';
 import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { Avatar } from '@/components/elements';
-import { Icon } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import { Menu } from '@/components/components';
 import { subtaskProgress } from '@buxa/shared';
 import { justDragged } from '@buxa/shared';
@@ -40,7 +40,7 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
 
   return (
     <article
-      className={`card ${dragging ? 'is-dragging' : ''} ${task.archived ? 'is-archived' : ''}`}
+      className={`card ${dragging ? 'is-dragging' : ''} ${task.archived ? 'is-archived' : ''} ${task.priority === 'critical' ? 'is-critical' : ''} priority-${task.priority}`}
       data-card-id={task.id}
       tabIndex={0}
       onPointerDown={e => {

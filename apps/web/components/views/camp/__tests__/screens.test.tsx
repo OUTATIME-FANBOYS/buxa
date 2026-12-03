@@ -39,8 +39,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/camp',
   useRouter: () => ({ push() {}, refresh() {} }),
 }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services: { orgs }, repositories: { users } }) }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services: { orgs }, repositories: { users } }) }));
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => settle(() => session.current),
   getCurrentCamp: () => settle(() => session.camp),
   toActor: (s: { user: { id: string } }, camp: Membership) => ({
@@ -49,8 +49,8 @@ vi.mock('@buxa/server/session/index', () => ({
     role: camp.role,
   }),
 }));
-vi.mock('@buxa/server/composers/camp/selectCampAction', () => ({ selectCampAction: async () => {} }));
-vi.mock('@buxa/server/composers/auth/signOut', () => ({ signOut: async () => {} }));
+vi.mock('@buxa/server/composers/admin/camp/selectCampAction', () => ({ selectCampAction: async () => {} }));
+vi.mock('@buxa/server/composers/shared/auth/signOut', () => ({ signOut: async () => {} }));
 vi.mock('@/components/components/camp/NewCampForm', () => ({
   NewCampForm: ({ first }: { first: boolean }) => `NEW-CAMP-${first ? 'FIRST' : 'EXTRA'}`,
 }));
@@ -139,9 +139,9 @@ describe('CampFrame', () => {
       'Home',
       'Sessions',
       'Registration',
+      'Attendance',
       'Check-in',
       'On site',
-      'Attendance',
       'My tasks',
       'Projects',
       'Boards',

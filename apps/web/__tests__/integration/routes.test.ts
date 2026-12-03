@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreatedOrgSchema, ErrorBodySchema, MeSchema, MembersSchema, OrgSchema } from '@buxa/contracts';
-import { InMemoryStore } from '@buxa/server/__tests__/fakes';
+import { InMemoryStore } from '@buxa/server/shared/__tests__/fakes';
 import { call, startRuntime } from './harness';
-import { createTestIdentityProvider } from '@buxa/server/__tests__/tokens';
+import { createTestIdentityProvider } from '@buxa/server/shared/__tests__/tokens';
 import { IdBody } from '../types';
 import { requirePresent } from '@buxa/domain';
 

@@ -4,7 +4,7 @@ import type { HouseholdMember } from '@buxa/contracts';
 import { HouseholdMemberRow } from '@/components/components/people';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/unlinkHouseholdAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/unlinkHouseholdAction', () => ({
   unlinkHouseholdAction: () => settle(() => ({ status: 'idle' })),
 }));
 

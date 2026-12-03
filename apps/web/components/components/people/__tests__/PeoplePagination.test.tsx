@@ -5,30 +5,30 @@ import { PeoplePagination } from '@/components/components/people';
 const base = { params: { q: 'Lee', role: 'camper' as const, page: 1 }, from: 1, to: 25, total: 143, pageCount: 6 };
 
 /** The Previous and Next buttons: a disabled button, or a link to the other page. */
+/** The Previous or Next control, found by its accessible name (the buttons are icons). */
 const control = (html: string, label: string) => {
-  const link = html.match(new RegExp(`<a[^>]*href="([^"]*)"[^>]*>${label}</a>`));
-  const button = html.match(new RegExp(`<button[^>]*disabled=""[^>]*>${label}</button>`));
+  const tag = html.match(new RegExp(`<(a|button)[^>]*aria-label="${label}"[^>]*>`))?.[0] ?? '';
 
-  return { disabled: button !== null, href: link?.[1]?.replaceAll('&amp;', '&') };
+  return { disabled: /\sdisabled=""/.test(tag), href: tag.match(/href="([^"]*)"/)?.[1]?.replaceAll('&amp;', '&') };
 };
 
 describe('PeoplePagination', () => {
   it('disables Previous on the first page and links Next to the second', () => {
     const html = renderToStaticMarkup(<PeoplePagination {...base} page={1} />);
-    expect(control(html, 'Previous').disabled).toBe(true);
-    expect(control(html, 'Next')).toEqual({ disabled: false, href: '/camp/people?page=2&q=Lee&role=camper' });
+    expect(control(html, 'Previous page').disabled).toBe(true);
+    expect(control(html, 'Next page')).toEqual({ disabled: false, href: '/camp/people?page=2&q=Lee&role=camper' });
   });
 
   it('disables Next on the last page and links Previous back to the one before', () => {
     const html = renderToStaticMarkup(<PeoplePagination {...base} page={6} from={126} to={143} />);
-    expect(control(html, 'Next').disabled).toBe(true);
-    expect(control(html, 'Previous')).toEqual({ disabled: false, href: '/camp/people?page=5&q=Lee&role=camper' });
+    expect(control(html, 'Next page').disabled).toBe(true);
+    expect(control(html, 'Previous page')).toEqual({ disabled: false, href: '/camp/people?page=5&q=Lee&role=camper' });
   });
 
   it('enables both buttons on a middle page', () => {
     const html = renderToStaticMarkup(<PeoplePagination {...base} page={3} from={51} to={75} />);
-    expect(control(html, 'Previous').disabled).toBe(false);
-    expect(control(html, 'Next').disabled).toBe(false);
+    expect(control(html, 'Previous page').disabled).toBe(false);
+    expect(control(html, 'Next page').disabled).toBe(false);
   });
 
   it('shows the range, the total and the page label, centred in a labelled bar', () => {
@@ -43,7 +43,7 @@ describe('PeoplePagination', () => {
       <PeoplePagination params={base.params} page={1} pageCount={1} from={1} to={1} total={1} />,
     );
     expect(html).toContain('Showing 1 to 1 of 1 person');
-    expect(control(html, 'Previous').disabled).toBe(true);
-    expect(control(html, 'Next').disabled).toBe(true);
+    expect(control(html, 'Previous page').disabled).toBe(true);
+    expect(control(html, 'Next page').disabled).toBe(true);
   });
 });

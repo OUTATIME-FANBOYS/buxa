@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 interface Props {
   busy: boolean;

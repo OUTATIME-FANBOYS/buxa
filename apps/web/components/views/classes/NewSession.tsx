@@ -4,7 +4,7 @@ import { currentActor } from '@buxa/server/composers/index.server';
 import { can } from '@buxa/domain';
 import { FORBIDDEN_MANAGE } from '@buxa/shared';
 import { NewSessionForm } from '@/components/components/classes/forms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { notFound } from 'next/navigation';
 
 /** Create a session (its date range). Viewers get the forbidden state and no form. The Sessions page opens the same form in a dialog. */

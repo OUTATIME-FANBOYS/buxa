@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef } from 'react';
-import { Button } from '@/components/elements';
-import { Checkbox, Select, TextField } from '@/components/atoms';
+import { Checkbox, Select, TextField, Button } from '@/components/atoms';
 import { fieldError, idle } from '@buxa/shared';
 import { linkHouseholdAction } from '@/actions/people';
 import { FormMessage } from './FormMessage';
@@ -74,7 +73,7 @@ export function LinkHouseholdForm({
         )}
       </div>
       {err('canPickup') && (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {err('canPickup')}
         </p>
       )}

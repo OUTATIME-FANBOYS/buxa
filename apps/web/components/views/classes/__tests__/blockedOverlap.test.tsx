@@ -10,7 +10,7 @@ import { idle } from '@buxa/shared';
 import { ActionMessage } from '@/components/components/classes/forms/ActionMessage';
 import { attempt } from '@buxa/server/classes/outcome';
 import { refusalError } from '@buxa/server/classes/errors';
-import { enrolAction } from '@buxa/server/composers/classes/enrolAction';
+import { enrolAction } from '@buxa/server/composers/operations/classes/enrolAction';
 import { seriesOf } from './seriesOf';
 
 // The blocked-overlap path end to end: the service refuses a clash, the outcome carries the clashing class, the composer hands its
@@ -37,11 +37,11 @@ const notFound = vi.hoisted(() =>
 );
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ notFound, redirect: vi.fn(), useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@buxa/server/runtime', () => ({ getRuntime: () => ({ services }) }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => Promise.resolve({ user: { clockFormat: null } }),
 }));
-vi.mock('@buxa/server/composers/people/camp', () => ({
+vi.mock('@buxa/server/composers/admin/people/camp', () => ({
   currentActor: () => settle(() => (session.role ? { userId: 'u1', orgId: 'o1', role: session.role } : null)),
 }));
 const { ClassPage } = await import('@/components/views/classes');

@@ -19,7 +19,7 @@ import {
   SeriesDaysPanel,
 } from '@/components/components/classes';
 import { EnrolForm, NewClassButton } from '@/components/components/classes/forms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * The Classes tab of a session: its date range and its class series, one row each, and a chosen series' details, days, holds,

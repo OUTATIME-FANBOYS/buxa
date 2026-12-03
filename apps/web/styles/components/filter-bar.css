@@ -1,0 +1,78 @@
+/*
+ * The "Add filter" bar (AddFilterBar): the add button, then one chip per applied filter. Chips have a dashed outline, so they read
+ * as filters, not as tags. Colours are tokens only. The filter values pop-up uses the menu styles; these rules only add its rows.
+ */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 30px;
+  padding: 0 var(--s1) 0 var(--s3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-pill, 999px);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-s);
+}
+.filter-chip-kind {
+  color: var(--muted);
+}
+.filter-chip-value {
+  font-weight: 600;
+}
+.filter-chip-remove {
+  min-width: 24px;
+  min-height: 24px;
+}
+.filter-kinds,
+.filter-values {
+  display: grid;
+  /* Fill the pop-up's inner width, so the rows sit the same distance from both edges. */
+  width: 100%;
+  /* The pop-up's own minimum width sets the menu's width. */
+  max-width: min(200px, 90vw);
+  /* The search field and the rows use this height, so the Person list is slimmer. */
+  --control-h: 30px;
+}
+.filter-kind,
+.filter-value {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 400;
+}
+.filter-value-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-values {
+  max-height: min(50vh, 360px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.filter-values-search {
+  box-sizing: border-box;
+  width: calc(100% - var(--s1) * 2);
+  margin: var(--s1);
+  font-size: var(--fs-s);
+}
+/* In the date range, All lines up with the From and To fields: its label starts at the same left edge. */
+.filter-range > .filter-value {
+  padding-inline: 0 !important;
+}
+.filter-range {
+  gap: var(--s2);
+  padding: var(--s2);
+  width: 200px;
+  max-width: min(200px, 90vw);
+}

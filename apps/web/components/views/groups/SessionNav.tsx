@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ROUTES, assignPath, groupsPath, sessionPath } from '@/config/routes';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** The session's breadcrumb, and the links between its Groups and rooms page and its Assign page. */
 export function SessionNav({

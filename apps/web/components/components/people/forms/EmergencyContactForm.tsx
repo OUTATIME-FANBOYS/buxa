@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useEffect } from 'react';
-import { Button } from '@/components/elements';
-import { HiddenField, TextField } from '@/components/atoms';
+import { HiddenField, TextField, Button } from '@/components/atoms';
 import { fieldError, idle } from '@buxa/shared';
 import { updateEmergencyContactAction } from '@/actions/people';
 import { FormMessage } from './FormMessage';

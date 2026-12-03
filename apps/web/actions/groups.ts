@@ -1,9 +1,9 @@
 'use server';
 
-import { assignAction as assignActionImpl } from '@buxa/server/composers/groups/assignAction';
-import { saveGroupAction as saveGroupActionImpl } from '@buxa/server/composers/groups/saveGroupAction';
-import { saveRoomAction as saveRoomActionImpl } from '@buxa/server/composers/groups/saveRoomAction';
-import { unassignAction as unassignActionImpl } from '@buxa/server/composers/groups/unassignAction';
+import { assignAction as assignActionImpl } from '@buxa/server/composers/operations/groups/assignAction';
+import { saveGroupAction as saveGroupActionImpl } from '@buxa/server/composers/operations/groups/saveGroupAction';
+import { saveRoomAction as saveRoomActionImpl } from '@buxa/server/composers/operations/groups/saveRoomAction';
+import { unassignAction as unassignActionImpl } from '@buxa/server/composers/operations/groups/unassignAction';
 
 // Server action wrappers for the groups, rooms and assign screens. Client components import this module, never @buxa/server. Next.js
 // allows only async functions to be exported from a 'use server' file, so each action is wrapped rather than re-exported.

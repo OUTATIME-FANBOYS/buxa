@@ -1,6 +1,6 @@
 # Phase 4: seats, groups and rosters
 
-Status: **in progress.** Groups, rooms, assignments, the ratio override and the Groups and Assign screens are built on branch `v0.4/feat/groups-rooms-assignments` (migration 0047). The rest is listed under "Not built yet" below. Roadmap row: "Seats & rosters: groups, cabins, rooms, assign people, per-session check-in."
+Status: **merged into `develop`.** The sections below record what each part built and in which order (groups and rooms first, from migration 0047, then the later additions). "Not built yet" lists what is still missing. Roadmap row: "Seats & rosters: groups, cabins, rooms, assign people, per-session check-in."
 Depends on: phases 2 and 3.
 
 ## Moved from phase 3: seat holds and the waitlist
@@ -10,8 +10,6 @@ Built on branch `v0.3/feat/seat-holds`: holds reserve a place for a child (recor
 Built on branch `v0.3/feat/registration-holds` (migration 0043): the scheduled job `GET /api/cron/release-expired-holds` releases expired holds in every camp and promotes waitlists, guarded by `CRON_SECRET` (see `docs/deploy.md`). The `completed` release reason is in the table.
 
 Built on branch `v0.3/feat/class-registration` (migration 0046): seats, holds and the waitlist sit on classes. A registration takes a hold for each child and class (15 minutes), a full class waitlists the child in order, confirmation releases each hold as `completed` and creates the enrolment, and a freed place goes to the first waitlisted child. The class page shows the held places and the waitlist in order, with a button to move the next camper off the waitlist when a place is free (`seatHolds.promoteWaitlist`, audited as `enrolment.promote`). Holds are listed by `seatHolds.listActiveHolds` (staff with `holds:manage`).
-
-Built on branch `v0.4/feat/camp-holds-screen`: the camp-wide holds screen at `/camp/holds` (Operations, under Registration). It lists every live hold in the camp, in order of expiry, with the session, class, family, child, when the hold was placed and when it expires (in camp time), and a session filter. Each class's waitlist sits beside it, in join order, with each family's name and when the camper joined. It is read only; promotion stays on the class page. Both reads are one query each (`ClassRepository.listCampActiveHolds` and `listCampWaitlists`, Postgres and in memory, with a contract test), and both need `registration:read`, so staff, admins and the owner see the screen and teachers and viewers do not.
 
 Built on branch `v0.4/feat/session-checkin` (migration 0049): per-session check-in. The check-in screen has a Session select listing the camp's sessions in progress today or starting today (camp time); with one such session it is pre-selected. A check-in names its session (`check_ins.session_id`, nullable, so camp-day visits keep null), and a camp with a session in progress today must name one. A camper with no active assignment (group and room) in that session is still checked in, with `check_ins.session_unassigned` set, the flag in the attendance audit entry, and the small note "Not assigned to a group in this session" on the result. Camps without sessions are unchanged. The on-site list has no session column, so it is unchanged.
 
@@ -79,12 +77,17 @@ Built on branch `v0.4/fix/teacher-person-link`. Decision (owner): a class's teac
 - **Removed.** The Teachers section on the session page, `setTeachers` and `listTeacherAssignments`, their server action, and their tests. The Edit class popup and its save path are unchanged.
 - **Backfill and the unmatched-row rule.** Migration `0051` links each `class_teachers` login to the one person in the camp with the same email (case-insensitive, trimmed) when that is unambiguous: one matching person, not already linked, and matched by one login only. It copies each linked row into `session_instructors` once. A row with no unambiguous match is not copied, is listed in a migration NOTICE (class and email), and keeps `class_teachers` in place. The owner reviews those rows and links or re-adds them by hand. Only when every row matches is `class_teachers` dropped (with its trigger and its assignment function). The migration test covers both outcomes.
 
+## Added later: check-in, time zones and the 23:00 check-out
+
+- **Check-in screen.** It opens on "Scan or find" (`CheckInTabs`, `apps/shared/src/attendance/checkInTabs.ts`). "Scan with camera" opens a "Scan a badge" pop-up; the camera starts when it opens and stops when it closes (`ScanPanel`). The "Email/Phone" tab checks a family in with the desk code sent to its registration email, and lists the phones that verified for the check-in link, each with a revoke (`DeskFamilyCheckIn`, `PhonesVerifiedPanel`). The "Check-in link" tab holds the camp's gate link.
+- **Scanned check-out.** A scanned person who is already on site gets the check-out form (`ScanCheckOut`): a child chooses who collects them, and an admin may override with a reason.
+- **Correcting a closed visit.** An owner or admin (`attendance:override`) corrects the times of a closed visit from the attendance log (`CorrectVisitButton`, `correctVisit`; the rules are `decideVisitCorrection` in `@buxa/domain`). Staff are refused with a 403.
+- **Time zones.** A camp's zone is `orgs.timezone` and decides which camp day a visit belongs to. Times are read in the viewer's zone: the browser's zone is stored in the `buxa_tz` cookie (`VIEWER_TIME_ZONE_COOKIE`, set by `ViewerTimeZone`), and the camp's zone is used when the cookie is missing or not a valid zone (`apps/shared/src/time.ts`).
+- **Automatic 23:00 check-out, campers only.** The rule (`packages/domain/src/attendance/autoCheckOut.ts`): an open camper visit closes at 23:00 camp time on the day it started, or at its check-in time when that is later. Staff visits stay open. `closeCamperVisitsEverywhere` (`AttendanceService`) closes them in every camp, writes `attendance.auto_check_out` per visit, and notifies each camp's owners and admins when visits were closed. It runs from `GET /api/cron/close-visits` with `CRON_SECRET`, once a day at 12:00 UTC (`apps/web/vercel.json`). See `docs/deploy.md`.
+
 ## Not built yet
 
-- **Roster exports** (CSV and printable page), and the export guard for viewers and CSV formula neutralisation.
-- **Per-session check-in** that records the session and flags a camper who is not assigned to it.
-- **A camp-wide holds screen** (holds across every class, not one class at a time). Phase 3 still shows holds for one class only.
-- **Hold length per camp.** Holds are fixed at 15 minutes (`SEAT_HOLD_MINUTES`).
+- **A camp-wide holds screen** (every live hold across all classes, at `/camp/holds`). It was built on branch `v0.4/feat/camp-holds-screen` and then removed: it had no route and no menu item, and it was taken out of the sidebar earlier. Holds are shown per session, on the session's Holds tab.
 
 ## Acceptance criteria
 

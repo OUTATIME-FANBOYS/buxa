@@ -4,7 +4,7 @@ import { migrate } from '@buxa/db';
 import type { z } from 'zod';
 import { ErrorBodySchema, MeSchema, MembersSchema, OrgSchema } from '@buxa/contracts';
 import { call as callRoute, startRuntime } from './harness';
-import { ISSUER as ISS, createTestIdentityProvider, type TokenOptions } from '@buxa/server/__tests__/tokens';
+import { ISSUER as ISS, createTestIdentityProvider, type TokenOptions } from '@buxa/server/shared/__tests__/tokens';
 import { IdBody, NameBody } from '../types';
 import { requirePresent } from '@buxa/domain';
 

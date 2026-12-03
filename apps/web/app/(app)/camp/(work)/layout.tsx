@@ -4,10 +4,10 @@ import { CampSwitcher } from '@/components/components/camp';
 import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
-import { getCurrentCamp, requireSession, toActor } from '@buxa/server/session/index';
-import { teachingViewOf } from '@buxa/server/composers/members/withMemberOptions';
+import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
+import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
-import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
+import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
 /**
  * The shell for the work pages: home, tasks, projects, boards, calendar, agents and reports.

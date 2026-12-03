@@ -6,7 +6,7 @@ import { currentActor } from '@buxa/server/composers/index.server';
 import { FORBIDDEN_MANAGE } from '@buxa/shared';
 import { loadSessionPage, loadPeopleWithRole } from '@buxa/server/composers/index.server';
 import { ClassForm } from '@/components/components/classes/forms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** Add a class to one session (its time range, ages, camp size and location). Viewers get the forbidden state; an unknown session is not found. */
 export async function NewClass({ sessionId }: { sessionId: string }) {

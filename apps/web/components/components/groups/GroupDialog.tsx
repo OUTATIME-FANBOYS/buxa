@@ -6,8 +6,7 @@ import { fieldError, idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { saveGroupAction } from '@/actions/groups';
 import { FormPopUp } from '@/components/components';
-import { Button } from '@/components/elements';
-import { HiddenField, TextField } from '@/components/atoms';
+import { HiddenField, TextField, Button } from '@/components/atoms';
 import { ActionMessage } from '@/components/components/classes/forms';
 
 const FORM_ID = 'group-form';

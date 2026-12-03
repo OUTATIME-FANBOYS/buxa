@@ -1,6 +1,6 @@
 import type { Household } from '@buxa/contracts';
 import { householdPath, ROUTES } from '@/config/routes';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { LinkHouseholdForm, type PersonOption } from '@/components/components/people/forms';
 import { PersonFinder } from '@/components/components/people/forms';
 import { HouseholdMemberRow } from './HouseholdMemberRow';

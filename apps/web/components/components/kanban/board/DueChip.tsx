@@ -1,4 +1,5 @@
-import { Icon, Pill } from '@/components/elements';
+import { Pill } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import type { Tone } from '@buxa/shared';
 import { dueInfo, type DueTone } from '@buxa/shared';
 
@@ -10,6 +11,17 @@ export const DueChip = ({ due, kind }: { due?: string; kind: 'open' | 'active' |
   const d = dueInfo(due, kind);
   if (!d) {
     return null;
+  }
+
+  // Overdue by two days or more: the clock-alert icon and the day count. The full wording is for screen readers only.
+  if (d.overdue) {
+    return (
+      <Pill tone={TONE[d.tone]} dot={false} className="due">
+        <Icon name="clock-alert" size={12} />
+        {d.shortLabel}
+        <span className="sr-only">{d.label}</span>
+      </Pill>
+    );
   }
 
   return (

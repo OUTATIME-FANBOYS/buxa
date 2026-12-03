@@ -1,6 +1,6 @@
 # apps/web
 
-The Buxa web app: a Next.js 16 app (App Router) that serves the pages, the `/v1` route handlers and the server actions the browser calls. It is the only app that renders HTML. The business rules live in `packages/domain` and `apps/server`, not here.
+The Buxa web app: a Next.js 16 app (App Router) that serves the pages, the `/v1` route handlers and the server actions the browser calls. It is the only app that renders HTML. The business rules live in `libs/domain` and `layers/server`, not here.
 
 ## What it may import
 
@@ -25,7 +25,7 @@ Client code never reaches the server package. Any module marked `'use client'`, 
 - `app/layout.tsx`: root layout.
 - `proxy.ts`: request gate (nonce, headers, session refresh).
 - `app/(app)/camp/(operations)/check-in/page.tsx`: an example screen. It renders `components/views/attendance/CheckInScreen`.
-- `app/v1/*/route.ts`: JSON route handlers built with `authedRoute` from `@buxa/server/http/route`.
+- `app/v1/*/route.ts`: JSON route handlers built with `authedRoute` from `@buxa/server/shared/http/route`.
 - `actions/*.ts`: the server actions client code calls.
 
 ## Tests

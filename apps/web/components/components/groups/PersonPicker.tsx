@@ -110,7 +110,7 @@ export function PersonPicker({
         </select>
       </div>
       {error ? (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {error}
         </p>
       ) : null}

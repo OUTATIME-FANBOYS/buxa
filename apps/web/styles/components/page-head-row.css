@@ -6,6 +6,20 @@
 .page-head-row {
   align-items: center;
 }
+/*
+ * The controls beside a page title (the row's controls, and PageHeader's actions on the Sessions page) share one height:
+ * the compact 36px the check-in row uses. Touch screens get 44px. Buttons and fields read --control-h.
+ */
+.page-head-controls,
+.page-actions {
+  --control-h: var(--control-compact);
+}
+@media (pointer: coarse) {
+  .page-head-controls,
+  .page-actions {
+    --control-h: var(--control-touch);
+  }
+}
 .page-head-controls {
   display: flex;
   flex-wrap: wrap;

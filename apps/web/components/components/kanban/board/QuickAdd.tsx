@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Column, Project } from '@buxa/shared';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 export function QuickAdd({ project, column, onDone }: { project: Project; column: Column; onDone: () => void }) {
   const { actions, me } = useStore();
@@ -47,7 +47,7 @@ export function QuickAdd({ project, column, onDone }: { project: Project; column
         }}
       />
       {err && (
-        <span className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <span className="field-error" role="alert">
           {err}
         </span>
       )}

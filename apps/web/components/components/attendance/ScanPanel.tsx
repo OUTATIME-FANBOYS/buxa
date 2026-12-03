@@ -1,45 +1,50 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { CameraScanner, canReadQrWithCamera, type CameraScannerHandle } from '@/components/components/scanner';
-import { ScanField, type ScanFieldHandle } from '@/components/components/scanner';
-import { Button } from '@/components/elements';
+import { useEffect, useRef, useState } from 'react';
+import {
+  CameraScanner,
+  canReadQrWithCamera,
+  type CameraScannerHandle,
+} from '@/components/components/attendance/scanner';
+import { Dialog } from '@/components/components/shared';
+import { Button } from '@/components/atoms';
 
 interface Props {
-  scanRef: RefObject<ScanFieldHandle | null>;
   disabled: boolean;
   onCode: (raw: string) => void;
 }
 
 /**
- * The one scan field (handheld scanner or typing), and the one camera button. A tap opens the camera panel and starts the camera
- * in the same tap; the same button closes it and stops the camera.
+ * The one way to scan a badge: a camera button that opens a "Scan a badge" dialog. The camera starts when the dialog opens and stops
+ * when it closes. A successful read sends the code up and closes the dialog. Focus returns to the button when the dialog closes.
  */
-export function ScanPanel({ scanRef, disabled, onCode }: Props) {
-  const [camera, setCamera] = useState(false);
-  // Shown until the page loads, so the server markup matches the first client render; hidden if the browser has no QR camera.
+export function ScanPanel({ disabled, onCode }: Props) {
+  const [open, setOpen] = useState(false);
+  // Shown until the page loads, so the server markup matches the first client render; hidden if the browser has no camera API.
   const [cameraSupported, setCameraSupported] = useState(true);
   const toggle = useRef<HTMLButtonElement>(null);
   const scanner = useRef<CameraScannerHandle>(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     setCameraSupported(canReadQrWithCamera());
   }, []);
 
-  const openCamera = () => {
-    setCamera(true);
-    scanner.current?.start();
-  };
+  // When the dialog closes, focus goes back to the button that opened it. The camera starts from the scanner itself (startOnMount).
+  useEffect(() => {
+    if (!open && wasOpen.current) {
+      toggle.current?.focus();
+    }
+    wasOpen.current = open;
+  }, [open]);
 
-  const closeCamera = () => {
+  const closeDialog = () => {
     scanner.current?.stop();
-    setCamera(false);
-    toggle.current?.focus();
+    setOpen(false);
   };
 
   return (
     <div className="scan-panel">
-      <ScanField ref={scanRef} label="Scan a badge, or type a code" disabled={disabled} onScan={onCode} />
       {cameraSupported ? (
         <Button
           variant="primary"
@@ -47,25 +52,36 @@ export function ScanPanel({ scanRef, disabled, onCode }: Props) {
           type="button"
           size="lg"
           className="btn-camera"
-          aria-expanded={camera}
-          aria-controls="camera-scanner"
-          onClick={() => (camera ? closeCamera() : openCamera())}
+          disabled={disabled}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
         >
-          {camera ? 'Close camera' : 'Scan with camera'}
+          Scan with camera
         </Button>
       ) : (
-        <p role="status">Use the scanner field or type the name. This browser cannot read QR codes with the camera.</p>
+        <p role="status">This browser cannot use the camera to scan a badge. Find the name on the page instead.</p>
       )}
-      <div id="camera-scanner" className="camera-slot" hidden={!camera}>
-        <CameraScanner
-          ref={scanner}
-          onScan={raw => {
-            onCode(raw);
-            setCamera(false);
-            toggle.current?.focus();
-          }}
-        />
-      </div>
+      {open && (
+        <Dialog
+          title="Scan a badge"
+          onClose={closeDialog}
+          className="scan-dialog"
+          footer={
+            <Button variant="glass" type="button" onClick={closeDialog}>
+              Cancel
+            </Button>
+          }
+        >
+          <CameraScanner
+            ref={scanner}
+            startOnMount
+            onScan={raw => {
+              onCode(raw);
+              setOpen(false);
+            }}
+          />
+        </Dialog>
+      )}
     </div>
   );
 }

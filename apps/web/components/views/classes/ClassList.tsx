@@ -7,7 +7,7 @@ import { FORBIDDEN_READ } from '@buxa/shared';
 import { loadSessions } from '@buxa/server/composers/index.server';
 import { DeletedSessionToast, SessionsTable } from '@/components/components/classes';
 import { NewSessionButton } from '@/components/components/classes/forms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * The camp's sessions: each one a date range that holds classes. Anyone who can read classes sees them; only staff with

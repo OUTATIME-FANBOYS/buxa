@@ -1,8 +1,8 @@
-import type { Logger } from '@buxa/server/log';
-import type { Runtime } from '@buxa/server/runtime';
+import type { Logger } from '@buxa/server/shared/log';
+import type { Runtime } from '@buxa/server/shared/runtime';
 import { loginPrivilegesOf, privilegeProblems, UNRESTRICTED_LOGIN_MESSAGE } from '@buxa/db';
-import { publicRoute } from '@buxa/server/http/route';
-import { RATE_RULES, clientAddress, type RateLimiter } from '@buxa/server/rateLimit/limiter';
+import { publicRoute } from '@buxa/server/shared/http/route';
+import { RATE_RULES, clientAddress, type RateLimiter } from '@buxa/server/shared/rateLimit/limiter';
 
 export const dynamic = 'force-dynamic';
 

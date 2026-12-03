@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttendanceEntry, PersonSummary } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
-import type { OnSiteEntry } from '@buxa/server/services/attendance/AttendanceService';
+import type { OnSiteEntry } from '@buxa/server/attendance/AttendanceService';
 import type { LogFilterChoices } from '@buxa/shared/attendance/types';
 import { settle } from '@buxa/domain';
 
@@ -33,7 +33,7 @@ const services = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound, useRouter: () => ({ refresh() {}, push() {} }) }));
-vi.mock('@buxa/server/runtime', () => ({
+vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({
     services,
     // A teacher's instructor flag and member options are read here (withMemberOptions): only a teacher is an instructor, and none are on.
@@ -45,7 +45,7 @@ vi.mock('@buxa/server/runtime', () => ({
     },
   }),
 }));
-vi.mock('@buxa/server/session/index', () => ({
+vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => settle(() => ({ user: { id: 'u1', email: 'a@example.test', name: 'Ada' }, memberships: [] })),
   getCurrentCamp: () =>
     settle(() => (session.camp ? { orgId: 'o1', role: session.role, name: 'Sunrise', slug: 'sunrise' } : null)),
@@ -56,23 +56,21 @@ vi.mock('@buxa/server/session/index', () => ({
     instructor: camp.role === 'teacher',
   }),
 }));
-vi.mock('@/components/components/scanner/ScanField', () => ({
-  ScanField: ({ label }: { label: string }) => `SCAN:${label}`,
-}));
-vi.mock('@/components/components/scanner/CameraScanner', () => ({
+vi.mock('@/components/components/attendance/scanner', () => ({
   CameraScanner: () => 'CAMERA',
   canReadQrWithCamera: () => true,
 }));
-vi.mock('@buxa/server/composers/attendance/searchPeople', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/searchPeople', () => ({
   searchPeopleAction: () => settle(() => ({ kind: 'ok', value: [] })),
 }));
-vi.mock('@buxa/server/composers/attendance/checkIn', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkIn', () => ({
   checkInAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'archived' } })),
 }));
-vi.mock('@buxa/server/composers/attendance/checkOut', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkOut', () => ({
   checkOutAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'not_on_site' } })),
 }));
 
+vi.mock('next/headers', () => ({ cookies: () => Promise.resolve({ get: () => undefined }) }));
 const { CheckInScreen } = await import('@/components/views/attendance');
 const { OnSiteScreen } = await import('@/components/views/attendance');
 const { AttendanceScreen } = await import('@/components/views/attendance');
@@ -125,34 +123,37 @@ afterEach(() => {
 describe('CheckInScreen', () => {
   it('shows the console to someone who may record attendance', async () => {
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
-    expect(html).toContain('SCAN:Scan a badge, or type a code');
+    expect(html).not.toContain('id="scan-code"');
+    expect(html).not.toContain('type a code');
     expect(html).toContain('Find by name');
     expect(html).toContain('Scan with camera');
   });
 
-  it('gives the scan tab first, with the four tab labels and the new subtext', async () => {
+  it('gives Scan or find first, then Email/Phone, with the new subtext', async () => {
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: {} }));
-    expect(html).toContain('Check people in: scan a badge, find a name, or check in a family by email.');
-    expect(html).toContain('Scan or find');
-    expect(html).toContain('Family by email');
-    expect(html).toContain('Phones verified');
-    // Staff do not make the link, so its tab is not offered.
-    expect(html).not.toContain('Check-in link');
+    expect(html).toContain('Check people in: scan a badge, find a name, or check in a family by email or phone.');
+    expect(html.indexOf('Scan or find')).toBeLessThan(html.indexOf('Email/Phone'));
   });
 
-  it('offers the check-in link tab to someone who may update the camp, and opens it from the URL', async () => {
+  it('shows the check-in link tab as not developed yet', async () => {
     session.role = 'admin';
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
     expect(html).toContain('Check-in link');
-    expect(html).toContain('Make the check-in link');
+    expect(html).toContain('The check-in link is not developed yet.');
   });
 
-  it('shows Scan or find for an unknown or hidden tab', async () => {
+  it('shows the verified phones under the family tab', async () => {
+    const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'family' } }));
+    expect(html).toContain('Verified phones');
+    expect(html).toContain('No phone has verified yet.');
+  });
+
+  it('shows Scan or find for an unknown or retired tab', async () => {
     const unknown = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'nope' } }));
     expect(unknown).toContain('Find by name');
     session.role = 'staff';
-    const hidden = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
-    expect(hidden).not.toContain('Make the check-in link');
+    const retired = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'phones' } }));
+    expect(retired).toContain('Find by name');
   });
 
   it('gives a viewer a friendly answer, not an error', async () => {
@@ -242,8 +243,24 @@ describe('AttendanceScreen', () => {
       checkedInBy: staff,
       status: 'checked_out',
     });
-    expect(html).toContain(`<option value="${session}" selected="">Summer 1</option>`);
-    expect(html).toContain(`<option value="${staff}" selected="">Rosa Diaz</option>`);
+    // The "Add filter" bar shows each applied filter as a chip: its kind, and the choice's name (not its id).
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Session</span><span class="filter-chip-value">Summer 1</span>',
+    );
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Class</span><span class="filter-chip-value">Swim Juniors</span>',
+    );
+    expect(html).toContain('<span class="filter-chip-kind">Method</span><span class="filter-chip-value">Manual</span>');
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Checked in by</span><span class="filter-chip-value">Rosa Diaz</span>',
+    );
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Status</span><span class="filter-chip-value">Checked out</span>',
+    );
+    expect(html).toContain(
+      '<span class="filter-chip-kind">Date range</span><span class="filter-chip-value">2026-11-10 to 2026-11-12</span>',
+    );
+    expect(html).not.toContain(session);
   });
 
   it('shows the dates problem and no rows when the range runs backwards', async () => {
@@ -260,7 +277,8 @@ describe('AttendanceScreen', () => {
     services.attendance.log.mockResolvedValue([]);
     const html = renderToStaticMarkup(await AttendanceScreen({ searchParams: {} }));
     expect(services.attendance.log).toHaveBeenCalledWith(expect.anything(), { from: '2026-11-14', to: '2026-11-14' });
-    expect(html).toContain('value="2026-11-14"');
+    // With no dates in the address the bar shows no date chip: the range comes from today, not the URL.
+    expect(html).not.toContain('filter-chip-kind">Date range');
     expect(html).toContain('No visits for these days');
   });
 

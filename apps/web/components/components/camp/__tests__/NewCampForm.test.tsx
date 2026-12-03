@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NewCampForm } from '@/components/components/camp';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/camp/createCampAction', () => ({
+vi.mock('@buxa/server/composers/admin/camp/createCampAction', () => ({
   createCampAction: () => settle(() => ({ status: 'idle' })),
 }));
 
@@ -25,5 +25,11 @@ describe('NewCampForm', () => {
     expect(html).toMatch(/<label[^>]*>Camp name<\/label>/);
     expect(html).toMatch(/<label[^>]*>Address<\/label>/);
     expect(html).toContain('>Create camp</button>');
+  });
+  it('cannot be sent before the browser zone is read: the server render has no zone and the button is off', () => {
+    const html = renderToStaticMarkup(<NewCampForm first />);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Create camp<\/button>/);
+    expect(html).toContain('name="timezone"');
+    expect(html).not.toContain('Camp time zone:');
   });
 });

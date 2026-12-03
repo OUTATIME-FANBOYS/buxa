@@ -13,7 +13,7 @@ import {
   seriesDaysLabel,
   type CamperRecord,
 } from '@buxa/shared';
-import { Button, Checkbox, DatePicker, FileField, RadioGroup, Select, TextField } from '@/components/elements';
+import { Button, Checkbox, DatePicker, FileField, RadioGroup, Select, TextField } from '@/components/atoms';
 import { registrationFormFilePath, registrationFormPath } from '@/config/routes';
 import { submitRegistrationAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';

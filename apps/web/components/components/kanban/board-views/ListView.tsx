@@ -7,10 +7,8 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { Avatar } from '@/components/elements';
 import { Empty } from '@/components/components';
-import { Icon } from '@/components/elements';
-import { Button } from '@/components/elements';
-import { StatusPill } from '@/components/components/kanban/StatusPill';
-import { Checkbox } from '@/components/atoms';
+import { KanbanStatusPill } from '@/components/components/kanban/KanbanStatusPill';
+import { Checkbox, Icon, Button } from '@/components/atoms';
 import { DueChip } from '@/components/components/kanban/board';
 import { PRIORITY_RANK, subtaskProgress } from '@buxa/shared';
 
@@ -124,7 +122,7 @@ export function ListView({
                     )}
                   </div>
                 </td>
-                <td className="c-status">{column && <StatusPill column={column} />}</td>
+                <td className="c-status">{column && <KanbanStatusPill column={column} />}</td>
                 <td className="c-prio">
                   <PriorityMark priority={t.priority} label />
                 </td>

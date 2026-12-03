@@ -8,7 +8,9 @@ import { ArchivePersonButton } from '@/components/components/people/forms';
 import { settle, requirePresent } from '@buxa/domain';
 
 const h = vi.hoisted(() => ({ archivePersonAction: vi.fn() }));
-vi.mock('@buxa/server/composers/people/archivePersonAction', () => ({ archivePersonAction: h.archivePersonAction }));
+vi.mock('@buxa/server/composers/admin/people/archivePersonAction', () => ({
+  archivePersonAction: h.archivePersonAction,
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { ATTENDANCE_FIELD_IDS, ATTENDANCE_FIELD_LABELS, DEFAULT_ATTENDANCE_FIELDS } from '@buxa/contracts';
 import type { AttendanceField, AttendanceFilter } from '@buxa/contracts';
 import { attendanceExportPath, orderFields } from '@buxa/shared';
-import { Checkbox } from '@/components/atoms';
-import { FormPopUp } from '@/components/components/FormPopUp';
-import { Button } from '@/components/elements';
+import { Checkbox, Button } from '@/components/atoms';
+import { FormPopUp } from '@/components/components/shared';
 
 const FORM_ID = 'attendance-csv-fields';
 
@@ -42,7 +41,7 @@ export function AttendanceCsvDownload({
 
   return (
     <>
-      <Button type="button" className="log-export" icon="download" onClick={() => setOpen(true)}>
+      <Button type="button" size="sm" className="log-export" icon="download" onClick={() => setOpen(true)}>
         Download CSV
       </Button>
       {open ? (

@@ -43,7 +43,7 @@ export function NameSearch({ onPick }: { onPick: (card: PersonCard) => void }) {
 
   return (
     <div className="name-search">
-      <SearchField label="Find by name" value={query} onChange={setQuery} />
+      <SearchField aria-label="Find by name" placeholder="Search by name" value={query} onChange={setQuery} />
       <SearchStatus trimmed={trimmed} current={current} />
       <ul id="name-results" className="name-results">
         {trimmed !== '' &&
@@ -64,11 +64,7 @@ export function NameSearch({ onPick }: { onPick: (card: PersonCard) => void }) {
 
 function SearchStatus({ trimmed, current }: { trimmed: string; current: ActionOutcome<PersonCard[]> | null }) {
   if (trimmed === '') {
-    return (
-      <p className="muted small" role="status">
-        Type a name to find someone.
-      </p>
-    );
+    return null;
   }
   if (current === null) {
     return (
@@ -79,7 +75,7 @@ function SearchStatus({ trimmed, current }: { trimmed: string; current: ActionOu
   }
   if (current.kind !== 'ok') {
     return (
-      <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+      <p className="field-error" role="alert">
         {current.message}
       </p>
     );
