@@ -64,6 +64,10 @@
   margin: var(--s1);
   font-size: var(--fs-s);
 }
+/* In the date range, All lines up with the From and To fields: its label starts at the same left edge. */
+.filter-range > .filter-value {
+  padding-inline: 0 !important;
+}
 .filter-range {
   gap: var(--s2);
   padding: var(--s2);

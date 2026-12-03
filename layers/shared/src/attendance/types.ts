@@ -45,7 +45,8 @@ export type ScanResult = { kind: 'unknown' } | { kind: 'person'; person: PersonS
 
 /** The log filter's choices: the camp's sessions, its classes (a series, under its session) and its staff. */
 export interface LogFilterChoices {
-  sessions: { id: string; name: string }[];
+  /** `startsOn` and `endsOn` are camp days; choosing the session fills the date range with them. */
+  sessions: { id: string; name: string; startsOn?: string | null; endsOn?: string | null }[];
   classes: { id: string; name: string; sessionId: string }[];
   staff: { id: string; name: string }[];
 }

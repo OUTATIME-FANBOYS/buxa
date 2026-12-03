@@ -7,8 +7,8 @@ import { logFilterKinds } from '../logFilterKinds';
 const people = [{ id: 'p-1', givenName: 'Ada', familyName: 'Lee' }] as unknown as PersonSummary[];
 const choices: LogFilterChoices = {
   sessions: [
-    { id: 's-1', name: 'Summer 1' },
-    { id: 's-2', name: 'Summer 2' },
+    { id: 's-1', name: 'Summer 1', startsOn: '2027-07-05', endsOn: '2027-07-18' },
+    { id: 's-2', name: 'Summer 2', startsOn: '2027-07-19', endsOn: '2027-08-01' },
   ],
   classes: [
     { id: 'c-swim', name: 'Swim Juniors', sessionId: 's-1' },
@@ -72,5 +72,21 @@ describe('logFilterKinds', () => {
       ['Person', 'Ada Lee'],
       ['Method', 'Badge'],
     ]);
+  });
+});
+
+describe('choosing a session fills the date range with its dates', () => {
+  it('sets From and To to the session dates', () => {
+    const next = applyChoice(choice('sessionId'), blank, 's-2');
+    expect(next).toMatchObject({ sessionId: 's-2', from: '2027-07-19', to: '2027-08-01' });
+  });
+
+  it('leaves the dates alone when the session is cleared', () => {
+    const picked = { ...blank, sessionId: 's-1', from: '2027-07-05', to: '2027-07-18' };
+    expect(applyChoice(choice('sessionId'), picked, '')).toMatchObject({
+      sessionId: '',
+      from: '2027-07-05',
+      to: '2027-07-18',
+    });
   });
 });
