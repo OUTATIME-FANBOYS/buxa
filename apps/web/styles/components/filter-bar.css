@@ -34,19 +34,31 @@
 .filter-kinds,
 .filter-values {
   display: grid;
-  min-width: 180px;
+  width: 240px;
+  max-width: min(320px, 90vw);
 }
 .filter-kind,
 .filter-value {
+  width: 100%;
   justify-content: flex-start;
   text-align: left;
   font-weight: 400;
 }
+.filter-value-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .filter-values {
   max-height: min(50vh, 360px);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 .filter-values-search {
+  box-sizing: border-box;
+  width: calc(100% - var(--s1) * 2);
   margin: var(--s1);
   font-size: var(--fs-s);
 }
