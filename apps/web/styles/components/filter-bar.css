@@ -71,5 +71,6 @@
 .filter-range {
   gap: var(--s2);
   padding: var(--s2);
-  min-width: 240px;
+  width: 200px;
+  max-width: min(200px, 90vw);
 }
