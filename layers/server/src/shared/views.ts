@@ -82,10 +82,11 @@ export async function toHouseholds(
   }));
 }
 
-/** The open visit for each person who is on site now, keyed by person id. */
+/** The open visit for each person who is on site now, keyed by person id. With `personIds`, only those people are read. */
 export async function onSiteByPerson(
   attendance: AttendanceRepository,
   actor: Pick<Actor, 'userId' | 'orgId'>,
+  personIds?: readonly string[],
 ): Promise<Map<string, CheckInRecord>> {
-  return new Map((await attendance.onSite(actor.userId, actor.orgId)).map(v => [v.personId, v] as const));
+  return new Map((await attendance.onSite(actor.userId, actor.orgId, personIds)).map(v => [v.personId, v] as const));
 }

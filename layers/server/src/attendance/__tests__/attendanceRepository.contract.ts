@@ -105,6 +105,21 @@ export function attendanceRepositoryContract(factory: RepositoryFactory): void {
       expect(await fx.repos.attendance.onSite(fx.actor.userId, fx.actor.orgId)).toEqual([again]);
     });
 
+    it('onSite with personIds reads only those people who are on site, and none for an empty list', async () => {
+      const here = await newPerson();
+      const away = await newPerson();
+      const elsewhere = await newPerson();
+      await arrive(here, MORNING);
+      await arrive(away, MORNING);
+      await arrive(elsewhere, MORNING);
+      await leave(away, NOON);
+      const all = await fx.repos.attendance.onSite(fx.actor.userId, fx.actor.orgId);
+      expect(all.map(v => v.personId).sort()).toEqual([here, elsewhere].sort());
+      const scoped = await fx.repos.attendance.onSite(fx.actor.userId, fx.actor.orgId, [here, away]);
+      expect(scoped.map(v => v.personId)).toEqual([here]);
+      expect(await fx.repos.attendance.onSite(fx.actor.userId, fx.actor.orgId, [])).toEqual([]);
+    });
+
     it('check-out of someone not on site is refused', async () => {
       const personId = await newPerson();
       await expectRejection(leave(personId), isNotOnSite);

@@ -163,7 +163,11 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
         actor.orgId,
         records.map(p => p.id),
       ),
-      onSiteByPerson(attendance, actor),
+      onSiteByPerson(
+        attendance,
+        actor,
+        records.map(p => p.id),
+      ),
       todayFor(actor),
     ]);
     const groups = byPerson(ms);

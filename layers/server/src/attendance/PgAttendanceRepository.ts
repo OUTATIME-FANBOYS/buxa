@@ -31,9 +31,15 @@ export class PgAttendanceRepository implements AttendanceRepository {
     return withOrg(this.pool, userId, orgId, db => openVisit(db, personId));
   }
 
-  onSite(userId: string, orgId: string): Promise<CheckInRecord[]> {
+  onSite(userId: string, orgId: string, personIds?: readonly string[]): Promise<CheckInRecord[]> {
+    if (personIds?.length === 0) {
+      return Promise.resolve([]);
+    }
+    const scope = personIds === undefined ? [] : [personIds.filter(isUuid)];
+    const where = personIds === undefined ? '' : ' AND person_id = ANY($1::uuid[])';
+
     return withOrg(this.pool, userId, orgId, db =>
-      queryCheckIns(db, 'WHERE checked_out_at IS NULL', [], 'ORDER BY checked_in_at, id'),
+      queryCheckIns(db, `WHERE checked_out_at IS NULL${where}`, scope, 'ORDER BY checked_in_at, id'),
     );
   }
 
