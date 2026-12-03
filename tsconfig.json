@@ -22,6 +22,16 @@
       "@buxa/middleware/*": ["./layers/middleware/src/*"]
     }
   },
-  "include": ["libs/contracts", "libs/db", "libs/domain", "layers/shared", "layers/server", "layers/middleware", "scripts", "test", "vitest.config.ts"],
+  "include": [
+    "libs/contracts",
+    "libs/db",
+    "libs/domain",
+    "layers/shared",
+    "layers/server",
+    "layers/middleware",
+    "scripts",
+    "test",
+    "vitest.config.ts"
+  ],
   "exclude": ["node_modules", "apps/web"]
 }

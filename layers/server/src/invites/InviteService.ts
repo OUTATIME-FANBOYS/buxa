@@ -1,11 +1,6 @@
 import type { InviteTeacherInput } from '@buxa/contracts';
 import type { Actor } from '@buxa/domain';
-import type {
-  InviteRecord,
-  JoinProfile,
-  MemberInviteRepository,
-  SignedInPerson,
-} from './MemberInviteRepository';
+import type { InviteRecord, JoinProfile, MemberInviteRepository, SignedInPerson } from './MemberInviteRepository';
 
 /** An invite as it was just created or sent again. `token` is the raw link secret: shown once, never stored. */
 export interface IssuedInvite {

@@ -5,7 +5,9 @@ import { HttpError, forbidden } from '../../../../shared/http/errors';
 
 const h = vi.hoisted(() => ({ campActor: vi.fn(), campClock: vi.fn(), exportCsv: vi.fn() }));
 vi.mock('../campActor', () => ({ campActor: h.campActor, campClock: h.campClock }));
-vi.mock('../../../../shared/runtime', () => ({ getRuntime: () => ({ services: { attendance: { exportCsv: h.exportCsv } } }) }));
+vi.mock('../../../../shared/runtime', () => ({
+  getRuntime: () => ({ services: { attendance: { exportCsv: h.exportCsv } } }),
+}));
 
 const ACTOR = { userId: 'u-1' } as unknown as Actor;
 const url = (query: string) => `https://camp.test/camp/attendance/export?${query}`;

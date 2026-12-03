@@ -19,7 +19,9 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('next/cache', () => ({ revalidatePath: h.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
-vi.mock('../../../../shared/runtime', () => ({ getRuntime: () => ({ services: { classes: h.classes, orgs: h.orgs } }) }));
+vi.mock('../../../../shared/runtime', () => ({
+  getRuntime: () => ({ services: { classes: h.classes, orgs: h.orgs } }),
+}));
 vi.mock('../../../admin/people/camp', () => ({ currentActor: () => settle(() => h.actor) }));
 
 const SYDNEY = 'Australia/Sydney';
@@ -74,4 +76,3 @@ describe('createSessionAction (the date range)', () => {
     });
   });
 });
-

@@ -24,7 +24,12 @@ import { InMemoryCalendarRepository } from '../../calendar/InMemoryCalendarRepos
 import { InMemoryMemberInviteRepository } from '../../invites/InMemoryMemberInviteRepository';
 import { InMemoryCredentialRepository } from '../../credentials/InMemoryCredentialRepository';
 import { InMemoryMembershipRepository } from '../../memberships/InMemoryMembershipRepository';
-import { OrgNotFoundError, SlugTakenError, type ArchivedCampRecord, type OrgRepository } from '../../orgs/OrgRepository';
+import {
+  OrgNotFoundError,
+  SlugTakenError,
+  type ArchivedCampRecord,
+  type OrgRepository,
+} from '../../orgs/OrgRepository';
 import { InMemoryPeopleRepository } from '../../people/InMemoryPeopleRepository';
 import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabase';
 import type { Repositories } from '../repositories';
