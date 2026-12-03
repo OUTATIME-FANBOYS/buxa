@@ -14,7 +14,6 @@
   color: #000;
   border: 1px solid var(--line);
   border-radius: var(--r-1);
-  corner-shape: squircle;
 }
 /* The app mark in the top-right corner. It is out of the grid flow, so the QR code keeps its place and size. */
 .badge-logo {

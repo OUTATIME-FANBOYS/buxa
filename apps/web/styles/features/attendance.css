@@ -54,7 +54,6 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--r-3);
-  corner-shape: squircle;
   background: var(--surface-3);
 }
 .camera-video {
@@ -122,7 +121,6 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-3);
-  corner-shape: squircle;
   padding: var(--s5);
   display: grid;
   gap: var(--s3);
@@ -162,7 +160,6 @@
   gap: var(--s3);
   padding: var(--s4);
   border-radius: var(--r-3);
-  corner-shape: squircle;
   border: 1px dashed var(--crit);
 }
 .override-form textarea {
@@ -204,7 +201,6 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-3);
-  corner-shape: squircle;
   padding: var(--s3);
   display: grid;
   gap: var(--s2);
@@ -243,7 +239,6 @@
 .onsite-row .button--header {
   width: 100%;
   margin-top: var(--s1);
-  corner-shape: squircle;
 }
 .checkout-actions {
   display: flex;
@@ -263,7 +258,6 @@
   padding: var(--s2) var(--s3);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-1);
-  corner-shape: squircle;
   cursor: pointer;
   flex-wrap: wrap;
 }

@@ -242,7 +242,6 @@ form.class-form {
   padding: var(--s2) var(--s3);
   margin-bottom: var(--s3);
   border-radius: var(--r-2);
-  corner-shape: squircle;
   background: var(--surface-2);
 }
 .session-selection__count {
@@ -458,7 +457,6 @@ form.class-form {
   padding: var(--s2);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
-  corner-shape: squircle;
   background: var(--surface);
 }
 .session-picker:focus-within {
@@ -540,7 +538,6 @@ form.class-form {
   padding: 0 var(--s3);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
-  corner-shape: squircle;
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -576,7 +573,6 @@ form.class-form {
   padding: var(--s2) var(--s3);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
-  corner-shape: squircle;
 }
 .question-list__text {
   display: grid;
@@ -589,7 +585,6 @@ form.class-form {
   padding: var(--s3);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
-  corner-shape: squircle;
 }
 /* The Required checkbox sits level with the answer type box (not its label): the box is one control high. */
 .question-add__required {
@@ -626,7 +621,6 @@ form.class-form {
   padding: var(--s2) var(--s3);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
-  corner-shape: squircle;
 }
 .form-file__name {
   min-width: 0;
