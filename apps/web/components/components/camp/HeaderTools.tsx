@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Icon } from '@/components/elements';
+import { Button, Icon } from '@/components/atoms';
 import { Empty, Popover } from '@/components/components';
 import { markNotificationsRead } from '@/actions/notifications';
 import { ROUTES } from '@/config/routes';

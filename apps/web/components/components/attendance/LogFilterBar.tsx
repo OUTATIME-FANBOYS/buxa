@@ -3,7 +3,7 @@
 import type { PersonSummary } from '@buxa/contracts';
 import type { LogFilterChoices } from '@buxa/shared';
 import { ROUTES } from '@/config/routes';
-import { AddFilterBar, type FilterValues } from '@/components/components/filters';
+import { AddFilterBar, type FilterValues } from '@/components/components/shared/filters';
 import { logFilterKinds } from './logFilterKinds';
 
 /**

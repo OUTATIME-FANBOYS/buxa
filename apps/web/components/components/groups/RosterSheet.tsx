@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Roster, RosterMember, RosterGroup } from '@buxa/domain';
-
-/** The label for a role on the roster: "Camper" or "Staff". */
-const ROLE_LABEL: Record<RosterMember['role'], string> = { camper: 'Camper', staff: 'Staff' };
+import { ROSTER_ROLE_LABEL } from '@buxa/shared';
 
 /** The people placed in a group, across all of its rooms. A group with none is shown as empty. */
 function membersOf(group: RosterGroup): RosterMember[] {
@@ -55,7 +53,7 @@ export function RosterSheet({
                     {room.members.map(member => (
                       <tr key={member.personId}>
                         <td>{member.name}</td>
-                        <td>{ROLE_LABEL[member.role]}</td>
+                        <td>{ROSTER_ROLE_LABEL[member.role]}</td>
                       </tr>
                     ))}
                   </tbody>

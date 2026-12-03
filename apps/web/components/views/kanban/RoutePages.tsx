@@ -15,7 +15,7 @@ import { Reports } from './Reports';
 import { Settings, type SettingsCamp } from './Settings';
 import type { ArchivedCamp } from '@/actions/camp';
 import { WorkspaceCalendar } from './WorkspaceCalendar';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** Home: one page for the camp (when there is one) and its staff tasks. */
 export function HomePage({ camp }: { camp: CampHome }) {

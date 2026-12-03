@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { RevokeMembershipForm } from '@/components/components/people/forms';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/revokeMembershipAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/revokeMembershipAction', () => ({
   revokeMembershipAction: () => settle(() => ({ status: 'idle' })),
 }));
 

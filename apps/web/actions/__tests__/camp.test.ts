@@ -7,10 +7,10 @@ const h = vi.hoisted(() => ({
   unarchiveCamp: vi.fn(),
 }));
 
-vi.mock('@buxa/server/composers/camp/archiveCamp', () => ({ archiveCamp: h.archiveCamp }));
-vi.mock('@buxa/server/composers/camp/deleteCamp', () => ({ deleteCamp: h.deleteCamp }));
-vi.mock('@buxa/server/composers/camp/listArchivedCamps', () => ({ listArchivedCamps: h.listArchivedCamps }));
-vi.mock('@buxa/server/composers/camp/unarchiveCamp', () => ({ unarchiveCamp: h.unarchiveCamp }));
+vi.mock('@buxa/server/composers/admin/camp/archiveCamp', () => ({ archiveCamp: h.archiveCamp }));
+vi.mock('@buxa/server/composers/admin/camp/deleteCamp', () => ({ deleteCamp: h.deleteCamp }));
+vi.mock('@buxa/server/composers/admin/camp/listArchivedCamps', () => ({ listArchivedCamps: h.listArchivedCamps }));
+vi.mock('@buxa/server/composers/admin/camp/unarchiveCamp', () => ({ unarchiveCamp: h.unarchiveCamp }));
 
 import { archiveCamp, deleteCamp, listArchivedCamps, unarchiveCamp } from '../camp';
 

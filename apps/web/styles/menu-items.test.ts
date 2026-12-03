@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 // The menu rows are Tailwind utilities in Menu.tsx (the ROW constant). Prettier breaks lines, so the text is flattened before matching.
 const menu = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), '..', 'components', 'components', 'Menu.tsx'),
+  join(dirname(fileURLToPath(import.meta.url)), '..', 'components', 'components', 'shared', 'Menu.tsx'),
   'utf8',
 ).replace(/\s+/g, ' ');
 const row = /const ROW = '([^']*)'/.exec(menu)?.[1] ?? '';

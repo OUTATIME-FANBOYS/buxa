@@ -8,7 +8,7 @@ import { OnSiteRow } from '@/components/components/attendance';
 import { settle, requirePresent } from '@buxa/domain';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }) }));
-vi.mock('@buxa/server/composers/attendance/checkOut', () => ({
+vi.mock('@buxa/server/composers/operations/attendance/checkOut', () => ({
   checkOutAction: () => settle(() => ({ kind: 'ok', value: {} })),
 }));
 

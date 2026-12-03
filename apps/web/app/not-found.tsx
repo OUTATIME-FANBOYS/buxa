@@ -1,5 +1,5 @@
 import { ROUTES } from '@/config/routes';
-import { Button } from '@/components/components';
+import { Button } from '@/components/atoms';
 
 export default function NotFound() {
   return (

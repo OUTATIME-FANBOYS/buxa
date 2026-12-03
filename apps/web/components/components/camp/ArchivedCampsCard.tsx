@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Dialog } from '@/components/components';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { selectCampAction, unarchiveCamp, type ArchivedCamp, type CampActionResult } from '@/actions/camp';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 import { DeleteCampButton } from './DeleteCampButton';
 import { readRecent, writeRecent } from './CampSwitcher';
@@ -116,7 +116,7 @@ export function ArchivedCampsCard({ camps }: { camps: readonly ArchivedCamp[] })
             and records are unchanged.
           </p>
           {error && (
-            <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+            <p className="field-error" role="alert">
               {error}
             </p>
           )}

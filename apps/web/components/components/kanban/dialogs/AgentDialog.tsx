@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Dialog } from '@/components/components';
-import { Field, Button } from '@/components/elements';
-import { Checkbox, TextField } from '@/components/atoms';
+import { Field } from '@/components/elements';
+import { Checkbox, TextField, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useStore } from '@buxa/middleware/providers/providers';
 

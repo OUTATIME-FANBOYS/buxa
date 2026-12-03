@@ -9,8 +9,12 @@ import { ConfirmDialog } from '@/components/components';
 import { PeopleTable } from '@/components/components/people';
 
 const loadPerson = vi.hoisted(() => vi.fn());
-vi.mock('@buxa/server/composers/people/loadPersonAction', () => ({ loadPersonAction: loadPerson }));
-vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/loadPersonAction', () => ({ loadPersonAction: loadPerson }));
+const loadHouseholds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
+vi.mock('@buxa/server/composers/admin/people/loadHouseholdChoicesAction', () => ({
+  loadHouseholdChoicesAction: loadHouseholds,
+}));
+vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => ({ status: 'idle' })),
 }));
 

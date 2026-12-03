@@ -4,13 +4,13 @@ import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { BadgePanel, type BadgePanelProps } from '@/components/components/people';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/issueBadgeAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/issueBadgeAction', () => ({
   issueBadgeAction: () => settle(() => ({ status: 'idle' })),
 }));
-vi.mock('@buxa/server/composers/people/revokeBadgeAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/revokeBadgeAction', () => ({
   revokeBadgeAction: () => settle(() => ({ status: 'idle' })),
 }));
-vi.mock('@buxa/server/composers/people/showBadgeAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/showBadgeAction', () => ({
   showBadgeAction: () => settle(() => ({ status: 'failed', message: 'unused' })),
   reprintBadgeAction: () => settle(() => ({ status: 'failed', message: 'unused' })),
 }));

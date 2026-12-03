@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 export interface BadgeActionsProps {
   /** Whether the person holds an active badge: decides which of the actions appear. */

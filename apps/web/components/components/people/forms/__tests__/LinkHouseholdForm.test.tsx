@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { LinkHouseholdForm } from '@/components/components/people/forms';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/linkHouseholdAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/linkHouseholdAction', () => ({
   linkHouseholdAction: () => settle(() => ({ status: 'idle' })),
 }));
 

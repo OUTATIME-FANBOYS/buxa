@@ -4,11 +4,9 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import type { PersonSummary } from '@buxa/contracts';
 import { personPath } from '@/config/routes';
-import { Button } from '@/components/elements';
-import { Checkbox } from '@/components/atoms';
+import { Checkbox, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import type { PeopleDeletion } from '@/actions/people';
-import type { HouseholdChoice } from '@buxa/shared';
 import { EditPersonButton } from '@/components/components/people/forms';
 import { AccessPill } from './AccessPill';
 import { DeletePeopleDialog, type PersonRef } from './DeletePeopleDialog';
@@ -30,14 +28,11 @@ export function PeopleTable({
   staffView,
   canEdit = false,
   canDelete = false,
-  households = [],
 }: {
   people: readonly PersonSummary[];
   staffView: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
-  /** The camp's households, passed to each row's Edit pop-up. */
-  households?: readonly HouseholdChoice[];
 }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [targets, setTargets] = useState<readonly PersonRef[] | null>(null);
@@ -142,7 +137,6 @@ export function PeopleTable({
                       {canEdit && (
                         <EditPersonButton
                           personId={person.id}
-                          households={households}
                           iconOnly
                           accessibleName={`Edit ${person.givenName} ${person.familyName}`}
                         />

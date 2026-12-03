@@ -1,8 +1,8 @@
 import { NewOrgInputSchema, TimeZoneSchema } from '@buxa/contracts';
 import { DEFAULT_TIMEZONE } from '@buxa/domain';
-import { parseBody, readJson } from '@buxa/server/http/parse';
-import { authedRoute, created } from '@buxa/server/http/route';
-import { RATE_RULES, enforceRateLimit } from '@buxa/server/rateLimit/limiter';
+import { parseBody, readJson } from '@buxa/server/shared/http/parse';
+import { authedRoute, created } from '@buxa/server/shared/http/route';
+import { RATE_RULES, enforceRateLimit } from '@buxa/server/shared/rateLimit/limiter';
 
 export const dynamic = 'force-dynamic';
 

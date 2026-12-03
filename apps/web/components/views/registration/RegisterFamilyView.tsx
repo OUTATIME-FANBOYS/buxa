@@ -4,7 +4,7 @@ import { campClock, currentActor, loadRegisterPage } from '@buxa/server/composer
 import { registrationFormPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
 import { RegisterForm } from '@/components/components/registration';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /** The page where staff take a registration for a family. It asks the published version's questions, so a draft never leaks in. */
 export async function RegisterFamilyView({ formId }: { formId: string }) {

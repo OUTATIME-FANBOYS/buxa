@@ -1,7 +1,7 @@
 /* ---------- Classes (programs, sessions, enrolments, bulk import) ---------- */
-/* Every control on these screens is at least 44px tall, for touch and for keyboard users alike. */
+/* Every control on these screens is at least the control height: 44px by default, and the header row's shared height where it sits. */
 .classes-target {
-  min-height: 44px;
+  min-height: var(--control-h);
 }
 .classes-actions {
   display: flex;

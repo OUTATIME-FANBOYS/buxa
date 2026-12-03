@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { archivePersonAction } from '@/actions/people';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 /**
  * Archive behind a confirmation. Archiving hides the person from search and revokes their badge. A refusal (checked in right now) is
@@ -39,7 +39,7 @@ export function ArchivePersonButton({ personId, personName }: { personId: string
         {pending ? 'Archiving…' : 'Archive person'}
       </Button>
       {error && (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {error}
         </p>
       )}

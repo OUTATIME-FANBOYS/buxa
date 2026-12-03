@@ -35,7 +35,7 @@ The seed prints which email it used and where it came from. It never prints a pa
 - five fictional staff users and a triage agent, with a little agent history
 
 The board acts as the account you are signed in with. The browser seed's staff are fictional people in the board's data only; signing in never adds or changes them.
-The browser seed lives in `apps/shared/src/kanban/seed/`. It is the only source of browser demo data.
+The browser seed lives in `layers/shared/src/kanban/seed/`. It is the only source of browser demo data.
 
 ## Sample persona accounts (later)
 

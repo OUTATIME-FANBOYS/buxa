@@ -64,11 +64,11 @@ describe('Add person form on a touch screen', () => {
   });
 });
 
-// The settings page's classes are Tailwind utilities on its markup, in components/components/settings/styles.ts.
-const settingsStyles = read('../components/components/settings/styles.ts');
+// The settings page's classes are Tailwind utilities on its markup, in components/components/camp/settings/styles.ts.
+const settingsStyles = read('../components/components/camp/settings/styles.ts');
 const settingsPage = read('../components/views/kanban/Settings.tsx');
-const cardSegmented = read('../components/components/settings/AppearanceCard.tsx');
-const timeFormatCard = read('../components/components/settings/TimeFormatCard.tsx');
+const cardSegmented = read('../components/components/camp/settings/AppearanceCard.tsx');
+const timeFormatCard = read('../components/components/camp/settings/TimeFormatCard.tsx');
 
 describe('settings grid', () => {
   it('is one full-width column at every width, with no fixed page width', () => {

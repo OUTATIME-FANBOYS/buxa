@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { publicEnv } from './config/env';
 import { SECURITY_HEADERS, buildContentSecurityPolicy } from './config/security';
-import { refreshSessionCookies } from '@buxa/server/session/refresh';
+import { refreshSessionCookies } from '@buxa/server/shared/session/refresh';
 import { holdingPageHtml, holdingRedirectPath, isHoldingPageOn, pickHoldingMessage } from './config/holdingPage';
 
 /**

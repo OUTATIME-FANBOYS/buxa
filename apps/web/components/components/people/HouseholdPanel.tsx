@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { Household } from '@buxa/contracts';
 import { householdPath, peopleTabPath } from '@/config/routes';
-import { Button, Pill } from '@/components/elements';
+import { Pill } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { householdRoleLabel } from './householdRoles';
 
 export interface HouseholdPanelProps {

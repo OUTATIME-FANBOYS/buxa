@@ -4,7 +4,7 @@ import { PersonForm } from '@/components/components/people/forms';
 import { ADD_PERSON_INTRO } from '@buxa/shared';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/createPersonAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({
   createPersonAction: () => settle(() => ({ status: 'idle' })),
 }));
 

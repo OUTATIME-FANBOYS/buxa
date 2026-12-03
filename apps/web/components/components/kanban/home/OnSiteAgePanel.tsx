@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ROUTES } from '@/config/routes';
-import { ChartCard, HBars } from '@/components/components/charts';
+import { ChartCard, HBars } from '@/components/components/kanban/charts';
 import { PARENTS_LABEL, STUDENTS_LABEL } from './ageGroups';
 
 /**

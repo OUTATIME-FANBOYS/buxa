@@ -7,7 +7,7 @@ import type { ActionState } from '@buxa/shared';
 export function ActionMessage({ state }: { state: ActionState }) {
   if (state.status === 'error' && !state.fieldErrors) {
     return (
-      <p role="alert" className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]">
+      <p role="alert" className="field-error">
         {state.message}
       </p>
     );

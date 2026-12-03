@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBodySchema } from '@buxa/contracts';
 import { call, startRuntime } from './harness';
-import { publicRoute } from '@buxa/server/http/route';
-import { createTestIdentityProvider } from '@buxa/server/__tests__/tokens';
+import { publicRoute } from '@buxa/server/shared/http/route';
+import { createTestIdentityProvider } from '@buxa/server/shared/__tests__/tokens';
 import { settle } from '@buxa/domain';
 
 let env: ReturnType<typeof startRuntime> | undefined;

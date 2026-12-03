@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CameraScanner, canReadQrWithCamera, type CameraScannerHandle } from '@/components/components/scanner';
-import { Dialog } from '@/components/components/Dialog';
-import { Button } from '@/components/elements';
+import {
+  CameraScanner,
+  canReadQrWithCamera,
+  type CameraScannerHandle,
+} from '@/components/components/attendance/scanner';
+import { Dialog } from '@/components/components/shared';
+import { Button } from '@/components/atoms';
 
 interface Props {
   disabled: boolean;

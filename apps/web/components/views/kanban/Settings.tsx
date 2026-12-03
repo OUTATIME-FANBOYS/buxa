@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { ROUTES } from '@/config/routes';
 import { AgentDialog } from '@/components/components/kanban/dialogs';
@@ -14,7 +14,7 @@ import {
   SETTINGS_TILE_HEADING,
   SETTINGS_TILE_TEXT,
   TimeZoneCard,
-} from '@/components/components/settings';
+} from '@/components/components/camp/settings';
 import { ArchivedCampsCard, CalendarLinkCard, DangerZone } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 

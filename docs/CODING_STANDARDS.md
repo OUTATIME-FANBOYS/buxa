@@ -9,27 +9,27 @@ Each rule describes the code on `develop` today. Where the rule is a **target** 
 ```
 apps/web            Next.js app: app/ (routes only), actions/ (server action wrappers for client code), config/, styles/, proxy.ts,
                     components/ (all frontend: atoms/, elements/, components/, views/; each component folder has an index.ts)
-apps/middleware     client-side React: hooks/ and providers/. No server code.
-apps/server         the backend: services, repositories, auth, http, session, rate limiting, runtime and the composers
-apps/shared         pure helpers: dates, CSV, tones, validation, ids, sorting, routes, theme, QR rendering. No React, no database
-packages/domain     pure rules and permissions, no I/O
-packages/db         migrations, transactions, tenant isolation
-packages/contracts  zod schemas shared by the server and the browser
+layers/middleware     client-side React: hooks/ and providers/. No server code.
+layers/server         the backend: services, repositories, auth, http, session, rate limiting, runtime and the composers
+layers/shared         pure helpers: dates, CSV, tones, validation, ids, sorting, routes, theme, QR rendering. No React, no database
+libs/domain     pure rules and permissions, no I/O
+libs/db         migrations, transactions, tenant isolation
+libs/contracts  zod schemas shared by the server and the browser
 docs/               roadmap, ADRs, security, auth, deploy, phase specs, audit
 ```
 
-- **Dependencies point one way.** `apps/web` imports `apps/middleware` and `apps/server`; both import `apps/shared`. `domain` imports nothing. `contracts` and `db` import only `domain`.
+- **Dependencies point one way.** `apps/web` imports `layers/middleware` and `layers/server`; both import `layers/shared`. `domain` imports nothing. `contracts` and `db` import only `domain`.
 - Packages are npm workspaces. Import them by name (`@buxa/shared`, `@buxa/server`, `@buxa/middleware`, `@buxa/domain`, `@buxa/db`, `@buxa/contracts`), never by relative path. Subpaths work too (`@buxa/shared/dates`).
 - Inside `apps/web`, import with the `@/` alias.
 
 ## 2. Next.js App Router
 
-- **Routes stay thin.** `app/**/page.tsx`, `layout.tsx` and `route.ts` only wire things together. A route handler parses the request, finds the actor, calls a service and returns the result. The `authedRoute` wrapper in `apps/server/src/http/route.ts` does this for `/v1` (see `app/v1/members/route.ts`).
-- **Server Actions** are `'use server'` files. Composers live in `apps/server/src/composers/`, and client components call them through the wrappers in `apps/web/actions/` (see `apps/web/actions/attendance.ts` and `apps/server/src/composers/attendance/checkIn.ts`). They validate input with a zod schema and call a service through the runtime (`getRuntime()`).
-- **Target: pages and components do not fetch data.** They receive data from a composer in `apps/server/src/composers/` (see the layers in section 3). Today the readiness route (`app/ready/route.ts`) still runs its own database check. New code does not add more of these.
+- **Routes stay thin.** `app/**/page.tsx`, `layout.tsx` and `route.ts` only wire things together. A route handler parses the request, finds the actor, calls a service and returns the result. The `authedRoute` wrapper in `layers/server/src/shared/http/route.ts` does this for `/v1` (see `app/v1/members/route.ts`).
+- **Server Actions** are `'use server'` files. Composers live in `layers/server/src/composers/`, and client components call them through the wrappers in `apps/web/actions/` (see `apps/web/actions/attendance.ts` and `layers/server/src/composers/operations/attendance/checkIn.ts`). They validate input with a zod schema and call a service through the runtime (`getRuntime()`).
+- **Target: pages and components do not fetch data.** They receive data from a composer in `layers/server/src/composers/` (see the layers in section 3). Today the readiness route (`app/ready/route.ts`) still runs its own database check. New code does not add more of these.
 - **Server-only code is marked.** A module that holds secrets, reads the database or runs a service imports `'server-only'`.
-- **Target: explicit server entry points.** A server-only module is exported only through a server entry point (for example `apps/server/src/composers/index.server.ts`), never through a barrel that a Client Component can import. Few exist yet.
-- **Client components import only client-safe modules.** `@buxa/server` (its entry point, `apps/server/src/index.ts`) pulls in server code, so it is for Server Components, route handlers and `'use server'` files only. Keep it that way: a server-only module is never re-exported through a client barrel.
+- **Target: explicit server entry points.** A server-only module is exported only through a server entry point (for example `layers/server/src/composers/index.server.ts`), never through a barrel that a Client Component can import. Few exist yet.
+- **Client components import only client-safe modules.** `@buxa/server` (its entry point, `layers/server/src/index.ts`) pulls in server code, so it is for Server Components, route handlers and `'use server'` files only. Keep it that way: a server-only module is never re-exported through a client barrel.
 - **Route categories.** Every camp page sits in a route group named for its category, so the folder tree matches the sidebar. Route groups do not change URLs. A new page goes in the group for what it is for:
 
   | Group (folder under `app/(app)/camp/`) | Sidebar group | What goes in it                                                                                                                                                                                                                                                    |
@@ -39,17 +39,17 @@ docs/               roadmap, ADRs, security, auth, deploy, phase specs, audit
   | `(admin)`                              | Admin         | People, team access and settings, and the new-camp page.                                                                                                                                                                                                           |
   | `(parent)`                             | not shown yet | **Reserved** for the parent portal (phase 6). Do not create the folder or add routes to it before phase 6.                                                                                                                                                         |
 
-  The sidebar is defined once, in `apps/shared/src/camp/navItems.ts`. Boards and Calendar are children of Projects (the `under` field), People sits in the Admin group, and a teacher sees its own short list (no Work, Admin or People).
+  The sidebar is defined once, in `layers/shared/src/camp/navItems.ts`. Boards and Calendar are children of Projects (the `under` field), People sits in the Admin group, and a teacher sees its own short list (no Work, Admin or People).
 
   Each group has a `layout.tsx`. A page directly in a group folder is allowed only for Home. `test/architecture/routeCategories.test.ts` fails when a page sits outside the listed groups, when two pages share a URL, when the parent group exists early, or when a sidebar link is filed in the wrong folder.
 
 ## 3. Layers and packages
 
-Four packages do the work. Their imports point one way:
+Six packages do the work: three layers (`layers/`) and three libraries (`libs/`). Their imports point one way:
 
 ```
-apps/web  ->  apps/middleware  ->  apps/shared
-apps/web  ->  apps/server      ->  apps/shared
+apps/web  ->  layers/middleware  ->  layers/shared
+apps/web  ->  layers/server      ->  layers/shared
 ```
 
 | Package and folder                         | What goes in                                                                                                                   | May import                                                                       |
@@ -70,7 +70,7 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 2. **Client code never reaches `@buxa/server`.** Client components call server actions through `apps/web/actions/`. Only server components, route handlers and `'use server'` files import `@buxa/server`. The test follows every module that client code can reach.
 3. **Each components folder has an `index.ts`.** It re-exports the folder's public items. Code outside a folder imports the folder by name (for example `@/components/elements`), never a file inside it.
 4. **Routes use views and components.** A route file imports from `components/views` and `components/components`, not from `components/elements`.
-5. **Only `apps/server` calls services or repositories.** Components and pages get their data through a composer or a server component.
+5. **Only `layers/server` calls services or repositories.** Components and pages get their data through a composer or a server component.
 6. **Server-only code stays out of client barrels.** A module that imports `server-only` is never re-exported through a client barrel.
 7. **No import cycles,** between files or between packages.
 8. **Type-only imports are erased,** so the rules above apply to runtime imports. Shared types still live in `@buxa/shared` where a client needs them.
@@ -78,14 +78,14 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 ## 4. TypeScript
 
 - **`strict` is on.** The root `tsconfig.json` sets `strict: true`, and `apps/web/tsconfig.json` extends it.
-- **No `any`, no `as unknown as`.** A few uses remain in non-test code (for example `apps/shared/src/kanban/agents.ts`). Do not add more; restructure the types instead.
+- **No `any`, no `as unknown as`.** A few uses remain in non-test code (for example `layers/shared/src/kanban/agents.ts`). Do not add more; restructure the types instead.
 - **No non-null assertions (`!`).** Some remain in non-test code, mostly in the kanban demo (`apps/web/components/components/kanban/`). Do not copy them. If a type cannot prove a value, return a non-null type from a function that checks it, or pass the value as a prop.
-- **Validate at every boundary; do not cast.** Request bodies, Server Action inputs, environment variables (`apps/server/src/config.ts`) and stored data are parsed with zod. Shared request and response shapes live in `packages/contracts`. Database rows are typed with `query<Row>`.
-- **Closed sets are unions or `as const` arrays** (for example `Role` and `Action` in `packages/domain`). They are never loose strings.
-- **Shared business rules are written once,** in `packages/domain` (for example `authorize`, `isUuid`, `isSlug`), and imported by the API and the web app.
-- **Errors are recognised by a marker, not `instanceof`.** Next.js can load one server module more than once, so `instanceof` fails across copies. `HttpError` carries `kind = 'http-error'` and is checked with `isHttpError` (`apps/server/src/http/errors.ts`). Other error classes follow the same pattern.
+- **Validate at every boundary; do not cast.** Request bodies, Server Action inputs, environment variables (`layers/server/src/shared/config.ts`) and stored data are parsed with zod. Shared request and response shapes live in `libs/contracts`. Database rows are typed with `query<Row>`.
+- **Closed sets are unions or `as const` arrays** (for example `Role` and `Action` in `libs/domain`). They are never loose strings.
+- **Shared business rules are written once,** in `libs/domain` (for example `authorize`, `isUuid`, `isSlug`), and imported by the API and the web app.
+- **Errors are recognised by a marker, not `instanceof`.** Next.js can load one server module more than once, so `instanceof` fails across copies. `HttpError` carries `kind = 'http-error'` and is checked with `isHttpError` (`layers/server/src/shared/http/errors.ts`). Other error classes follow the same pattern.
 - **Domain errors, not driver errors.** Repository adapters translate database errors into domain errors. HTTP code maps domain errors to statuses.
-- **No implicit state machines.** Two or more values that together say where a flow is (`busy` + `error` + `done`) are a discriminated union with a reducer, and the transitions are tested (`apps/shared/src/attendance/checkInState.ts`, `checkOutState.ts`). Independent values such as a text field or an open menu may use `useState`.
+- **No implicit state machines.** Two or more values that together say where a flow is (`busy` + `error` + `done`) are a discriminated union with a reducer, and the transitions are tested (`layers/shared/src/attendance/checkInState.ts`, `checkOutState.ts`). Independent values such as a text field or an open menu may use `useState`.
 
 ## 5. Naming and files
 
@@ -93,10 +93,10 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 - **One concern per file.** If a file needs a section comment to separate two jobs, split it. The aim is under about 120 lines per file and about 30 per function. This is guidance, not a lint rule: some non-test files are longer than that today.
 - **Barrels: the file name says which kind.** These are the barrels in the code today, and a new one follows the same pattern:
   - `index.ts` in every component folder under `apps/web/components/` (for example `elements/`, `components/attendance/` and `views/attendance/`). The two top-level folders, `components/` and `views/`, have none. Code outside a folder imports the folder by name (for example `@/components/elements`), never a file inside it (rule 3 in section 3).
-  - `index.ts` for each package entry point (`apps/shared`, `apps/server`, `apps/middleware`, `packages/domain`, `packages/contracts`, `packages/db`) and for the server and domain subfolders that group related code (for example `apps/server/src/session/index.ts`, `apps/server/src/services/index.ts`, `packages/domain/src/people/index.ts`).
-  - `hooks/hooks.ts` and `providers/providers.ts` in `apps/middleware`, named for their folder. The app imports `@buxa/middleware/hooks/hooks` and `@buxa/middleware/providers/providers`.
+  - `index.ts` for each package entry point (`layers/shared`, `layers/server`, `layers/middleware`, `libs/domain`, `libs/contracts`, `libs/db`) and for the server and domain subfolders that group related code (for example `layers/server/src/shared/session/index.ts`, `layers/server/src/services/index.ts`, `libs/domain/src/people/index.ts`).
+  - `hooks/hooks.ts` and `providers/providers.ts` in `layers/middleware`, named for their folder. The app imports `@buxa/middleware/hooks/hooks` and `@buxa/middleware/providers/providers`.
   - There is no `logic/` or `common/` barrel in the code. Do not add one to match a pattern you read elsewhere; add the barrel the folder needs.
-- **Single source of truth.** A URL, permission, validation rule, theme key or piece of copy is defined once and imported everywhere. URLs come from `config/routes.ts`; permissions come from `packages/domain`; the theme storage key is in `config/theme.ts`. If you are about to write the same string a second time, move it first.
+- **Single source of truth.** A URL, permission, validation rule, theme key or piece of copy is defined once and imported everywhere. URLs come from `config/routes.ts`; permissions come from `libs/domain`; the theme storage key is in `config/theme.ts`. If you are about to write the same string a second time, move it first.
 
 ## 6. Lint
 
@@ -115,18 +115,18 @@ The rules below are enforced by `test/architecture/architecture.test.ts` and `pa
 
 - **Vitest is the unit test runner** for the whole repo (`npm test` runs `vitest run`). Unit tests sit next to the file (`x.test.ts`) or in a `__tests__/` folder beside it. A test counts only if it imports the file directly.
 - **Test first for files being changed or moved.** Before a file is changed or moved, a test for its current behaviour is written (or confirmed) and is green. Tests move with their subject and their imports are updated in the same commit. Existing untested files need no test before an unrelated change.
-- **New behaviour gets tests** when it is introduced. A rule gets a unit test at its seam. A permission gets a role × action test (`apps/shared/src/camp/__tests__/abilities.test.ts`). A new state machine gets a transition table test.
-- **Postgres tests run only with `DATABASE_URL`.** They are `*.pg.test.ts` files or sit in `__tests__/`, and they use `describe.skipIf(!url)`, so `npm test` still works without a database on a laptop. CI runs them in the `database` chunk (`npm run test:db`) with `DATABASE_URL` set, and the unit chunk (`npm run test:unit`) leaves them out (`.github/workflows/ci.yml`). A new Postgres test file must match the `test:db` filter in `package.json`, or it runs in the unit chunk and skips there. `packages/db/test/ci-guard.test.ts` fails the build in CI if the URL is missing, so no Postgres test skips silently there.
+- **New behaviour gets tests** when it is introduced. A rule gets a unit test at its seam. A permission gets a role × action test (`layers/shared/src/camp/__tests__/abilities.test.ts`). A new state machine gets a transition table test.
+- **Postgres tests run only with `DATABASE_URL`.** They are `*.pg.test.ts` files or sit in `__tests__/`, and they use `describe.skipIf(!url)`, so `npm test` still works without a database on a laptop. CI runs them in the `database` chunk (`npm run test:db`) with `DATABASE_URL` set, and the unit chunk (`npm run test:unit`) leaves them out (`.github/workflows/ci.yml`). A new Postgres test file must match the `test:db` filter in `package.json`, or it runs in the unit chunk and skips there. `libs/db/test/ci-guard.test.ts` fails the build in CI if the URL is missing, so no Postgres test skips silently there.
 - **Prefer real signed tokens and a real database.** Use the in-memory repositories (`InMemory*Repository`) to test routes without one.
-- **Structure tests** check that the database tables have tenant columns and forced row-level security (`packages/db/test/audit-and-catalog.test.ts`, `packages/db/test/narrow-privileges.test.ts`). They fail the build when a rule is broken.
+- **Structure tests** check that the database tables have tenant columns and forced row-level security (`libs/db/test/audit-and-catalog.test.ts`, `libs/db/test/narrow-privileges.test.ts`). They fail the build when a rule is broken.
 
 ## 8. Security basics
 
-- **No secrets in the repo.** `.env` and `.env.*` are git-ignored; `apps/web/.env.example` (no values) is the only env file committed. Only publishable keys go in `NEXT_PUBLIC_*` variables. Everything else is read on the server and validated by `apps/server/src/config.ts`.
-- **Errors do not leak internals.** An unexpected error is logged and returned as a generic 500 (`apps/server/src/http/route.ts`). Tests check that the database URL does not appear in a response.
-- **Permission checks run in services.** A service calls `assertAllowed(actor, action, resource)` (`apps/server/src/auth/authorize.ts`) before any read or write. The matrix is in `packages/domain`. The UI hides controls for convenience only; the server enforces the same rules.
-- **Tenant data goes through `withOrg()`** (`packages/db/src/tenant.ts`). Tenant tables have `org_id` and forced row-level security. Cross-tenant lookups are listed in [auth.md](auth.md).
-- **Every write that matters is audited** through `recordAudit` in the same transaction (`apps/server/src/audit/recordAudit.ts`).
+- **No secrets in the repo.** `.env` and `.env.*` are git-ignored; `apps/web/.env.example` (no values) is the only env file committed. Only publishable keys go in `NEXT_PUBLIC_*` variables. Everything else is read on the server and validated by `layers/server/src/shared/config.ts`.
+- **Errors do not leak internals.** An unexpected error is logged and returned as a generic 500 (`layers/server/src/shared/http/route.ts`). Tests check that the database URL does not appear in a response.
+- **Permission checks run in services.** A service calls `assertAllowed(actor, action, resource)` (`layers/server/src/shared/auth/authorize.ts`) before any read or write. The matrix is in `libs/domain`. The UI hides controls for convenience only; the server enforces the same rules.
+- **Tenant data goes through `withOrg()`** (`libs/db/src/tenant.ts`). Tenant tables have `org_id` and forced row-level security. Cross-tenant lookups are listed in [auth.md](auth.md).
+- **Every write that matters is audited** through `recordAudit` in the same transaction (`layers/server/src/shared/audit/recordAudit.ts`).
 - **Children's data.** Phase 1 holds names, date of birth, household links and attendance. Collect only what the phase needs. Real children's data is not stored until every open item in [security.md](security.md) (section 6) is done. The repository holds mock data only.
 
 ## 9. UI

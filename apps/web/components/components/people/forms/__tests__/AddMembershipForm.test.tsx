@@ -4,7 +4,7 @@ import type { Session } from '@buxa/contracts';
 import { AddMembershipForm } from '@/components/components/people/forms';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/people/addMembershipAction', () => ({
+vi.mock('@buxa/server/composers/admin/people/addMembershipAction', () => ({
   addMembershipAction: () => settle(() => ({ status: 'idle' })),
 }));
 

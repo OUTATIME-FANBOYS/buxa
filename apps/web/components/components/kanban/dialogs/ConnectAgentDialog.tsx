@@ -1,7 +1,8 @@
 'use client';
 
 import { Dialog } from '@/components/components';
-import { Field, Button } from '@/components/elements';
+import { Field } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { UNREACHABLE, type AgentConnection } from '@buxa/shared';
@@ -87,7 +88,7 @@ export function ConnectAgentDialog({ agentId, name, onClose }: { agentId: string
           changes, always within the permissions you set here.
         </p>
         {error && (
-          <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+          <p className="field-error" role="alert">
             {error}
           </p>
         )}

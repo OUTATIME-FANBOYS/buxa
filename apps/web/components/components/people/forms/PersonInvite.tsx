@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { InviteTeacherInputSchema } from '@buxa/contracts';
-import { Button, Field } from '@/components/elements';
+import { Field } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { createTeacherInviteAction } from '@/actions/invites';
 
@@ -114,7 +115,7 @@ export function PersonInvite({
         {pending ? 'Sending…' : label}
       </Button>
       {message && (
-        <p className="field-error buxa:basis-full buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error buxa:basis-full" role="alert">
           {message}
         </p>
       )}

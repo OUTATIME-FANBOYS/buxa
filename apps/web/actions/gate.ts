@@ -7,13 +7,11 @@ import {
   gateCheckInAction,
   gateRequestCodeAction,
   gateVerifyAction,
-  loadDeskDevices,
-  loadGateLinkToken,
   revokeDeviceAction,
   rotateGateLinkAction,
 } from '@buxa/server/composers/index.server';
-import { clientAddress } from '@buxa/server/rateLimit/limiter';
-import type { DeviceRow, GateCheckInOutcome } from '@buxa/server/gate/GateRepository';
+import { clientAddress } from '@buxa/server/shared/rateLimit/limiter';
+import type { GateCheckInOutcome } from '@buxa/server/gate/GateRepository';
 import { GATE_DEVICE_COOKIE, type CodeCheckReply, type CodeReply, type GateChildLine } from '@buxa/shared';
 import type { ActionOutcome } from '@buxa/shared';
 import { checkIn as deskCheckIn } from './attendance';
@@ -106,17 +104,8 @@ export async function checkInFromDesk(personId: string, sessionId: string) {
   return deskCheckIn({ personId, sessionId, method: 'search' });
 }
 
-export async function listDeskDevices(): Promise<ActionOutcome<DeviceRow[]>> {
-  return loadDeskDevices();
-}
-
 export async function revokeDesk(deviceId: string): Promise<ActionOutcome<null>> {
   return revokeDeviceAction(deviceId);
-}
-
-/** The camp's link token, for an admin to print. Null before one was made. */
-export async function loadLinkToken(): Promise<ActionOutcome<string | null>> {
-  return loadGateLinkToken();
 }
 
 /** Replaces the camp's link (admin). The old link stops working. */

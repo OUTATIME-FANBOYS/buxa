@@ -1,6 +1,6 @@
 'use server';
 
-import { markNotificationsReadAction as markNotificationsReadImpl } from '@buxa/server/composers/notifications/markNotificationsRead';
+import { markNotificationsReadAction as markNotificationsReadImpl } from '@buxa/server/composers/shared/notifications/markNotificationsRead';
 
 // Server action wrapper for the notifications bell. Client components import this module, never @buxa/server.
 

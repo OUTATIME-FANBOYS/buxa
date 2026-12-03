@@ -9,12 +9,22 @@ import { LogTable } from '@/components/components/attendance';
 import { campActor, campClock } from '@buxa/server/composers/index.server';
 import { campDays, dailySummary, parseLogFilter } from '@buxa/shared';
 import { HELP_LINK_LABEL, helpLink } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
 
 /** The URL parameters the log's filters use (the same names parseLogFilter reads). */
-const FILTER_PARAMS = ['from', 'to', 'personId', 'sessionId', 'classId', 'method', 'checkedInBy', 'status'] as const;
+const FILTER_PARAMS = [
+  'from',
+  'to',
+  'personId',
+  'sessionId',
+  'classId',
+  'method',
+  'checkedInBy',
+  'status',
+  'role',
+] as const;
 
 /** The attendance log for the chosen camp days (default: today, camp time), with an optional person and the CSV download. */
 export async function AttendanceScreen({ searchParams }: { searchParams: SearchParams }) {
@@ -47,7 +57,11 @@ export async function AttendanceScreen({ searchParams }: { searchParams: SearchP
       <PageHeader
         title="Attendance"
         subtitle="Who came in and out. The days are camp days."
-        actions={<Button href={helpLink('exports')}>{HELP_LINK_LABEL}</Button>}
+        actions={
+          <Button size="sm" href={helpLink('exports')}>
+            {HELP_LINK_LABEL}
+          </Button>
+        }
       />
       {viewerZone !== timeZone && <p className="muted">Times are shown in your time zone ({viewerZone}).</p>}
       <div className="log-toolbar">

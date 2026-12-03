@@ -78,14 +78,15 @@ npm run dev                                   # http://localhost:5173  (the web 
 ## Layout
 
 ```
-apps/web          Next.js app: app/ (routes only), actions/ (server action wrappers), components/ (elements, components, views), config/, styles/, proxy.ts
-apps/server       the backend: services, repositories, auth, http, session, rate limiting, composers (server-only)
-apps/shared       pure helpers (dates, CSV, routes, attendance and class state, QR rendering) and the browser-only staff board data
-apps/middleware   client-side hooks and providers
-packages/domain   pure rules: roles, permissions, classes, people rules, slugs, ids
-packages/db       migrations, transactions, tenant isolation, database connection and TLS settings
-packages/contracts  zod shapes shared by the server and the web app
-docs/             roadmap, ADRs, auth, deploy, security, seed data, phase specs, architecture diagrams, audit
+apps/web                 Next.js app: app/ (routes only), actions/ (server action wrappers), components/ (elements, components, views), config/, styles/, proxy.ts
+apps/ops/cloudflare-cron Cloudflare Worker that calls the close-visits cron route hourly (its own package and lockfile)
+layers/server           the backend: services, repositories, auth, http, session, rate limiting, composers (server-only)
+layers/shared           pure helpers (dates, CSV, routes, attendance and class state, QR rendering) and the browser-only staff board data
+layers/middleware       client-side hooks and providers
+libs/domain             pure rules: roles, permissions, classes, people rules, slugs, ids
+libs/db                 migrations, transactions, tenant isolation, database connection and TLS settings
+libs/contracts          zod shapes shared by the server and the web app
+docs/                   roadmap, ADRs, auth, deploy, security, seed data, phase specs, architecture diagrams, audit
 ```
 
 Rules for the code are in `docs/CODING_STANDARDS.md`; how to contribute is in `docs/CONTRIBUTING.md`.
@@ -94,4 +95,4 @@ Rules for the code are in `docs/CODING_STANDARDS.md`; how to contribute is in `d
 
 The staff board is the Work group in the sidebar: My tasks, Projects, Boards, Calendar and Agents. Reports and Help are in the account menu. It runs in the browser and keeps its data in that browser's storage. It is not on the database yet (see the "Staff board" row in `docs/ROADMAP.md`). Its sample data and the reset are in `docs/seed.md`. The old address `/kanban` redirects to `/camp`.
 
-The old single-user server (`npm run server`, code in `apps/server/src/agents`, with an MCP endpoint for agents) is optional. To let the board sync with it, set `NEXT_PUBLIC_LEGACY_SYNC=true` and `NEXT_PUBLIC_LEGACY_SECRET` (the same value as the server's `BUXA_LEGACY_SECRET`). See `docs/security.md`.
+The old single-user server (`npm run server`, code in `layers/server/src/agents`, with an MCP endpoint for agents) is optional. To let the board sync with it, set `NEXT_PUBLIC_LEGACY_SYNC=true` and `NEXT_PUBLIC_LEGACY_SECRET` (the same value as the server's `BUXA_LEGACY_SECRET`). See `docs/security.md`.

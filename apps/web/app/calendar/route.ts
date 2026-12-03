@@ -1,4 +1,4 @@
-import { publicRoute } from '@buxa/server/http/route';
+import { publicRoute } from '@buxa/server/shared/http/route';
 
 export const dynamic = 'force-dynamic';
 

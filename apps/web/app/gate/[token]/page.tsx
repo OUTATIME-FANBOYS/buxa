@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { GateScreen } from '@/components/components/gate';
+import { GateScreen } from '@/components/components/attendance/gate';
 import { loadGateStatus } from '@buxa/server/composers/index.server';
 import { GATE_DEVICE_COOKIE } from '@buxa/shared';
 

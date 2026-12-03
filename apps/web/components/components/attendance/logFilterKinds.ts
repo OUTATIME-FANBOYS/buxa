@@ -1,4 +1,5 @@
 import type { PersonSummary } from '@buxa/contracts';
+import { LOG_ROLE_FILTERS } from '@buxa/shared';
 import {
   attendanceDisplayName,
   classAfterSessionChange,
@@ -6,7 +7,7 @@ import {
   METHOD_LABEL,
   type LogFilterChoices,
 } from '@buxa/shared';
-import type { FilterKind } from '@/components/components/filters';
+import type { FilterKind, FilterValues } from '@/components/components/shared/filters';
 
 /**
  * The attendance log's filter kinds, in menu order. The URL parameters are the ones the log already uses (parseLogFilter), so the
@@ -19,10 +20,15 @@ export function logFilterKinds(people: readonly PersonSummary[], choices: LogFil
       param: 'sessionId',
       label: 'Session',
       options: () => choices.sessions.map(session => ({ value: session.id, label: session.name })),
-      adjust: values => ({
-        ...values,
-        classId: classAfterSessionChange(values.classId ?? '', choices.classes, values.sessionId ?? ''),
-      }),
+      adjust: values => {
+        const next = {
+          ...values,
+          classId: classAfterSessionChange(values.classId ?? '', choices.classes, values.sessionId ?? ''),
+        };
+        const session = choices.sessions.find(s => s.id === values.sessionId);
+
+        return withDates(next, session?.startsOn, session?.endsOn);
+      },
     },
     {
       type: 'choice',
@@ -36,6 +42,12 @@ export function logFilterKinds(people: readonly PersonSummary[], choices: LogFil
       param: 'personId',
       label: 'Person',
       options: () => people.map(person => ({ value: person.id, label: attendanceDisplayName(person) })),
+    },
+    {
+      type: 'choice',
+      param: 'role',
+      label: 'Role',
+      options: () => Object.entries(LOG_ROLE_FILTERS).map(([value, { label }]) => ({ value, label })),
     },
     {
       type: 'choice',
@@ -63,4 +75,13 @@ export function logFilterKinds(people: readonly PersonSummary[], choices: LogFil
     },
     { type: 'range', label: 'Date range', fromParam: 'from', toParam: 'to' },
   ];
+}
+
+/** Fills the Date range with a session's or class's own dates. Nothing changes when the choice has no dates (or is cleared). */
+function withDates(
+  values: FilterValues,
+  startsOn: string | null | undefined,
+  endsOn: string | null | undefined,
+): FilterValues {
+  return startsOn && endsOn ? { ...values, from: startsOn, to: endsOn } : values;
 }

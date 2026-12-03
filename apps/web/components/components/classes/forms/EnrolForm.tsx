@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef } from 'react';
-import { Button } from '@/components/elements';
-import { HiddenField, Select, TextField } from '@/components/atoms';
+import { HiddenField, Select, TextField, Button } from '@/components/atoms';
 import { fieldError, idle } from '@buxa/shared';
 import { enrolAction } from '@/actions/classes';
 import { ActionMessage } from './ActionMessage';

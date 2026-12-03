@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ConfirmDialog } from '@/components/components';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { archiveCamp, type CampActionResult } from '@/actions/camp';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 import { DeleteCampButton } from './DeleteCampButton';
 
@@ -57,7 +57,7 @@ export function DangerZone({
   };
 
   const errorLine = error ? (
-    <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+    <p className="field-error" role="alert">
       {error}
     </p>
   ) : null;

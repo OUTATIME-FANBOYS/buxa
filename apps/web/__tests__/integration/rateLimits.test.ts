@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBodySchema } from '@buxa/contracts';
-import { InMemoryStore } from '@buxa/server/__tests__/fakes';
+import { InMemoryStore } from '@buxa/server/shared/__tests__/fakes';
 import { call, startRuntime } from './harness';
-import { createTestIdentityProvider } from '@buxa/server/__tests__/tokens';
+import { createTestIdentityProvider } from '@buxa/server/shared/__tests__/tokens';
 import {
   createMemoryRateLimiter,
   RATE_RULES,
   type RateDecision,
   type RateLimiter,
-} from '@buxa/server/rateLimit/limiter';
+} from '@buxa/server/shared/rateLimit/limiter';
 import { GET as ready } from '../../app/ready/route';
 import { settle } from '@buxa/domain';
 

@@ -7,7 +7,7 @@ import { currentActor, loadPeopleWithRole, loadSessionPage } from '@buxa/server/
 import { FORBIDDEN_READ, resolveSessionTab, visibleSessionTabs } from '@buxa/shared';
 import { SessionTabs } from '@/components/components/classes';
 import { EditSessionButton, NewClassButton } from '@/components/components/classes/forms';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { ClassesTab } from './ClassesTab';
 import { SessionHolds } from './SessionHolds';
 import { SessionRegistrations } from './SessionRegistrations';

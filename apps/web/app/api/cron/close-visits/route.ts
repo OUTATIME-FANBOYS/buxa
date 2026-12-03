@@ -1,5 +1,5 @@
-import { checkCronSecret } from '@buxa/server/holds/cronAuth';
-import { getRuntime } from '@buxa/server/runtime';
+import { runScheduledJob } from '@buxa/server/holds/cronAuth';
+import { getRuntime } from '@buxa/server/shared/runtime';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,11 +9,8 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request: Request): Promise<Response> {
   const runtime = getRuntime();
-  const check = checkCronSecret(request.headers.get('authorization'), runtime.config.cronSecret);
-  if (!check.ok) {
-    return Response.json({ error: check.message }, { status: check.status });
-  }
-  const sweep = await runtime.services.attendance.closeCamperVisitsEverywhere(new Date());
 
-  return Response.json(sweep);
+  return runScheduledJob(request, runtime.config.cronSecret, () =>
+    runtime.services.attendance.closeCamperVisitsEverywhere(new Date()),
+  );
 }

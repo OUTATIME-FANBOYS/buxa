@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { idle } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { confirmRegistrationAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';
 

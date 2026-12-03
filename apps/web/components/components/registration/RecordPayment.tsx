@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { fieldError, idle } from '@buxa/shared';
-import { Button, TextField } from '@/components/elements';
+import { Button, TextField } from '@/components/atoms';
 import { recordPaymentAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';
 

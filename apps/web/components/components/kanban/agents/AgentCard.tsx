@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Avatar, Button } from '@/components/elements';
-import { Icon } from '@/components/elements';
+import { Avatar } from '@/components/elements';
 import { Pill } from '@/components/elements';
 import { Segmented } from '@/components/elements';
-import { Checkbox } from '@/components/atoms';
+import { Checkbox, Button, Icon } from '@/components/atoms';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { ConnectAgentDialog } from '@/components/components/kanban/dialogs';
 import * as A from '@buxa/shared';

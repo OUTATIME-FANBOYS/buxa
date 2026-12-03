@@ -2,11 +2,11 @@
 
 import type { CheckInInput, CheckOutInput, CorrectVisitInput } from '@buxa/contracts';
 import type { ScanInput } from '@buxa/shared';
-import { checkInAction } from '@buxa/server/composers/attendance/checkIn';
-import { checkOutAction } from '@buxa/server/composers/attendance/checkOut';
-import { correctVisitAction } from '@buxa/server/composers/attendance/correctVisit';
-import { scanCodeAction } from '@buxa/server/composers/attendance/scanCode';
-import { searchPeopleAction as searchPeopleActionImpl } from '@buxa/server/composers/attendance/searchPeople';
+import { checkInAction } from '@buxa/server/composers/operations/attendance/checkIn';
+import { checkOutAction } from '@buxa/server/composers/operations/attendance/checkOut';
+import { correctVisitAction } from '@buxa/server/composers/operations/attendance/correctVisit';
+import { scanCodeAction } from '@buxa/server/composers/operations/attendance/scanCode';
+import { searchPeopleAction as searchPeopleActionImpl } from '@buxa/server/composers/operations/attendance/searchPeople';
 
 // The check-in and check-out server actions, as the client sees them. Client components import this module, never @buxa/server:
 // the actions run on the server, and the hooks in @buxa/middleware receive them as arguments. Next.js allows only async functions

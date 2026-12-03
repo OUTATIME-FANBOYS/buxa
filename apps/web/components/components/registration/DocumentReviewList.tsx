@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import type { RegistrationDocument } from '@buxa/contracts';
 import { DOCUMENT_REVIEW_OPTIONS, DOCUMENT_STATUS_LABEL, idle } from '@buxa/shared';
-import { Button } from '@/components/elements';
+import { Button } from '@/components/atoms';
 import { registrationDocumentPath } from '@/config/routes';
 import { reviewDocumentAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';

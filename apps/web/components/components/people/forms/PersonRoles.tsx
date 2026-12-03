@@ -60,7 +60,7 @@ export function PersonRoles({
         </p>
       )}
       {error && (
-        <p className="field-error buxa:text-[length:var(--fs-s)] buxa:text-[var(--crit)]" role="alert">
+        <p className="field-error" role="alert">
           {error}
         </p>
       )}
