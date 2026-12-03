@@ -17,11 +17,11 @@ import { InMemoryHouseholds } from './InMemoryHouseholds';
 
 const sortRoles = (roles: readonly CampRole[]): CampRole[] => [...roles].sort(compareText);
 
-/** Same order as the Postgres adapter: family name, given name, then id, all compared case-insensitively. */
+/** Same order as the Postgres adapter: given (first) name, then family name, then id, all compared case-insensitively. */
 export function comparePeople(a: StoredPerson, b: StoredPerson): number {
   return (
-    compareText(a.familyName.toLowerCase(), b.familyName.toLowerCase()) ||
     compareText(a.givenName.toLowerCase(), b.givenName.toLowerCase()) ||
+    compareText(a.familyName.toLowerCase(), b.familyName.toLowerCase()) ||
     compareText(a.id, b.id)
   );
 }

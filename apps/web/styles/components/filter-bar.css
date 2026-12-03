@@ -34,8 +34,8 @@
 .filter-kinds,
 .filter-values {
   display: grid;
-  width: 200px;
-  max-width: min(240px, 90vw);
+  width: 160px;
+  max-width: min(200px, 90vw);
   /* The search field and the rows use this height, so the Person list is slimmer. */
   --control-h: 30px;
 }
@@ -63,6 +63,10 @@
   width: calc(100% - var(--s1) * 2);
   margin: var(--s1);
   font-size: var(--fs-s);
+}
+/* In the date range, All lines up with the From and To fields: its label starts at the same left edge. */
+.filter-range > .filter-value {
+  padding-inline: 0 !important;
 }
 .filter-range {
   gap: var(--s2);

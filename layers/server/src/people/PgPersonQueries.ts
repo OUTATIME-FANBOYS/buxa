@@ -30,7 +30,7 @@ const SELECT_PEOPLE = `
          p.archived_at, p.created_at,
          COALESCE((SELECT array_agg(pr.role ORDER BY pr.role) FROM person_roles pr WHERE pr.person_id = p.id), '{}') AS roles
     FROM people p`;
-const ORDER_PEOPLE = 'ORDER BY lower(p.family_name), lower(p.given_name), p.id';
+const ORDER_PEOPLE = 'ORDER BY lower(p.given_name), lower(p.family_name), p.id';
 
 /** The contact is set only when its name and phone are both there (the migration keeps them together). */
 const toContact = (row: PersonRow): EmergencyContactRecord | null =>

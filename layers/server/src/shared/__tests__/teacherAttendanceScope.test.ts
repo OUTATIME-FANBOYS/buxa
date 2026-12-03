@@ -113,8 +113,8 @@ async function build() {
   const repo = new ClassAwareAttendance(camp.store.database);
   repo.choices = {
     sessions: [
-      { id: july.id, name: july.name },
-      { id: winter.id, name: winter.name },
+      { id: july.id, name: july.name, startsOn: null, endsOn: null },
+      { id: winter.id, name: winter.name, startsOn: null, endsOn: null },
     ],
     classes: [
       { id: roboticsSeries, name: 'Robotics', sessionId: july.id },
@@ -204,7 +204,7 @@ describe('teacher: the Session and Class choices are the classes it teaches', ()
     const camp = await createCamp('UTC', '2027-07-10T09:00:00Z');
     const repo = new ClassAwareAttendance(camp.store.database);
     repo.choices = {
-      sessions: [{ id: 'july', name: 'Summer camp' }],
+      sessions: [{ id: 'july', name: 'Summer camp', startsOn: null, endsOn: null }],
       classes: [{ id: 'robotics', name: 'Robotics', sessionId: 'july' }],
     };
     const attendance = createAttendanceService({

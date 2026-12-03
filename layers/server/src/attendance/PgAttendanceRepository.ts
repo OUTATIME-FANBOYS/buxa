@@ -137,14 +137,21 @@ export class PgAttendanceRepository implements AttendanceRepository {
   filterOptions(userId: string, orgId: string): Promise<AttendanceFilterOptions> {
     return withOrg(this.pool, userId, orgId, async db => {
       const [sessions, classes] = await Promise.all([
-        db.query<{ id: string; name: string }>('SELECT id, name FROM classes ORDER BY name, id'),
+        db.query<{ id: string; name: string; starts_on: string | null; ends_on: string | null }>(
+          'SELECT id, name, starts_on::text AS starts_on, ends_on::text AS ends_on FROM classes ORDER BY name, id',
+        ),
         db.query<{ id: string; name: string; session_id: string }>(
           'SELECT id, name, class_id AS session_id FROM class_series ORDER BY name, id',
         ),
       ]);
 
       return {
-        sessions: sessions.rows,
+        sessions: sessions.rows.map(row => ({
+          id: row.id,
+          name: row.name,
+          startsOn: row.starts_on,
+          endsOn: row.ends_on,
+        })),
         classes: classes.rows.map(row => ({ id: row.id, name: row.name, sessionId: row.session_id })),
       };
     });

@@ -89,7 +89,8 @@ export interface AutoCheckOut {
 
 /** The choices the log's filter offers: sessions, classes (a series, under its session) and staff. */
 export interface AttendanceFilterOptions {
-  sessions: { id: string; name: string }[];
+  /** A session's own dates, as camp days (YYYY-MM-DD). */
+  sessions: { id: string; name: string; startsOn: string | null; endsOn: string | null }[];
   classes: { id: string; name: string; sessionId: string }[];
 }
 

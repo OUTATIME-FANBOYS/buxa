@@ -107,14 +107,14 @@ export function peopleRepositoryContract(factory: RepositoryFactory): void {
     });
 
     describe('lists and search', () => {
-      it('list orders by family name, then given name', async () => {
+      it('list orders by given name, then family name', async () => {
         await fx.repos.people.create(fx.actor, samplePerson({ givenName: 'Zed', familyName: 'Adams' }));
         await fx.repos.people.create(fx.actor, samplePerson({ givenName: 'Amy', familyName: 'Baker' }));
-        await fx.repos.people.create(fx.actor, samplePerson({ givenName: 'Ben', familyName: 'Baker' }));
+        await fx.repos.people.create(fx.actor, samplePerson({ givenName: 'Ben', familyName: 'Adams' }));
         const names = (await fx.repos.people.list(fx.actor.userId, fx.actor.orgId, {})).map(
-          p => `${p.familyName} ${p.givenName}`,
+          p => `${p.givenName} ${p.familyName}`,
         );
-        expect(names).toEqual(['Adams Zed', 'Baker Amy', 'Baker Ben']);
+        expect(names).toEqual(['Amy Baker', 'Ben Adams', 'Zed Adams']);
       });
 
       it('list filters by role and hides archived people unless asked', async () => {

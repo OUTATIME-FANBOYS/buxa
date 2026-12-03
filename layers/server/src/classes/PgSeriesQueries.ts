@@ -56,7 +56,7 @@ const SERIES_SELECT = `
          series_seats_taken(cs.id) AS seats_taken,
          (SELECT count(*)::int FROM enrolments e WHERE e.series_id = cs.id AND e.status = 'waitlisted') AS waitlisted,
          COALESCE((SELECT json_agg(json_build_object('id', i.id::text, 'name', trim(i.given_name || ' ' || i.family_name))
-                                    ORDER BY i.family_name, i.given_name, i.id)
+                                    ORDER BY i.given_name, i.family_name, i.id)
                      FROM session_instructors si JOIN people i ON i.id = si.person_id
                     WHERE si.session_id = first_day.id), '[]'::json) AS instructors
     FROM class_series cs
