@@ -104,3 +104,25 @@ export const ConflictReportSchema = z
     path: ['usage'],
   });
 export type ConflictReport = z.infer<typeof ConflictReportSchema>;
+
+/** A range of instants, start inclusive and end exclusive. Used to list bookings and to build the conflict report. */
+export const ScheduleRangeSchema = z
+  .object({ from: InstantSchema, to: InstantSchema })
+  .refine(range => Date.parse(range.to) > Date.parse(range.from), {
+    message: 'The end must be after the start.',
+    path: ['to'],
+  });
+export type ScheduleRange = z.infer<typeof ScheduleRangeSchema>;
+
+/** A booking listing: a range and, optionally, one pool. */
+export const BookingQuerySchema = z
+  .object({
+    poolId: z.string().uuid().optional(),
+    from: InstantSchema,
+    to: InstantSchema,
+  })
+  .refine(query => Date.parse(query.to) > Date.parse(query.from), {
+    message: 'The end must be after the start.',
+    path: ['to'],
+  });
+export type BookingQuery = z.infer<typeof BookingQuerySchema>;
