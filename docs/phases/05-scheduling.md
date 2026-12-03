@@ -3,6 +3,18 @@
 Status: **spec for review. No code yet.** Roadmap row: "Scheduling: conflict detection first, auto-schedule later."
 Depends on: phases 2, 3 and 4. Auto-scheduling is out of scope for this phase (roadmap: "not doing yet").
 
+## Leftovers from Phase 4
+
+Phase 4 (seats, groups and rosters) is released after these are either done or moved here. Source: `docs/phases/04-seats-rosters.md`.
+
+- **Class series.** The enrolment form still enrols per series by its anchor day, not per series with a day list. The registration form should list each series once (branch `v0.4/feat/series-registration`). The series page is still a panel on the session page, not its own route. Cancelled days should be hidden from the camp calendar, the check-in list and My classes; check which of these are done before scheduling the rest.
+- **Family check-in by email (issue #408).** Email delivery is not configured, so no codes are sent and the confirmation email link is missing. Still missing: one QR code for a whole family (the link is per camp), checking a season pass or membership at the gate, and a screen for gate events (they are in the audit log only). Decide whether a parent portal is planned.
+- **Camp-wide holds screen.** It was built and then removed. Decide whether to bring it back.
+- **Open review questions.** Whether ratio rules differ by session type (day camp, overnight). Whether a camper's group carries over between sessions by default.
+- **Verification before release.** The Phase 4 exit tests and the Postgres suites have not been run in the latest work. Run them in CI on the release branch.
+- **Seat capacity and report logic.** The planned clean-up of the capacity rule (domain, in-memory store and Postgres) and of the report derivations was parked until after v0.3.1. Its test-first plan is still open.
+- **Phase 4 document.** It says "merged into `develop`" and uses the old `apps/server` and `packages/domain` paths. Update it when Phase 4 is released.
+
 ## Words we use
 
 - **Resource**: anything scheduled that can clash: a staff member, a room, a piece of equipment (canoe, kiln, robot kit) or a vehicle.
