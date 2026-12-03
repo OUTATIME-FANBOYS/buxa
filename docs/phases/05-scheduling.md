@@ -29,6 +29,9 @@ Phase 4 (seats, groups and rosters) is released after these are either done or m
 3. **Rules are data**, stored per camp and checked on every booking change, not hard-coded.
 4. **Time zones**: bookings use the camp's time zone; daylight-saving changes are tested.
 
+5. **Owner and admins set camp rules.** Staff can read the rules but not change them.
+6. **Equipment is an inventory.** An item is a pool with a quantity (for example, 12 canoes). A booking takes a quantity. A conflict is a moment when the bookings for a pool need more units than the pool has. Units out of service (maintenance, damage) are not in this phase.
+
 ## Acceptance criteria
 
 - Staff can book a resource for a session or time block; overlaps are shown immediately with the clashing booking named.
@@ -49,5 +52,5 @@ Automatic scheduling, optimisation of staff rotas, payroll, shift-swapping by st
 
 ## Open for review
 
-- Who sets rules: owner only, or admins too.
-- Whether equipment needs its own inventory model in this phase or a simple list.
+- The first version's rule types are working hours, rest periods and opening hours. Confirm the list before the rules slice starts.
+- Units out of service (maintenance, damage) come after this phase's inventory model.
