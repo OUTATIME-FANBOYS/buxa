@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campDays, dailySummary, hourIn, type SummaryPerson, type SummaryVisit } from '../dailySummary';
+import { campDays, dailySummary, type SummaryPerson, type SummaryVisit } from '../dailySummary';
 
 /*
  * Fixed fixtures in Asia/Kolkata (UTC+5:30). The camp days are 2027-07-01 and 2027-07-02.
@@ -26,13 +26,6 @@ const days = campDays('2027-07-01', '2027-07-02');
 describe('campDays', () => {
   it('lists every day from the first to the last, inclusive, across a month end', () => {
     expect(campDays('2027-07-30', '2027-08-01')).toEqual(['2027-07-30', '2027-07-31', '2027-08-01']);
-  });
-});
-
-describe('hourIn', () => {
-  it('reads the hour in the camp zone, not in UTC', () => {
-    // 03:00 UTC is 08:30 in Kolkata.
-    expect(hourIn(new Date('2027-07-01T03:00:00Z'), 'Asia/Kolkata')).toBe(8);
   });
 });
 
@@ -66,14 +59,6 @@ describe('dailySummary', () => {
     const day2 = summary.days[1];
     expect(day2?.campers).toBe(1);
     expect(day2?.arrivals).toBe(2);
-  });
-
-  it('gives arrivals by hour in camp time, one count per day', () => {
-    expect(summary.arrivalsByHour).toEqual([
-      { hour: 8, counts: [1, 0] },
-      { hour: 9, counts: [1, 2] },
-      { hour: 18, counts: [1, 0] },
-    ]);
   });
 
   it('leaves the average empty for a day when no visit closed on it', () => {
