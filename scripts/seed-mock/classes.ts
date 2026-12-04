@@ -13,20 +13,23 @@ import { families } from './roster';
  * rows and creates nothing twice. Campers are found by the names the roster gives them.
  */
 
-/** A session is a date range (camp-local days) that holds classes. Dates are in the camp's timezone, which is UTC. */
+/**
+ * Sessions are planned in days from the day the seed runs, not as fixed calendar dates, so the sample stays current. `startsInDays`
+ * counts from today and `lengthDays` counts the first and last day. Names are the keys the seed finds rows by, so they carry no year.
+ */
 export const SESSION_PLAN = [
   {
-    name: 'Summer 2027',
+    name: 'Summer Session',
     description: 'Six weeks of swimming, trails and crafts for campers aged 10 to 16.',
-    startsOn: '2027-07-05',
-    endsOn: '2027-08-30',
+    startsInDays: 30,
+    lengthDays: 42,
     isPublic: true,
   },
   {
     name: 'Art Session',
-    description: 'A short autumn session in the studio: watercolour, sketching and a showing for families.',
-    startsOn: '2026-11-18',
-    endsOn: '2026-11-26',
+    description: 'A short session in the studio: watercolour, sketching and a showing for families.',
+    startsInDays: 7,
+    lengthDays: 8,
     isPublic: false,
   },
 ] as const;
@@ -37,7 +40,8 @@ export interface CamperRef {
 }
 
 /**
- * A class is a time range inside a session, with its own name, ages, camp size and location. Times are UTC instants.
+ * A class is a time range inside a session, with its own name, ages, camp size and location. Its day and clock times are worked out
+ * from the session's start by `resolveClassPlan`.
  */
 export interface ClassPlan {
   session: (typeof SESSION_PLAN)[number]['name'];
@@ -46,8 +50,11 @@ export interface ClassPlan {
   maxAge: number;
   capacity: number;
   location: string;
-  startsAt: string;
-  endsAt: string;
+  /** The day of the session the class runs on, counting the session's first day as 0. */
+  dayInSession: number;
+  /** UTC clock times the class starts and ends, as `HH:MM`. */
+  startTime: string;
+  endTime: string;
   /** Campers enrolled, in order. A camper past the capacity is waitlisted. */
   campers: CamperRef[];
   /** The class has the teacher assigned. */
@@ -56,15 +63,16 @@ export interface ClassPlan {
 
 export const CLASS_PLAN: readonly ClassPlan[] = [
   {
-    session: 'Summer 2027',
+    session: 'Summer Session',
     name: 'Swim Stars',
     minAge: 10,
     maxAge: 16,
     // Small on purpose: the third camper below is waitlisted.
     capacity: 2,
     location: 'Lake Pier',
-    startsAt: '2027-07-05T09:00:00Z',
-    endsAt: '2027-07-05T10:30:00Z',
+    dayInSession: 0,
+    startTime: '09:00',
+    endTime: '10:30',
     campers: [
       { givenName: 'Owen', familyName: 'Adeyemi' },
       { givenName: 'Mila', familyName: 'Adeyemi' },
@@ -73,14 +81,15 @@ export const CLASS_PLAN: readonly ClassPlan[] = [
     hasTeacher: false,
   },
   {
-    session: 'Summer 2027',
+    session: 'Summer Session',
     name: 'Trail Explorers',
     minAge: 10,
     maxAge: 16,
     capacity: 6,
     location: 'Forest Trail',
-    startsAt: '2027-07-06T13:00:00Z',
-    endsAt: '2027-07-06T15:00:00Z',
+    dayInSession: 1,
+    startTime: '13:00',
+    endTime: '15:00',
     campers: [
       { givenName: 'Ada', familyName: 'Castillo' },
       { givenName: 'Sana', familyName: 'Gupta' },
@@ -95,8 +104,9 @@ export const CLASS_PLAN: readonly ClassPlan[] = [
     maxAge: 16,
     capacity: 8,
     location: 'Studio 2',
-    startsAt: '2026-11-21T10:00:00Z',
-    endsAt: '2026-11-21T12:00:00Z',
+    dayInSession: 2,
+    startTime: '10:00',
+    endTime: '12:00',
     campers: [
       { givenName: 'Eli', familyName: 'Gupta' },
       { givenName: 'Tara', familyName: 'Ibarra' },
@@ -104,6 +114,58 @@ export const CLASS_PLAN: readonly ClassPlan[] = [
     hasTeacher: true,
   },
 ];
+
+/** A session with its dates worked out from the run day. */
+export interface DatedSession {
+  name: string;
+  description: string;
+  startsOn: string;
+  endsOn: string;
+  isPublic: boolean;
+}
+
+/** A class with its start and end instants worked out from the run day. */
+export type DatedClass = Omit<ClassPlan, 'dayInSession' | 'startTime' | 'endTime'> & {
+  startsAt: string;
+  endsAt: string;
+};
+
+/** Adds whole days to a `YYYY-MM-DD` day. Done in UTC, so no daylight-saving change can move the date. */
+function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The sessions with their dates, counted from `now`'s UTC day (the camp's timezone is UTC). */
+export function resolveSessionPlan(now: Date): DatedSession[] {
+  const today = now.toISOString().slice(0, 10);
+
+  return SESSION_PLAN.map(plan => {
+    const startsOn = addDays(today, plan.startsInDays);
+
+    return {
+      name: plan.name,
+      description: plan.description,
+      startsOn,
+      endsOn: addDays(startsOn, plan.lengthDays - 1),
+      isPublic: plan.isPublic,
+    };
+  });
+}
+
+/** The classes with their start and end instants, counted from `now`. Each class runs on its session's day, at its UTC times. */
+export function resolveClassPlan(now: Date): DatedClass[] {
+  const sessions = resolveSessionPlan(now);
+
+  return CLASS_PLAN.map(({ dayInSession, startTime, endTime, ...cls }) => {
+    const session = sessions.find(s => s.name === cls.session);
+    if (!session) {
+      throw new Error(`No session ${cls.session} for class ${cls.name}.`);
+    }
+    const day = addDays(session.startsOn, dayInSession);
+
+    return { ...cls, startsAt: `${day}T${startTime}:00Z`, endsAt: `${day}T${endTime}:00Z` };
+  });
+}
 
 /** The fictional teacher. The email uses the reserved .test domain, and the account cannot sign in (no identity-provider id). */
 export const TEACHER_PLAN = {
@@ -217,7 +279,7 @@ async function campersNamed(pool: pg.Pool, orgId: string, camper: CamperRef): Pr
 }
 
 /** A class's fields as the plan gives them, for the service (the teacher and campers are added by their own steps). */
-function classInputOf(plan: ClassPlan): ClassInput {
+function classInputOf(plan: DatedClass): ClassInput {
   return {
     name: plan.name,
     ageRange: { minAge: plan.minAge, maxAge: plan.maxAge },
@@ -282,6 +344,7 @@ export async function seedClasses(
   services: Services,
   owner: Actor,
   envEmail: string | undefined,
+  now: Date,
 ): Promise<ClassSeedResult> {
   const orgId = owner.orgId;
   let created = 0;
@@ -304,7 +367,7 @@ export async function seedClasses(
   }
 
   const sessionIds = new Map<string, string>();
-  for (const plan of SESSION_PLAN) {
+  for (const plan of resolveSessionPlan(now)) {
     const { rows } = await pool.query<{ id: string }>('SELECT id FROM classes WHERE org_id = $1 AND name = $2', [
       orgId,
       plan.name,
@@ -330,7 +393,7 @@ export async function seedClasses(
   }
 
   const classIds = new Map<string, string>();
-  for (const plan of CLASS_PLAN) {
+  for (const plan of resolveClassPlan(now)) {
     const sessionId = sessionIds.get(plan.session);
     if (!sessionId) {
       throw new Error(`No session ${plan.session} for class ${plan.name}.`);
