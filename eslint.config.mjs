@@ -13,7 +13,6 @@ const consoleAllowed = [
   'test/**',
   '**/*.test.{ts,tsx,mts}',
   '**/__tests__/**',
-  'layers/server/src/agents/index.ts', // the local server's start-up banner, printed for the operator
   'libs/db/src/cli.ts', // the migration command's output
 ];
 

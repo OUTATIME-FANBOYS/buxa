@@ -21,7 +21,7 @@ export function YourTasksPanel({ tasks }: { tasks: readonly Task[] }) {
         <ul className="plain-list">
           {tasks.slice(0, SHOWN).map(t => (
             <li key={t.id}>
-              <Link className="link" href={boardPath(t.projectId)}>
+              <Link className="link" href={boardPath(t.boardId)}>
                 {t.title}
               </Link>
             </li>

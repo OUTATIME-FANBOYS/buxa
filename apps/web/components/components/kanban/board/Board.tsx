@@ -40,7 +40,7 @@ export function BoardView({
         danger: true,
       })
     ) {
-      actions.deleteColumn(project.id, col.id, others[0].id);
+      await actions.deleteColumn(project.id, col, others[0].id);
     }
   };
 
@@ -69,7 +69,7 @@ export function BoardView({
           Add column
         </Button>
       )}
-      {colDlg && <ColumnDialog projectId={project.id} column={colDlg.column} onClose={() => setColDlg(null)} />}
+      {colDlg && <ColumnDialog boardId={project.id} column={colDlg.column} onClose={() => setColDlg(null)} />}
     </div>
   );
 }

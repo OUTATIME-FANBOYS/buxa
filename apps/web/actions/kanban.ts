@@ -25,6 +25,7 @@ import {
   toggleSubtaskAction as toggleSubtaskActionImpl,
 } from '@buxa/server/composers/operations/kanban/taskDetailActions';
 import { loadBoards as loadBoardsImpl } from '@buxa/server/composers/operations/kanban/loadBoards';
+import { loadCampPeople as loadCampPeopleImpl } from '@buxa/server/composers/operations/kanban/loadCampPeople';
 import { loadBoard as loadBoardImpl } from '@buxa/server/composers/operations/kanban/loadBoard';
 import { loadActivity as loadActivityImpl } from '@buxa/server/composers/operations/kanban/loadActivity';
 import {
@@ -38,6 +39,10 @@ import {
 
 export async function loadBoards() {
   return loadBoardsImpl();
+}
+
+export async function loadCampPeople() {
+  return loadCampPeopleImpl();
 }
 
 export async function loadBoard(...args: Parameters<typeof loadBoardImpl>) {

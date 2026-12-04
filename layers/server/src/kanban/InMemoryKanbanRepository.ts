@@ -18,6 +18,7 @@ import {
   type BoardDeleteInput,
   type BoardInput,
   type BoardUpdateInput,
+  type CampPerson,
   type Column,
   type ColumnInput,
   type ColumnMoveInput,
@@ -106,6 +107,18 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   addMember(orgId: string, userId: string, role: Role = 'owner', name = 'Camp member'): void {
     this.members.set(memberKey(orgId, userId), role);
     this.names.set(userId, name);
+  }
+
+  listCampPeople(userId: string, orgId: string): Promise<CampPerson[]> {
+    return settle(() =>
+      !this.isMember(orgId, userId)
+        ? []
+        : [...this.members.keys()]
+            .filter(key => key.startsWith(orgId + ':'))
+            .map(key => key.slice(orgId.length + 1))
+            .map(id => ({ id, name: this.names.get(id) ?? '' }))
+            .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
+    );
   }
 
   listBoards(userId: string, orgId: string): Promise<Board[]> {

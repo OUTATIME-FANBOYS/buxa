@@ -96,6 +96,15 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       expect(await fx.repo.listBoards(fx.actor.userId, fx.otherActor.orgId)).toEqual([]);
     });
 
+    it('lists only the people of the caller’s own camp, by name', async () => {
+      const people = await fx.repo.listCampPeople(fx.actor.userId, fx.actor.orgId);
+      const ids = people.map(p => p.id);
+      expect(ids).toContain(fx.memberId);
+      expect(ids).toContain(fx.actor.userId);
+      expect(ids).not.toContain(fx.otherActor.userId);
+      expect(await fx.repo.listCampPeople(fx.otherActor.userId, fx.actor.orgId)).toEqual([]);
+    });
+
     it('appends a column at the end of the board', async () => {
       const board = await newBoard();
       const column = await fx.repo.createColumn(fx.actor, board.id, { name: 'Waiting', kind: 'active' });

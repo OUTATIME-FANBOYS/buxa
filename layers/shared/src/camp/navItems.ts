@@ -83,7 +83,6 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
       { href: ROUTES.projects, label: 'Projects', icon: 'folder' },
       { href: ROUTES.boards, label: 'Boards', icon: 'kanban', under: ROUTES.projects },
       { href: ROUTES.calendar, label: 'Calendar', icon: 'calendar-clock', under: ROUTES.projects },
-      { href: ROUTES.agents, label: 'Agents', icon: 'agent' },
     ],
   },
   {

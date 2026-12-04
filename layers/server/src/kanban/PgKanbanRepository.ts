@@ -8,6 +8,7 @@ import type {
   BoardDeleteInput,
   BoardInput,
   BoardUpdateInput,
+  CampPerson,
   Column,
   ColumnInput,
   ColumnMoveInput,
@@ -26,6 +27,7 @@ import type { KanbanRepository } from './KanbanRepository';
 import { addMemberRow, insertPickedMembers, readMembers, removeMemberRow } from './PgKanbanMembers';
 import {
   readActivity,
+  readCampPeople,
   readBoard,
   readBoardChanges,
   readBoards,
@@ -61,6 +63,10 @@ export class PgKanbanRepository implements KanbanRepository {
 
   listBoards(userId: string, orgId: string): Promise<Board[]> {
     return withOrg(this.pool, userId, orgId, db => readBoards(db));
+  }
+
+  listCampPeople(userId: string, orgId: string): Promise<CampPerson[]> {
+    return withOrg(this.pool, userId, orgId, db => readCampPeople(db));
   }
 
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]> {

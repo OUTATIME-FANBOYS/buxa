@@ -122,6 +122,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0007_project_members.sql',
       '0008_purge_per_camp.sql',
       '0009_session_discount.sql',
+      '0010_board_seed_marker.sql',
     ]);
   });
 
