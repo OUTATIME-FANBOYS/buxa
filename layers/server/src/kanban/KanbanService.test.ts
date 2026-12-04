@@ -22,7 +22,8 @@ function setUp(): World {
   const orgId = randomUUID();
   const actorFor = (role: Role | 'instructor'): Actor => {
     const userId = randomUUID();
-    repo.addMember(orgId, userId);
+    // The camp role is what the repository sees (visibility and membership changes read it), so it is registered with the actor's role.
+    repo.addMember(orgId, userId, role === 'instructor' ? 'viewer' : role);
 
     return role === 'instructor' ? { userId, orgId, role: 'viewer', instructor: true } : { userId, orgId, role };
   };
@@ -162,6 +163,11 @@ describe('KanbanService permissions by role', () => {
         const world = setUp();
         const s = await seeded(world);
         const actor = world.actorFor(role);
+        // A staff login, a viewer or an owner sees a project only as a member, so each one is put on this project first. The matrix then
+        // checks the grant, not the visibility (visibility has its own tests in the repository contract).
+        if (role === 'staff' || role === 'viewer' || role === 'owner') {
+          await world.service.addProjectMember(world.owner, s.board.id, { personId: actor.userId });
+        }
         const attempt = c.run(world, s, actor);
         if (may) {
           await attempt;
@@ -187,6 +193,64 @@ describe('KanbanService permissions by role', () => {
       world.service.createTask(archived, s.board.id, { columnId: s.todo.id, title: 'Late' }),
     ).rejects.toMatchObject(forbidden);
     await expect(world.service.listBoards(archived)).resolves.toHaveLength(1);
+  });
+});
+
+describe('KanbanService project members', () => {
+  const roles: Role[] = ['owner', 'admin', 'staff', 'viewer'];
+  const manage: Role[] = ['owner', 'admin'];
+  for (const role of roles) {
+    it(`${role} ${manage.includes(role) ? 'may' : 'may not'} add a project member (tasks:manage_board)`, async () => {
+      const world = setUp();
+      const s = await seeded(world);
+      const actor = world.actorFor(role);
+      const candidate = world.actorFor('viewer');
+      // An owner sees the project only as a member, so the owner is put on it first; the grant is what this test checks.
+      if (role === 'owner') {
+        await world.service.addProjectMember(world.owner, s.board.id, { personId: actor.userId });
+      }
+      const attempt = world.service.addProjectMember(actor, s.board.id, { personId: candidate.userId });
+      if (manage.includes(role)) {
+        await expect(attempt).resolves.toMatchObject({ personId: candidate.userId, role: 'member' });
+      } else {
+        await expect(attempt).rejects.toMatchObject(forbidden);
+      }
+    });
+  }
+
+  it('lets an admin remove a member, and refuses removing the creator', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+    const candidate = world.actorFor('viewer');
+    await world.service.addProjectMember(world.owner, s.board.id, { personId: candidate.userId });
+
+    await world.service.removeProjectMember(world.owner, s.board.id, candidate.userId);
+    expect((await world.service.listProjectMembers(world.owner, s.board.id)).map(m => m.personId)).toEqual([
+      world.owner.userId,
+    ]);
+    await expect(world.service.removeProjectMember(world.owner, s.board.id, world.owner.userId)).rejects.toMatchObject({
+      kind: 'project-member-refused',
+    });
+  });
+
+  it('gives a member the list of the project, and an outsider to the project an empty one', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+    const member = world.actorFor('staff');
+    const outsider = world.actorFor('staff');
+    await world.service.addProjectMember(world.owner, s.board.id, { personId: member.userId });
+
+    expect(await world.service.listProjectMembers(member, s.board.id)).toHaveLength(2);
+    expect(await world.service.listProjectMembers(outsider, s.board.id)).toEqual([]);
+  });
+
+  it('refuses a person id that is not an id', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+
+    await expect(
+      world.service.addProjectMember(world.owner, s.board.id, { personId: 'nobody' }),
+    ).rejects.toBeInstanceOf(KanbanValidationError);
   });
 });
 
@@ -298,7 +362,10 @@ describe('KanbanService task versions', () => {
     const world = setUp();
     const s = await seeded(world);
 
-    expect(await world.service.boardChanges(world.actorFor('viewer'), s.board.id)).toMatchObject({ revision: 2 });
+    const viewer = world.actorFor('viewer');
+    await world.service.addProjectMember(world.owner, s.board.id, { personId: viewer.userId });
+
+    expect(await world.service.boardChanges(viewer, s.board.id)).toMatchObject({ revision: 3 });
     await expect(world.service.boardChanges(world.actorFor('instructor'), s.board.id)).rejects.toMatchObject(forbidden);
   });
 });

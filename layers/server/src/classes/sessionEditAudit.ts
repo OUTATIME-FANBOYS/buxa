@@ -7,6 +7,12 @@ export interface SessionDetails {
   startsOn: string | null;
   endsOn: string | null;
   isPublic: boolean;
+  /** The price per child in minor units, and its currency (issue #459). Both null when the session has no price. */
+  priceMinor: number | null;
+  priceCurrency: string | null;
+  /** The session's age range (issue #459). Null when not set. */
+  ageMin: number | null;
+  ageMax: number | null;
 }
 
 /** True when no detail differs, so an unchanged save writes no audit entry. */
@@ -16,7 +22,11 @@ export function sameSessionDetails(a: SessionDetails, b: SessionDetails): boolea
     a.description === b.description &&
     a.startsOn === b.startsOn &&
     a.endsOn === b.endsOn &&
-    a.isPublic === b.isPublic
+    a.isPublic === b.isPublic &&
+    a.priceMinor === b.priceMinor &&
+    a.priceCurrency === b.priceCurrency &&
+    a.ageMin === b.ageMin &&
+    a.ageMax === b.ageMax
   );
 }
 
@@ -36,5 +46,13 @@ export function sessionEditAudit(before: SessionDetails, after: SessionDetails):
     endsOn: after.endsOn,
     previousIsPublic: before.isPublic,
     isPublic: after.isPublic,
+    previousPriceMinor: before.priceMinor,
+    priceMinor: after.priceMinor,
+    previousPriceCurrency: before.priceCurrency,
+    priceCurrency: after.priceCurrency,
+    previousAgeMin: before.ageMin,
+    ageMin: after.ageMin,
+    previousAgeMax: before.ageMax,
+    ageMax: after.ageMax,
   };
 }

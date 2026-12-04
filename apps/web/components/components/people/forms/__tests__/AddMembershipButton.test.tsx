@@ -25,6 +25,10 @@ const SUMMER: Session = {
   status: 'live',
   archivedAt: null,
   createdAt: '2027-01-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  ageMin: null,
+  ageMax: null,
 };
 const UNDATED: Session = {
   ...SUMMER,

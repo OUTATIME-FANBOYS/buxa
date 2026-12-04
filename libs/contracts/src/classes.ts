@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import {
+  MAX_MINOR_AMOUNT,
   isValidAgeRange,
   isValidSpan,
   MAX_AGE_LIMIT,
@@ -84,8 +85,41 @@ export const SessionSchema = z.object({
   /** When the session was archived (hidden from registration and its public page), or null while it is not archived. */
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
+  /** The session's price per child, in minor units, or null when none is set (issue #459). */
+  priceMinor: z.number().int().nullable(),
+  priceCurrency: z.string().nullable(),
+  /** The session's age range (issue #459): a child may buy it only if they fit it on the day it starts. Null when not set. */
+  ageMin: z.number().int().nullable(),
+  ageMax: z.number().int().nullable(),
 });
 export type Session = z.infer<typeof SessionSchema>;
+
+/**
+ * A session's price per child (issue #459): minor units and an ISO 4217 currency, both or neither. A child pays it once per session.
+ * Refused when the amount is not a whole number of minor units inside the money range.
+ */
+const SessionPriceShape = {
+  priceMinor: z.number().int().min(0).max(MAX_MINOR_AMOUNT).nullable().optional(),
+  priceCurrency: z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'Use a three-letter currency code, for example USD.')
+    .nullable()
+    .optional(),
+};
+/** The session's age range (issue #459), both ends optional like a class's range. The ends are whole years, and the youngest is not above the oldest. */
+const SessionAgeShape = {
+  ageMin: z.number().int().min(0).max(MAX_AGE_LIMIT).nullable().optional(),
+  ageMax: z.number().int().min(0).max(MAX_AGE_LIMIT).nullable().optional(),
+};
+const agesInOrder = (v: { ageMin?: number | null; ageMax?: number | null }): boolean =>
+  (v.ageMin ?? null) === null || (v.ageMax ?? null) === null || (v.ageMin ?? 0) <= (v.ageMax ?? 0);
+const AGES_IN_ORDER = { message: 'The youngest age cannot be above the oldest.', path: ['ageMax'] };
+
+const hasPrice = (v: { priceMinor?: number | null }): boolean => (v.priceMinor ?? null) !== null;
+const hasCurrency = (v: { priceCurrency?: string | null }): boolean => (v.priceCurrency ?? null) !== null;
+const priceTogether = (v: { priceMinor?: number | null; priceCurrency?: string | null }): boolean =>
+  hasPrice(v) === hasCurrency(v);
+const PRICE_TOGETHER = { message: 'Give the price and its currency together, or neither.', path: ['priceCurrency'] };
 
 export const NewSessionInputSchema = z
   .object({
@@ -95,11 +129,15 @@ export const NewSessionInputSchema = z
     endsOn: LocalDateSchema,
     /** Left out means not public. */
     isPublic: z.boolean().optional(),
+    ...SessionPriceShape,
+    ...SessionAgeShape,
   })
   .refine(v => v.endsOn >= v.startsOn, {
     message: 'The session must end on or after its first day.',
     path: ['endsOn'],
-  });
+  })
+  .refine(priceTogether, PRICE_TOGETHER)
+  .refine(agesInOrder, AGES_IN_ORDER);
 export type NewSessionInput = z.infer<typeof NewSessionInputSchema>;
 /** A session's details as edited: the same fields as a new session. */
 export type SessionEditInput = NewSessionInput;

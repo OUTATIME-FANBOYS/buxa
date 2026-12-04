@@ -20,8 +20,16 @@ export interface KanbanFixture {
   actor: Actor;
   /** An owner of camp B. Not a member of camp A. */
   otherActor: Actor;
-  /** A member of camp A (a staff login) who can be assigned a task. */
+  /** A member of camp A (a staff login) who can be assigned a task, and who is on no project unless a test adds them. */
   memberId: string;
+  /** The staff login of camp A (the same person as memberId). Sees a project only as a member. */
+  staff: Actor;
+  /** An admin of camp A. Sees every project in the camp. */
+  admin: Actor;
+  /** A viewer of camp A. Sees a project only as a member. */
+  viewer: Actor;
+  /** A second owner of camp A. An owner is a participant like staff: on no project unless a test adds them. */
+  secondOwner: Actor;
   close(): Promise<void>;
 }
 
@@ -646,6 +654,215 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       expect(await fx.repo.boardChanges(fx.otherActor.userId, fx.actor.orgId, board.id)).toEqual({
         changedAt: null,
         revision: 0,
+      });
+    });
+
+    describe('project membership', () => {
+      const membersOf = (board: Board) => fx.repo.listProjectMembers(fx.actor.userId, fx.actor.orgId, board.id);
+      const boardNamesFor = async (actor: Actor) =>
+        (await fx.repo.listBoards(actor.userId, actor.orgId)).map(b => b.name);
+      const refusedWith = (p: Promise<unknown>, message: RegExp) => expect(p).rejects.toThrow(message);
+
+      it('starts a project with its creator and the people picked, creator first', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Staffed',
+          description: '',
+          deadline: null,
+          memberIds: [fx.memberId],
+        });
+
+        const members = await membersOf(board);
+        expect(members.map(m => [m.personId, m.role])).toEqual([
+          [fx.actor.userId, 'creator'],
+          [fx.memberId, 'member'],
+        ]);
+      });
+
+      it('keeps a project private: a staff login who is not a member cannot read it', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Private',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        expect(await boardNamesFor(fx.staff)).not.toContain('Private');
+        expect(await fx.repo.listTasks(fx.staff.userId, fx.staff.orgId, board.id)).toEqual([]);
+        expect(await fx.repo.listProjectMembers(fx.staff.userId, fx.staff.orgId, board.id)).toEqual([]);
+      });
+
+      it('lets a member read the project, and takes the access back when the member is removed', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Shared',
+          description: '',
+          deadline: null,
+          memberIds: [fx.memberId],
+        });
+        expect(await boardNamesFor(fx.staff)).toContain('Shared');
+
+        await fx.repo.removeProjectMember(fx.actor, board.id, fx.memberId);
+
+        expect(await boardNamesFor(fx.staff)).not.toContain('Shared');
+        expect(await fx.repo.listTasks(fx.staff.userId, fx.staff.orgId, board.id)).toEqual([]);
+      });
+
+      it('lets an admin see every project, whether or not they are a member', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Hidden from staff',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        expect(await boardNamesFor(fx.admin)).toContain('Hidden from staff');
+        expect(await fx.repo.listTasks(fx.admin.userId, fx.admin.orgId, board.id)).toEqual([]);
+      });
+
+      it('adds a member once: a second add of the same person is refused', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Adding',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        const added = await fx.repo.addProjectMember(fx.actor, board.id, fx.memberId);
+        expect(added).toMatchObject({ personId: fx.memberId, role: 'member' });
+        expect(await boardNamesFor(fx.staff)).toContain('Adding');
+        await refusedWith(fx.repo.addProjectMember(fx.actor, board.id, fx.memberId), /already on this project/);
+      });
+
+      it('never removes the creator, and never the last member', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Keep the creator',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        await refusedWith(fx.repo.removeProjectMember(fx.actor, board.id, fx.actor.userId), /stays on it/);
+        expect((await membersOf(board)).map(m => m.personId)).toEqual([fx.actor.userId]);
+      });
+
+      it('refuses to remove a person who is not on the project', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Nobody else',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        await refusedWith(fx.repo.removeProjectMember(fx.actor, board.id, fx.memberId), /not on this project/);
+      });
+
+      it('refuses a picked person who is not in the camp', async () => {
+        const outsider = '00000000-0000-4000-8000-00000000dead';
+
+        await expect(
+          fx.repo.createBoard(fx.actor, { name: 'Outsider', description: '', deadline: null, memberIds: [outsider] }),
+        ).rejects.toMatchObject({ kind: 'kanban-validation' });
+        expect(await boardNamesFor(fx.actor)).not.toContain('Outsider');
+      });
+
+      it('hides a project from an owner who is not on it, and refuses that owner every write to it', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Owner off the list',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+        const todo = columnNamed(board, 'To Do');
+        const owner = fx.secondOwner;
+
+        expect(await boardNamesFor(owner)).not.toContain('Owner off the list');
+        expect(await fx.repo.listTasks(owner.userId, owner.orgId, board.id)).toEqual([]);
+        expect(await fx.repo.listProjectMembers(owner.userId, owner.orgId, board.id)).toEqual([]);
+
+        await refusedWith(fx.repo.createTask(owner, board.id, taskInput(todo.id)), /.+/);
+        await refusedWith(fx.repo.createColumn(owner, board.id, { name: 'Sneaky', kind: 'active' }), /.+/);
+        await refusedWith(fx.repo.updateBoard(owner, board.id, { expectedVersion: 1, name: 'Renamed' }), /.+/);
+        await refusedWith(fx.repo.addProjectMember(owner, board.id, fx.memberId), /.+/);
+        await refusedWith(fx.repo.deleteBoard(owner, board.id, { expectedVersion: 1 }), /.+/);
+
+        expect(await tasksOf(board)).toEqual([]);
+        expect(await boardNamesFor(fx.actor)).toContain('Owner off the list');
+        expect((await membersOf(board)).map(m => m.personId)).toEqual([fx.actor.userId]);
+      });
+
+      it('lets an owner who is a member see the project and write to it, as staff do', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Owner on the list',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+        const todo = columnNamed(board, 'To Do');
+        const owner = fx.secondOwner;
+
+        await fx.repo.addProjectMember(fx.actor, board.id, owner.userId);
+
+        expect(await boardNamesFor(owner)).toContain('Owner on the list');
+        const task = await fx.repo.createTask(owner, board.id, taskInput(todo.id, { title: 'Owner task' }));
+        expect(task.title).toBe('Owner task');
+        expect((await tasksOf(board)).map(t => t.title)).toEqual(['Owner task']);
+      });
+
+      it('lets an owner create a project, and then see and write to it as its creator', async () => {
+        const owner = fx.secondOwner;
+        const board = await fx.repo.createBoard(owner, {
+          name: 'Made by an owner',
+          description: '',
+          deadline: null,
+          memberIds: [fx.memberId],
+        });
+
+        const members = await fx.repo.listProjectMembers(owner.userId, owner.orgId, board.id);
+        expect(members.map(m => [m.personId, m.role])).toEqual([
+          [owner.userId, 'creator'],
+          [fx.memberId, 'member'],
+        ]);
+        expect(await boardNamesFor(owner)).toContain('Made by an owner');
+        const todo = columnNamed(board, 'To Do');
+        await fx.repo.createTask(owner, board.id, taskInput(todo.id));
+        expect((await fx.repo.listTasks(owner.userId, owner.orgId, board.id)).length).toBe(1);
+      });
+
+      it('lets an owner who is a member delete the project', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Deletable',
+          description: '',
+          deadline: null,
+          memberIds: [fx.memberId],
+        });
+
+        await fx.repo.addProjectMember(fx.actor, board.id, fx.secondOwner.userId);
+        await fx.repo.deleteBoard(fx.secondOwner, board.id, { expectedVersion: 1 });
+        expect(await boardNamesFor(fx.actor)).not.toContain('Deletable');
+      });
+
+      it('lets an admin delete a project they are not on', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Admin clears it',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        await fx.repo.deleteBoard(fx.admin, board.id, { expectedVersion: 1 });
+        expect(await boardNamesFor(fx.actor)).not.toContain('Admin clears it');
+      });
+
+      it('refuses a staff login a write to a project they are not on', async () => {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Not yours',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+        const todo = columnNamed(board, 'To Do');
+
+        await expect(fx.repo.createTask(fx.staff, board.id, taskInput(todo.id))).rejects.toThrow();
+        expect(await tasksOf(board)).toEqual([]);
       });
     });
   });

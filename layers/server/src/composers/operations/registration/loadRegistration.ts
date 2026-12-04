@@ -44,7 +44,17 @@ export interface RegisterPageData {
   form: RegistrationForm;
   published: PublishedVersion | null;
   /** The form's sessions, in name order, each with its series (one entry per series, with its days, times, seats left and waitlist). */
-  sessions: { id: string; name: string; series: RegistrationSeries[] }[];
+  sessions: {
+    id: string;
+    name: string;
+    series: RegistrationSeries[];
+    /** The session's first day, its price and its age range (issue #459): shown to the family before they choose. */
+    startsOn: string | null;
+    priceMinor: number | null;
+    priceCurrency: string | null;
+    ageMin: number | null;
+    ageMax: number | null;
+  }[];
   /**
    * The people with the camper role: the children a family can register, each with the name, date of birth and parent or guardian
    * on file that the form fills in (read only when on file). The server reads these again on submit.
@@ -89,7 +99,16 @@ export function loadRegisterPage(actor: Actor, formId: string): Promise<LoadedRe
         }
         offered.push({ ...one, occurrences: active.map(d => ({ startsAt: d.startsAt, endsAt: d.endsAt })) });
       }
-      sessions.push({ id: session.id, name: session.name, series: offered });
+      sessions.push({
+        id: session.id,
+        name: session.name,
+        series: offered,
+        startsOn: found.ok ? found.value.startsOn : null,
+        priceMinor: found.ok ? found.value.priceMinor : null,
+        priceCurrency: found.ok ? found.value.priceCurrency : null,
+        ageMin: found.ok ? found.value.ageMin : null,
+        ageMax: found.ok ? found.value.ageMax : null,
+      });
     }
     const campers: CamperRecord[] = [];
     for (const person of await runtime.services.people.list(actor, { role: 'camper' })) {

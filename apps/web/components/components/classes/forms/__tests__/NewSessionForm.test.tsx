@@ -31,10 +31,12 @@ describe('NewSessionForm: a session is a date range', () => {
     expect(html).not.toContain('Location');
   });
 
-  it('has no price field', () => {
+  it('has a price per child and an age range, and no early-bird price (issue #459)', () => {
     const html = renderToStaticMarkup(<NewSessionForm variant="page" />);
-    expect(html).not.toContain('name="priceAmount"');
-    expect(html).not.toContain('name="priceCurrency"');
+    expect(html).toContain('name="priceAmount"');
+    expect(html).toContain('name="priceCurrency"');
+    expect(html).toContain('name="ageMin"');
+    expect(html).toContain('name="ageMax"');
     expect(html).not.toContain('name="earlyBirdAmount"');
     expect(html).not.toContain('price-block');
     expect(html).not.toContain('Discount');

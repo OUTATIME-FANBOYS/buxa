@@ -5,7 +5,7 @@ Depends on: phases 3 and 4. The parent portal is the largest part and needs the 
 
 ## Moved from phase 3: price display on registration
 
-A price is stored per session (migration 0024) with an optional early-bird amount and last day, in the camp's time zone. It is shown on the session and class screens already. Still to do: show the price to a family on the registration form, with the early-bird rule applied. Nothing is charged until phase 8.
+Class prices were removed in v0.4 (#460): a class has no price. The price belongs to the session, and session pricing is scheduled with the registration flow (#459). The per-session price and early-bird amount from migration 0024 were superseded and are no longer stored. Still to do: show the session price to a family on the registration form, once #459 adds it, with any early-bird rule #459 keeps. Nothing is charged until phase 8.
 
 ## Words we use
 

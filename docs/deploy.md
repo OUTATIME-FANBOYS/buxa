@@ -167,7 +167,7 @@ The job runs as one member of each camp that has expired holds, because row-leve
 
 ## Phase 3 migrations (0023 to 0040)
 
-Migrations `0023` to `0040` add registration forms and registrations, session prices, seat holds, the teacher role and its assignments and options, the calendar feeds, public session pages, confirmation, notifications, the session delete guard, teacher invites, owner role changes and owner person delete. Each is one transaction, and a production build applies them in order, as described above.
+Migrations `0023` to `0040` add registration forms and registrations, session prices (`0024`, later moved to classes and then removed in v0.4; see `docs/phases/03-registration.md`), seat holds, the teacher role and its assignments and options, the calendar feeds, public session pages, confirmation, notifications, the session delete guard, teacher invites, owner role changes and owner person delete. Each is one transaction, and a production build applies them in order, as described above.
 
 - **Expand and contract for session membership.** `0032` only adds functions. `0034` drops the older owner-rights overloads, including `buxa_memberships_of(uuid)`, and requires a signed-in member in every row policy. The migration's header says the v0.2.3 release still calls those overloads and is not serving anywhere, so do not run v0.2.3 against a database where `0034` has run. Whether `0034` has run on production is not confirmed in the repository.
 - **Org name and time zone** (`0036`) change the row policy so only an admin or the owner may update the camp row.

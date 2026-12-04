@@ -27,6 +27,11 @@ import {
 import { loadBoards as loadBoardsImpl } from '@buxa/server/composers/operations/kanban/loadBoards';
 import { loadBoard as loadBoardImpl } from '@buxa/server/composers/operations/kanban/loadBoard';
 import { loadActivity as loadActivityImpl } from '@buxa/server/composers/operations/kanban/loadActivity';
+import {
+  loadProjectMembers as loadProjectMembersImpl,
+  addProjectMemberAction as addProjectMemberActionImpl,
+  removeProjectMemberAction as removeProjectMemberActionImpl,
+} from '@buxa/server/composers/operations/kanban/projectMemberActions';
 
 // Server action wrappers for the staff board. Client components import this module, never @buxa/server. Next.js allows only async
 // functions to be exported from a 'use server' file, so each composer is wrapped rather than re-exported.
@@ -45,6 +50,18 @@ export async function loadActivity(...args: Parameters<typeof loadActivityImpl>)
 
 export async function createBoardAction(...args: Parameters<typeof createBoardActionImpl>) {
   return createBoardActionImpl(...args);
+}
+
+export async function loadProjectMembers(...args: Parameters<typeof loadProjectMembersImpl>) {
+  return loadProjectMembersImpl(...args);
+}
+
+export async function addProjectMemberAction(...args: Parameters<typeof addProjectMemberActionImpl>) {
+  return addProjectMemberActionImpl(...args);
+}
+
+export async function removeProjectMemberAction(...args: Parameters<typeof removeProjectMemberActionImpl>) {
+  return removeProjectMemberActionImpl(...args);
 }
 
 export async function createColumnAction(...args: Parameters<typeof createColumnActionImpl>) {

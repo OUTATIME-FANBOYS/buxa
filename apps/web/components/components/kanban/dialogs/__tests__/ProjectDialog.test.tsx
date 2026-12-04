@@ -18,9 +18,12 @@ describe('ProjectDialog', () => {
   let root: Root;
   const seed = buildSeed();
   beforeEach(() => {
+    const [me, ana, bo] = seed.users;
     h.store = {
       actions: { createProject: vi.fn(() => 'p-new'), updateProject: vi.fn() },
       workspace: seed.workspaces[0],
+      me,
+      members: [me, ana, bo].map(user => ({ userId: user.id, role: 'staff', user })),
     };
     root = createRoot(document.body.appendChild(document.createElement('div')));
   });
@@ -67,5 +70,40 @@ describe('ProjectDialog', () => {
     });
     expect(document.querySelector('.field-error')?.textContent).toBe('Give the project a name.');
     expect((h.store.actions as { createProject: ReturnType<typeof vi.fn> }).createProject).not.toHaveBeenCalled();
+  });
+
+  it('creates a project with the creator and the people picked, and nobody else', () => {
+    const createProject = (h.store.actions as { createProject: ReturnType<typeof vi.fn> }).createProject;
+    act(() =>
+      root.render(
+        <UiProvider Dialog={ConfirmDialog}>
+          <ProjectDialog onClose={() => undefined} />
+        </UiProvider>,
+      ),
+    );
+    // The name is the first field, before the picker's checkboxes.
+    const name = document.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
+    if (!name) {
+      throw new Error('no name field');
+    }
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'Lake week');
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    const [me, ana] = seed.users;
+    expect(boxes).toHaveLength(3);
+    expect(boxes[0].disabled).toBe(true);
+    act(() => boxes[1].click());
+    expect(boxes[2].checked).toBe(false);
+
+    act(() => {
+      // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it to the type this test calls methods on.
+      (document.querySelector('form') as HTMLFormElement).dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
+    });
+
+    expect(createProject).toHaveBeenCalledWith(seed.workspaces[0].id, 'Lake week', '', undefined, [me.id, ana.id]);
   });
 });

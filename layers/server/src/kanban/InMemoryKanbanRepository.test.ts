@@ -11,8 +11,14 @@ kanbanRepositoryContract(() => {
   const actor = { userId: randomUUID(), orgId: orgA, role: 'owner' as const };
   const otherActor = { userId: randomUUID(), orgId: orgB, role: 'owner' as const };
   const memberId = randomUUID();
+  const adminId = randomUUID();
+  const viewerId = randomUUID();
+  const secondOwnerId = randomUUID();
   repo.addMember(orgA, actor.userId);
-  repo.addMember(orgA, memberId);
+  repo.addMember(orgA, secondOwnerId, 'owner', 'Second owner');
+  repo.addMember(orgA, memberId, 'staff', 'Staff member');
+  repo.addMember(orgA, adminId, 'admin', 'Camp admin');
+  repo.addMember(orgA, viewerId, 'viewer', 'Viewer');
   repo.addMember(orgB, otherActor.userId);
 
   return Promise.resolve({
@@ -20,6 +26,10 @@ kanbanRepositoryContract(() => {
     actor,
     otherActor,
     memberId,
+    staff: { userId: memberId, orgId: orgA, role: 'staff' as const },
+    admin: { userId: adminId, orgId: orgA, role: 'admin' as const },
+    viewer: { userId: viewerId, orgId: orgA, role: 'viewer' as const },
+    secondOwner: { userId: secondOwnerId, orgId: orgA, role: 'owner' as const },
     close: () => Promise.resolve(),
   });
 });

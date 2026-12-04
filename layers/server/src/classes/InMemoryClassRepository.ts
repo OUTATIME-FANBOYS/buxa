@@ -70,6 +70,10 @@ interface StoredSession {
   status: SessionStatus;
   archivedAt: string | null;
   createdAt: string;
+  priceMinor: number | null;
+  priceCurrency: string | null;
+  ageMin: number | null;
+  ageMax: number | null;
 }
 
 /** A class: a time range under a session, with its own name, ages, camp size and location. */
@@ -233,6 +237,10 @@ export class InMemoryClassRepository implements ClassRepository {
         status: 'draft',
         archivedAt: null,
         createdAt: this.now().toISOString(),
+        priceMinor: input.priceMinor ?? null,
+        priceCurrency: input.priceCurrency ?? null,
+        ageMin: input.ageMin ?? null,
+        ageMax: input.ageMax ?? null,
       };
       this.sessions.set(row.id, row);
       this.record(actor, 'session.create', 'session', row.id, { name: row.name });
@@ -253,6 +261,10 @@ export class InMemoryClassRepository implements ClassRepository {
         startsOn: row.startsOn,
         endsOn: row.endsOn,
         isPublic: row.isPublic,
+        priceMinor: row.priceMinor,
+        priceCurrency: row.priceCurrency,
+        ageMin: row.ageMin,
+        ageMax: row.ageMax,
       };
       const after: SessionDetails = {
         name: input.name,
@@ -260,6 +272,10 @@ export class InMemoryClassRepository implements ClassRepository {
         startsOn: input.startsOn,
         endsOn: input.endsOn,
         isPublic: input.isPublic ?? false,
+        priceMinor: input.priceMinor ?? null,
+        priceCurrency: input.priceCurrency ?? null,
+        ageMin: input.ageMin ?? null,
+        ageMax: input.ageMax ?? null,
       };
       if (!sameSessionDetails(before, after)) {
         const datesChanged = before.startsOn !== after.startsOn || before.endsOn !== after.endsOn;
@@ -1133,6 +1149,10 @@ export class InMemoryClassRepository implements ClassRepository {
       status: s.status,
       archivedAt: s.archivedAt,
       createdAt: s.createdAt,
+      priceMinor: s.priceMinor,
+      priceCurrency: s.priceCurrency,
+      ageMin: s.ageMin,
+      ageMax: s.ageMax,
     };
   }
 

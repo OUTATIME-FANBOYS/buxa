@@ -38,6 +38,8 @@ export interface Project {
   deadline?: string;
   columns: Column[];
   createdAt: string;
+  /** The people who can see the project (its creator included), picked when it was made. */
+  memberIds?: string[];
 }
 export interface Subtask {
   id: string;

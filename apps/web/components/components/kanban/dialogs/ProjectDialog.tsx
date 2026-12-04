@@ -9,15 +9,20 @@ import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { boardPath } from '@/config/routes';
 import { useStore } from '@buxa/middleware/providers/providers';
 import type { Project } from '@buxa/shared';
+import { ProjectMemberPicker, type PickerPerson } from './ProjectMemberPicker';
 
 export function ProjectDialog({ project, onClose }: { project?: Project; onClose: () => void }) {
   const router = useRouter();
-  const { actions, workspace } = useStore();
+  const { actions, workspace, me, members } = useStore();
   const { toast } = useUi();
   const [name, setName] = useState(project?.name ?? '');
   const [desc, setDesc] = useState(project?.description ?? '');
   const [deadline, setDeadline] = useState(project?.deadline ?? '');
+  // The people picked besides the creator. The creator is always a member, so they are added on save and never listed here.
+  const [picked, setPicked] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const people: PickerPerson[] = (members ?? []).map(m => ({ id: m.userId, name: m.user.name }));
+  const creatorId = me?.id ?? '';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -34,7 +39,8 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
       });
       toast('Project updated');
     } else if (workspace) {
-      const id = actions.createProject(workspace.id, name.trim(), desc.trim(), deadline || undefined);
+      const memberIds = [...new Set([creatorId, ...picked].filter(id => id !== ''))];
+      const id = actions.createProject(workspace.id, name.trim(), desc.trim(), deadline || undefined, memberIds);
       router.push(boardPath(id));
       toast('Project created');
     }
@@ -65,6 +71,9 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
           />
         </Field>
         <DatePicker label="Deadline" value={deadline} onChange={value => setDeadline(value ?? '')} />
+        {!project && creatorId !== '' && (
+          <ProjectMemberPicker people={people} creatorId={creatorId} selectedIds={picked} onChange={setPicked} />
+        )}
         <div className="row-end">
           <Button type="button" onClick={onClose}>
             Cancel

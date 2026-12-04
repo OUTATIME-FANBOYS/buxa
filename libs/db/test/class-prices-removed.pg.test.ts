@@ -25,8 +25,11 @@ describe.skipIf(!url)('class prices are removed by migration 0004', () => {
     );
     expect(columns.rows).toEqual([]);
 
+    // The session (classes) carries its own price since migration 0005, so only the class tables are checked here.
     const checks = await pool.query<{ conname: string }>(
-      `SELECT conname FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND conname ~ '(price|early_bird)'`,
+      `SELECT conname FROM pg_constraint
+        WHERE connamespace = 'public'::regnamespace AND conname ~ '(price|early_bird)'
+          AND conrelid IN ('sessions'::regclass, 'class_series'::regclass, 'registration_classes'::regclass)`,
     );
     expect(checks.rows).toEqual([]);
   });

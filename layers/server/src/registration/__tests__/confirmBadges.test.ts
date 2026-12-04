@@ -26,6 +26,12 @@ function registrationsFor(camp: Camp): RegistrationService {
           endsAt: '2027-07-10T11:00:00.000Z',
           seriesId: CLASS,
           occurrences: [{ startsAt: '2027-07-10T10:00:00.000Z', endsAt: '2027-07-10T11:00:00.000Z' }],
+          sessionName: 'Winter Camp',
+          sessionPrice: null,
+          sessionAgeRange: null,
+          capacity: 2,
+          ageRange: { minAge: 0, maxAge: 120 },
+          sessionDay: '2027-07-10',
         },
       ],
     },
@@ -76,7 +82,7 @@ async function pendingRegistration(camp: Camp, service: RegistrationService) {
     fields: [],
   });
   await service.publishForm(admin, form.id);
-  const id = await service.submit(camp.actor('staff'), form.id, submissionFor(form.id, camper.id));
+  const id = (await service.submit(camp.actor('staff'), form.id, submissionFor(form.id, camper.id))).registrationId;
 
   return { id, formId: form.id, camperId: camper.id };
 }
@@ -84,7 +90,7 @@ async function pendingRegistration(camp: Camp, service: RegistrationService) {
 function submissionFor(formId: string, camperId: string) {
   return {
     formId,
-    selections: [{ camperId, classId: CLASS }],
+    selections: [{ camperId, sessionId: SESSION }],
     standard: {
       camperFirstName: 'Ada',
       camperLastName: 'Lovelace',
@@ -118,20 +124,15 @@ describe('confirming a registration issues badges for its campers', () => {
     expect(await camp.credentials.reprint(camp.actor('admin'), camperId)).toMatchObject({ kind: 'shown' });
   });
 
-  it('a second confirmation for the same camper does not issue another badge', async () => {
+  it('a child cannot buy the same session twice, so no second registration (and no second badge) is made', async () => {
     const camp = await createCamp();
     const service = registrationsFor(camp);
     const first = await pendingRegistration(camp, service);
     await service.confirm(camp.actor('admin'), first.id);
 
-    const secondId = await service.submit(
-      camp.actor('staff'),
-      first.formId,
-      submissionFor(first.formId, first.camperId),
-    );
-    const outcome = await service.confirm(camp.actor('admin'), secondId);
-
-    expect(outcome).toEqual({ badgesIssued: 0, badgeNote: null });
+    await expect(
+      service.submit(camp.actor('staff'), first.formId, submissionFor(first.formId, first.camperId)),
+    ).rejects.toMatchObject({ reason: 'already_purchased' });
     expect(issuedCount(camp)).toBe(1);
   });
 
