@@ -62,28 +62,29 @@ export function SessionPriceFields({
           defaultValue={defaults.currency ?? 'USD'}
         />
       </div>
-      <div className="buxa:grid buxa:gap-[var(--s2)]">
-        <span className="field-label buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)]">
-          Discount
-        </span>
-        <Segmented<DiscountChoice>
-          label="Discount type"
-          value={discountType ?? ('' as DiscountChoice)}
-          onChange={setDiscountType}
-          options={[
-            { value: 'percentage', label: 'Percentage' },
-            { value: 'amount', label: 'Amount' },
-          ]}
-        />
-        {/* The chosen type travels with the form. Blank (no discount) posts an empty value, which the server reads as none. */}
-        <input type="hidden" name="discountType" value={discountType ?? ''} />
-        {error('discountType') && (
-          <p className="class-helper" role="status">
-            {error('discountType')}
-          </p>
-        )}
-      </div>
-      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+      {/* The three discount fields share one row, each a third of its width. */}
+      <div className="buxa:grid buxa:grid-cols-3 buxa:gap-[var(--s3)] buxa:items-end">
+        <div className="buxa:grid buxa:gap-[var(--s2)]">
+          <span className="field-label buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)]">
+            Discount
+          </span>
+          <Segmented<DiscountChoice>
+            label="Discount type"
+            value={discountType ?? ('' as DiscountChoice)}
+            onChange={setDiscountType}
+            options={[
+              { value: 'percentage', label: 'Percentage' },
+              { value: 'amount', label: 'Amount' },
+            ]}
+          />
+          {/* The chosen type travels with the form. Blank (no discount) posts an empty value, which the server reads as none. */}
+          <input type="hidden" name="discountType" value={discountType ?? ''} />
+          {error('discountType') && (
+            <p className="class-helper" role="status">
+              {error('discountType')}
+            </p>
+          )}
+        </div>
         <TextField
           label="Discount value"
           name="discountValue"
