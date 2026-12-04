@@ -149,6 +149,9 @@ describe('CampFrame', () => {
       'Agents',
       'People',
       'Team access',
+      'Resources',
+      'Bookings',
+      'Camp rules',
       'Reports',
     ]);
     expect(Children.toArray(frame.props.children)[0]).toBe('THE-PAGE');

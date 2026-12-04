@@ -29,6 +29,8 @@ import { PgMemberInviteRepository } from '../invites/PgMemberInviteRepository';
 import type { UserRepository } from '../users/UserRepository';
 import type { GateRepository } from '../gate/GateRepository';
 import { PgGateRepository } from '../gate/PgGateRepository';
+import type { SchedulingRepository } from '../scheduling/SchedulingRepository';
+import { PgSchedulingRepository } from '../scheduling/PgSchedulingRepository';
 
 /** Everything the services read and write. Swap an implementation here to change where data lives. */
 export interface Repositories {
@@ -56,6 +58,8 @@ export interface Repositories {
   memberInvites: MemberInviteRepository;
   /** Check-in with a family's email: codes, device tokens and the camp's link. The Postgres adapter in production. */
   gate: GateRepository;
+  /** Inventory pools, bookings and camp rules (phase 5). The Postgres adapter in production; the in-memory one is for tests. */
+  scheduling: SchedulingRepository;
 }
 
 export const createPgRepositories = (pool: Pool): Repositories => ({
@@ -74,4 +78,5 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
   publicSessions: new PgPublicSessionRepository(pool),
   memberInvites: new PgMemberInviteRepository(pool),
   gate: new PgGateRepository(pool),
+  scheduling: new PgSchedulingRepository(pool),
 });

@@ -92,6 +92,10 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read', hiddenWhenTeaching: true },
       { href: ROUTES.members, label: 'Team access', icon: 'user', requires: 'members:read' },
+      // Resources, bookings and camp rules (phase 5). Bookings is open to staff; the other two are for owners and admins.
+      { href: ROUTES.resources, label: 'Resources', icon: 'package', exact: true, requires: 'scheduling:manage' },
+      { href: ROUTES.resourceBookings, label: 'Bookings', icon: 'calendar-days', requires: 'scheduling:read' },
+      { href: ROUTES.resourceRules, label: 'Camp rules', icon: 'calendar-cog', requires: 'scheduling:manage' },
       { href: ROUTES.reports, label: 'Reports', icon: 'chart', requires: 'audit:read' },
     ],
   },

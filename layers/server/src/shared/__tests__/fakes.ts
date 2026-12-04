@@ -34,6 +34,7 @@ import { InMemoryPeopleRepository } from '../../people/InMemoryPeopleRepository'
 import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabase';
 import type { Repositories } from '../repositories';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
+import { InMemorySchedulingRepository } from '../../scheduling/InMemorySchedulingRepository';
 import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from '../../users/UserRepository';
 
 /** The first word of a full name is the first name, the rest the last name (migration 0017 does the same in SQL). */
@@ -438,6 +439,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         findPublicSession: () => Promise.resolve(null),
         listUpcomingClasses: () => Promise.resolve([]),
       },
+      scheduling: new InMemorySchedulingRepository(),
     };
   }
 }
