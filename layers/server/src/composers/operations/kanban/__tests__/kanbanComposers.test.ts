@@ -38,12 +38,19 @@ const FORBIDDEN_MESSAGE = 'Your role cannot do this';
 
 let repo: InMemoryKanbanRepository;
 let orgId: string;
+/** The board the seed made, and the admin who made it. Staff, viewers and owners see a project only as members, so each one who signs in
+ * is added to the seed board: these tests check what a role may do on a board it can see, not whether it can see it. */
+let seed: { admin: Actor; boardId: string } | null = null;
 
 /** Signs the person in as `role` in the test camp. Each call is a new person in that camp. */
 function signedInAs(role: Role): Actor {
   const userId = randomUUID();
-  repo.addMember(orgId, userId);
+  repo.addMember(orgId, userId, role);
   h.actor = { userId, orgId, role };
+  if (seed && role !== 'admin') {
+    // Synchronous in the in-memory adapter: the membership row exists before the next call.
+    void repo.addProjectMember(seed.admin, seed.boardId, userId);
+  }
 
   return h.actor;
 }
@@ -53,6 +60,7 @@ beforeEach(() => {
   h.service = createKanbanService({ repo });
   orgId = randomUUID();
   h.actor = null;
+  seed = null;
 });
 
 /** An admin makes a board; the rest of the tests act on its columns and tasks. */
@@ -67,6 +75,10 @@ async function seedBoard() {
   if (!todo) {
     throw new Error('the default board has no To Do column');
   }
+  if (!h.actor) {
+    throw new Error('the seed admin is not signed in');
+  }
+  seed = { admin: h.actor, boardId: board.id };
 
   return { board, todo };
 }
@@ -371,13 +383,15 @@ describe('staff board actions: versions and the change marker', () => {
 
   it('loads the board change marker, which moves with each change and stays put when nothing changes', async () => {
     const { board, todo } = await seedBoard();
+    // Joining the project writes an activity line of its own, so the test reads the marker as it stands rather than a fixed count.
     signedInAs('viewer');
-    const start = await loadBoardChanges(board.id);
-    expect(start).toMatchObject({ ok: true, value: { revision: 1 } });
-
     signedInAs('staff');
+    const start = (await loadBoardChanges(board.id)) as { ok: true; value: { revision: number } };
+    expect(start).toMatchObject({ ok: true, value: { revision: expect.any(Number) as number } });
+    const before = start.value.revision;
+
     await createTaskAction(board.id, { columnId: todo.id, title: 'Order lanyards' });
-    expect(await loadBoardChanges(board.id)).toMatchObject({ ok: true, value: { revision: 2 } });
-    expect(await loadBoardChanges(board.id)).toMatchObject({ ok: true, value: { revision: 2 } });
+    expect(await loadBoardChanges(board.id)).toMatchObject({ ok: true, value: { revision: before + 1 } });
+    expect(await loadBoardChanges(board.id)).toMatchObject({ ok: true, value: { revision: before + 1 } });
   });
 });

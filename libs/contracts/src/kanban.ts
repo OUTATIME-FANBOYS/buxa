@@ -154,9 +154,27 @@ export const BoardInputSchema = z
     name: z.string().trim().min(1, 'Enter a name for the board.').max(120, 'Keep the name to 120 characters or fewer.'),
     description: z.string().trim().max(2000, 'Keep the description under 2000 characters.').default(''),
     deadline: DayInputSchema.nullable().default(null),
+    /**
+     * The camp people who can see the project, picked on creation. The creator is always a member, so they need not be listed.
+     * Only camp members can be picked (the database refuses anyone else). Outside people are not offered yet: see ADR 0003.
+     */
+    memberIds: z.array(IdSchema).max(200, 'Pick fewer people.').optional(),
   })
   .strict();
 export type BoardInput = z.output<typeof BoardInputSchema>;
+
+/** A project member as the screens show it: the camp person, their name, and whether they created the project. */
+export const ProjectMemberSchema = z.object({
+  personId: z.string(),
+  name: z.string(),
+  role: z.enum(['creator', 'member']),
+  addedAt: z.string(),
+});
+export type ProjectMember = z.infer<typeof ProjectMemberSchema>;
+
+/** Adds one camp person to a project. */
+export const AddProjectMemberInputSchema = z.object({ personId: IdSchema }).strict();
+export type AddProjectMemberInput = z.output<typeof AddProjectMemberInputSchema>;
 
 /** A new column. `kind` says what a task in it means. */
 export const ColumnInputSchema = z

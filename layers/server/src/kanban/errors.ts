@@ -4,6 +4,7 @@
  */
 
 import type { Board, Column, Task } from '@buxa/contracts';
+import type { MembershipRefusal } from '@buxa/domain';
 
 export class BoardNotFoundError extends Error {
   readonly kind = 'board-not-found';
@@ -78,6 +79,28 @@ export class BoardVersionConflictError extends Error {
     this.name = 'BoardVersionConflictError';
   }
 }
+
+/**
+ * A project membership change the rules refuse (libs/domain/src/projects/membership.ts): the person is not on the project, is already
+ * on it, is its creator, or is its last member. Nothing is written. The service maps the reason to a message.
+ */
+export class ProjectMemberRefusedError extends Error {
+  readonly kind = 'project-member-refused';
+  constructor(readonly reason: MembershipRefusal) {
+    super(MEMBER_REFUSAL_MESSAGES[reason]);
+    this.name = 'ProjectMemberRefusedError';
+  }
+}
+
+const MEMBER_REFUSAL_MESSAGES: Record<MembershipRefusal, string> = {
+  not_a_member: 'That person is not on this project.',
+  already_a_member: 'That person is already on this project.',
+  creator_always_member: 'The person who created the project stays on it.',
+  last_member: 'A project needs at least one member.',
+};
+
+export const isProjectMemberRefused = (e: unknown): e is ProjectMemberRefusedError =>
+  isKanbanError(e, 'project-member-refused');
 
 /** The input is well formed but cannot be saved: a column move to the same column, an assignee who is not in the camp, and so on. */
 export class KanbanValidationError extends Error {

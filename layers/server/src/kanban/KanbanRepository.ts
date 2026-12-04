@@ -13,6 +13,7 @@ import type {
   Comment,
   CommentInput,
   DeleteColumnInput,
+  ProjectMember,
   Subtask,
   SubtaskInput,
   Task,
@@ -20,7 +21,7 @@ import type {
   TaskUpdateInput,
 } from '@buxa/contracts';
 
-export type { ActivityItem, Board, Column, Comment, Subtask, Task } from '@buxa/contracts';
+export type { ActivityItem, Board, Column, Comment, ProjectMember, Subtask, Task } from '@buxa/contracts';
 
 /**
  * Storage for the staff board: boards, columns, tasks, subtasks, comments and the activity log. Callers decide whether something may
@@ -34,8 +35,23 @@ export type { ActivityItem, Board, Column, Comment, Subtask, Task } from '@buxa/
  * version differs, and writes nothing.
  */
 export interface KanbanRepository {
-  /** The camp's boards, oldest first, each with its live columns in order. */
+  /**
+   * The boards the user can see, oldest first, each with its live columns in order. A board is visible to an admin, and otherwise to
+   * anyone who is one of its members, owners included (see can_see_project in migration 0007 and libs/domain/src/projects).
+   */
   listBoards(userId: string, orgId: string): Promise<Board[]>;
+  /** The members of one project, creator first, then in the order they were added. An invisible project gives an empty list. */
+  listProjectMembers(userId: string, orgId: string, boardId: string): Promise<ProjectMember[]>;
+  /**
+   * Adds a camp person to a project. Throws BoardNotFoundError (also for a project the actor cannot see), ProjectMemberRefusedError
+   * (already a member), and KanbanValidationError when the person is not in the camp. Writes one activity line.
+   */
+  addProjectMember(actor: Actor, boardId: string, personId: string): Promise<ProjectMember>;
+  /**
+   * Removes a member. Throws BoardNotFoundError and ProjectMemberRefusedError (not a member, the creator, or the last member). Writes one
+   * activity line.
+   */
+  removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void>;
   /** The live tasks of one board with their subtasks and comments. An unknown board gives an empty list. */
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]>;
   /** The board's activity, newest first. */
@@ -45,7 +61,10 @@ export interface KanbanRepository {
    * line in its transaction, so the activity log is the record of changes. An unknown board reads as no changes.
    */
   boardChanges(userId: string, orgId: string, boardId: string): Promise<BoardChanges>;
-  /** Creates the board with the five default columns. Audits `created board`. */
+  /**
+   * Creates the board with the five default columns, the creator as its creator member, and the picked `input.memberIds` as members.
+   * Throws KanbanValidationError when a picked person is not in the camp. Audits `created board`.
+   */
   createBoard(actor: Actor, input: BoardInput): Promise<Board>;
   /**
    * Changes a board's own fields. Throws BoardNotFoundError and BoardVersionConflictError (stale `expectedVersion`). A change that

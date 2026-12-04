@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { Actor } from '@buxa/domain';
 import {
@@ -98,11 +99,19 @@ export async function logActivity(
 }
 
 export async function insertBoard(db: PoolClient, actor: Actor, input: BoardInput): Promise<string> {
-  const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO boards (org_id, name, description, deadline) VALUES ($1, $2, $3, $4) RETURNING id`,
-    [actor.orgId, input.name, input.description, input.deadline],
+  // The id is made here, not returned by the insert. A RETURNING clause re-checks the new row against the SELECT policy, and that
+  // policy calls can_see_project, which reads boards inside the same statement and cannot see the row being inserted.
+  const boardId = randomUUID();
+  await db.query(
+    `INSERT INTO boards (id, org_id, name, description, deadline, created_by) VALUES ($1, $2, $3, $4, $5, $6)`,
+    [boardId, actor.orgId, input.name, input.description, input.deadline, actor.userId],
   );
-  const boardId = rows[0].id;
+  // The creator's membership row comes first: an owner sees (and so may write to) the board only as a member, and the columns and the
+  // activity line below need that. Migration 0007 lets this one row through before the board has any member (is_board_creator).
+  await db.query(
+    `INSERT INTO project_members (org_id, board_id, person_id, role, added_by) VALUES ($1, $2, $3, 'creator', $3)`,
+    [actor.orgId, boardId, actor.userId],
+  );
   await db.query(
     `INSERT INTO board_columns (org_id, board_id, name, kind, position)
      SELECT $1, $2, d.name, d.kind, d.position FROM unnest($3::text[], $4::text[], $5::int[]) AS d(name, kind, position)`,

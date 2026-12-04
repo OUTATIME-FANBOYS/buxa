@@ -5,6 +5,7 @@ import {
   isColumnNotFound,
   isTaskNotFound,
   isSubtaskNotFound,
+  isProjectMemberRefused,
 } from '../../../kanban/errors';
 import type { ActionOutcome } from '@buxa/shared';
 import type { Board, Column, Task } from '@buxa/contracts';
@@ -61,7 +62,8 @@ export function kanbanFailure(error: unknown): KanbanRefusal {
     isBoardNotFound(error) ||
     isColumnNotFound(error) ||
     isTaskNotFound(error) ||
-    isSubtaskNotFound(error)
+    isSubtaskNotFound(error) ||
+    isProjectMemberRefused(error)
   ) {
     return { kind: 'invalid', message: error.message };
   }

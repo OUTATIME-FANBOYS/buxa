@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { Actor } from '@buxa/domain';
 import {
+  AddProjectMemberInputSchema,
   BoardDeleteInputSchema,
   BoardInputSchema,
   BoardUpdateInputSchema,
@@ -17,6 +18,7 @@ import {
   type BoardChanges,
   type Column,
   type Comment,
+  type ProjectMember,
   type Subtask,
   type Task,
 } from '@buxa/contracts';
@@ -60,6 +62,13 @@ export interface KanbanService {
   listActivity(actor: Actor, boardId: string): Promise<ActivityItem[]>;
   /** The board's change marker (tasks:read). One query; see KanbanRepository.boardChanges. */
   boardChanges(actor: Actor, boardId: string): Promise<BoardChanges>;
+  /** The members of a project (tasks:read). A project the caller cannot see has no members to show. */
+  listProjectMembers(actor: Actor, boardId: string): Promise<ProjectMember[]>;
+  /** Adds a camp person to a project. Needs tasks:manage_board (admin and owner). */
+  addProjectMember(actor: Actor, boardId: string, input: unknown): Promise<ProjectMember>;
+  /** Removes a member from a project. Needs tasks:manage_board. The creator and the last member cannot be removed. */
+  removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void>;
+  /** Creates a project (a board). Needs tasks:manage_board. The creator becomes its member; `memberIds` are the people picked. */
   createBoard(actor: Actor, input: unknown): Promise<Board>;
   /** Renames or edits a board when `expectedVersion` matches; otherwise returns a conflict outcome and writes nothing. */
   updateBoard(actor: Actor, boardId: string, input: unknown): Promise<BoardOutcome>;
@@ -109,6 +118,26 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
       assertAllowed(actor, 'tasks:read');
 
       return repo.boardChanges(actor.userId, actor.orgId, boardId);
+    },
+
+    async listProjectMembers(actor, boardId) {
+      assertAllowed(actor, 'tasks:read');
+
+      return repo.listProjectMembers(actor.userId, actor.orgId, boardId);
+    },
+
+    async addProjectMember(actor, boardId, input) {
+      assertAllowed(actor, 'tasks:manage_board');
+      const { personId } = parse(AddProjectMemberInputSchema, input);
+
+      return repo.addProjectMember(actor, boardId, personId);
+    },
+
+    async removeProjectMember(actor, boardId, personId) {
+      assertAllowed(actor, 'tasks:manage_board');
+      parse(AddProjectMemberInputSchema, { personId });
+
+      return repo.removeProjectMember(actor, boardId, personId);
     },
 
     async createBoard(actor, input) {
