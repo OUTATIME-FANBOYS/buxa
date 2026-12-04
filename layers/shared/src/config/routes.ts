@@ -43,6 +43,10 @@ export const ROUTES = {
   calendar: '/camp/calendar',
   agents: '/camp/agents',
   reports: '/camp/reports',
+  // Resources (phase 5): pools of units (owner and admin), the booking form and conflict report (staff, and owner and admin), and camp rules (owner and admin).
+  resources: '/camp/resources',
+  resourceBookings: '/camp/resources/bookings',
+  resourceRules: '/camp/resources/rules',
   settings: '/camp/settings',
   // Help: how to export and import, in plain words. Anyone signed in to a camp may read it.
   help: '/camp/help',

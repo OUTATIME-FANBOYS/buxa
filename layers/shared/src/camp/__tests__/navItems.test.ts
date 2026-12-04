@@ -19,7 +19,7 @@ describe('the sidebar groups', () => {
       ['Home'],
       ['Sessions', 'My classes', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Agents'],
-      ['People', 'Team access', 'Reports'],
+      ['People', 'Team access', 'Resources', 'Bookings', 'Camp rules', 'Reports'],
     ]);
   });
 

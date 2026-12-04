@@ -28,6 +28,7 @@ import {
   GripVertical,
   Info,
   Inbox,
+  Package,
   Kanban,
   LayoutDashboard,
   List,
@@ -156,6 +157,7 @@ export const ICONS: Record<string, LucideIcon> = {
   'calendar-clock': CalendarClock,
   'calendar-cog': CalendarCog,
   'calendar-days': CalendarDays,
+  package: Package,
   hourglass: Hourglass,
   'map-pin': MapPin,
 };

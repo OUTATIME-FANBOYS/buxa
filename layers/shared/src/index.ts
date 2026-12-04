@@ -81,6 +81,7 @@ export * from './people/householdChoices';
 export * from './lists/pagination';
 export * from './people/listQuery';
 export * from './people/parse';
+export * from './scheduling';
 export * from './people/status';
 export * from './qr/svg';
 export * from './scanner/dedupe';
