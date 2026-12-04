@@ -21,6 +21,8 @@
     "db:migrate": "tsx --env-file-if-exists=apps/web/.env.local libs/db/src/cli.ts",
     "seed:mock": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts",
     "measure:checkin": "tsx scripts/measure-checkin.ts",
+    "seed:boards": "tsx --env-file-if-exists=apps/web/.env.local scripts/seed-boards.ts",
+    "seed:boards:reset": "tsx --env-file-if-exists=apps/web/.env.local scripts/seed-boards.ts --reset",
     "seed:reset": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts --reset",
     "seed:remote": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock-remote.ts",
     "typecheck": "tsc --noEmit && next typegen apps/web && tsc --noEmit -p apps/web"
