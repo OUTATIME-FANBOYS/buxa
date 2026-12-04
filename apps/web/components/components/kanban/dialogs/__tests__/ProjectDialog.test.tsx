@@ -106,4 +106,23 @@ describe('ProjectDialog', () => {
 
     expect(createProject).toHaveBeenCalledWith(seed.workspaces[0].id, 'Lake week', '', undefined, [me.id, ana.id]);
   });
+
+  it('does not list an agent as someone to pick', () => {
+    const [me, ana] = seed.users;
+    const triage = { id: 'triage', name: 'Triage Agent', email: 'triage@example.com', agent: true };
+    h.store = {
+      ...h.store,
+      members: [me, ana, triage].map(user => ({ userId: user.id, role: 'staff', user })),
+    };
+    act(() =>
+      root.render(
+        <UiProvider Dialog={ConfirmDialog}>
+          <ProjectDialog onClose={() => undefined} />
+        </UiProvider>,
+      ),
+    );
+
+    expect(document.body.textContent).not.toContain('Triage Agent');
+    expect(document.querySelectorAll('input[type="checkbox"]')).toHaveLength(2);
+  });
 });
