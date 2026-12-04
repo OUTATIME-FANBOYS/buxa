@@ -25,9 +25,21 @@ import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './ses
 /** Inserts a session (a date range that holds classes) and audits it. Returns its id. */
 export async function insertSession(db: Db, actor: Actor, input: NewSessionInput): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO classes (org_id, name, description, starts_on, ends_on, is_public, status)
-     VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft') RETURNING id`,
-    [actor.orgId, input.name, input.description, input.startsOn, input.endsOn, input.isPublic ?? false],
+    `INSERT INTO classes (org_id, name, description, starts_on, ends_on, is_public, status, price_minor, price_currency,
+                          age_min, age_max)
+     VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft', $7, $8, $9, $10) RETURNING id`,
+    [
+      actor.orgId,
+      input.name,
+      input.description,
+      input.startsOn,
+      input.endsOn,
+      input.isPublic ?? false,
+      input.priceMinor ?? null,
+      input.priceCurrency ?? null,
+      input.ageMin ?? null,
+      input.ageMax ?? null,
+    ],
   );
   const id = rows[0].id;
   await recordAudit(db, {
@@ -57,8 +69,13 @@ export async function updateSessionRow(
     starts_on: string | null;
     ends_on: string | null;
     is_public: boolean;
+    price_minor: number | null;
+    price_currency: string | null;
+    age_min: number | null;
+    age_max: number | null;
   }>(
-    `SELECT name, description, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, is_public
+    `SELECT name, description, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, is_public,
+            price_minor, price_currency, age_min, age_max
        FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE`,
     [sessionId, actor.orgId],
   );
@@ -71,6 +88,10 @@ export async function updateSessionRow(
     startsOn: rows[0].starts_on,
     endsOn: rows[0].ends_on,
     isPublic: rows[0].is_public,
+    priceMinor: rows[0].price_minor,
+    priceCurrency: rows[0].price_currency,
+    ageMin: rows[0].age_min,
+    ageMax: rows[0].age_max,
   };
   const after: SessionDetails = {
     name: input.name,
@@ -78,6 +99,10 @@ export async function updateSessionRow(
     startsOn: input.startsOn,
     endsOn: input.endsOn,
     isPublic: input.isPublic ?? false,
+    priceMinor: input.priceMinor ?? null,
+    priceCurrency: input.priceCurrency ?? null,
+    ageMin: input.ageMin ?? null,
+    ageMax: input.ageMax ?? null,
   };
   if (sameSessionDetails(before, after)) {
     return;
@@ -92,9 +117,22 @@ export async function updateSessionRow(
   }
   await db.query(
     `UPDATE classes
-        SET name = $3, description = $4, starts_on = $5::date, ends_on = $6::date, is_public = $7
+        SET name = $3, description = $4, starts_on = $5::date, ends_on = $6::date, is_public = $7,
+            price_minor = $8, price_currency = $9, age_min = $10, age_max = $11
       WHERE id = $1 AND org_id = $2`,
-    [sessionId, actor.orgId, after.name, after.description, after.startsOn, after.endsOn, after.isPublic],
+    [
+      sessionId,
+      actor.orgId,
+      after.name,
+      after.description,
+      after.startsOn,
+      after.endsOn,
+      after.isPublic,
+      after.priceMinor,
+      after.priceCurrency,
+      after.ageMin,
+      after.ageMax,
+    ],
   );
   if (plan) {
     await applyDatesPlan(db, actor, sessionId, after.name, days, plan);

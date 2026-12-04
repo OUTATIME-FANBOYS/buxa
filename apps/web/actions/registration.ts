@@ -7,6 +7,7 @@ import {
   removeFormFileAction as removeFormFileActionImpl,
 } from '@buxa/server/composers/operations/registration/formActions';
 import { submitRegistrationAction as submitRegistrationActionImpl } from '@buxa/server/composers/operations/registration/submitRegistrationAction';
+import { previewPlacementAction as previewPlacementActionImpl } from '@buxa/server/composers/operations/registration/previewPlacementAction';
 import { confirmRegistrationAction as confirmRegistrationActionImpl } from '@buxa/server/composers/operations/registration/confirmRegistrationAction';
 import { recordPaymentAction as recordPaymentActionImpl } from '@buxa/server/composers/operations/registration/paymentAction';
 import { reviewDocumentAction as reviewDocumentActionImpl } from '@buxa/server/composers/operations/registration/documentActions';
@@ -42,6 +43,10 @@ export async function deleteFormAction(...args: Parameters<typeof deleteFormActi
 
 export async function publishFormAction(...args: Parameters<typeof publishFormActionImpl>) {
   return publishFormActionImpl(...args);
+}
+
+export async function previewPlacementAction(...args: Parameters<typeof previewPlacementActionImpl>) {
+  return previewPlacementActionImpl(...args);
 }
 
 export async function submitRegistrationAction(...args: Parameters<typeof submitRegistrationActionImpl>) {

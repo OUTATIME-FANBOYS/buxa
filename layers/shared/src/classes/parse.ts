@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, parseMoney } from '@buxa/domain';
 import {
   CancelEnrolmentInputSchema,
   ClassInputSchema,
@@ -202,6 +203,11 @@ export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
   if (endsOn === '') {
     problems.endsOn = 'Pick a last day.';
   }
+  // The price per child (issue #459): blank means no price. The currency defaults to USD and is read as minor units.
+  const price = sessionPriceFrom(form, problems);
+  // The age range a child must fit to buy the session (issue #459). Blank means no limit at that end.
+  const ageMin = wholeYearsFrom(form, 'ageMin', problems);
+  const ageMax = wholeYearsFrom(form, 'ageMax', problems);
 
   return withProblems(problems, () =>
     parseWith<NewSessionInput>(NewSessionInputSchema, {
@@ -211,8 +217,49 @@ export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
       endsOn,
       // A ticked "Show this session on the public pages" box posts `isPublic=on`; left unticked, the session is not public.
       isPublic: form.get('isPublic') === 'on',
+      ...price,
+      ageMin,
+      ageMax,
     }),
   );
+}
+
+/** A whole number of years from a session form. Blank is no limit; other text names its field. */
+function wholeYearsFrom(form: FormData, name: string, problems: FieldErrors): number | null {
+  const raw = field(form, name).trim();
+  if (raw === '') {
+    return null;
+  }
+  if (!/^\d{1,3}$/.test(raw)) {
+    problems[name] = 'Use a whole number of years, such as 5.';
+
+    return null;
+  }
+
+  return Number(raw);
+}
+
+/** The price a session form posts, as minor units and a currency. A blank amount is no price; a bad amount names its field. */
+function sessionPriceFrom(
+  form: FormData,
+  problems: FieldErrors,
+): { priceMinor: number | null; priceCurrency: string | null } {
+  const amount = field(form, 'priceAmount').trim();
+  const currency = field(form, 'priceCurrency').trim().toUpperCase() || DEFAULT_CURRENCY;
+  if (amount === '') {
+    return { priceMinor: null, priceCurrency: null };
+  }
+  const parsed = parseMoney(amount, currency);
+  if (!parsed.ok) {
+    problems.priceAmount =
+      parsed.reason === 'range'
+        ? 'That price is too large.'
+        : 'Use a price like 450 or 450.50, with no more decimal places than the currency has.';
+
+    return { priceMinor: null, priceCurrency: null };
+  }
+
+  return { priceMinor: parsed.minor, priceCurrency: currency };
 }
 
 /** A session's details as edited (the Edit session dialog): the same fields as a new session. */

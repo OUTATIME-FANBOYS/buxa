@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
-import { anySpanOverlaps, MAX_AGE_LIMIT, type ClockFormat } from '@buxa/domain';
-import { type CustomField, type FormAttachment, type RegistrationSeries } from '@buxa/contracts';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { decideSessionEligibility, formatMoney, MAX_AGE_LIMIT, toLocalDate, type ClockFormat } from '@buxa/domain';
+import { type CustomField, type FormAttachment, type PlacementLine, type RegistrationSeries } from '@buxa/contracts';
 import {
   ATTACHMENT_ACCEPT,
   ATTACHMENT_HINT,
@@ -15,15 +15,15 @@ import {
 } from '@buxa/shared';
 import { Button, Checkbox, DatePicker, FileField, RadioGroup, Select, TextField } from '@/components/atoms';
 import { registrationFormFilePath, registrationFormPath } from '@/config/routes';
-import { submitRegistrationAction } from '@/actions/registration';
+import { previewPlacementAction, submitRegistrationAction } from '@/actions/registration';
 import { ActionMessage } from '@/components/components/classes/forms';
 import { ChildPicker } from './ChildPicker';
 
 /*
- * Records one family's registration on a published form. The family's children are chosen first (from People), then the class
- * series each child takes: one choice per series, not per day. The session is never picked: it comes with the series. A child cannot
- * take two series with a day that overlaps, and that is said here as it happens (the server checks the same rule again). The names
- * are `selections` (camperId|anchorClassId, the series' anchor day), `standard.<key>` and `custom.<key>`. In a dialog
+ * Records one family's registration on a published form. The family's children are chosen first (from People), then the sessions
+ * each child takes: one tick per session. The server places each child in a class of that session (one that fits their age and has
+ * a free place, else the waitlist of the first class that fits). The preview shows that placement as the family ticks, from the same
+ * rule the server runs on submit. The names are `selections` (camperId|sessionId), `standard.<key>` and `custom.<key>`. In a dialog
  * (`variant="dialog"`) the buttons belong to the dialog's pinned footer, tied by `id`.
  */
 
@@ -37,8 +37,55 @@ export interface RegisterSession {
   id: string;
   name: string;
   series: readonly RegistrationSeries[];
+  /** The session's first day (YYYY-MM-DD), the day its ages are taken on. Null when no class has a day yet. */
+  startsOn?: string | null;
+  /** The session's price per child (issue #459), or null when it has none. */
+  priceMinor?: number | null;
+  priceCurrency?: string | null;
+  /** The session's age range (issue #459), or null when it sets none. */
+  ageMin?: number | null;
+  ageMax?: number | null;
 }
 
+/** "Ages 5 to 12, $450.00 per child, paid once." The terms a family sees before choosing; blank parts are left out. */
+function sessionTerms(session: RegisterSession): string {
+  const parts: string[] = [];
+  if (session.ageMin != null || session.ageMax != null) {
+    const low = session.ageMin ?? 0;
+    const high = session.ageMax ?? MAX_AGE_LIMIT;
+    parts.push(high >= MAX_AGE_LIMIT ? `Ages ${low} and over` : `Ages ${low} to ${high}`);
+  }
+  if (session.priceMinor != null && session.priceCurrency != null) {
+    parts.push(`${formatMoney(session.priceMinor, session.priceCurrency)} per child, paid once`);
+  }
+
+  return parts.length > 0 ? `${parts.join(', ')}.` : '';
+}
+
+/**
+ * Why one child may not buy the session, in plain words, or null when they may (issue #459). The server checks again on submit;
+ * this shows the family the answer before they choose a class.
+ */
+function sessionRefusal(session: RegisterSession, child: RegisterCamper, timeZone: string): string | null {
+  const range =
+    session.ageMin == null && session.ageMax == null
+      ? null
+      : { minAge: session.ageMin ?? 0, maxAge: session.ageMax ?? MAX_AGE_LIMIT };
+  const firstDay = session.series.flatMap(s => s.occurrences)[0];
+  const sessionDay = session.startsOn ?? (firstDay ? toLocalDate(new Date(firstDay.startsAt), timeZone) : null);
+  if (sessionDay === null) {
+    return null;
+  }
+  const decision = decideSessionEligibility({ dateOfBirth: child.dateOfBirth, sessionDay, ageRange: range });
+  if (decision.kind === 'eligible') {
+    return null;
+  }
+  if (decision.reason === 'age_unknown') {
+    return `Add ${child.name}'s date of birth in People before buying ${session.name}.`;
+  }
+
+  return `${child.name} is ${decision.age} on the day ${session.name} starts, so this session is not open to them.`;
+}
 /** A child a family can register, with the details the form fills in from the person record (see CamperRecord). */
 export type RegisterCamper = CamperRecord;
 
@@ -82,10 +129,22 @@ function ageLabel(series: Pick<RegistrationSeries, 'ageRange'>): string {
   return maxAge >= MAX_AGE_LIMIT ? `Ages ${minAge}+` : `Ages ${minAge} to ${maxAge}`;
 }
 
-/** One child's chosen series: the child, and the series' anchor day. */
+/** One child's chosen session. */
 interface Choice {
   camperId: string;
-  classId: string;
+  sessionId: string;
+}
+
+/** The preview's sentence for one child and session, in plain words. */
+function placementSentence(line: PlacementLine): string {
+  if (line.kind === 'placed') {
+    return `${line.childName} will be placed in ${line.className} (${line.sessionName}).`;
+  }
+  if (line.kind === 'waitlisted') {
+    return `${line.childName} will be waitlisted for ${line.className} (${line.sessionName}): no class that fits has a free place.`;
+  }
+
+  return line.message ?? `${line.childName} cannot be placed in ${line.sessionName}.`;
 }
 
 export function RegisterForm({
@@ -122,20 +181,6 @@ export function RegisterForm({
   const inDialog = variant === 'dialog';
   const [childIds, setChildIds] = useState<string[]>([]);
   const [picks, setPicks] = useState<Choice[]>([]);
-  // The one clash the family just tried to choose, shown under its class. Cleared by the next change.
-  const [clash, setClash] = useState<{ key: string; message: string } | null>(null);
-
-  // Each choice is keyed by its series' anchor day (the id the server takes a place against).
-  const seriesByAnchor = useMemo(() => {
-    const map = new Map<string, RegistrationSeries>();
-    for (const session of sessions) {
-      for (const series of session.series) {
-        map.set(series.anchorClassId, series);
-      }
-    }
-
-    return map;
-  }, [sessions]);
 
   useEffect(() => {
     if (state.status === 'error' && state.fieldErrors) {
@@ -154,32 +199,57 @@ export function RegisterForm({
 
   // A child taken off the tags also loses the classes chosen for them, so the submission never carries a removed child.
   function setChildren(ids: string[]) {
-    setClash(null);
     setChildIds(ids);
     setPicks(current => current.filter(p => ids.includes(p.camperId)));
   }
 
-  function togglePlace(camperId: string, series: RegistrationSeries, on: boolean) {
-    setClash(null);
-    if (!on) {
-      setPicks(current => current.filter(p => !(p.camperId === camperId && p.classId === series.anchorClassId)));
+  function toggleSession(camperId: string, sessionId: string, on: boolean) {
+    setPicks(current => {
+      const rest = current.filter(p => !(p.camperId === camperId && p.sessionId === sessionId));
+
+      return on ? [...rest, { camperId, sessionId }] : rest;
+    });
+  }
+
+  // The live preview: where each chosen child would go. It is the server's rule (the same placement the submit runs), read only.
+  const pickKey = picks
+    .map(p => `${p.camperId}|${p.sessionId}`)
+    .sort()
+    .join(',');
+  const [preview, setPreview] = useState<PlacementLine[] | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  useEffect(() => {
+    if (pickKey === '') {
+      setPreview(null);
+      setPreviewError(null);
 
       return;
     }
-    const taken = picks.filter(p => p.camperId === camperId).map(p => seriesByAnchor.get(p.classId));
-    const other = taken.find(
-      (t): t is RegistrationSeries => t !== undefined && anySpanOverlaps(t.occurrences, series.occurrences),
-    );
-    if (other) {
-      setClash({
-        key: `${camperId}|${series.anchorClassId}`,
-        message: `This clashes with ${other.name}, which is already chosen for this child. Untick that one first.`,
+    let current = true;
+    const chosen = pickKey.split(',').map(key => {
+      const [camperId, sessionId] = key.split('|');
+
+      return { camperId, sessionId };
+    });
+    previewPlacementAction(formId, chosen)
+      .then(result => {
+        if (!current) {
+          return;
+        }
+        setPreview(result.ok ? result.lines : null);
+        setPreviewError(result.ok ? null : result.message);
+      })
+      .catch(() => {
+        if (current) {
+          setPreview(null);
+          setPreviewError('Could not show where the children would go.');
+        }
       });
 
-      return;
-    }
-    setPicks(current => [...current, { camperId, classId: series.anchorClassId }]);
-  }
+    return () => {
+      current = false;
+    };
+  }, [formId, pickKey]);
 
   const err = (name: string) => fieldError(state, name);
   const chosenChildren = campers.filter(c => childIds.includes(c.id));
@@ -195,10 +265,7 @@ export function RegisterForm({
   // The parent's date of birth is read only once it is on file; a parent on file without one asks for it.
   const parentBirthOnFile = parentFilled && parent?.dateOfBirth != null;
   // The session a family's download is for: the session of the first series they chose, else the form's first session.
-  const downloadSessionId =
-    sessions.find(s => s.series.some(x => picks.some(p => p.classId === x.anchorClassId)))?.id ??
-    sessions[0]?.id ??
-    null;
+  const downloadSessionId = sessions.find(s => picks.some(p => p.sessionId === s.id))?.id ?? sessions[0]?.id ?? null;
 
   return (
     <form
@@ -211,10 +278,10 @@ export function RegisterForm({
       <input type="hidden" name="formId" value={formId} />
       {orderedPicks.map(p => (
         <input
-          key={`${p.camperId}|${p.classId}`}
+          key={`${p.camperId}|${p.sessionId}`}
           type="hidden"
           name="selections"
-          value={`${p.camperId}|${p.classId}`}
+          value={`${p.camperId}|${p.sessionId}`}
         />
       ))}
       <p className="muted">Fields marked with an asterisk are required. Nothing is charged here.</p>
@@ -243,11 +310,11 @@ export function RegisterForm({
       {chosenChildren.length > 0 && (
         <section className="form-section" aria-labelledby="register-classes">
           <SectionTitle id="register-classes" required>
-            Classes
+            Sessions
           </SectionTitle>
           <p className="muted">
-            Choose the classes for each child. A class is a series of days: choose it once. Two classes with a day that
-            overlaps in time cannot both be chosen for one child.
+            Choose the sessions for each child. Each child is placed in a class of the session that fits their age and
+            has a free place, and is waitlisted for the first class that fits when all are full.
           </p>
           {err('selections') && (
             <span className="field-error" role="alert">
@@ -256,33 +323,58 @@ export function RegisterForm({
           )}
           {chosenChildren.map(child => (
             <fieldset key={child.id} className="form-section" aria-label={child.name}>
-              {/* The child's name is for screen readers only: the choices under it are the child's, and the name is not shown. */}
+              {/* The child's name is for screen readers only: the ticks under it are the child's, and the name is not shown. */}
               <legend className="sr-only">{child.name}</legend>
-              {sessions.map(session =>
-                session.series.length === 0 ? null : (
-                  <div key={session.id} className="check-group">
-                    {session.series.map(series => {
-                      const selected = picks.some(p => p.camperId === child.id && p.classId === series.anchorClassId);
-                      const key = `${child.id}|${series.anchorClassId}`;
+              {sessions.map(session => {
+                if (session.series.length === 0) {
+                  return null;
+                }
+                const refusal = sessionRefusal(session, child, timeZone);
+                const terms = sessionTerms(session);
+                const selected = picks.some(p => p.camperId === child.id && p.sessionId === session.id);
 
-                      return (
-                        <div key={series.id}>
-                          <Checkbox isSelected={selected} onChange={on => togglePlace(child.id, series, on)}>
-                            {`${series.name}. ${ageLabel(series)}. ${seriesDaysLabel(series.weekdays)}, ${timesLabel(series, timeZone, clockFormat)}, ${seatLabel(series)}`}
-                          </Checkbox>
-                          {clash?.key === key && (
-                            <span className="field-error" role="alert">
-                              {clash.message}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
+                return (
+                  <div key={session.id} className="check-group">
+                    <Checkbox
+                      isSelected={selected}
+                      isDisabled={refusal !== null && !selected}
+                      onChange={on => toggleSession(child.id, session.id, on)}
+                    >
+                      {session.name}
+                    </Checkbox>
+                    {terms && <span className="muted block">{terms}</span>}
+                    {refusal && (
+                      <span className="field-error" role="status">
+                        {refusal}
+                      </span>
+                    )}
+                    <ul className="muted">
+                      {session.series.map(series => (
+                        <li key={series.id}>
+                          {`${series.name}. ${ageLabel(series)}. ${seriesDaysLabel(series.weekdays)}, ${timesLabel(series, timeZone, clockFormat)}, ${seatLabel(series)}`}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                ),
-              )}
+                );
+              })}
             </fieldset>
           ))}
+          {previewError && (
+            <span className="field-error" role="alert">
+              {previewError}
+            </span>
+          )}
+          {preview && preview.length > 0 && (
+            <div className="placement-preview" aria-live="polite">
+              <p className="muted">Where they would go</p>
+              <ul>
+                {preview.map(line => (
+                  <li key={`${line.camperId}|${line.sessionId}`}>{placementSentence(line)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

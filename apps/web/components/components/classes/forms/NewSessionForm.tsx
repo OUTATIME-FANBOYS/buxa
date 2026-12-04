@@ -78,6 +78,48 @@ export function NewSessionForm({
         <DatePicker label="Start" name="startsOn" error={err('startsOn')} isRequired />
         <DatePicker label="End" name="endsOn" error={err('endsOn')} isRequired />
       </div>
+      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+        <TextField
+          label="Youngest age"
+          name="ageMin"
+          error={err('ageMin')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={undefined}
+        />
+        <TextField
+          label="Oldest age"
+          name="ageMax"
+          error={err('ageMax')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={undefined}
+        />
+      </div>
+      {/* The session's price and ages are for families to see before they register (issue #459). Blank means no limit. */}
+      {/* The price each child pays once for the session (issue #459). Blank means no price yet. */}
+      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+        <TextField
+          label="Price per child"
+          name="priceAmount"
+          error={err('priceAmount')}
+          errorRole="status"
+          maxLength={20}
+          autoComplete="off"
+          defaultValue={undefined}
+        />
+        <TextField
+          label="Currency"
+          name="priceCurrency"
+          error={err('priceCurrency')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={'USD'}
+        />
+      </div>
       <Checkbox name="isPublic" value="on">
         Show this session on the public pages
       </Checkbox>
