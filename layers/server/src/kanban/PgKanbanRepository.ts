@@ -23,7 +23,7 @@ import type {
   TaskUpdateInput,
 } from '@buxa/contracts';
 import type { KanbanRepository } from './KanbanRepository';
-import { addMemberRow, insertInitialMembers, readMembers, removeMemberRow } from './PgKanbanMembers';
+import { addMemberRow, insertPickedMembers, readMembers, removeMemberRow } from './PgKanbanMembers';
 import {
   readActivity,
   readBoard,
@@ -90,7 +90,7 @@ export class PgKanbanRepository implements KanbanRepository {
   createBoard(actor: Actor, input: BoardInput): Promise<Board> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       const id = await insertBoard(db, actor, input);
-      await insertInitialMembers(db, actor, id, input.memberIds ?? []);
+      await insertPickedMembers(db, actor, id, input.memberIds ?? []);
 
       return requireBoard(db, id);
     });

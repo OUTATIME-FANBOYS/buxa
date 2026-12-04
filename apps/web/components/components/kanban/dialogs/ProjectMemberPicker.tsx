@@ -34,7 +34,7 @@ export function ProjectMemberPicker({
         Who can see this project
       </legend>
       <span className="buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-3)]">
-        Admins and owners can always see it. Pick the other people who should see it; you can change this later.
+        Admins can always see it. Pick the other people who should see it; you can change this later.
       </span>
       <ul className="stack buxa:list-none buxa:p-0 buxa:m-0">
         {listed.map(person => {

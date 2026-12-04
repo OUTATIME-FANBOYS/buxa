@@ -12,7 +12,7 @@ import { readBoard } from './PgKanbanReads';
 import { logActivity } from './PgKanbanWrites';
 
 /*
- * Project membership writes and reads (migration 0006). Each write runs in the caller's withOrg transaction, so row-level security applies:
+ * Project membership writes and reads (migration 0007). Each write runs in the caller's withOrg transaction, so row-level security applies:
  * only admins and owners can insert or delete a membership row, and a project the caller cannot see reads as not found. The rules about
  * who may be added or removed are the pure functions in libs/domain/src/projects/membership.ts; they run here, under a per-project
  * advisory lock, so two changes at once cannot leave a project with no members.
@@ -49,22 +49,26 @@ export async function readMembers(db: PoolClient, boardId: string): Promise<Proj
 }
 
 /**
- * Writes the creator and the picked people as the members of a new project. The creator is always included (domain rule). A picked
+ * Writes the people picked for a new project, after insertBoard has written the creator's row. The picked people are the members
+ * other than the creator (domain rule). Runs as its own statement so the creator row is visible to the policy that checks it. A picked
  * person who is not in the camp fails the foreign key, which is reported as a validation error; nothing is written.
  */
-export async function insertInitialMembers(
+export async function insertPickedMembers(
   db: PoolClient,
   actor: Actor,
   boardId: string,
   pickedIds: readonly string[],
 ): Promise<void> {
-  const members = initialProjectMembers(actor.userId, pickedIds);
+  const picked = initialProjectMembers(actor.userId, pickedIds).filter(m => m.role === 'member');
+  if (picked.length === 0) {
+    return;
+  }
   try {
     await db.query(
       `INSERT INTO project_members (org_id, board_id, person_id, role, added_by)
        SELECT $1, $2, d.person_id, d.role, $3
          FROM unnest($4::uuid[], $5::text[]) AS d(person_id, role)`,
-      [actor.orgId, boardId, actor.userId, members.map(m => m.personId), members.map(m => m.role)],
+      [actor.orgId, boardId, actor.userId, picked.map(m => m.personId), picked.map(m => m.role)],
     );
   } catch (error) {
     throw toCampError(error);

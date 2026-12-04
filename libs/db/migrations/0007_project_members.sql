@@ -4,16 +4,16 @@
 --
 -- Projects with membership access (docs/phases/05-staff-board.md, decisions 5 and 6; docs/adr/0003, decision 1).
 --
--- A project is a board. It is private by default: a board is visible to an admin or owner (both hold tasks:manage_board), and to
--- anyone else only when they are a member in project_members. One function, can_see_project(board_id), decides visibility, and every
--- SELECT policy for boards, columns, tasks, subtasks, comments and activity calls it. The policies do not repeat the rule.
+-- A project is a board. It is private by default: an admin sees every board in the camp; everyone else, owners included, sees a board
+-- only when they are a member in project_members. One function, can_see_project(board_id), decides visibility, and every SELECT and
+-- write policy for boards, columns, tasks, subtasks, comments and activity calls it. The policies do not repeat the rule.
 --
 -- person_id holds the camp member's user id (org_members.user_id), the same identity tasks.assignee_id uses. When the person and login
 -- split lands (ADR 0003, decision 2), this column moves to people; until then an outside person cannot be a member.
 --
 -- Backfill (section 4 below): a board gets its creator as a member only when its creator is recorded. Boards created before this
--- migration have no recorded creator unless their 'created board' activity line names one, and they are visible to admins and owners
--- only. Nothing else about existing boards changes.
+-- migration have no recorded creator unless their 'created board' activity line names one, and they are visible to admins only.
+-- Nothing else about existing boards changes.
 
 -- 1. The creator of each board, recorded when the board is created. Nullable: boards created before this migration are backfilled below.
 ALTER TABLE public.boards ADD COLUMN created_by uuid;
@@ -43,9 +43,9 @@ CREATE INDEX project_members_person_idx ON public.project_members USING btree (o
 
 -- 3. Visibility. SECURITY DEFINER, so it reads boards and project_members as the migration owner (which bypasses row-level security,
 -- as purge_deleted_board_rows does). Without it, the policies on project_members would call this function, which would read
--- project_members under those same policies. Owner access is read from the board permission: tasks:manage_board is held by admin and
--- owner (libs/domain/src/permissions.ts), so an owner sees every board in the camp, as an admin does. Staff and viewers see a board only
--- when they are a member. A board in another camp is never visible: the org check uses current_org().
+-- project_members under those same policies. Only an admin sees every board in the camp. An owner is a participant like staff: an
+-- owner sees a board only as a member, and so can write to it only as a member. A board in another camp is never visible: the org
+-- check uses current_org().
 CREATE FUNCTION public.can_see_project(p_board uuid) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
@@ -56,7 +56,7 @@ CREATE FUNCTION public.can_see_project(p_board uuid) RETURNS boolean
      WHERE b.id = p_board
        AND b.org_id = public.current_org()
        AND (
-         public.is_member(b.org_id) IN ('admin'::public.org_role, 'owner'::public.org_role)
+         public.is_member(b.org_id) = 'admin'::public.org_role
          OR EXISTS (
            SELECT 1 FROM public.project_members pm
             WHERE pm.org_id = b.org_id AND pm.board_id = b.id AND pm.person_id = public.current_user_id()
@@ -67,6 +67,21 @@ $$;
 
 REVOKE ALL ON FUNCTION public.can_see_project(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.can_see_project(uuid) TO buxa_app;
+
+-- True when the current user created the board. Used only to let a creator write their own first membership row: the new board has no
+-- member rows yet, so can_see_project is false for an owner at that moment. SECURITY DEFINER for the same reason as can_see_project.
+CREATE FUNCTION public.is_board_creator(p_board uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.boards b
+     WHERE b.id = p_board AND b.org_id = public.current_org() AND b.created_by = public.current_user_id()
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_board_creator(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_board_creator(uuid) TO buxa_app;
 
 -- 4. Backfill. (a) Record the creator of each existing board from its 'created board' activity line, the first one. (b) Make that
 -- creator a member, but only when they are still a member of the camp (project_members references org_members). A board whose
@@ -165,9 +180,44 @@ ALTER TABLE public.project_members ENABLE ROW LEVEL SECURITY;
 CREATE POLICY project_members_visible_read ON public.project_members FOR SELECT TO buxa_app
     USING (((org_id = public.current_org()) AND public.can_see_project(board_id)));
 CREATE POLICY project_members_admin_insert ON public.project_members FOR INSERT TO buxa_app
-    WITH CHECK (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (public.is_member(public.current_org()) IN ('admin'::public.org_role, 'owner'::public.org_role))));
+    WITH CHECK (((org_id = public.current_org()) AND (public.is_member(public.current_org()) IN ('admin'::public.org_role, 'owner'::public.org_role)) AND (
+      public.can_see_project(board_id)
+      -- The creator's own row, written when the board is made: the board has no members yet, so only the creator check can allow it.
+      OR (role = 'creator' AND person_id = public.current_user_id() AND public.is_board_creator(board_id))
+    )));
 CREATE POLICY project_members_admin_delete ON public.project_members FOR DELETE TO buxa_app
     USING (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (public.is_member(public.current_org()) IN ('admin'::public.org_role, 'owner'::public.org_role))));
 
 -- The request role gets only what the membership rows need.
 GRANT SELECT,INSERT,DELETE ON TABLE public.project_members TO buxa_app;
+
+-- Admin and owner writes that were not membership-aware. An admin sees every board, so an admin's writes are unchanged. An owner must
+-- be a member of the board to change its columns, its tasks or the board itself. The SELECT policies already hide a board from a
+-- non-member, so the update and delete cases are refused by the same rule; the write checks state it outright.
+DROP POLICY boards_admin_update ON public.boards;
+CREATE POLICY boards_admin_update ON public.boards FOR UPDATE TO buxa_app
+    USING (((org_id = public.current_org()) AND public.can_see_project(id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))))
+    WITH CHECK (((org_id = public.current_org()) AND public.can_see_project(id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))));
+
+-- Deleting a project: the board permission (admin and owner) and visibility. An admin always sees the board; an owner deletes a
+-- project only as a member of it. Staff and viewers never delete a project (they lack the board permission).
+DROP POLICY boards_admin_delete ON public.boards;
+CREATE POLICY boards_admin_delete ON public.boards FOR DELETE TO buxa_app
+    USING (((org_id = public.current_org()) AND public.can_see_project(id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))));
+
+DROP POLICY board_columns_admin_insert ON public.board_columns;
+CREATE POLICY board_columns_admin_insert ON public.board_columns FOR INSERT TO buxa_app
+    WITH CHECK (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))));
+
+DROP POLICY board_columns_admin_update ON public.board_columns;
+CREATE POLICY board_columns_admin_update ON public.board_columns FOR UPDATE TO buxa_app
+    USING (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))))
+    WITH CHECK (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))));
+
+DROP POLICY board_columns_admin_delete ON public.board_columns;
+CREATE POLICY board_columns_admin_delete ON public.board_columns FOR DELETE TO buxa_app
+    USING (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))));
+
+DROP POLICY tasks_admin_delete ON public.tasks;
+CREATE POLICY tasks_admin_delete ON public.tasks FOR DELETE TO buxa_app
+    USING (((org_id = public.current_org()) AND public.can_see_project(board_id) AND (( SELECT public.is_member(public.current_org()) AS is_member) = ANY (ARRAY['admin'::public.org_role, 'owner'::public.org_role]))));

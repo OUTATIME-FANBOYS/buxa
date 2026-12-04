@@ -36,8 +36,8 @@ export type { ActivityItem, Board, Column, Comment, ProjectMember, Subtask, Task
  */
 export interface KanbanRepository {
   /**
-   * The boards the user can see, oldest first, each with its live columns in order. A board is visible to an admin or owner, and to
-   * anyone who is one of its members (see can_see_project in migration 0006 and libs/domain/src/projects).
+   * The boards the user can see, oldest first, each with its live columns in order. A board is visible to an admin, and otherwise to
+   * anyone who is one of its members, owners included (see can_see_project in migration 0007 and libs/domain/src/projects).
    */
   listBoards(userId: string, orgId: string): Promise<Board[]>;
   /** The members of one project, creator first, then in the order they were added. An invisible project gives an empty list. */

@@ -163,9 +163,9 @@ describe('KanbanService permissions by role', () => {
         const world = setUp();
         const s = await seeded(world);
         const actor = world.actorFor(role);
-        // A staff login or viewer sees a project only as a member, so each one is put on this project first. The matrix then checks the
-        // grant, not the visibility (visibility has its own tests in the repository contract).
-        if (role === 'staff' || role === 'viewer') {
+        // A staff login, a viewer or an owner sees a project only as a member, so each one is put on this project first. The matrix then
+        // checks the grant, not the visibility (visibility has its own tests in the repository contract).
+        if (role === 'staff' || role === 'viewer' || role === 'owner') {
           await world.service.addProjectMember(world.owner, s.board.id, { personId: actor.userId });
         }
         const attempt = c.run(world, s, actor);
@@ -205,6 +205,10 @@ describe('KanbanService project members', () => {
       const s = await seeded(world);
       const actor = world.actorFor(role);
       const candidate = world.actorFor('viewer');
+      // An owner sees the project only as a member, so the owner is put on it first; the grant is what this test checks.
+      if (role === 'owner') {
+        await world.service.addProjectMember(world.owner, s.board.id, { personId: actor.userId });
+      }
       const attempt = world.service.addProjectMember(actor, s.board.id, { personId: candidate.userId });
       if (manage.includes(role)) {
         await expect(attempt).resolves.toMatchObject({ personId: candidate.userId, role: 'member' });

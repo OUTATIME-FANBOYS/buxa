@@ -28,8 +28,25 @@ describe('initialProjectMembers', () => {
   });
 });
 
+describe('an owner as a project participant', () => {
+  it('is the creator of a project they make, and sees it as its member', () => {
+    const made = initialProjectMembers('owner-id', []);
+    expect(made).toEqual([{ personId: 'owner-id', role: 'creator' }]);
+    expect(
+      canSeeProject(
+        as('owner'),
+        made.some(m => m.personId === 'owner-id'),
+      ),
+    ).toBe(true);
+  });
+
+  it('cannot see a project another person made unless they are added to it', () => {
+    expect(canSeeProject(as('owner'), false)).toBe(false);
+  });
+});
+
 describe('canManageProjectMembers (the board permission)', () => {
-  it('lets admins and owners add and remove members', () => {
+  it('lets admins and owners add and remove members (an owner must still see the project to act on it)', () => {
     expect(canManageProjectMembers(as('admin'))).toBe(true);
     expect(canManageProjectMembers(as('owner'))).toBe(true);
   });
@@ -46,9 +63,14 @@ describe('canManageProjectMembers (the board permission)', () => {
 });
 
 describe('canSeeProject', () => {
-  it('lets admins and owners see every project, member or not', () => {
+  it('lets an admin see every project, member or not', () => {
     expect(canSeeProject(as('admin'), false)).toBe(true);
-    expect(canSeeProject(as('owner'), false)).toBe(true);
+    expect(canSeeProject(as('admin'), true)).toBe(true);
+  });
+
+  it('lets an owner see a project only as a member (owners are participants, like staff)', () => {
+    expect(canSeeProject(as('owner'), false)).toBe(false);
+    expect(canSeeProject(as('owner'), true)).toBe(true);
   });
 
   it('lets staff, viewers and instructors see a project only as a member', () => {
@@ -62,6 +84,7 @@ describe('canSeeProject', () => {
 
   it('fails closed for an unknown role, even as a member', () => {
     expect(canSeeProject({ role: 'teacher' } as unknown as Actor, false)).toBe(false);
+    expect(canSeeProject({ role: 'teacher' } as unknown as Actor, true)).toBe(false);
   });
 });
 

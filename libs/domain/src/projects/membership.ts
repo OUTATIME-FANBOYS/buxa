@@ -1,7 +1,8 @@
 /**
  * Project membership (docs/phases/05-staff-board.md, decisions 5 and 6). A project is a board: private by default, visible to the people
- * its creator picked, and to admins and owners. Pure: no database, no framework. The database mirrors the visibility rule in
- * can_see_project (migration 0006); the contract tests keep the two in step.
+ * its creator picked, and to admins. An owner is a participant like staff: an owner sees and writes to a project only as a member.
+ * Pure: no database, no framework. The database mirrors the visibility rule in can_see_project (migration 0007); the contract tests
+ * keep the two in step.
  *
  * A member is a camp member, identified by their user id (see migration 0006 on why it is called person_id).
  */
@@ -34,11 +35,11 @@ export const canManageProjectMembers = (actor: Pick<Actor, 'role' | 'instructor'
   grantsFor(actor).has('tasks:manage_board');
 
 /**
- * Who may see a project: anyone with the board permission (admin and owner see every project in the camp), and otherwise only the
- * members of the project. Staff, viewers and instructors in the teaching view see only the projects they are members of.
+ * Who may see a project: an admin sees every project in the camp. Everyone else, owners included, sees a project only as a member of
+ * it. Staff, viewers and instructors in the teaching view see only the projects they are members of. An unknown role sees nothing.
  */
 export const canSeeProject = (actor: Pick<Actor, 'role' | 'instructor'>, isMember: boolean): boolean =>
-  grantsFor(actor).has('tasks:manage_board') || isMember;
+  isOrgAccess(actor.role) && (actor.role === 'admin' || isMember);
 
 /**
  * The members a new project starts with: its creator, always, then the people picked (each once, and the creator is not listed

@@ -99,7 +99,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   /** Camp membership: each login's role in each camp, and the name shown for it. */
   private members = new Map<string, Role>();
   private names = new Map<string, string>();
-  /** Project membership (migration 0006). A row is kept only while the person is on the project. */
+  /** Project membership (migration 0007). A row is kept only while the person is on the project. */
   private projectMembers: StoredProjectMember[] = [];
 
   /** Registers a login's membership of a camp with its role. Defaults keep older tests: an owner, named 'Camp member'. */
@@ -257,7 +257,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   updateBoard(actor: Actor, boardId: string, patch: BoardUpdateInput): Promise<Board> {
     return settle(() => {
-      const board = this.boardIn(actor.orgId, boardId);
+      const board = this.boardVisibleTo(actor, boardId);
       if (!board) {
         throw new BoardNotFoundError();
       }
@@ -290,7 +290,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   deleteBoard(actor: Actor, boardId: string, input: BoardDeleteInput): Promise<void> {
     return settle(() => {
-      const board = this.boardIn(actor.orgId, boardId);
+      const board = this.boardVisibleTo(actor, boardId);
       if (!board) {
         throw new BoardNotFoundError();
       }
@@ -309,7 +309,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   createColumn(actor: Actor, boardId: string, input: ColumnInput): Promise<Column> {
     return settle(() => {
-      const board = this.boardIn(actor.orgId, boardId);
+      const board = this.boardVisibleTo(actor, boardId);
       if (!board) {
         throw new BoardNotFoundError();
       }
@@ -333,7 +333,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   updateColumn(actor: Actor, columnId: string, patch: ColumnUpdateInput): Promise<Column> {
     return settle(() => {
-      const column = this.liveColumnIn(actor.orgId, columnId);
+      const column = this.liveColumnVisibleTo(actor, columnId);
       if (!column) {
         throw new ColumnNotFoundError();
       }
@@ -369,7 +369,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   moveColumn(actor: Actor, columnId: string, input: ColumnMoveInput): Promise<Column> {
     return settle(() => {
-      const column = this.liveColumnIn(actor.orgId, columnId);
+      const column = this.liveColumnVisibleTo(actor, columnId);
       if (!column) {
         throw new ColumnNotFoundError();
       }
@@ -408,7 +408,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   deleteColumn(actor: Actor, columnId: string, input: DeleteColumnInput): Promise<void> {
     return settle(() => {
-      const column = this.liveColumnIn(actor.orgId, columnId);
+      const column = this.liveColumnVisibleTo(actor, columnId);
       if (!column) {
         throw new ColumnNotFoundError();
       }
@@ -441,7 +441,13 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   restoreColumn(actor: Actor, columnId: string): Promise<Column> {
     return settle(() => {
-      const column = this.columns.find(c => c.id === columnId && c.orgId === actor.orgId && c.deletedAt !== null);
+      const column = this.columns.find(
+        c =>
+          c.id === columnId &&
+          c.orgId === actor.orgId &&
+          c.deletedAt !== null &&
+          this.canSee(actor.orgId, actor.userId, c.boardId),
+      );
       if (!column) {
         throw new ColumnNotFoundError();
       }
@@ -585,7 +591,13 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   restoreTask(actor: Actor, taskId: string): Promise<Task> {
     return settle(() => {
-      const task = this.tasks.find(t => t.id === taskId && t.orgId === actor.orgId && t.deletedAt !== null);
+      const task = this.tasks.find(
+        t =>
+          t.id === taskId &&
+          t.orgId === actor.orgId &&
+          t.deletedAt !== null &&
+          this.canSee(actor.orgId, actor.userId, t.boardId),
+      );
       if (!task) {
         throw new TaskNotFoundError();
       }
@@ -672,8 +684,8 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   }
 
   /**
-   * Whether the login may see the project: the same rule as can_see_project in migration 0006, read from libs/domain. Its camp role
-   * decides (admin and owner see every project); anyone else sees it only as a project member.
+   * Whether the login may see the project: the same rule as can_see_project in migration 0007, read from libs/domain. An admin sees every project;
+   * everyone else, owners included, sees it only as a project member.
    */
   private canSee(orgId: string, userId: string, boardId: string): boolean {
     const role = this.members.get(memberKey(orgId, userId));
@@ -730,6 +742,20 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   private boardIn(orgId: string, boardId: string): StoredBoard | undefined {
     return this.boards.find(b => b.id === boardId && b.orgId === orgId);
+  }
+
+  /** The board when the actor may see it (an owner must be a member), otherwise undefined, which reads as not found. */
+  private boardVisibleTo(actor: Actor, boardId: string): StoredBoard | undefined {
+    const board = this.boardIn(actor.orgId, boardId);
+
+    return board && this.canSee(actor.orgId, actor.userId, boardId) ? board : undefined;
+  }
+
+  /** The live column when the actor may see its board, otherwise undefined, which reads as not found. */
+  private liveColumnVisibleTo(actor: Actor, columnId: string): StoredColumn | undefined {
+    const column = this.liveColumnIn(actor.orgId, columnId);
+
+    return column && this.canSee(actor.orgId, actor.userId, column.boardId) ? column : undefined;
   }
 
   /** Any column of the camp, live or deleted. */

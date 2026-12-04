@@ -25,7 +25,9 @@ async function createFixture(pool: pg.Pool): Promise<KanbanFixture & { viewer: A
   const staffA = await insertUser(pool, `staff-a-${tag}@example.test`);
   const viewerA = await insertUser(pool, `viewer-a-${tag}@example.test`);
   const adminA = await insertUser(pool, `admin-a-${tag}@example.test`);
+  const secondOwnerA = await insertUser(pool, `owner-a2-${tag}@example.test`);
   await addMember(pool, orgA, ownerA, 'owner');
+  await addMember(pool, orgA, secondOwnerA, 'owner');
   await addMember(pool, orgA, staffA, 'staff');
   await addMember(pool, orgA, viewerA, 'viewer');
   await addMember(pool, orgA, adminA, 'admin');
@@ -39,6 +41,7 @@ async function createFixture(pool: pg.Pool): Promise<KanbanFixture & { viewer: A
     staff: { userId: staffA, orgId: orgA, role: 'staff' },
     viewer: { userId: viewerA, orgId: orgA, role: 'viewer' },
     admin: { userId: adminA, orgId: orgA, role: 'admin' },
+    secondOwner: { userId: secondOwnerA, orgId: orgA, role: 'owner' },
     close: async () => {
       await pool.query('DELETE FROM orgs WHERE id = ANY($1::uuid[])', [[orgA, orgB]]);
     },
@@ -126,6 +129,44 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
             start: null,
             due: null,
           }),
+        ).rejects.toThrow(/row-level security/);
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('hides a project from an owner who is not on it, and the database refuses that owner a column or task write', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Owner not on it',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        const seen = await withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
+          db.query<{ n: number }>(`SELECT count(*)::int AS n FROM boards WHERE id = $1`, [board.id]),
+        );
+        expect(seen.rows[0].n).toBe(0);
+
+        const todo = board.columns.find(c => c.name === 'To Do');
+        await expect(
+          withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
+            db.query(
+              `INSERT INTO tasks (org_id, board_id, column_id, title, priority, position)
+               VALUES ($1, $2, $3, 'Not allowed', 'medium', 1)`,
+              [fx.secondOwner.orgId, board.id, todo?.id ?? ''],
+            ),
+          ),
+        ).rejects.toThrow(/row-level security/);
+        await expect(
+          withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
+            db.query(
+              `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'Sneaky', 'active', 99)`,
+              [fx.secondOwner.orgId, board.id],
+            ),
+          ),
         ).rejects.toThrow(/row-level security/);
       } finally {
         await fx.close();
