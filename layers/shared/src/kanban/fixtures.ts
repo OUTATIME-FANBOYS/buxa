@@ -88,7 +88,7 @@ export function makeActivity(overrides: Partial<ActivityItem> = {}): ActivityIte
 }
 
 export function makeMember(personId: string, name: string, role: 'creator' | 'member' = 'member'): ProjectMember {
-  return { personId, name, role, addedAt: '2026-01-01T00:00:00.000Z' };
+  return { personId, name, role, access: 'edit', addedAt: '2026-01-01T00:00:00.000Z' };
 }
 
 /** A screen state holding the given boards, tasks and people. Each board is marked as loaded, as a successful load would. */

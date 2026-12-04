@@ -96,6 +96,7 @@ const MEMBER_REFUSAL_MESSAGES: Record<MembershipRefusal, string> = {
   not_a_member: 'That person is not on this project.',
   already_a_member: 'That person is already on this project.',
   creator_always_member: 'The person who created the project stays on it.',
+  creator_always_edit: 'The person who created the project always edits it.',
   last_member: 'A project needs at least one member.',
 };
 

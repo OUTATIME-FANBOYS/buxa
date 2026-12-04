@@ -1,4 +1,4 @@
-import type { Actor } from '@buxa/domain';
+import type { Actor, ProjectAccess } from '@buxa/domain';
 import type {
   ActivityItem,
   Board,
@@ -55,6 +55,8 @@ export interface KanbanRepository {
    * activity line.
    */
   removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void>;
+  /** Changes a member's access (edit or view). Throws BoardNotFoundError, or ProjectMemberRefusedError for the creator or a non-member. */
+  setProjectMemberAccess(actor: Actor, boardId: string, personId: string, access: ProjectAccess): Promise<void>;
   /** The live tasks of one board with their subtasks and comments. An unknown board gives an empty list. */
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]>;
   /** The board's activity, newest first. */

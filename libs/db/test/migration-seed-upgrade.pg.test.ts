@@ -124,6 +124,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0009_session_discount.sql',
       '0010_board_seed_marker.sql',
       '0011_project_access.sql',
+      '0012_project_access_update.sql',
     ]);
   });
 

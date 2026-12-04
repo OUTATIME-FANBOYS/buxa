@@ -13,12 +13,21 @@ import { isOrgAccess } from '../roles/roles';
 export const PROJECT_MEMBER_ROLES = ['creator', 'member'] as const;
 export type ProjectMemberRole = (typeof PROJECT_MEMBER_ROLES)[number];
 
+/**
+ * What a member may do on the project (migration 0011). 'edit' reads and writes; 'view' only reads. The creator is always 'edit'
+ * and cannot be changed, so a project always has someone who can work in it.
+ */
+export const PROJECT_ACCESS_LEVELS = ['edit', 'view'] as const;
+export type ProjectAccess = (typeof PROJECT_ACCESS_LEVELS)[number];
+
 export interface ProjectMember {
   personId: string;
   role: ProjectMemberRole;
+  access: ProjectAccess;
 }
 
-export type MembershipRefusal = 'not_a_member' | 'already_a_member' | 'creator_always_member' | 'last_member';
+export type MembershipRefusal =
+  'not_a_member' | 'already_a_member' | 'creator_always_member' | 'creator_always_edit' | 'last_member';
 export type MembershipDecision = { allow: true } | { allow: false; reason: MembershipRefusal };
 
 const ok: MembershipDecision = { allow: true };
@@ -48,7 +57,26 @@ export const canSeeProject = (actor: Pick<Actor, 'role' | 'instructor'>, isMembe
 export function initialProjectMembers(creatorId: string, pickedIds: readonly string[]): ProjectMember[] {
   const others = [...new Set(pickedIds)].filter(id => id !== creatorId);
 
-  return [{ personId: creatorId, role: 'creator' }, ...others.map(personId => ({ personId, role: 'member' as const }))];
+  return [
+    { personId: creatorId, role: 'creator', access: 'edit' },
+    ...others.map(personId => ({ personId, role: 'member' as const, access: 'edit' as const })),
+  ];
+}
+
+/**
+ * A member's access may be changed to 'edit' or 'view', but not the creator's: the creator always edits. A person who is not a
+ * member cannot be given access at all.
+ */
+export function canSetProjectAccess(members: readonly ProjectMember[], personId: string): MembershipDecision {
+  const target = members.find(m => m.personId === personId);
+  if (!target) {
+    return no('not_a_member');
+  }
+  if (target.role === 'creator') {
+    return no('creator_always_edit');
+  }
+
+  return ok;
 }
 
 /** A person may be added once. Adding someone who is already a member is refused, so the list never holds a duplicate. */

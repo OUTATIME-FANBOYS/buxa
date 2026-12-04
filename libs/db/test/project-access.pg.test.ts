@@ -95,4 +95,24 @@ describe.skipIf(!url)('project access: view-only members read but cannot write (
   it('an edit member can add a task to the project', async () => {
     await expect(insertTask(editor, 'Allowed')).resolves.toBeDefined();
   });
+
+  it('an admin or owner can switch an editor to view-only, and then their writes are refused', async () => {
+    const changed = await withOrg(pool, owner, orgId, db =>
+      db.query(`UPDATE project_members SET access = 'view' WHERE board_id = $1 AND person_id = $2`, [boardId, editor]),
+    );
+    expect(changed.rowCount).toBe(1);
+    await expect(insertTask(editor, 'After the change')).rejects.toThrow(/row-level security/);
+  });
+
+  it("a staff member cannot change anyone's access: no row changes", async () => {
+    const changed = await withOrg(pool, viewer, orgId, db =>
+      db.query(`UPDATE project_members SET access = 'edit' WHERE board_id = $1 AND person_id = $2`, [boardId, viewer]),
+    );
+    expect(changed.rowCount).toBe(0);
+    const row = await pool.query<{ access: string }>(
+      `SELECT access FROM project_members WHERE board_id = $1 AND person_id = $2`,
+      [boardId, viewer],
+    );
+    expect(row.rows[0].access).toBe('view');
+  });
 });
