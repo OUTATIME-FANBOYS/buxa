@@ -7,12 +7,26 @@ import {
   isSubtaskNotFound,
 } from '../../../kanban/errors';
 import type { ActionOutcome } from '@buxa/shared';
+import type { Task } from '@buxa/contracts';
 
 export const NO_CAMP = 'Choose a camp first.';
 export const BAD_ID = 'That item is not valid.';
 
 /** The refusals a staff board action can hand back: a role that may not do this, or input (or a stale id) the screen can explain. */
 export type KanbanRefusal = Extract<ActionOutcome<never>, { kind: 'forbidden' | 'invalid' }>;
+
+/**
+ * A save refused because the task changed since the screen read it. Nothing was written. The screen shows the current task and lets
+ * the person try again. This is an expected outcome, not a failure: it is returned, not thrown.
+ */
+export interface KanbanConflict {
+  kind: 'conflict';
+  currentVersion: number;
+  task: Task;
+}
+
+/** What a task update or move hands back: the saved task, a conflict, or one of the refusals. */
+export type TaskWriteOutcome = ActionOutcome<Task> | KanbanConflict;
 
 /**
  * Turns the failures a person can cause into the outcome the board shows. 403 is a permission refusal (the service's message, which

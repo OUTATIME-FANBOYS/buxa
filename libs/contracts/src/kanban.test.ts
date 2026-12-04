@@ -59,17 +59,20 @@ describe('TaskCreateInputSchema', () => {
 });
 
 describe('TaskUpdateInputSchema', () => {
-  it('needs at least one field', () => {
+  it('needs the version the client last saw, and at least one field besides it', () => {
     expect(TaskUpdateInputSchema.safeParse({}).success).toBe(false);
+    expect(TaskUpdateInputSchema.safeParse({ title: 'x' }).success).toBe(false);
+    expect(TaskUpdateInputSchema.safeParse({ expectedVersion: 1 }).success).toBe(false);
+    expect(TaskUpdateInputSchema.safeParse({ expectedVersion: 0, title: 'x' }).success).toBe(false);
   });
 
   it('accepts a move with beforeTaskId, and null to put a task at the end', () => {
-    expect(TaskUpdateInputSchema.safeParse({ columnId, beforeTaskId: null }).success).toBe(true);
-    expect(TaskUpdateInputSchema.safeParse({ beforeTaskId: columnId }).success).toBe(true);
+    expect(TaskUpdateInputSchema.safeParse({ expectedVersion: 1, columnId, beforeTaskId: null }).success).toBe(true);
+    expect(TaskUpdateInputSchema.safeParse({ expectedVersion: 1, beforeTaskId: columnId }).success).toBe(true);
   });
 
   it('refuses an unlisted field', () => {
-    expect(TaskUpdateInputSchema.safeParse({ title: 'x', childName: 'Sam' }).success).toBe(false);
+    expect(TaskUpdateInputSchema.safeParse({ expectedVersion: 1, title: 'x', childName: 'Sam' }).success).toBe(false);
   });
 });
 

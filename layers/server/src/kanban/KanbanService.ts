@@ -11,6 +11,7 @@ import {
   TaskUpdateInputSchema,
   type ActivityItem,
   type Board,
+  type BoardChanges,
   type Column,
   type Comment,
   type Subtask,
@@ -18,7 +19,13 @@ import {
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
 import type { KanbanRepository } from './KanbanRepository';
-import { KanbanValidationError } from './errors';
+import { isTaskVersionConflict, KanbanValidationError } from './errors';
+
+/**
+ * What an update or move hands back. `ok` is the saved task. `conflict` means the task changed since the client read it: nothing was
+ * written, and `currentVersion` and `task` are the stored state for the screen to show before the person tries again.
+ */
+export type TaskUpdateOutcome = { kind: 'ok'; task: Task } | { kind: 'conflict'; currentVersion: number; task: Task };
 
 /**
  * What a screen or an API route may ask of the staff board. Each method checks its permission first (a denial is a 403, so a viewer
@@ -30,12 +37,15 @@ export interface KanbanService {
   listBoards(actor: Actor): Promise<Board[]>;
   listTasks(actor: Actor, boardId: string): Promise<Task[]>;
   listActivity(actor: Actor, boardId: string): Promise<ActivityItem[]>;
+  /** The board's change marker (tasks:read). One query; see KanbanRepository.boardChanges. */
+  boardChanges(actor: Actor, boardId: string): Promise<BoardChanges>;
   createBoard(actor: Actor, input: unknown): Promise<Board>;
   createColumn(actor: Actor, boardId: string, input: unknown): Promise<Column>;
   updateColumn(actor: Actor, columnId: string, input: unknown): Promise<Column>;
   deleteColumn(actor: Actor, columnId: string, input: unknown): Promise<void>;
   createTask(actor: Actor, boardId: string, input: unknown): Promise<Task>;
-  updateTask(actor: Actor, taskId: string, input: unknown): Promise<Task>;
+  /** Changes a task when `expectedVersion` matches the stored version; otherwise returns a conflict outcome and writes nothing. */
+  updateTask(actor: Actor, taskId: string, input: unknown): Promise<TaskUpdateOutcome>;
   deleteTask(actor: Actor, taskId: string): Promise<void>;
   addComment(actor: Actor, taskId: string, input: unknown): Promise<Comment>;
   addSubtask(actor: Actor, taskId: string, input: unknown): Promise<Subtask>;
@@ -64,6 +74,12 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
       assertAllowed(actor, 'tasks:read');
 
       return repo.listActivity(actor.userId, actor.orgId, boardId);
+    },
+
+    async boardChanges(actor, boardId) {
+      assertAllowed(actor, 'tasks:read');
+
+      return repo.boardChanges(actor.userId, actor.orgId, boardId);
     },
 
     async createBoard(actor, input) {
@@ -103,8 +119,14 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
       if (patch.columnId !== undefined || patch.beforeTaskId !== undefined) {
         assertAllowed(actor, 'tasks:move');
       }
-
-      return repo.updateTask(actor, taskId, patch);
+      try {
+        return { kind: 'ok', task: await repo.updateTask(actor, taskId, patch) };
+      } catch (error) {
+        if (isTaskVersionConflict(error)) {
+          return { kind: 'conflict', currentVersion: error.currentVersion, task: error.task };
+        }
+        throw error;
+      }
     },
 
     async deleteTask(actor, taskId) {

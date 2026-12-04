@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import type { ActivityItem, Board, Column, Comment, Subtask, Task } from '@buxa/contracts';
+import type { ActivityItem, Board, BoardChanges, Column, Comment, Subtask, Task } from '@buxa/contracts';
 import { TaskNotFoundError } from './errors';
 import { ACTIVITY_LIMIT } from './rules';
 
@@ -25,6 +25,7 @@ interface ColumnRow {
 }
 interface TaskRow {
   id: string;
+  version: number;
   board_id: string;
   column_id: string;
   title: string;
@@ -63,7 +64,7 @@ interface ActivityRow {
 }
 
 const BOARD_COLUMNS = `id, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline, created_at`;
-const TASK_COLUMNS = `t.id, t.board_id, t.column_id, t.title, t.description, t.priority, t.assignee_id,
+const TASK_COLUMNS = `t.id, t.version, t.board_id, t.column_id, t.title, t.description, t.priority, t.assignee_id,
   to_char(t.start_on, 'YYYY-MM-DD') AS start, to_char(t.due_on, 'YYYY-MM-DD') AS due, t.archived,
   t.completed_at, t.created_by, t.created_at`;
 
@@ -144,6 +145,21 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
   }));
 }
 
+/**
+ * The board's change marker, in one query. Every change writes an activity line in its own transaction, so the newest line gives the
+ * time of the last change and the number of lines counts the changes. A board with no lines (or one not visible) reads as no changes.
+ */
+export async function readBoardChanges(db: PoolClient, boardId: string): Promise<BoardChanges> {
+  const row = (
+    await db.query<{ changed_at: Date | null; revision: number }>(
+      `SELECT max(at) AS changed_at, count(*)::int AS revision FROM board_activity WHERE board_id = $1`,
+      [boardId],
+    )
+  ).rows[0];
+
+  return { changedAt: row.changed_at ? iso(row.changed_at) : null, revision: row.revision };
+}
+
 /** The board a task is on, or throws TaskNotFoundError. Used to check a task before a write. */
 export async function taskBoardId(db: PoolClient, taskId: string): Promise<string> {
   const row = (await db.query<{ board_id: string }>(`SELECT board_id FROM tasks WHERE id = $1`, [taskId])).rows[0];
@@ -211,6 +227,7 @@ function taskOf(r: TaskRow, subtasks: SubtaskRow[], comments: CommentRow[]): Tas
 
   return {
     id: r.id,
+    version: r.version,
     boardId: r.board_id,
     columnId: r.column_id,
     title: r.title,

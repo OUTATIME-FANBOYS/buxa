@@ -8,6 +8,7 @@ import {
   KanbanValidationError,
   SubtaskNotFoundError,
   TaskNotFoundError,
+  TaskVersionConflictError,
 } from './errors';
 
 /** What a contract run needs from an adapter: its repository, two owners in two camps, and a second member of the first camp. */
@@ -182,10 +183,13 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const todo = columnNamed(board, 'To Do');
       const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id));
 
-      const done = await fx.repo.updateTask(fx.actor, task.id, { columnId: columnNamed(board, 'Done').id });
+      const done = await fx.repo.updateTask(fx.actor, task.id, {
+        expectedVersion: task.version,
+        columnId: columnNamed(board, 'Done').id,
+      });
       expect(done.completedAt).not.toBeNull();
 
-      const back = await fx.repo.updateTask(fx.actor, task.id, { columnId: todo.id });
+      const back = await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: done.version, columnId: todo.id });
       expect(back.completedAt).toBeNull();
     });
 
@@ -196,10 +200,10 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const b = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'B' }));
       const c = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'C' }));
 
-      await fx.repo.updateTask(fx.actor, c.id, { beforeTaskId: a.id });
+      const moved = await fx.repo.updateTask(fx.actor, c.id, { expectedVersion: c.version, beforeTaskId: a.id });
       expect((await tasksOf(board)).map(t => t.id)).toEqual([c.id, a.id, b.id]);
 
-      await fx.repo.updateTask(fx.actor, c.id, { beforeTaskId: null });
+      await fx.repo.updateTask(fx.actor, c.id, { expectedVersion: moved.version, beforeTaskId: null });
       expect((await tasksOf(board)).map(t => t.id)).toEqual([a.id, b.id, c.id]);
     });
 
@@ -211,7 +215,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const a = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'A' }));
       const b = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'B' }));
 
-      await fx.repo.updateTask(fx.actor, x.id, { columnId: todo.id, beforeTaskId: b.id });
+      await fx.repo.updateTask(fx.actor, x.id, { expectedVersion: x.version, columnId: todo.id, beforeTaskId: b.id });
       expect((await tasksOf(board)).filter(t => t.columnId === todo.id).map(t => t.id)).toEqual([a.id, x.id, b.id]);
     });
 
@@ -220,6 +224,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));
 
       const edited = await fx.repo.updateTask(fx.actor, task.id, {
+        expectedVersion: task.version,
         title: 'Book the coach',
         priority: 'high',
         start: '2027-07-01',
@@ -238,7 +243,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
     it('writes nothing when an update changes no value', async () => {
       const board = await newBoard();
       const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));
-      await fx.repo.updateTask(fx.actor, task.id, { title: 'Book the bus' });
+      await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: task.version, title: 'Book the bus' });
 
       expect(await activityVerbs(board)).toEqual(['created']);
     });
@@ -251,16 +256,16 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
         taskInput(columnNamed(board, 'To Do').id, { start: '2027-07-10' }),
       );
 
-      await expect(fx.repo.updateTask(fx.actor, task.id, { due: '2027-07-01' })).rejects.toBeInstanceOf(
-        KanbanValidationError,
-      );
+      await expect(
+        fx.repo.updateTask(fx.actor, task.id, { expectedVersion: task.version, due: '2027-07-01' }),
+      ).rejects.toBeInstanceOf(KanbanValidationError);
       expect((await tasksOf(board))[0].due).toBeNull();
     });
 
     it('refuses an update of a task that does not exist', async () => {
       await newBoard();
       await expect(
-        fx.repo.updateTask(fx.actor, '00000000-0000-4000-8000-000000000000', { title: 'Nope' }),
+        fx.repo.updateTask(fx.actor, '00000000-0000-4000-8000-000000000000', { expectedVersion: 1, title: 'Nope' }),
       ).rejects.toBeInstanceOf(TaskNotFoundError);
     });
 
@@ -270,9 +275,9 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { assigneeId: fx.memberId }));
       expect(task.assigneeId).toBe(fx.memberId);
 
-      await expect(fx.repo.updateTask(fx.actor, task.id, { assigneeId: fx.otherActor.userId })).rejects.toBeInstanceOf(
-        KanbanValidationError,
-      );
+      await expect(
+        fx.repo.updateTask(fx.actor, task.id, { expectedVersion: task.version, assigneeId: fx.otherActor.userId }),
+      ).rejects.toBeInstanceOf(KanbanValidationError);
     });
 
     it('deletes a task with its subtasks and comments, and keeps its activity lines with the title', async () => {
@@ -337,6 +342,137 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const lines = await fx.repo.listActivity(fx.actor.userId, fx.actor.orgId, board.id);
       expect(lines.map(l => l.boardId)).toEqual([board.id, board.id]);
       expect(lines[0]).toMatchObject({ verb: 'created', taskTitle: 'Mine' });
+    });
+
+    /* ---------- versions and conflicts ---------- */
+
+    /** The error a refused update throws, or null when it did not throw. */
+    const refusalOf = (attempt: Promise<unknown>): Promise<unknown> =>
+      attempt.then(
+        () => null,
+        (e: unknown) => e,
+      );
+
+    it('gives a new task version 1, and raises it by one with each saved update or move', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id));
+      expect(task.version).toBe(1);
+
+      const edited = await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Book the coach' });
+      const moved = await fx.repo.updateTask(fx.actor, task.id, {
+        expectedVersion: edited.version,
+        columnId: columnNamed(board, 'In Progress').id,
+      });
+
+      expect([edited.version, moved.version]).toEqual([2, 3]);
+      expect((await tasksOf(board))[0].version).toBe(3);
+    });
+
+    it('keeps the version when an update changes no value', async () => {
+      const board = await newBoard();
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));
+
+      const same = await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Book the bus' });
+
+      expect(same.version).toBe(1);
+    });
+
+    it('refuses a stale update with a conflict that carries the current task, and writes nothing', async () => {
+      const board = await newBoard();
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));
+      await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Changed by a colleague' });
+      const verbsBefore = await activityVerbs(board);
+
+      const refused = await refusalOf(
+        fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'My stale edit', priority: 'high' }),
+      );
+
+      expect(refused).toBeInstanceOf(TaskVersionConflictError);
+      expect(refused).toMatchObject({
+        currentVersion: 2,
+        task: { id: task.id, title: 'Changed by a colleague', priority: 'medium', version: 2 },
+      });
+      expect(await tasksOf(board)).toMatchObject([{ title: 'Changed by a colleague', priority: 'medium', version: 2 }]);
+      expect(await activityVerbs(board)).toEqual(verbsBefore);
+    });
+
+    it('refuses a move with a stale version, and leaves the task in its column', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const done = columnNamed(board, 'Done');
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id));
+      await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Renamed first' });
+
+      const refused = await refusalOf(fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, columnId: done.id }));
+
+      expect(refused).toBeInstanceOf(TaskVersionConflictError);
+      expect(await tasksOf(board)).toMatchObject([{ columnId: todo.id, completedAt: null, version: 2 }]);
+
+      const moved = await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 2, columnId: done.id });
+      expect(moved).toMatchObject({ columnId: done.id, version: 3 });
+    });
+
+    /* ---------- the board change marker ---------- */
+
+    const markerOf = (board: Board) => fx.repo.boardChanges(fx.actor.userId, fx.actor.orgId, board.id);
+    /** Activity times are ISO strings in one format, so a later time compares as a larger string. */
+    const isAtOrAfter = (later: string | null, earlier: string | null): boolean =>
+      later !== null && earlier !== null && later >= earlier;
+
+    it('moves the board marker after a comment, a task move and a column change', async () => {
+      const board = await newBoard();
+      const start = await markerOf(board);
+      expect(start.revision).toBe(1);
+      expect(start.changedAt).not.toBeNull();
+
+      const todo = columnNamed(board, 'To Do');
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id));
+      const afterTask = await markerOf(board);
+      expect(afterTask.revision).toBe(2);
+
+      await fx.repo.addComment(fx.actor, task.id, { body: 'Confirmed' });
+      const afterComment = await markerOf(board);
+      expect(afterComment.revision).toBe(3);
+      expect(isAtOrAfter(afterComment.changedAt, afterTask.changedAt)).toBe(true);
+
+      await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, columnId: columnNamed(board, 'Done').id });
+      const afterMove = await markerOf(board);
+      expect(afterMove.revision).toBe(4);
+
+      await fx.repo.updateColumn(fx.actor, todo.id, { name: 'Next up' });
+      const afterColumn = await markerOf(board);
+      expect(afterColumn.revision).toBe(5);
+      expect(isAtOrAfter(afterColumn.changedAt, afterMove.changedAt)).toBe(true);
+    });
+
+    it('does not move the board marker when nothing is written', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id));
+      const before = await markerOf(board);
+
+      await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Book the bus' });
+      await fx.repo.updateColumn(fx.actor, todo.id, { name: 'To Do' });
+      await refusalOf(fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 99, title: 'Stale' }));
+      await tasksOf(board);
+      await fx.repo.listActivity(fx.actor.userId, fx.actor.orgId, board.id);
+
+      expect(await markerOf(board)).toEqual(before);
+    });
+
+    it('keeps one board’s marker apart from another board’s changes, and reads nothing for a non-member', async () => {
+      const board = await newBoard('One');
+      const other = await newBoard('Two');
+      const before = await markerOf(board);
+
+      await fx.repo.createTask(fx.actor, other.id, taskInput(columnNamed(other, 'To Do').id));
+
+      expect(await markerOf(board)).toEqual(before);
+      expect(await fx.repo.boardChanges(fx.otherActor.userId, fx.actor.orgId, board.id)).toEqual({
+        changedAt: null,
+        revision: 0,
+      });
     });
   });
 }

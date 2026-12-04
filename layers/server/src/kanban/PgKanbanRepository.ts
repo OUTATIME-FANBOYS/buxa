@@ -4,6 +4,7 @@ import type { Actor } from '@buxa/domain';
 import type {
   ActivityItem,
   Board,
+  BoardChanges,
   BoardInput,
   Column,
   ColumnInput,
@@ -17,7 +18,15 @@ import type {
   TaskUpdateInput,
 } from '@buxa/contracts';
 import type { KanbanRepository } from './KanbanRepository';
-import { readActivity, readBoard, readBoards, readColumn, readTask, readTasks } from './PgKanbanReads';
+import {
+  readActivity,
+  readBoard,
+  readBoardChanges,
+  readBoards,
+  readColumn,
+  readTask,
+  readTasks,
+} from './PgKanbanReads';
 import {
   deleteColumnRow,
   deleteTaskRow,
@@ -49,6 +58,10 @@ export class PgKanbanRepository implements KanbanRepository {
 
   listActivity(userId: string, orgId: string, boardId: string): Promise<ActivityItem[]> {
     return withOrg(this.pool, userId, orgId, db => readActivity(db, boardId));
+  }
+
+  boardChanges(userId: string, orgId: string, boardId: string): Promise<BoardChanges> {
+    return withOrg(this.pool, userId, orgId, db => readBoardChanges(db, boardId));
   }
 
   createBoard(actor: Actor, input: BoardInput): Promise<Board> {

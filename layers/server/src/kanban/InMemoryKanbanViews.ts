@@ -23,6 +23,7 @@ export interface StoredColumn {
 
 export interface StoredTask {
   id: string;
+  version: number;
   orgId: string;
   boardId: string;
   columnId: string;
@@ -87,6 +88,7 @@ export function boardView(b: StoredBoard, columns: StoredColumn[]): Board {
 export function taskView(t: StoredTask, subtasks: StoredSubtask[], comments: StoredComment[]): Task {
   return {
     id: t.id,
+    version: t.version,
     boardId: t.boardId,
     columnId: t.columnId,
     title: t.title,

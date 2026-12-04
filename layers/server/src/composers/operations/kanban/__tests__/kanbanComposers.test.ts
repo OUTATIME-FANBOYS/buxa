@@ -24,6 +24,7 @@ vi.mock('../../../admin/people/camp', async () => {
 const { loadBoards } = await import('../loadBoards');
 const { loadBoard } = await import('../loadBoard');
 const { loadActivity } = await import('../loadActivity');
+const { loadBoardChanges } = await import('../loadBoardChanges');
 const { createBoardAction } = await import('../createBoardAction');
 const { createColumnAction, updateColumnAction, deleteColumnAction } = await import('../columnActions');
 const { createTaskAction, updateTaskAction, moveTaskAction, deleteTaskAction } = await import('../taskActions');
@@ -128,10 +129,10 @@ describe('staff board actions: happy path', () => {
     if (column.kind !== 'ok') {
       throw new Error('the column was refused');
     }
-    const moved = await moveTaskAction(taskId, { columnId: column.value.id });
-    expect(moved).toMatchObject({ kind: 'ok', value: { id: taskId, columnId: column.value.id } });
+    const moved = await moveTaskAction(taskId, { columnId: column.value.id, expectedVersion: 1 });
+    expect(moved).toMatchObject({ kind: 'ok', value: { id: taskId, columnId: column.value.id, version: 2 } });
 
-    const edited = await updateTaskAction(taskId, { title: 'Confirm the coaches' });
+    const edited = await updateTaskAction(taskId, { expectedVersion: 2, title: 'Confirm the coaches' });
     expect(edited).toMatchObject({ kind: 'ok', value: { title: 'Confirm the coaches' } });
 
     const deleted = await deleteTaskAction(taskId);
@@ -184,7 +185,9 @@ describe('staff board actions: happy path', () => {
       throw new Error('unreachable');
     }
 
-    expect(await moveTaskAction(created.value.id, { columnId: randomUUID() })).toMatchObject({ kind: 'invalid' });
+    expect(await moveTaskAction(created.value.id, { columnId: randomUUID(), expectedVersion: 1 })).toMatchObject({
+      kind: 'invalid',
+    });
   });
 
   it('deletes a column after moving its tasks', async () => {
@@ -227,8 +230,8 @@ describe('staff board actions: refused permission', () => {
     signedInAs('viewer');
     const refusal = { kind: 'forbidden', message: FORBIDDEN_MESSAGE };
     expect(await createTaskAction(board.id, { columnId: todo.id, title: 'Nope' })).toEqual(refusal);
-    expect(await moveTaskAction(taskId, { columnId: todo.id })).toEqual(refusal);
-    expect(await updateTaskAction(taskId, { title: 'Nope' })).toEqual(refusal);
+    expect(await moveTaskAction(taskId, { columnId: todo.id, expectedVersion: 1 })).toEqual(refusal);
+    expect(await updateTaskAction(taskId, { expectedVersion: 1, title: 'Nope' })).toEqual(refusal);
     expect(await addCommentAction(taskId, { body: 'Nope' })).toEqual(refusal);
     expect(await deleteTaskAction(taskId)).toEqual(refusal);
   });
@@ -242,7 +245,7 @@ describe('staff board actions: refused permission', () => {
     }
 
     signedInAs('viewer');
-    expect(await updateTaskAction(created.value.id, { title: 'Changed' })).toEqual({
+    expect(await updateTaskAction(created.value.id, { expectedVersion: 1, title: 'Changed' })).toEqual({
       kind: 'forbidden',
       message: FORBIDDEN_MESSAGE,
     });
@@ -255,5 +258,61 @@ describe('staff board actions: refused permission', () => {
       kind: 'forbidden',
       message: NO_CAMP,
     });
+  });
+});
+
+describe('staff board actions: versions and the change marker', () => {
+  it('answers a stale task update with a conflict that carries the current task, and changes nothing', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Book the bus' });
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+    await updateTaskAction(created.value.id, { expectedVersion: 1, title: 'Book the coach' });
+
+    const stale = await updateTaskAction(created.value.id, { expectedVersion: 1, title: 'Book the minibus' });
+
+    expect(stale).toMatchObject({
+      kind: 'conflict',
+      currentVersion: 2,
+      task: { id: created.value.id, title: 'Book the coach', version: 2 },
+    });
+  });
+
+  it('answers a stale move with a conflict, and the move is not saved', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Fix the gate' });
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+    const loaded = await loadBoard(board.id);
+    if (!loaded.ok) {
+      throw new Error('the board did not load');
+    }
+    const done = loaded.value.board.columns.find(c => c.name === 'Done');
+    if (!done) {
+      throw new Error('no Done column');
+    }
+    await updateTaskAction(created.value.id, { expectedVersion: 1, title: 'Fix the side gate' });
+
+    expect(await moveTaskAction(created.value.id, { columnId: done.id, expectedVersion: 1 })).toMatchObject({
+      kind: 'conflict',
+      currentVersion: 2,
+      task: { columnId: todo.id },
+    });
+  });
+
+  it('loads the board change marker, which moves with each change and stays put when nothing changes', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('viewer');
+    const start = await loadBoardChanges(board.id);
+    expect(start).toMatchObject({ ok: true, value: { revision: 1 } });
+
+    signedInAs('staff');
+    await createTaskAction(board.id, { columnId: todo.id, title: 'Order lanyards' });
+    expect(await loadBoardChanges(board.id)).toMatchObject({ ok: true, value: { revision: 2 } });
+    expect(await loadBoardChanges(board.id)).toMatchObject({ ok: true, value: { revision: 2 } });
   });
 });
