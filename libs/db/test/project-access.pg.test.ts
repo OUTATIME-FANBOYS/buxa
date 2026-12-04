@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
@@ -37,21 +37,23 @@ describe.skipIf(!url)('project access: view-only members read but cannot write (
       `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner'), ($1, $3, 'staff'), ($1, $4, 'staff')`,
       [orgId, owner, editor, viewer],
     );
-    boardId = await withOrg(
-      pool,
-      owner,
-      orgId,
-      async db =>
-        (
-          await db.query<{ id: string }>(`INSERT INTO boards (org_id, name) VALUES ($1, 'Access board') RETURNING id`, [
-            orgId,
-          ])
-        ).rows[0].id,
-    );
+    // The board is created with its id chosen here: RETURNING would read the new row back, and the creator is not a project member yet.
+    boardId = randomUUID();
+    await withOrg(pool, owner, orgId, async db => {
+      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Access board', $3)`, [
+        boardId,
+        orgId,
+        owner,
+      ]);
+      await db.query(
+        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        [orgId, boardId, owner],
+      );
+    });
     columnId = (
       await withOrg(pool, owner, orgId, async db =>
         db.query<{ id: string }>(
-          `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'To do', 'todo', 1) RETURNING id`,
+          `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'To do', 'open', 1) RETURNING id`,
           [orgId, boardId],
         ),
       )
