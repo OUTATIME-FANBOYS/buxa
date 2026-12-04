@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard } from '@buxa/shared';
 import { BoardColumn, type BoardColumnProps } from '@/components/components/kanban/board';
 
 const h = vi.hoisted(() => ({ store: {} }));
@@ -12,8 +12,7 @@ vi.mock('@buxa/middleware/hooks/useTaskCommands', () => ({
   useTaskCommands: () => ({ open() {}, duplicate() {}, moveTo() {}, toggleArchive() {}, remove() {} }),
 }));
 
-const seed = buildSeed();
-const project = seed.projects[0];
+const project = makeBoard();
 const column = project.columns[0];
 const noop = () => undefined;
 const base: BoardColumnProps = {

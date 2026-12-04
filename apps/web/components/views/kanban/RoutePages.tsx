@@ -6,7 +6,6 @@ import type { CampHome } from '@buxa/shared/camp/campHomeTypes';
 import { ROUTES, boardPath } from '@/config/routes';
 import { Empty } from '@/components/components';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Agents } from './Agents';
 import { BoardPage } from './BoardPage';
 import { Dashboard } from './Dashboard';
 import { MyTasks } from './MyTasks';
@@ -60,29 +59,12 @@ export function BoardsPage() {
   );
 }
 
-export function BoardRoutePage({ projectId }: { projectId: string }) {
-  return <BoardPage projectId={projectId} />;
+export function BoardRoutePage({ boardId }: { boardId: string }) {
+  return <BoardPage boardId={boardId} />;
 }
 
 export function CalendarPage() {
   return <WorkspaceCalendar />;
-}
-
-/** The agents page, or a plain note when agents are turned off in Settings. */
-export function AgentsPage() {
-  const { s } = useStore();
-  if (s.ui.agentsEnabled) {
-    return <Agents />;
-  }
-
-  return (
-    <Empty
-      icon="agent"
-      title="Agents are turned off"
-      body="Turn them on in Settings to let AI agents propose work for you to approve."
-      action={<Button href={ROUTES.settings}>Open settings</Button>}
-    />
-  );
 }
 
 export function ReportsPage() {

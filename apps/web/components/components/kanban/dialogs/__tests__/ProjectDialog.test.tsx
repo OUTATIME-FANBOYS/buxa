@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { fixturePeople, makeBoard, makeMember, makeState } from '@buxa/shared';
 import { ProjectDialog } from '@/components/components/kanban/dialogs';
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Kept: the compiler needs this assertion to type the value; removing it fails typecheck.
@@ -16,14 +16,20 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: h.push, refresh() 
 
 describe('ProjectDialog', () => {
   let root: Root;
-  const seed = buildSeed();
+  const board = makeBoard();
   beforeEach(() => {
-    const [me, ana, bo] = seed.users;
+    const [me] = fixturePeople;
     h.store = {
-      actions: { createProject: vi.fn(() => 'p-new'), updateProject: vi.fn() },
-      workspace: seed.workspaces[0],
+      actions: {
+        createBoard: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeBoard({ id: 'b-new' }) })),
+        updateBoard: vi.fn(() => Promise.resolve({ kind: 'saved', value: board })),
+      },
       me,
-      members: [me, ana, bo].map(user => ({ userId: user.id, role: 'staff', user })),
+      s: makeState({
+        boards: [board],
+        people: fixturePeople,
+        members: { [board.id]: [makeMember(me.id, me.name, 'creator')] },
+      }),
     };
     root = createRoot(document.body.appendChild(document.createElement('div')));
   });
@@ -46,13 +52,13 @@ describe('ProjectDialog', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <ProjectDialog project={seed.projects[0]} onClose={() => undefined} />
+          <ProjectDialog project={board} onClose={() => undefined} />
         </UiProvider>,
       ),
     );
     expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Edit project');
     // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it to the type this test calls methods on.
-    expect((document.querySelector('input') as HTMLInputElement).value).toBe(seed.projects[0].name);
+    expect((document.querySelector('input') as HTMLInputElement).value).toBe(board.name);
   });
   it('refuses a blank name before creating anything', () => {
     act(() =>
@@ -69,11 +75,11 @@ describe('ProjectDialog', () => {
       );
     });
     expect(document.querySelector('.field-error')?.textContent).toBe('Give the project a name.');
-    expect((h.store.actions as { createProject: ReturnType<typeof vi.fn> }).createProject).not.toHaveBeenCalled();
+    expect((h.store.actions as { createBoard: ReturnType<typeof vi.fn> }).createBoard).not.toHaveBeenCalled();
   });
 
   it('creates a project with the creator and the people picked, and nobody else', () => {
-    const createProject = (h.store.actions as { createProject: ReturnType<typeof vi.fn> }).createProject;
+    const createBoard = (h.store.actions as { createBoard: ReturnType<typeof vi.fn> }).createBoard;
     act(() =>
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
@@ -91,7 +97,7 @@ describe('ProjectDialog', () => {
       name.dispatchEvent(new Event('input', { bubbles: true }));
     });
     const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    const [me, ana] = seed.users;
+    const ana = fixturePeople[1];
     expect(boxes).toHaveLength(3);
     expect(boxes[0].disabled).toBe(true);
     act(() => boxes[1].click());
@@ -104,6 +110,12 @@ describe('ProjectDialog', () => {
       );
     });
 
-    expect(createProject).toHaveBeenCalledWith(seed.workspaces[0].id, 'Lake week', '', undefined, [me.id, ana.id]);
+    // The creator is always a member on the server, so only the people picked are sent.
+    expect(createBoard).toHaveBeenCalledWith({
+      name: 'Lake week',
+      description: '',
+      deadline: null,
+      memberIds: [ana.id],
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { statusMark } from '../statusMark';
 
-const col = (name: string, kind: 'open' | 'active' | 'done') => ({ id: name, name, kind });
+const col = (name: string, kind: 'open' | 'active' | 'done') => ({ id: name, name, kind, version: 1 });
 
 describe('statusMark', () => {
   it('gives each seeded status its own icon and colour: backlog clock pink, to do send blue, in progress dashed clock orange, in review search purple, done check green', () => {

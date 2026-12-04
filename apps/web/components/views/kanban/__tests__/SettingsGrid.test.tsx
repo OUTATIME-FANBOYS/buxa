@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { makeState } from '@buxa/shared';
 import { SettingsPage } from '@/components/views/kanban';
 import { ROUTES } from '@/config/routes';
 
@@ -37,9 +37,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/camp/settings',
 }));
 
-const seed = buildSeed();
 /** The camp cards, in order. The person's own cards (name, email, time format, appearance) are on the profile page. */
-const TILES = ['Agents', 'Your data', 'Keyboard shortcuts'];
+const TILES = ['Keyboard shortcuts'];
 const OWNER_CAMP = {
   id: 'o-1',
   name: 'Camp Birchwood',
@@ -76,9 +75,8 @@ describe('the camp settings page', () => {
 
   beforeEach(() => {
     h.store = {
-      s: { ...seed, ui: { ...seed.ui, agentsEnabled: false, theme: 'system' } },
-      agents: [],
-      actions: { exportData: () => '{}', setAgentsEnabled() {} },
+      s: makeState({ boards: [] }),
+      actions: {},
       me: { id: 'u-1', name: 'Rosa Delgado', title: 'Coordinator', email: 'rosa@example.com' },
       workspace: null,
       project: null,
@@ -165,11 +163,11 @@ describe('the camp settings page', () => {
     expect(titles()).not.toContain('Timezone');
   });
 
-  it('keeps the Agents, data and shortcut cards', () => {
+  it('keeps the keyboard shortcuts card, and no agents or data cards', () => {
     render();
-    expect(tile('Agents').textContent).toContain('Turn on agents');
-    expect(tile('Your data').textContent).toContain('Export JSON');
     expect(tile('Keyboard shortcuts').textContent).toContain('Create a task');
+    expect(titles()).not.toContain('Agents');
+    expect(titles()).not.toContain('Your data');
   });
 
   it('shows the camp name card first, and the danger zone at the bottom, to the owner', () => {
@@ -274,12 +272,10 @@ describe('the camp settings page', () => {
   });
 
   it('hides the write actions for an archived camp (read-only, like a viewer)', () => {
-    h.store = { ...h.store, readOnly: true, s: { ...seed, ui: { ...seed.ui, agentsEnabled: true, theme: 'system' } } };
+    h.store = { ...h.store, readOnly: true, s: makeState({ boards: [] }) };
     render();
     const labels = Array.from(document.querySelectorAll('button')).map(b => b.textContent);
     expect(labels).not.toContain('Import JSON');
-    expect(labels).not.toContain('Add an agent');
-    expect(labels).toContain('Export JSON');
   });
 });
 

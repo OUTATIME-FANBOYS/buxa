@@ -1,17 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard, makeTask } from '@buxa/shared';
 import { taskMenuItems } from '@/components/components/kanban/board';
 import { requirePresent } from '@buxa/domain';
 
-const seed = buildSeed();
-const project = seed.projects[0];
-const task = {
-  ...requirePresent(
-    seed.tasks.find(t => t.projectId === project.id),
-    'seed.tasks.find((t) => t.projectId === project.id)',
-  ),
-  archived: false,
-};
+const project = makeBoard();
+const task = makeTask({ id: 't-1', boardId: project.id, columnId: 'c-todo', archived: false });
 
 function commands() {
   return { open: vi.fn(), duplicate: vi.fn(), moveTo: vi.fn(), toggleArchive: vi.fn(), remove: vi.fn() };

@@ -30,7 +30,7 @@ export function ListView({
   const { actions, userById, kindOf } = useStore();
   const { openTask } = useTaskDrawer();
   const [sort, setSort] = useState<Sort>(null);
-  const colOf = (t: Task) => projects.find(p => p.id === t.projectId)?.columns.find(c => c.id === t.columnId);
+  const colOf = (t: Task) => projects.find(p => p.id === t.boardId)?.columns.find(c => c.id === t.columnId);
   const colName = (t: Task) => colOf(t)?.name ?? '';
   const rows = useMemo(() => {
     if (!sort) {
@@ -84,7 +84,7 @@ export function ListView({
           {rows.map(t => {
             const kind = kindOf(t);
             const column = colOf(t);
-            const proj = projects.find(p => p.id === t.projectId);
+            const proj = projects.find(p => p.id === t.boardId);
             const sp = subtaskProgress(t);
             if (!proj) {
               return null;
@@ -101,7 +101,7 @@ export function ListView({
                     onChange={() => {
                       const to = kind === 'done' ? first : done;
                       if (to) {
-                        actions.moveTask(t.id, to.id, null);
+                        void actions.moveTask(t, to.id, null);
                       }
                     }}
                   >

@@ -146,7 +146,6 @@ describe('CampFrame', () => {
       'Projects',
       'Boards',
       'Calendar',
-      'Agents',
       'People',
       'Team access',
       'Reports',
@@ -158,6 +157,6 @@ describe('CampFrame', () => {
     const frame = CampFrame({ user, camps: [], current: null, children: 'THE-PAGE' });
     const first = Children.toArray(frame.props.children)[0];
     expect(isValidElement<{ first: boolean }>(first) && first.props).toEqual({ first: true });
-    expect(labels(frame.props.nav)).toEqual(['Home', 'My tasks', 'Projects', 'Boards', 'Calendar', 'Agents']);
+    expect(labels(frame.props.nav)).toEqual(['Home', 'My tasks', 'Projects', 'Boards', 'Calendar']);
   });
 });

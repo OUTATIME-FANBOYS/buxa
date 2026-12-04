@@ -23,24 +23,24 @@ import { ROUTES } from '@/config/routes';
 import { HEALTH_LABEL, HEALTH_TONE, healthOf, progressOf } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
 
-export function BoardPage({ projectId }: { projectId?: string }) {
+export function BoardPage({ boardId }: { boardId?: string }) {
   const router = useRouter();
   const { s, actions, project, projects, kindOf, readOnly, members } = useStore();
   const { openTask } = useTaskDrawer();
   const [filter, setFilter] = useState<Filter>(emptyFilter);
   const [edit, setEdit] = useState(false);
-  const target = projectId ? s.projects.find(p => p.id === projectId) : project;
+  const target = boardId ? s.projects.find(p => p.id === boardId) : project;
 
   useEffect(() => {
-    if (target && target.id !== s.ui.projectId) {
-      actions.selectProject(target.id);
+    if (target && target.id !== s.ui.boardId) {
+      actions.selectBoard(target.id);
     }
   }, [target?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- select only when the project id changes; adding the store deps would re-select on every edit
   useEffect(() => {
     setFilter(emptyFilter);
   }, [target?.id]);
 
-  const all = useMemo(() => s.tasks.filter(t => t.projectId === target?.id), [s.tasks, target?.id]);
+  const all = useMemo(() => s.tasks.filter(t => t.boardId === target?.id), [s.tasks, target?.id]);
   const visible = useMemo(
     () =>
       sortTasks(
@@ -50,7 +50,7 @@ export function BoardPage({ projectId }: { projectId?: string }) {
     [all, filter, kindOf],
   );
 
-  if (projectId && !target) {
+  if (boardId && !target) {
     return (
       <Empty
         icon="alert"
@@ -126,12 +126,7 @@ export function BoardPage({ projectId }: { projectId?: string }) {
         <div className="page-actions">
           <Segmented<ViewKind> label="Board view" value={view} onChange={actions.setView} options={options} />
           {!readOnly && (
-            <Button
-              variant="primary"
-              size="header"
-              icon="plus"
-              onClick={() => openTask('new', { projectId: target.id })}
-            >
+            <Button variant="primary" size="header" icon="plus" onClick={() => openTask('new', { boardId: target.id })}>
               Add task
             </Button>
           )}

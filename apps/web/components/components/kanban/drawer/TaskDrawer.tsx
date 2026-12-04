@@ -5,7 +5,7 @@ import { TaskForm } from './TaskForm';
 /**
  * Shows the drawer for whatever `useTaskDrawer()` says is open; renders nothing when it is closed or the task has gone.
  * A saved task keeps its own project. A new task opened with `chooseProject` (the Calendar) gets the workspace's projects
- * to pick from. Any other new task goes to its `projectId`, or else to the current project.
+ * to pick from. Any other new task goes to its `boardId`, or else to the current project.
  */
 export function TaskDrawer() {
   const { drawer, closeTask } = useTaskDrawer();
@@ -15,7 +15,7 @@ export function TaskDrawer() {
   }
   if (drawer.id !== 'new') {
     const task = s.tasks.find(t => t.id === drawer.id);
-    const owner = task ? s.projects.find(p => p.id === task.projectId) : undefined;
+    const owner = task ? s.projects.find(p => p.id === task.boardId) : undefined;
     if (!task || !owner) {
       return null;
     }
@@ -34,7 +34,7 @@ export function TaskDrawer() {
       />
     );
   }
-  const target = s.projects.find(p => p.id === (drawer.defaults?.projectId ?? project?.id));
+  const target = s.projects.find(p => p.id === (drawer.defaults?.boardId ?? project?.id));
   if (!target) {
     return null;
   }

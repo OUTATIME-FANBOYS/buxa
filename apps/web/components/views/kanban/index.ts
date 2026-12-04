@@ -1,4 +1,3 @@
-export * from './Agents';
 export * from './BoardPage';
 export * from './Dashboard';
 export * from './MyTasks';
