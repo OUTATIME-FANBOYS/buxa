@@ -1,6 +1,6 @@
 # Phase 3: registration
 
-Status: **in progress.** Built on the v0.3 phase 3 branch (`v0.3/enhance/phase3-fixups`, migrations 0023 to 0041): sign-up forms and their versions, confirmation, class prices (moved from sessions to classes in migration 0050), seat-hold rules, the teacher role with its class assignments and per-person options, the camp and teacher calendar links, public session pages, and session edit and delete. Taking a hold on the registration, the waitlist UI and price display moved to phases 4 and 5 (see below). Public self-registration by a family is phase 5. Teacher invites by email are built (migration 0038); invites for other roles are not. Roadmap row: "Registration: sign-up forms with custom fields, confirmation. No card payments yet (demo only)." Card payments and refunds moved to phase 8 (`08-payments-go-live.md`).
+Status: **in progress.** Built on the v0.3 phase 3 branch (`v0.3/enhance/phase3-fixups`, migrations 0023 to 0041): sign-up forms and their versions, confirmation, class prices (moved from sessions to classes in migration 0050), seat-hold rules, the teacher role with its class assignments and per-person options, the camp and teacher calendar links, public session pages, and session edit and delete. Taking a hold on the registration, the waitlist UI and price display moved to phases 4 and 5 (see below). Public self-registration by a family is phase 6. Teacher invites by email are built (migration 0038); invites for other roles are not. Roadmap row: "Registration: sign-up forms with custom fields, confirmation. No card payments yet (demo only)." Card payments and refunds moved to phase 8 (`08-payments-go-live.md`).
 Depends on: phase 2 (sessions and enrolments).
 
 ## What is built (sign-up forms)
@@ -19,13 +19,13 @@ Depends on: phase 2 (sessions and enrolments).
 - **Screens.** `/camp/registration` (the forms, then every registration across all sessions in a search list; each row links to its session's Registrations tab), `/camp/registration/new`, `/camp/registration/[formId]` (edit draft, publish, registrations by session) and `/camp/registration/[formId]/register` (take a registration). The sidebar item is under Operations and needs `registration:read`.
 - **Registrations inside each session (branch `v0.4/feat/session-tabs`).** A session's page (`/camp/sessions/[id]`) has a Registrations tab (`?tab=registrations`) with the registrations that ask for that session, grouped by form. The rows and the confirm and payment actions are the same ones the form page shows. The tab needs `registration:read`; a viewer or teacher does not see it, and a URL that names it falls back to Classes. The session tab and the Registration list read through `loadFormSubmissions`, which the session tab filters to its session.
 
-**Deviation from the acceptance criteria:** a family does not register by itself yet. A signed-in staff member records it on the family's behalf. A family-facing link needs an anonymous or parent-account entry point, which belongs to the parent portal (phase 5).
+**Deviation from the acceptance criteria:** a family does not register by itself yet. A signed-in staff member records it on the family's behalf. A family-facing link needs an anonymous or parent-account entry point, which belongs to the parent portal (phase 6).
 
 **Not built, and the seam for it:**
 
 - Holds and the waitlist moved to phase 4 (Seats & rosters). See `04-seats-rosters.md`, "Moved from phase 3".
-- Price display on the registration moved to phase 5 (Comms & extras). See `05-comms-extras.md`, "Moved from phase 3". Prices are stored on each class and shown on the class and public session screens.
-- Public self-registration by a family is phase 5 (the parent portal). Registration is staff-only in this phase.
+- Price display on the registration moved to phase 6 (Comms & extras). See `06-comms-extras.md`, "Moved from phase 3". Prices are stored on each class and shown on the class and public session screens.
+- Public self-registration by a family is phase 6 (the parent portal). Registration is staff-only in this phase.
 
 ## Sessions, public pages and time zones
 
@@ -230,7 +230,7 @@ Organization access is owner, admin, staff and viewer (`docs/ROLES.md`). Teachin
 
 - **Online payment and refunds:** phase 8 (`08-payments-go-live.md`). Until then payment is recorded by hand.
 - **Packages** (several classes at a discount): not built. A package would be a second way to group the classes of one registration and one payment; the payment rows are per class, so a package can add a parent row later without changing them. Leave it until the owner picks the rule.
-- **Parent logins and family self-registration:** phase 5. Staff still enter the registration.
+- **Parent logins and family self-registration:** phase 6. Staff still enter the registration.
 - **One hold per child per class.** Migration 0055 moves the hold rule from the household to the child, so siblings of one household can each take the same class at the same time. The same child cannot take a class twice: the form refuses it with "This child already holds a place in that class." The hold still records the household (the first by id when the child is in several).
 - **Price at submission.** Each registration place keeps the price the family saw: `price_minor`, `price_currency` and `early_bird_applied` on `registration_classes` (null on places made before migration 0055 and for a class with no price). The amount is the early-bird amount while its date has not passed, in the camp's time zone. Later price changes do not touch it. Staff see it beside each place on the registrations screen.
 - **Registration keys.** A place's enrolment and its hold are each linked by at most one place (partial unique indexes), and a form's `published_version` must name a real version (composite foreign key, null while unpublished). Each migration checks for existing duplicates first and stops with a list instead of changing data.
