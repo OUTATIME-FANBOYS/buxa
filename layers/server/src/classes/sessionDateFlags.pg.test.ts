@@ -130,7 +130,7 @@ describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
     await fx.repo.updateSession(fx.actor, session.id, shrunk(session.name));
     expect(await publicRepo.listUpcomingClasses(slug, session.id, from)).toEqual([]);
 
-    await fx.repo.updateClass(fx.actor, late.id, { ...onJuly(8, 'Swim Stars'), capacity: 5, price: null });
+    await fx.repo.updateClass(fx.actor, late.id, { ...onJuly(8, 'Swim Stars'), capacity: 5 });
 
     expect(await publicRepo.listUpcomingClasses(slug, session.id, from)).toHaveLength(1);
   });
@@ -148,7 +148,7 @@ describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
     await expect(fx.repo.publishSession(fx.actor, draft.id)).rejects.toBeInstanceOf(SessionPublishBlockedError);
     expect((await fx.repo.getSession(fx.actor.userId, fx.orgA, draft.id))?.status).toBe('draft');
 
-    await fx.repo.updateClass(fx.actor, late.id, { ...onJuly(8, 'Swim Stars'), capacity: 5, price: null });
+    await fx.repo.updateClass(fx.actor, late.id, { ...onJuly(8, 'Swim Stars'), capacity: 5 });
     const live = await fx.repo.publishSession(fx.actor, draft.id);
     expect(live.status).toBe('live');
   });

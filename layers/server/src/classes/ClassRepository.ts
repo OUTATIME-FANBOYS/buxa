@@ -2,7 +2,6 @@ import type { Actor, DatesPlanClass, EnrolmentDecision, EnrolmentFacts } from '@
 import type { OccurrenceCommand } from '@buxa/domain';
 import type {
   Class,
-  ClassPriceInput,
   Enrolment,
   NewSessionInput,
   Series,
@@ -14,8 +13,7 @@ import type {
 export type { Class, Session, Enrolment } from '@buxa/contracts';
 
 /**
- * A class as stored: its time range, ages, camp size and its own price (null when none is set). `capacity` is always given (the
- * form requires it).
+ * A class as stored: its time range, ages and camp size. `capacity` is always given (the form requires it).
  */
 export interface ClassRecord {
   name: string;
@@ -25,7 +23,6 @@ export interface ClassRecord {
   endsAt: string;
   location: string;
   instructorIds: string[];
-  price: ClassPriceInput | null;
 }
 
 /**
@@ -53,14 +50,13 @@ export interface SeriesSchedule {
   removeIds: string[];
 }
 
-/** The fields every day of a series shares: the name, ages, camp size, location, instructors and price. */
+/** The fields every day of a series shares: the name, ages, camp size, location and instructors. */
 export interface SeriesFields {
   name: string;
   ageRange: { minAge: number; maxAge: number };
   capacity: number;
   location: string;
   instructorIds: string[];
-  price: ClassPriceInput | null;
 }
 
 /** A new series: its shared fields, its weekdays, its first and last allowed times, and one occurrence per day (see planSeries). */

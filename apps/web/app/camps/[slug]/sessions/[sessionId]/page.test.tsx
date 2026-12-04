@@ -30,8 +30,8 @@ const render = async () =>
     await PublicSessionPageRoute({ params: Promise.resolve({ slug: 'lakeside', sessionId: SESSION }) }),
   );
 
-describe('the public session page: each class shows its own price', () => {
-  it('shows the price beside a class that has one, and nothing for a class without one', async () => {
+describe('the public session page', () => {
+  it('lists each upcoming class with its time, place and ages, and shows no price', async () => {
     page.value = {
       ...base,
       classes: [
@@ -41,25 +41,16 @@ describe('the public session page: each class shows its own price', () => {
           location: 'Studio',
           startsAt: '2027-07-04T23:00:00.000Z',
           endsAt: '2027-07-05T02:00:00.000Z',
-          price: { currency: 'USD', regularMinor: 45000, earlyBirdMinor: null, earlyBirdUntil: null },
-        },
-        {
-          name: 'Pottery',
-          ageRange: { minAge: 8, maxAge: 12 },
-          location: 'Studio',
-          startsAt: '2027-07-06T23:00:00.000Z',
-          endsAt: '2027-07-07T02:00:00.000Z',
-          price: null,
         },
       ],
     };
     const html = await render();
-    expect(html).toContain('Ages 8 to 12 · $450.00');
-    expect(html.match(/· \$450\.00/g)).toHaveLength(1);
-    expect(html).not.toContain('Not set');
+    expect(html).toContain('Painting');
+    expect(html).toContain('Ages 8 to 12');
+    expect(html).not.toContain('$');
   });
 
-  it('shows no price at the session level: the session is only its name, dates and description', async () => {
+  it('shows the session name, dates and an empty list when no class is upcoming', async () => {
     page.value = { ...base, classes: [] };
     const html = await render();
     expect(html).toContain('Summer 2027');

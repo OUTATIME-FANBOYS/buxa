@@ -11,7 +11,6 @@ export * from './classes';
 export * from './groups';
 export * from './registration';
 export * from './money';
-export * from './prices';
 export * from './presence';
 export * from './settle';
 export * from './calendar';

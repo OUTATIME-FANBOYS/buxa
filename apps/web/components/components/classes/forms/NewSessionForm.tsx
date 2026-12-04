@@ -10,7 +10,7 @@ import { ActionMessage } from './ActionMessage';
 
 /**
  * A new session: its name, description, first and last day (calendar dates; the session holds the classes that run in it). A session
- * has no price; its classes carry their own. `variant` says where it renders: on its own page (a panel, with its own Cancel link and Create button) or in the Sessions
+ * `variant` says where it renders: on its own page (a panel, with its own Cancel link and Create button) or in the Sessions
  * page's dialog. In the dialog the Cancel and Create buttons belong to the dialog's pinned footer, so the form is tied to them by
  * `formId` and reports `pending` through `onPendingChange`. The fields, validation and action are the same.
  */

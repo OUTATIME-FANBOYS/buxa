@@ -18,7 +18,7 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('@/actions/classes', () => actions);
 
-/** A saved series: Mondays and Wednesdays from 5 to 19 July 2027, 9:00 to 12:00, with one instructor and a price. */
+/** A saved series: Mondays and Wednesdays from 5 to 19 July 2027, 9:00 to 12:00, with one instructor. */
 const series = (over: Partial<Series> = {}): Series => ({
   id: SERIES,
   sessionId: SESSION,
@@ -39,7 +39,6 @@ const series = (over: Partial<Series> = {}): Series => ({
   anchorClassId: '55555555-5555-4555-8555-555555555555',
   instructorIds: [INSTRUCTOR],
   instructors: [{ id: INSTRUCTOR, name: 'Ana Ruiz' }],
-  price: { currency: 'AUD', regularMinor: 4500, earlyBirdMinor: null, earlyBirdUntil: null },
   seatsTaken: 0,
   waitlisted: 0,
   ...over,
@@ -133,7 +132,6 @@ describe('Edit class: the New class form, prefilled from the series', () => {
     expect(input('startsAt')?.value).toBe('2027-07-05T09:00');
     expect(input('endsAt')?.value).toBe('2027-07-19T12:00');
     expect(input('location')?.value).toBe('Lab 1');
-    expect(input('priceAmount')?.value).toMatch(/^45(\.00)?$/);
     expect(form()?.textContent).toContain('Ana Ruiz');
   });
 

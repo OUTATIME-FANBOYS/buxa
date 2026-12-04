@@ -35,7 +35,6 @@ const series = (over: Partial<Series> = {}): Series => ({
   anchorClassId: ANCHOR,
   instructorIds: ['33333333-3333-4333-8333-333333333333'],
   instructors: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Ana Ruiz' }],
-  price: null,
   seatsTaken: 3,
   waitlisted: 0,
   ...over,
@@ -49,7 +48,6 @@ const render = (canManage: boolean, selectedId: string | null = null, rows: Seri
         sessionId={SESSION}
         sessionName="Summer camp"
         series={rows}
-        timeZone="Australia/Sydney"
         selectedId={selectedId}
         daysId={null}
         canManage={canManage}
@@ -70,14 +68,6 @@ describe('ClassesTable: one row per class series', () => {
     expect(html).toContain('Ana Ruiz');
     expect(html).toContain('Camp Size');
     expect(html).toContain('>9 left<');
-  });
-
-  it('shows the series price, or says there is none', () => {
-    const priced = render(false, null, [
-      series({ price: { currency: 'USD', regularMinor: 45000, earlyBirdMinor: null, earlyBirdUntil: null } }),
-    ]);
-    expect(priced).toContain('$450.00');
-    expect(render(false)).toContain('Not set');
   });
 
   it('links the enrolments by the series anchor day, and the days by the series id', () => {

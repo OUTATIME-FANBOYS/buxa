@@ -10,7 +10,6 @@ import {
   MAX_AGE_LIMIT,
   MAX_CAMP_SIZE,
   MAX_CLASS_AGE,
-  MAX_MINOR_AMOUNT,
   MIN_CAMP_SIZE,
   MIN_CLASS_AGE,
   MAX_CANCEL_REASON_LENGTH,
@@ -55,28 +54,6 @@ const SessionNameSchema = z.string().transform(normaliseName).pipe(z.string().mi
 const InstantSchema = z.iso.datetime({ offset: true, message: 'Use a date and time with a time zone offset.' });
 const LocalDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-07-05.');
 
-/**
- * A class's price, in minor units (cents, yen) with an ISO currency code. Shown for information only: nothing is charged. Each
- * class carries its own price, so a family pays per class. The early-bird amount and its end date are given together, and the
- * early-bird amount is not above the regular price.
- */
-export const ClassPriceSchema = z
-  .object({
-    currency: z.string().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code, for example USD.'),
-    regularMinor: z.number().int().min(0).max(MAX_MINOR_AMOUNT),
-    earlyBirdMinor: z.number().int().min(0).max(MAX_MINOR_AMOUNT).nullable(),
-    earlyBirdUntil: LocalDateSchema.nullable(),
-  })
-  .refine(v => (v.earlyBirdMinor === null) === (v.earlyBirdUntil === null), {
-    message: 'Give the early-bird price and its last day together, or neither.',
-    path: ['earlyBirdUntil'],
-  })
-  .refine(v => v.earlyBirdMinor === null || v.earlyBirdMinor <= v.regularMinor, {
-    message: 'The early-bird price cannot be above the regular price.',
-    path: ['earlyBirdMinor'],
-  });
-export type ClassPriceInput = z.infer<typeof ClassPriceSchema>;
-
 /** A class's instructor as the screens show them: the person's id and name. Names are trimmed and bounded like a person's name. */
 export const ClassInstructorSchema = z.object({
   id: z.string(),
@@ -119,8 +96,6 @@ export const NewSessionInputSchema = z
     /** Left out means not public. */
     isPublic: z.boolean().optional(),
   })
-  // Strict: a session has no price, so a price sent with a session is refused rather than silently dropped.
-  .strict()
   .refine(v => v.endsOn >= v.startsOn, {
     message: 'The session must end on or after its first day.',
     path: ['endsOn'],
@@ -157,8 +132,6 @@ export const ClassSchema = z.object({
   instructors: z.array(ClassInstructorSchema).max(MAX_CLASS_INSTRUCTORS),
   seatsTaken: z.number().int(),
   waitlisted: z.number().int(),
-  /** This class's own price, or null when none is set. */
-  price: ClassPriceSchema.nullable(),
   /** True when the class falls outside its session's dates. It takes no places, and is not listed publicly, until its dates are fixed (migration 0059). */
   datesOutsideSession: z.boolean(),
   /** The series this day belongs to (migration 0060). Enrolments, holds and places are counted per series. */
@@ -180,8 +153,6 @@ export const ClassInputSchema = z
     endsAt: InstantSchema,
     location: z.string().trim().min(1, 'Location missing.').max(200),
     instructorIds: z.array(z.string().uuid()).max(MAX_CLASS_INSTRUCTORS).default([]),
-    /** The class's own price. Left out or null means no price. */
-    price: ClassPriceSchema.nullable().default(null),
   })
   .refine(v => isValidSpan({ startsAt: v.startsAt, endsAt: v.endsAt }), {
     message: 'The class must end after it starts.',
@@ -265,7 +236,6 @@ export const NewSeriesInputSchema = z.object({
   capacity: CampSizeSchema,
   location: z.string().trim().min(1, 'Location missing.').max(200),
   instructorIds: z.array(z.string().uuid()).max(MAX_CLASS_INSTRUCTORS).default([]),
-  price: ClassPriceSchema.nullable().default(null),
   weekdays: SeriesWeekdaysSchema,
   startsAt: LocalDateTimeSchema,
   endsAt: LocalDateTimeSchema,
@@ -306,7 +276,6 @@ export const SeriesSchema = z.object({
   anchorClassId: z.string(),
   instructorIds: z.array(z.string()),
   instructors: z.array(ClassInstructorSchema).max(MAX_CLASS_INSTRUCTORS),
-  price: ClassPriceSchema.nullable(),
   seatsTaken: z.number().int(),
   waitlisted: z.number().int(),
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campToday, can, formatMoney, minorToInput, parseMoney, shownPrice, type ClassPrice } from '../src';
+import { formatMoney, minorToInput, parseMoney } from '../src';
 
 describe('parseMoney', () => {
   it('reads whole and decimal amounts as minor units, with no float error', () => {
@@ -64,54 +64,5 @@ describe('minorToInput', () => {
     for (const minor of [0, 7, 1999, 123456]) {
       expect(parseMoney(minorToInput(minor, 'USD'), 'USD')).toEqual({ ok: true, minor });
     }
-  });
-});
-
-describe('the permission for setting a price', () => {
-  it('is classes:manage: staff and above may set it, a viewer may not', () => {
-    expect(can({ userId: 'u', orgId: 'o', role: 'staff' }, 'classes:manage')).toBe(true);
-    expect(can({ userId: 'u', orgId: 'o', role: 'viewer' }, 'classes:manage')).toBe(false);
-  });
-});
-
-describe('early-bird switch', () => {
-  const zone = 'America/Los_Angeles';
-  // Camp day 5 July 2027 in Los Angeles is PDT (UTC-7). 2027-07-05T23:30 local is 2027-07-06 06:30 UTC.
-  const price: ClassPrice = {
-    currency: 'USD',
-    regularMinor: 45000,
-    earlyBirdMinor: 39900,
-    earlyBirdUntil: '2027-07-05',
-  };
-
-  it('uses the camp day, not the UTC day, so 23:30 on the boundary day is still early-bird', () => {
-    const lateOnBoundary = new Date('2027-07-06T06:30:00Z');
-    expect(campToday(lateOnBoundary, zone)).toBe('2027-07-05');
-    expect(shownPrice(price, campToday(lateOnBoundary, zone))).toEqual({
-      currency: 'USD',
-      amountMinor: 39900,
-      earlyBird: true,
-    });
-  });
-
-  it('switches to the regular price at the start of the next camp day', () => {
-    const justAfter = new Date('2027-07-06T07:00:00Z'); // 00:00 on 6 July in Los Angeles
-    expect(campToday(justAfter, zone)).toBe('2027-07-06');
-    expect(shownPrice(price, campToday(justAfter, zone))).toEqual({
-      currency: 'USD',
-      amountMinor: 45000,
-      earlyBird: false,
-    });
-  });
-
-  it('is early-bird on the first day and up to the end date, inclusive', () => {
-    expect(shownPrice(price, '2027-06-01')?.earlyBird).toBe(true);
-    expect(shownPrice(price, '2027-07-05')?.earlyBird).toBe(true);
-    expect(shownPrice(price, '2027-07-06')?.earlyBird).toBe(false);
-  });
-
-  it('shows the regular price when there is no early-bird amount or no end date, and nothing when there is no price', () => {
-    expect(shownPrice({ ...price, earlyBirdMinor: null, earlyBirdUntil: null }, '2027-06-01')?.amountMinor).toBe(45000);
-    expect(shownPrice(null, '2027-06-01')).toBeNull();
   });
 });

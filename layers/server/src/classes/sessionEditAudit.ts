@@ -1,6 +1,6 @@
 import type { AuditData } from '../shared/audit/types';
 
-/** A session's editable details, as stored: the price is not one of them. Dates are YYYY-MM-DD, or null before a class has one. */
+/** A session's editable details, as stored. Dates are YYYY-MM-DD, or null before a class has one. */
 export interface SessionDetails {
   name: string;
   description: string;
@@ -22,7 +22,7 @@ export function sameSessionDetails(a: SessionDetails, b: SessionDetails): boolea
 
 /**
  * The audit entry for a session edit. Audit data is flat, so the old and the new values are written side by side as `previous*`
- * and plain fields (the same shape as the price entry in priceAudit.ts).
+ * and plain fields.
  */
 export function sessionEditAudit(before: SessionDetails, after: SessionDetails): AuditData {
   return {

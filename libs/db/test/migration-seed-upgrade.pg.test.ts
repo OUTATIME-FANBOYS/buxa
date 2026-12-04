@@ -112,7 +112,12 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
   });
 
   it('applies the baseline and the staff board migration, in order', () => {
-    expect(handle?.applied).toEqual(['0001_baseline.sql', '0002_staff_board_tasks.sql', '0003_task_version.sql']);
+    expect(handle?.applied).toEqual([
+      '0001_baseline.sql',
+      '0002_staff_board_tasks.sql',
+      '0003_task_version.sql',
+      '0004_remove_class_prices.sql',
+    ]);
   });
 
   it('a second run applies nothing', async () => {
