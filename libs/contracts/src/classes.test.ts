@@ -112,3 +112,65 @@ describe('session date range (the parent)', () => {
     expect(NewSessionInputSchema.safeParse({ ...session, startsOn: '2027-7-1' }).success).toBe(false);
   });
 });
+
+describe('session discount (issue #459)', () => {
+  const priced = { ...session, priceMinor: 45000, priceCurrency: 'USD' };
+  const messagesOf = (input: unknown) => {
+    const result = NewSessionInputSchema.safeParse(input);
+
+    return result.success ? [] : result.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
+  };
+
+  it('accepts a percentage, an amount and no discount on a priced session, with the until day on or before the start', () => {
+    const until = '2027-07-01';
+    expect(
+      NewSessionInputSchema.safeParse({
+        ...priced,
+        discountType: 'percentage',
+        discountValue: 10,
+        discountUntil: until,
+      }).success,
+    ).toBe(true);
+    expect(
+      NewSessionInputSchema.safeParse({ ...priced, discountType: 'amount', discountValue: 5000, discountUntil: until })
+        .success,
+    ).toBe(true);
+    expect(NewSessionInputSchema.safeParse(priced).success).toBe(true);
+  });
+
+  it('refuses a discount on a session with no price, in plain words', () => {
+    expect(
+      messagesOf({ ...session, discountType: 'percentage', discountValue: 10, discountUntil: '2027-07-01' }),
+    ).toEqual(['discountValue: Give the session a price before you add a discount.']);
+  });
+
+  it('refuses a percentage outside 1 to 99', () => {
+    for (const value of [0, 100]) {
+      expect(
+        messagesOf({ ...priced, discountType: 'percentage', discountValue: value, discountUntil: '2027-07-01' }),
+      ).toEqual(['discountValue: A percentage discount is a whole number from 1 to 99.']);
+    }
+  });
+
+  it('refuses an amount that is not less than the price', () => {
+    expect(
+      messagesOf({ ...priced, discountType: 'amount', discountValue: 45000, discountUntil: '2027-07-01' }),
+    ).toEqual(['discountValue: The discount must be less than the price.']);
+  });
+
+  it('refuses an until day later than the session starts, when registration closes', () => {
+    expect(
+      messagesOf({ ...priced, discountType: 'percentage', discountValue: 10, discountUntil: '2027-07-02' }),
+    ).toEqual(['discountUntil: The discount must end on or before the session starts, when registration closes.']);
+  });
+
+  it('refuses a discount with some of its parts missing', () => {
+    expect(messagesOf({ ...priced, discountType: 'percentage', discountValue: 10 })).toEqual([
+      'discountType: Choose the discount type, its value and the day it applies until, or leave all three blank.',
+    ]);
+  });
+
+  it('refuses a currency that is not three letters', () => {
+    expect(NewSessionInputSchema.safeParse({ ...session, priceMinor: 100, priceCurrency: 'US' }).success).toBe(false);
+  });
+});

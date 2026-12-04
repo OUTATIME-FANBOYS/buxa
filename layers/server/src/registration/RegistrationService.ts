@@ -11,6 +11,7 @@ import {
   isUuid,
   MAX_AGE_LIMIT,
   planRegistration,
+  quoteSessionPrice,
   type Actor,
   type PlacementFacts,
   type PlacementPick,
@@ -57,9 +58,11 @@ import type {
   NewDocument,
   NewPurchase,
   PublishedVersion,
+  PurchasePrice,
   RegistrationRepository,
   StoredFileInput,
 } from './RegistrationRepository';
+import { systemClock, type Clock } from '../shared/clock';
 
 /** A file as the composer reads it from a form post: its name and bytes, before it is checked. */
 export interface UploadedFile {
@@ -264,6 +267,8 @@ export function createRegistrationService(
   repo: RegistrationRepository,
   credentialsFor: CredentialsFor,
   people: RegistrantPeople,
+  /** The current instant. A purchase's discount is decided by the camp's day at this instant (issue #459). */
+  now: Clock = systemClock,
 ): RegistrationService {
   return {
     async listForms(actor) {
@@ -399,7 +404,7 @@ export function createRegistrationService(
       const lookups = await repo.classesInSessions(actor.userId, actor.orgId, sessionIds);
       const campers = await childrenOf(people, actor, picks);
       // Checked before anything is written: each child fits each session's age range, and buys each session once (issue #459).
-      const purchases = sessionPurchasesFor(picks, campers, lookups);
+      const purchases = sessionPurchasesFor(picks, campers, lookups, now());
       const names = namesOf(campers, lookups);
 
       const submitted = await repo.submit(
@@ -604,6 +609,7 @@ function sessionPurchasesFor(
   picks: readonly PlacementPick[],
   campers: ReadonlyMap<string, CamperOnFile>,
   lookups: readonly ClassLookup[],
+  purchasedAt: Date,
 ): NewPurchase[] {
   const purchases: NewPurchase[] = [];
   for (const pick of picks) {
@@ -626,10 +632,36 @@ function sessionPurchasesFor(
         sessionEligibilityMessage(camper.name, lookup.sessionName, eligibility),
       );
     }
-    purchases.push({ camperId: pick.camperId, sessionId: pick.sessionId, price: lookup.sessionPrice });
+    purchases.push({ camperId: pick.camperId, sessionId: pick.sessionId, price: quotedPriceOf(lookup, purchasedAt) });
   }
 
   return purchases;
+}
+
+/**
+ * The price a purchase is quoted at the time it is made: the discounted price when the camp's day is on or before the discount's
+ * until day, else the full price; null when the session has no price. A discount that cannot apply refuses the purchase (nothing is
+ * charged at a price the rule did not decide). Quote rules are in @buxa/domain (quoteSessionPrice).
+ */
+function quotedPriceOf(lookup: ClassLookup, purchasedAt: Date): PurchasePrice | null {
+  const quote = quoteSessionPrice(
+    { price: lookup.sessionPrice, discount: lookup.sessionDiscount },
+    purchasedAt,
+    lookup.campTimeZone,
+  );
+  switch (quote.kind) {
+    case 'no_price':
+      return null;
+    case 'refused':
+      throw new RegistrationRefusedError('discount_invalid');
+    case 'quoted':
+      return {
+        priceMinor: quote.priceMinor,
+        priceCurrency: quote.priceCurrency,
+        listPriceMinor: quote.listPriceMinor,
+        discountApplied: quote.discountApplied,
+      };
+  }
 }
 
 /** The names a placement message uses: each child's name and each session's name. */

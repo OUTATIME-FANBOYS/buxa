@@ -23,7 +23,8 @@ export type RegistrationRefusal =
   | 'payment_note_required'
   | 'form_has_registrations'
   | 'already_purchased'
-  | 'one_class_per_session';
+  | 'one_class_per_session'
+  | 'discount_invalid';
 
 /**
  * One child and one class series the family asks for. `classId` is the series' anchor occurrence (the row the place is made against),
