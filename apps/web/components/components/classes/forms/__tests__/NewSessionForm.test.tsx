@@ -54,6 +54,14 @@ describe('NewSessionForm: a session is a date range', () => {
     expect(html).toContain('until and including this day, in the camp');
   });
 
+  it('shows Percentage selected, but posts no discount type until a discount value or end day is entered', () => {
+    const html = renderToStaticMarkup(<NewSessionForm variant="page" />);
+    // Percentage is the first option; the first aria-checked in the markup is its, and it is true.
+    expect(html.indexOf('aria-checked="true"')).toBeGreaterThan(-1);
+    expect(html.indexOf('aria-checked="true"')).toBeLessThan(html.indexOf('aria-checked="false"'));
+    expect(html).toContain('<input type="hidden" name="discountType" value=""');
+  });
+
   it('marks the three required fields once each, with aria-required, and draws no fieldset', () => {
     const html = renderToStaticMarkup(<NewSessionForm variant="dialog" />);
     expect(html).not.toContain('* *');
