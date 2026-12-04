@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { isUuid } from '@buxa/domain';
+import type { PlacementLine } from '@buxa/contracts';
 import { registrationFormPath } from '@buxa/shared/config/routes';
 import { failure, field, registrationSubmissionFromForm, success, type ActionState } from '@buxa/shared';
 import { getRuntime } from '../../../shared/runtime';
@@ -24,14 +25,37 @@ export async function submitRegistrationAction(_previous: ActionState, form: For
     return failure('That form no longer exists.');
   }
 
+  let placements: PlacementLine[] = [];
   try {
     const documents = await documentFilesOf(form);
-    await getRuntime().services.registration.submit(actor, formId, registrationSubmissionFromForm(form), documents);
+    const outcome = await getRuntime().services.registration.submit(
+      actor,
+      formId,
+      registrationSubmissionFromForm(form),
+      documents,
+    );
+    placements = outcome.placements;
   } catch (error) {
     return registrationFailure(error, 'Could not record the registration.');
   }
 
   revalidatePath(registrationFormPath(formId));
 
-  return success('Registration recorded. Nothing has been charged: payments come in a later phase.');
+  return success(confirmationMessage(placements));
+}
+
+/** One sentence per child and session: where they were placed, or the waitlist they joined. Nothing is charged yet. */
+export function confirmationMessage(placements: readonly PlacementLine[]): string {
+  const lines = placements.map(line => {
+    if (line.kind === 'placed') {
+      return `${line.childName} is placed in ${line.className} (${line.sessionName}).`;
+    }
+    if (line.kind === 'waitlisted') {
+      return `${line.childName} is on the waitlist for ${line.className} (${line.sessionName}).`;
+    }
+
+    return line.message ?? `${line.childName} could not be placed in ${line.sessionName}.`;
+  });
+
+  return ['Registration recorded.', ...lines, 'Nothing has been charged: payments come in a later phase.'].join(' ');
 }

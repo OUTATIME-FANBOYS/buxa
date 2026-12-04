@@ -87,16 +87,16 @@ describe.skipIf(!url)('session purchases in Postgres', () => {
     return form.id;
   }
 
-  const submission = (formId: string, classId: string) => ({
+  const submission = (formId: string, sessionId: string) => ({
     formId,
-    selections: [{ camperId: camp.children.ada, classId }],
+    selections: [{ camperId: camp.children.ada, sessionId }],
     standard,
     custom: { photos: 'yes' },
   });
 
   it('records one purchase at the session price, and refuses a second purchase of the session', async () => {
     const formId = await publishForm();
-    const registrationId = await service.submit(staff(), formId, submission(formId, camp.classes.painting));
+    const registrationId = (await service.submit(staff(), formId, submission(formId, camp.sessionId))).registrationId;
 
     const purchases = await withOrg(pool, camp.userId, camp.orgId, db =>
       db.query<{ price_minor: number; price_currency: string }>(
@@ -106,7 +106,7 @@ describe.skipIf(!url)('session purchases in Postgres', () => {
     );
     expect(purchases.rows).toEqual([{ price_minor: 45000, price_currency: 'USD' }]);
 
-    await expect(service.submit(staff(), formId, submission(formId, camp.classes.climbing))).rejects.toMatchObject({
+    await expect(service.submit(staff(), formId, submission(formId, camp.sessionId))).rejects.toMatchObject({
       reason: 'already_purchased',
     });
     expect(await service.listSubmissions(staff(), formId)).toHaveLength(1);
@@ -114,16 +114,16 @@ describe.skipIf(!url)('session purchases in Postgres', () => {
 
   it('frees the purchase when the registration is withdrawn, and the child may buy the session again', async () => {
     const formId = await publishForm();
-    const first = await service.submit(staff(), formId, submission(formId, camp.classes.painting));
+    const first = (await service.submit(staff(), formId, submission(formId, camp.sessionId))).registrationId;
     await service.withdraw(staff(), first);
 
-    const again = await service.submit(staff(), formId, submission(formId, camp.classes.climbing));
+    const again = (await service.submit(staff(), formId, submission(formId, camp.sessionId))).registrationId;
     expect(again).toEqual(expect.any(String));
   });
 
   it('the unique index refuses a second live purchase of the same session, whatever the service checked', async () => {
     const formId = await publishForm();
-    const registrationId = await service.submit(staff(), formId, submission(formId, camp.classes.painting));
+    const registrationId = (await service.submit(staff(), formId, submission(formId, camp.sessionId))).registrationId;
 
     await expect(
       pool.query(

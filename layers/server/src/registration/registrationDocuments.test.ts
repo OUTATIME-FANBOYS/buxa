@@ -35,6 +35,8 @@ const CLASSES = {
       sessionName: 'Winter Camp',
       sessionPrice: null,
       sessionAgeRange: null,
+      capacity: 2,
+      ageRange: { minAge: 0, maxAge: 120 },
       sessionDay: '2027-07-10',
     },
   ],
@@ -97,7 +99,7 @@ const BEN_STANDARD = { ...standard, camperFirstName: 'Ben', camperLastName: 'Car
 
 const submission = (formId: string, camperId: string) => ({
   formId,
-  selections: [{ camperId, classId: CLASS_A }],
+  selections: [{ camperId, sessionId: SESSION_A }],
   standard: camperId === CAMPER_BEN ? BEN_STANDARD : standard,
   custom: { photos: 'yes' },
 });

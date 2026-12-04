@@ -53,6 +53,13 @@ export interface SessionClassSlot extends Span {
   classId: string;
   capacity: number;
   seatsTaken: number;
+  /** The class's active days (a class is a series of days). Empty when none is listed: the anchor span is then the only day. */
+  occurrences?: readonly Span[];
+}
+
+/** The days a class takes a place on: its active days, or its anchor span when it lists none. */
+function slotDays(slot: SessionClassSlot): readonly Span[] {
+  return slot.occurrences && slot.occurrences.length > 0 ? slot.occurrences : [slot];
 }
 
 export type Placement =
@@ -72,7 +79,7 @@ export function placeInSession(classes: readonly SessionClassSlot[], busy: reado
   const ordered = [...classes].sort(
     (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.classId.localeCompare(b.classId),
   );
-  const free = ordered.filter(c => !busy.some(b => overlaps(c, b)));
+  const free = ordered.filter(c => !slotDays(c).some(day => busy.some(b => overlaps(day, b))));
   if (free.length === 0) {
     return { kind: 'none', reason: 'every_class_clashes' };
   }

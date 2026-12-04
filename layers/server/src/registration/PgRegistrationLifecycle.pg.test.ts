@@ -83,8 +83,8 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
     return { fx, formId: form.id, staff, admin };
   }
 
-  const pick = (camperId: string, classId: string) => ({ camperId, classId });
-  const submit = (formId: string, actor: Actor, selections: { camperId: string; classId: string }[]) =>
+  const pick = (camperId: string, sessionId: string) => ({ camperId, sessionId });
+  const submit = (formId: string, actor: Actor, selections: { camperId: string; sessionId: string }[]) =>
     registration.submit(actor, formId, { formId, selections, standard, custom: {} });
   const rowsOf = (actor: Actor, formId: string) => registration.listSubmissions(actor, formId);
   const sql = <T extends pg.QueryResultRow>(fx: RegistrationFixture, text: string, params: unknown[] = []) =>
@@ -99,7 +99,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       const { fx, formId, staff, admin } = await campWithForm();
       await setStatus(fx, 'draft');
 
-      await expect(submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)])).rejects.toMatchObject({
+      await expect(submit(formId, staff, [pick(fx.children.ada, fx.sessionId)])).rejects.toMatchObject({
         kind: 'registration-refused',
         reason: 'session_not_open',
       });
@@ -118,7 +118,8 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       expect(live).toMatchObject({ ok: true, value: { status: 'live' } });
       expect(await actionsOf(fx)).toContain('session.publish');
 
-      await expect(submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)])).resolves.toEqual(
+      await expect(submit(formId, staff, [pick(fx.children.ada, fx.sessionId)])).resolves.toHaveProperty(
+        'registrationId',
         expect.any(String),
       );
       const enrol = await classes.enrol(admin, {
@@ -148,7 +149,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       expect(archived).toMatchObject({ ok: true, value: { status: 'archived' } });
       expect(archived.ok && archived.value.archivedAt).not.toBeNull();
 
-      await expect(submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)])).rejects.toMatchObject({
+      await expect(submit(formId, staff, [pick(fx.children.ada, fx.sessionId)])).rejects.toMatchObject({
         reason: 'session_not_open',
       });
       const refused = await classes.enrol(admin, {
@@ -162,7 +163,8 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
       const back = await classes.setSessionArchived(admin, fx.sessionId, false);
       expect(back).toMatchObject({ ok: true, value: { status: 'live', archivedAt: null } });
-      await expect(submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)])).resolves.toEqual(
+      await expect(submit(formId, staff, [pick(fx.children.ada, fx.sessionId)])).resolves.toHaveProperty(
+        'registrationId',
         expect.any(String),
       );
     });
@@ -229,10 +231,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
   describe('registrations', () => {
     it('no longer writes registration_sessions, and still shows the session, derived from the places', async () => {
       const { fx, formId, staff } = await campWithForm();
-      await submit(formId, staff, [
-        pick(fx.children.ada, fx.classes.archery),
-        pick(fx.children.ben, fx.classes.painting),
-      ]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId), pick(fx.children.ben, fx.sessionId)]);
 
       expect((await sql(fx, 'SELECT 1 FROM registration_sessions')).rowCount).toBe(0);
       const [row] = await rowsOf(staff, formId);
@@ -243,7 +242,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
     it('withdrawing a pending registration releases its holds and keeps the record', async () => {
       const { fx, formId, staff } = await campWithForm();
-      await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const [before] = await rowsOf(staff, formId);
       expect(before.classes[0].status).toBe('held');
 
@@ -260,11 +259,11 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       await expect(registration.confirm(staff, before.id)).rejects.toMatchObject({ reason: 'not_pending' });
     });
 
-    it('withdrawing a confirmed registration cancels its enrolments, and the waitlist moves up', async () => {
+    it('withdrawing a confirmed registration cancels its enrolments, and the place it gave back is taken by the next child', async () => {
       const { fx, formId, staff } = await campWithForm();
-      // Painting has one place: Ada takes it and is confirmed, Ben waits behind her.
-      await submit(formId, staff, [pick(fx.children.ada, fx.classes.painting)]);
-      await submit(formId, staff, [pick(fx.children.ben, fx.classes.painting)]);
+      // Archery has one place: Ada takes it and is confirmed; withdrawing her gives it back.
+      await sql(fx, 'UPDATE sessions SET capacity = 1 WHERE id = $1', [fx.classes.archery]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const adaRow = (await rowsOf(staff, formId)).find(r => r.classes[0].camperId === fx.children.ada);
       expect(adaRow).toBeDefined();
       await registration.confirm(staff, adaRow?.id ?? '');
@@ -276,16 +275,23 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       expect(ada).toMatchObject({ status: 'withdrawn' });
       expect(ada?.classes[0].status).toBe('cancelled');
       expect(ada?.confirmedAt).not.toBeNull();
-      expect(rows.find(r => r.classes[0].camperId === fx.children.ben)?.classes[0].status).toBe('enrolled');
       const enrolments = await sql<{ status: string }>(fx, 'SELECT status FROM enrolments WHERE person_id = $1', [
         fx.children.ada,
       ]);
       expect(enrolments.rows.map(r => r.status)).toEqual(['cancelled']);
+
+      // The place Ada gave back is free: the next child takes it.
+      await submit(formId, staff, [pick(fx.children.ben, fx.sessionId)]);
+      const after = await rowsOf(staff, formId);
+      expect(after.find(r => r.classes[0].camperId === fx.children.ben)?.classes[0]).toMatchObject({
+        classId: fx.classes.archery,
+        status: 'held',
+      });
     });
 
     it('archiving hides nothing in the data, flags it, and unarchiving clears the flag', async () => {
       const { fx, formId, staff } = await campWithForm();
-      await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const [row] = await rowsOf(staff, formId);
 
       await registration.archive(staff, row.id);
@@ -300,7 +306,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
     it('delete erases the registration and its answers, with an audit row that holds no personal data', async () => {
       const { fx, formId, staff, admin } = await campWithForm();
-      await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const [row] = await rowsOf(staff, formId);
 
       await registration.erase(admin, row.id);
@@ -323,7 +329,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
     it('a confirmed registration with enrolments must be withdrawn before it is deleted', async () => {
       const { fx, formId, staff, admin } = await campWithForm();
-      await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const [row] = await rowsOf(staff, formId);
       await registration.confirm(staff, row.id);
 
@@ -337,7 +343,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
     it('delete is for admin and owner only; staff and viewers are refused', async () => {
       const { fx, formId, staff } = await campWithForm();
-      await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
+      await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const [row] = await rowsOf(staff, formId);
       const viewer: Actor = { userId: fx.userId, orgId: fx.orgId, role: 'viewer' };
 

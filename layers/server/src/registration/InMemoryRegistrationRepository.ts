@@ -4,7 +4,9 @@ import {
   formDraftDiffers,
   type Actor,
   type DocumentReviewStatus,
+  type PlannedPlace,
   type RegistrationStatus,
+  type Span,
 } from '@buxa/domain';
 import type { FormAttachment } from '@buxa/contracts';
 import { documentRowsFor } from './documentRows';
@@ -28,15 +30,19 @@ import type {
   FormDeletionRule,
   NewDocument,
   NewRegistration,
+  PlacementRule,
+  PlacementStock,
   PublishedVersion,
   StoredFileInput,
   RegistrationRepository,
   RegistrationFormWrite,
   RegistrationRule,
+  SubmittedRegistration,
   WithdrawalRule,
 } from './RegistrationRepository';
+import { placementSessions } from './placementSessions';
 
-/** A child's place in a class, as the in-memory store keeps it. Holds and seats are not modelled here (see the Postgres tests). */
+/** A child's place in a class, as the in-memory store keeps it. Seats are counted from held and enrolled places; holds do not expire here (see the Postgres tests). */
 interface StoredPlace {
   id: string;
   classId: string;
@@ -124,8 +130,62 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
     private readonly campClasses: Record<string, ClassLookup[]> = {},
   ) {}
 
-  classesFor(userId: string, orgId: string, classIds: readonly string[]): Promise<ClassLookup[]> {
-    return later(() => (this.campClasses[orgId] ?? []).filter(c => classIds.includes(c.classId)));
+  classesInSessions(userId: string, orgId: string, sessionIds: readonly string[]): Promise<ClassLookup[]> {
+    return later(() => this.classesOf(orgId, sessionIds));
+  }
+
+  placementStock(
+    userId: string,
+    orgId: string,
+    sessionIds: readonly string[],
+    camperIds: readonly string[],
+  ): Promise<PlacementStock> {
+    return later(() => ({
+      sessions: placementSessions(this.classesOf(orgId, sessionIds), this.seatsTaken(orgId)),
+      busy: Object.fromEntries(camperIds.map(id => [id, this.busyDays(orgId, id)])),
+    }));
+  }
+
+  private classesOf(orgId: string, sessionIds: readonly string[]): ClassLookup[] {
+    return (this.campClasses[orgId] ?? []).filter(c => sessionIds.includes(c.sessionId));
+  }
+
+  /** Seats taken per class: the held and enrolled places of registrations not withdrawn (a waitlisted place takes no seat). */
+  private seatsTaken(orgId: string): Map<string, number> {
+    const seats = new Map<string, number>();
+    for (const registration of this.registrations.values()) {
+      if (registration.orgId !== orgId || registration.status === 'withdrawn') {
+        continue;
+      }
+      for (const place of registration.places) {
+        if (place.status === 'held' || place.status === 'enrolled') {
+          seats.set(place.classId, (seats.get(place.classId) ?? 0) + 1);
+        }
+      }
+    }
+
+    return seats;
+  }
+
+  /** The days a child's places in the camp take (held, enrolled or waitlisted), for the clash check of a new registration. */
+  private busyDays(orgId: string, camperId: string): Span[] {
+    const days: Span[] = [];
+    for (const registration of this.registrations.values()) {
+      if (registration.orgId !== orgId || registration.status === 'withdrawn') {
+        continue;
+      }
+      for (const place of registration.places) {
+        if (place.camperId !== camperId || place.status === 'expired' || place.status === 'cancelled') {
+          continue;
+        }
+        const lookup = (this.campClasses[orgId] ?? []).find(c => c.classId === place.classId);
+        if (lookup) {
+          days.push(...(lookup.occurrences.length > 0 ? lookup.occurrences : [lookup]));
+        }
+      }
+    }
+
+    return days;
   }
 
   recordPayment(
@@ -384,7 +444,12 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
     });
   }
 
-  submit(actor: Actor, registration: NewRegistration, rule: RegistrationRule): Promise<string> {
+  submit(
+    actor: Actor,
+    registration: NewRegistration,
+    rule: RegistrationRule,
+    place: PlacementRule,
+  ): Promise<SubmittedRegistration> {
     return later(() => {
       const form = this.ownForm(actor.orgId, registration.formId);
       const formSessionIds = publishedSessionIds(form);
@@ -419,22 +484,36 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
           cancelled: false,
         });
       }
-      this.purchases.push(...newPurchases);
+      // The placement is decided before anything is stored: a refusal (from the rule) leaves no place behind.
+      const sessionIds = [...new Set(registration.picks.map(p => p.sessionId))];
+      const planned: PlannedPlace[] = place({
+        sessions: placementSessions(this.classesOf(actor.orgId, sessionIds), this.seatsTaken(actor.orgId)),
+        children: registration.children.map(c => ({
+          camperId: c.camperId,
+          dateOfBirth: c.dateOfBirth,
+          busy: this.busyDays(actor.orgId, c.camperId),
+        })),
+      });
       const lookups = this.campClasses[actor.orgId] ?? [];
-      const places: StoredPlace[] = registration.selections.map(selection => {
-        const lookup = lookups.find(c => c.classId === selection.classId);
+      const places: StoredPlace[] = planned.map(p => {
+        const outcome = p.outcome;
+        if (outcome.kind === 'refuse') {
+          throw new RegistrationRefusedError('class_refused');
+        }
+        const lookup = lookups.find(c => c.classId === outcome.classId);
 
         return {
           id: randomUUID(),
-          classId: selection.classId,
-          className: lookup?.className ?? '',
+          classId: outcome.classId,
+          className: outcome.className,
           sessionId: lookup?.sessionId ?? '',
-          camperId: selection.camperId,
-          status: 'held',
+          camperId: p.camperId,
+          status: outcome.kind === 'enrol' ? 'held' : 'waitlisted',
           paymentStatus: 'unpaid',
           paymentNote: null,
         };
       });
+      this.purchases.push(...newPurchases);
       this.registrations.set(id, {
         id,
         orgId: actor.orgId,
@@ -451,7 +530,7 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
         documents: registration.documents,
       });
 
-      return id;
+      return { id, placements: planned };
     });
   }
 

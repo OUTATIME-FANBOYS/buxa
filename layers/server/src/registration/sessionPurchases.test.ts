@@ -40,6 +40,8 @@ const lookup = (
   sessionName,
   sessionPrice: { priceMinor: 45000, priceCurrency: 'USD' },
   sessionAgeRange: ageRange,
+  capacity: 2,
+  ageRange: { minAge: 0, maxAge: 120 },
   sessionDay: DAY,
 });
 
@@ -102,9 +104,9 @@ async function publishedForm(service: ReturnType<typeof setup>['service']) {
   return form.id;
 }
 
-const submission = (formId: string, classIds: string[], camperId = ADA) => ({
+const submission = (formId: string, sessionIds: string[], camperId = ADA) => ({
   formId,
-  selections: classIds.map(classId => ({ camperId, classId })),
+  selections: sessionIds.map(sessionId => ({ camperId, sessionId })),
   standard,
   custom: { photos: 'yes' },
 });
@@ -113,9 +115,9 @@ describe('session rules: one purchase per child per session', () => {
   it('refuses a second purchase of the same session by the same child, and writes nothing', async () => {
     const { service } = setup();
     const formId = await publishedForm(service);
-    await service.submit(as('staff'), formId, submission(formId, [CLASS_OPEN_1]));
+    await service.submit(as('staff'), formId, submission(formId, [SESSION_OPEN]));
 
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_OPEN_2]))).rejects.toMatchObject({
+    await expect(service.submit(as('staff'), formId, submission(formId, [SESSION_OPEN]))).rejects.toMatchObject({
       reason: 'already_purchased',
     });
     expect(await service.listSubmissions(as('staff'), formId)).toHaveLength(1);
@@ -124,21 +126,22 @@ describe('session rules: one purchase per child per session', () => {
   it('frees the purchase when its registration is withdrawn, so the child may buy the session again', async () => {
     const { service } = setup();
     const formId = await publishedForm(service);
-    const first = await service.submit(as('staff'), formId, submission(formId, [CLASS_OPEN_1]));
+    const first = (await service.submit(as('staff'), formId, submission(formId, [SESSION_OPEN]))).registrationId;
     await service.withdraw(as('staff'), first);
 
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_OPEN_2]))).resolves.toEqual(
+    await expect(service.submit(as('staff'), formId, submission(formId, [SESSION_OPEN]))).resolves.toHaveProperty(
+      'registrationId',
       expect.any(String),
     );
   });
 
-  it('refuses two classes of one session for one child, in one submission', async () => {
+  it('one child named twice for one session in one submission is one choice: one purchase', async () => {
     const { service } = setup();
     const formId = await publishedForm(service);
 
     await expect(
-      service.submit(as('staff'), formId, submission(formId, [CLASS_OPEN_1, CLASS_OPEN_2])),
-    ).rejects.toMatchObject({ reason: 'one_class_per_session' });
+      service.submit(as('staff'), formId, submission(formId, [SESSION_OPEN, SESSION_OPEN])),
+    ).resolves.toHaveProperty('registrationId', expect.any(String));
   });
 });
 
@@ -148,7 +151,7 @@ describe('session rules: age range (decision 2)', () => {
     const formId = await publishedForm(service);
 
     const error = (await service
-      .submit(as('staff'), formId, submission(formId, [CLASS_YOUNG]))
+      .submit(as('staff'), formId, submission(formId, [SESSION_YOUNG]))
       .catch((e: unknown) => e)) as { message: string; reason: string };
 
     expect(error).toMatchObject({ reason: 'class_refused' });
@@ -160,7 +163,8 @@ describe('session rules: age range (decision 2)', () => {
     const { service } = setup();
     const formId = await publishedForm(service);
 
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_OPEN_1]))).resolves.toEqual(
+    await expect(service.submit(as('staff'), formId, submission(formId, [SESSION_OPEN]))).resolves.toHaveProperty(
+      'registrationId',
       expect.any(String),
     );
   });

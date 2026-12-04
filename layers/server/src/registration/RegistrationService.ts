@@ -4,24 +4,28 @@ import {
   decideConfirmation,
   decideErasure,
   decideFormDeletion,
-  decideOneClassPerSession,
   decideRegistration,
-  decideSelections,
   decideSessionEligibility,
   decideWithdrawal,
+  describePlacementRefusal,
   isUuid,
   MAX_AGE_LIMIT,
+  planRegistration,
   type Actor,
-  type ClassSelection,
-  type SelectionDecision,
+  type PlacementFacts,
+  type PlacementPick,
+  type PlannedPlace,
 } from '@buxa/domain';
 import {
   buildSubmissionSchema,
   checkUpload,
   DocumentReviewStatusSchema,
   RecordPaymentInputSchema,
+  MAX_SESSION_SELECTIONS,
   RegistrationFormInputSchema,
+  SessionSelectionSchema,
   type CustomField,
+  type PlacementLine,
   type DocumentAnswer,
   type RegistrationForm,
   type RegistrationFormInput,
@@ -82,6 +86,12 @@ export interface ConfirmOutcome {
   badgeNote: string | null;
 }
 
+/** What a family's submission reports back: the registration id, and what each child got in each session (placed, waitlisted or refused). */
+export interface SubmissionOutcome {
+  registrationId: string;
+  placements: PlacementLine[];
+}
+
 export interface RegistrationService {
   listForms(actor: Actor): Promise<RegistrationForm[]>;
   getForm(actor: Actor, formId: string): Promise<RegistrationForm>;
@@ -108,8 +118,19 @@ export interface RegistrationService {
   listSubmissions(actor: Actor, formId: string): Promise<RegistrationRow[]>;
   /** The definitions a family answers: the published version, or null when the form is not published. Needs registration:submit. */
   publishedVersion(actor: Actor, formId: string): Promise<PublishedVersion | null>;
-  /** Records a registration. `input` is untrusted: it is checked against the form's published version. Returns the new id. */
-  submit(actor: Actor, formId: string, input: unknown, documents?: Record<string, UploadedFile>): Promise<string>;
+  /**
+   * Records a registration. `input` is untrusted: it is checked against the form's published version. The family chooses the session
+   * and the children; the class is placed by the placement rule (libs/domain registration/placement) under the same locks as the places.
+   * Returns the registration id and what each child got. A refused child refuses the whole registration: nothing is written.
+   */
+  submit(
+    actor: Actor,
+    formId: string,
+    input: unknown,
+    documents?: Record<string, UploadedFile>,
+  ): Promise<SubmissionOutcome>;
+  /** What placement would do for each child and session the family has chosen, before anything is recorded. The same rule as submit. Needs registration:submit. */
+  previewPlacement(actor: Actor, formId: string, picks: unknown): Promise<PlacementLine[]>;
   /**
    * Records how one child's place in a class was paid. Staff with registration:confirm. `paid` needs a note saying how; the note
    * is stored, and the audit entry records only that there is one.
@@ -368,29 +389,33 @@ export function createRegistrationService(
       if (!parsed.success) {
         throw new RegistrationInvalidError(fieldErrorsOf(parsed.error.issues));
       }
-      const { selections: chosen, standard, custom } = parsed.data;
+      const { selections, standard, custom } = parsed.data;
       // Checked before anything is written: a parent or guardian to save needs a first and last name, and a household.
       const parentToSave = parentToSaveFor(camper, standard);
       const parentBirthDate = parentBirthDateToSave(camper, standard);
       const uploaded = storeDocuments(published.fields, documents);
-      const { selections, lookups } = await resolveSelections(repo, actor, chosen);
-      // The session is taken from each class: the family never picks one.
-      const sessionIds = [...new Set(selections.map(s => s.sessionId))];
-      // Checked before anything is written: each child fits the session's age range, and buys each session once (issue #459).
-      const purchases = await sessionPurchasesFor(people, actor, selections, lookups);
+      const picks = uniquePicks(selections);
+      const sessionIds = [...new Set(picks.map(p => p.sessionId))];
+      const lookups = await repo.classesInSessions(actor.userId, actor.orgId, sessionIds);
+      const campers = await childrenOf(people, actor, picks);
+      // Checked before anything is written: each child fits each session's age range, and buys each session once (issue #459).
+      const purchases = sessionPurchasesFor(picks, campers, lookups);
+      const names = namesOf(campers, lookups);
 
-      const registration = await repo.submit(
+      const submitted = await repo.submit(
         actor,
         {
           formId,
           version: published.version,
           sessionIds,
-          selections,
+          picks,
+          children: [...campers.values()].map(c => ({ camperId: c.id, dateOfBirth: c.dateOfBirth })),
           purchases,
           answers: { standard: present(standard), custom: { ...present(custom), ...uploaded.answers } },
           documents: uploaded.documents,
         },
         facts => decideRegistration({ ...facts, requestedSessionIds: sessionIds }),
+        facts => placeOrRefuse(facts, picks, names),
       );
       // Recorded: a parent or guardian who was not on file is now saved to the child's household.
       if (parentToSave) {
@@ -401,7 +426,37 @@ export function createRegistrationService(
         await saveParentDateOfBirth(people, actor, camper, parentBirthDate);
       }
 
-      return registration;
+      return { registrationId: submitted.id, placements: submitted.placements.map(p => lineFor(p, names)) };
+    },
+
+    async previewPlacement(actor, formId, picks) {
+      assertAllowed(actor, 'registration:submit');
+      await requireForm(repo, actor, formId);
+      const published = await repo.getPublishedVersion(actor.userId, actor.orgId, formId);
+      const parsed = SessionSelectionSchema.array().max(MAX_SESSION_SELECTIONS).safeParse(picks);
+      if (!published || !parsed.success || parsed.data.length === 0) {
+        return [];
+      }
+      const chosen = uniquePicks(parsed.data);
+      const sessionIds = [...new Set(chosen.map(p => p.sessionId))];
+      const offered = new Set(published.sessions.map(s => s.id));
+      if (!sessionIds.every(id => offered.has(id))) {
+        throw new RegistrationRefusedError('session_not_in_form');
+      }
+      const lookups = await repo.classesInSessions(actor.userId, actor.orgId, sessionIds);
+      const campers = await childrenOf(people, actor, chosen);
+      const stock = await repo.placementStock(actor.userId, actor.orgId, sessionIds, [...campers.keys()]);
+      const names = namesOf(campers, lookups);
+      const planned = planRegistration(chosen, {
+        sessions: stock.sessions,
+        children: [...campers.values()].map(c => ({
+          camperId: c.id,
+          dateOfBirth: c.dateOfBirth,
+          busy: stock.busy[c.id] ?? [],
+        })),
+      });
+
+      return planned.map(p => lineFor(p, names));
     },
 
     async recordPayment(actor, registrationClassId, input) {
@@ -467,23 +522,6 @@ export function createRegistrationService(
   };
 }
 
-/** The clash message names the two classes, so staff can see which one to drop. */
-function refuseSelections(decision: Exclude<SelectionDecision, { allow: true }>, names: Map<string, string>): never {
-  if (decision.reason === 'classes_overlap') {
-    const first = names.get(decision.first.classId) ?? decision.first.className;
-    const second = names.get(decision.second.classId) ?? decision.second.className;
-    throw new RegistrationRefusedError(
-      'classes_overlap',
-      `${first} and ${second} overlap for this child. Choose one of them.`,
-    );
-  }
-  throw new RegistrationRefusedError(decision.reason);
-}
-
-/**
- * Looks up each chosen class in the camp and checks that the child-and-series pairs fit together: no series twice for one child, and
- * no two series of one child with a day that overlaps. Each class must be in the camp; a form's own session set is checked by the rule.
- */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -559,38 +597,21 @@ function parentBirthDateToSave(camper: CamperOnFile, standard: Record<string, st
 
 /**
  * The purchases a submission makes: one per child per session (the session price is paid once, however many classes it has). Refused,
- * with nothing written, when a child takes two classes of one session, or when a child does not fit the session's age range. The age is
- * read from People on the day the session starts. A session with no age range takes any child.
+ * with nothing written, when a child does not fit the session's age range. The age is on the day the session starts. A session with no
+ * age range takes any child. The class is not chosen here: placement (in the repository, under the locks) picks it.
  */
-async function sessionPurchasesFor(
-  people: RegistrantPeople,
-  actor: Actor,
-  selections: readonly (ClassSelection & { camperId: string; sessionId: string })[],
-  lookups: ReadonlyMap<string, ClassLookup>,
-): Promise<NewPurchase[]> {
-  const oneClass = decideOneClassPerSession(
-    selections.map(s => ({ camperId: s.camperId, sessionId: s.sessionId, classId: s.classId })),
-  );
-  if (!oneClass.allow) {
-    throw new RegistrationRefusedError(oneClass.reason);
-  }
-  const campers = new Map<string, CamperOnFile | null>();
-  for (const camperId of new Set(selections.map(s => s.camperId))) {
-    campers.set(camperId, await readCamper(people, actor, camperId));
-  }
+function sessionPurchasesFor(
+  picks: readonly PlacementPick[],
+  campers: ReadonlyMap<string, CamperOnFile>,
+  lookups: readonly ClassLookup[],
+): NewPurchase[] {
   const purchases: NewPurchase[] = [];
-  const bought = new Set<string>();
-  for (const selection of selections) {
-    const camper = campers.get(selection.camperId);
+  for (const pick of picks) {
+    const camper = campers.get(pick.camperId);
     if (!camper) {
       throw new RegistrationInvalidError({ selections: 'Choose the children from People first.' });
     }
-    const key = `${selection.camperId}|${selection.sessionId}`;
-    if (bought.has(key)) {
-      continue;
-    }
-    bought.add(key);
-    const lookup = lookups.get(selection.classId);
+    const lookup = lookups.find(l => l.sessionId === pick.sessionId);
     if (!lookup) {
       throw new RegistrationClassNotFoundError();
     }
@@ -605,10 +626,97 @@ async function sessionPurchasesFor(
         sessionEligibilityMessage(camper.name, lookup.sessionName, eligibility),
       );
     }
-    purchases.push({ camperId: selection.camperId, sessionId: selection.sessionId, price: lookup.sessionPrice });
+    purchases.push({ camperId: pick.camperId, sessionId: pick.sessionId, price: lookup.sessionPrice });
   }
 
   return purchases;
+}
+
+/** The names a placement message uses: each child's name and each session's name. */
+interface PlacementNames {
+  child: ReadonlyMap<string, string>;
+  session: ReadonlyMap<string, string>;
+}
+
+function namesOf(campers: ReadonlyMap<string, CamperOnFile>, lookups: readonly ClassLookup[]): PlacementNames {
+  return {
+    child: new Map<string, string>([...campers.values()].map(c => [c.id, c.name] as const)),
+    session: new Map<string, string>(lookups.map(l => [l.sessionId, l.sessionName] as const)),
+  };
+}
+
+/** One pick per child and session: a repeated pick is the same choice, so it is taken once. */
+function uniquePicks(selections: readonly { camperId: string; sessionId: string }[]): PlacementPick[] {
+  const seen = new Map<string, PlacementPick>();
+  for (const selection of selections) {
+    seen.set(`${selection.camperId}|${selection.sessionId}`, {
+      camperId: selection.camperId,
+      sessionId: selection.sessionId,
+    });
+  }
+
+  return [...seen.values()];
+}
+
+/** Each child the picks name, read from People. A camper who is not a child in People refuses the registration. */
+async function childrenOf(
+  people: RegistrantPeople,
+  actor: Actor,
+  picks: readonly PlacementPick[],
+): Promise<Map<string, CamperOnFile>> {
+  const campers = new Map<string, CamperOnFile>();
+  for (const camperId of new Set(picks.map(p => p.camperId))) {
+    const camper = await readCamper(people, actor, camperId);
+    if (!camper) {
+      throw new RegistrationInvalidError({ selections: 'Choose the children from People first.' });
+    }
+    campers.set(camperId, camper);
+  }
+
+  return campers;
+}
+
+/**
+ * The placement rule, applied to the facts the repository gathered under the locks. The same rule the preview runs. A refusal of any
+ * child refuses the whole registration with its sentence, so nothing is written.
+ */
+function placeOrRefuse(facts: PlacementFacts, picks: readonly PlacementPick[], names: PlacementNames): PlannedPlace[] {
+  const planned = planRegistration(picks, facts);
+  for (const place of planned) {
+    if (place.outcome.kind === 'refuse') {
+      throw new RegistrationRefusedError(
+        'class_refused',
+        describePlacementRefusal(
+          place.outcome.reason,
+          names.child.get(place.camperId) ?? '',
+          names.session.get(place.sessionId) ?? '',
+        ),
+      );
+    }
+  }
+
+  return planned;
+}
+
+/** What a family sees for one child and session: the class they were placed in, the waitlist they joined, or why not. */
+function lineFor(place: PlannedPlace, names: PlacementNames): PlacementLine {
+  const childName = names.child.get(place.camperId) ?? '';
+  const sessionName = names.session.get(place.sessionId) ?? '';
+  const base = { camperId: place.camperId, sessionId: place.sessionId, childName, sessionName };
+  const outcome = place.outcome;
+  if (outcome.kind === 'enrol') {
+    return { ...base, kind: 'placed', className: outcome.className, message: null };
+  }
+  if (outcome.kind === 'waitlist') {
+    return { ...base, kind: 'waitlisted', className: outcome.className, message: null };
+  }
+
+  return {
+    ...base,
+    kind: 'refused',
+    className: null,
+    message: describePlacementRefusal(outcome.reason, childName, sessionName),
+  };
 }
 
 /** The sentence a family or staff member sees when a child may not buy a session. It names the child and the session. */
@@ -625,45 +733,6 @@ function sessionEligibilityMessage(
   const ages = maxAge >= MAX_AGE_LIMIT ? `${minAge} and over` : `${minAge} to ${maxAge}`;
 
   return `${childName} is ${refusal.age} on the day ${sessionName} starts. ${sessionName} is for ages ${ages}.`;
-}
-
-async function resolveSelections(
-  repo: RegistrationRepository,
-  actor: Actor,
-  chosen: { camperId: string; classId: string }[],
-): Promise<{
-  selections: (ClassSelection & { camperId: string; sessionId: string })[];
-  lookups: Map<string, ClassLookup>;
-}> {
-  const lookups = await repo.classesFor(
-    actor.userId,
-    actor.orgId,
-    chosen.map(c => c.classId),
-  );
-  const byClass = new Map<string, ClassLookup>(lookups.map(l => [l.classId, l]));
-  const selections: (ClassSelection & { camperId: string; sessionId: string })[] = chosen.map(c => {
-    const lookup = byClass.get(c.classId);
-    if (!lookup) {
-      throw new RegistrationClassNotFoundError();
-    }
-
-    return {
-      camperId: c.camperId,
-      classId: c.classId,
-      className: lookup.className,
-      startsAt: lookup.startsAt,
-      endsAt: lookup.endsAt,
-      seriesId: lookup.seriesId,
-      occurrences: lookup.occurrences,
-      sessionId: lookup.sessionId,
-    };
-  });
-  const decision = decideSelections(selections);
-  if (!decision.allow) {
-    refuseSelections(decision, new Map(lookups.map(l => [l.classId, l.className])));
-  }
-
-  return { selections, lookups: byClass };
 }
 
 /** A form as the camp sends it. A bad form is reported with the field names the form uses. */

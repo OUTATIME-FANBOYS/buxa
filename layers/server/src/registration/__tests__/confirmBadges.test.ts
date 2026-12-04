@@ -29,6 +29,8 @@ function registrationsFor(camp: Camp): RegistrationService {
           sessionName: 'Winter Camp',
           sessionPrice: null,
           sessionAgeRange: null,
+          capacity: 2,
+          ageRange: { minAge: 0, maxAge: 120 },
           sessionDay: '2027-07-10',
         },
       ],
@@ -80,7 +82,7 @@ async function pendingRegistration(camp: Camp, service: RegistrationService) {
     fields: [],
   });
   await service.publishForm(admin, form.id);
-  const id = await service.submit(camp.actor('staff'), form.id, submissionFor(form.id, camper.id));
+  const id = (await service.submit(camp.actor('staff'), form.id, submissionFor(form.id, camper.id))).registrationId;
 
   return { id, formId: form.id, camperId: camper.id };
 }
@@ -88,7 +90,7 @@ async function pendingRegistration(camp: Camp, service: RegistrationService) {
 function submissionFor(formId: string, camperId: string) {
   return {
     formId,
-    selections: [{ camperId, classId: CLASS }],
+    selections: [{ camperId, sessionId: SESSION }],
     standard: {
       camperFirstName: 'Ada',
       camperLastName: 'Lovelace',

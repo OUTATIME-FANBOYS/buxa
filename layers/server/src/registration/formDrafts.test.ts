@@ -59,6 +59,8 @@ function setup() {
           sessionName: 'Winter Camp',
           sessionPrice: null,
           sessionAgeRange: null,
+          capacity: 2,
+          ageRange: { minAge: 0, maxAge: 120 },
           sessionDay: '2027-07-10',
         },
         {
@@ -72,6 +74,8 @@ function setup() {
           sessionName: 'Winter Camp',
           sessionPrice: null,
           sessionAgeRange: null,
+          capacity: 2,
+          ageRange: { minAge: 0, maxAge: 120 },
           sessionDay: '2027-07-10',
         },
       ],
@@ -162,7 +166,7 @@ describe('registration form drafts: save and publish', () => {
 
     const submission = {
       formId: form.id,
-      selections: [{ camperId: CAMPER, classId: CLASS_NEW }],
+      selections: [{ camperId: CAMPER, sessionId: SESSION_NEW }],
       standard,
       custom: { photos: 'yes' },
     };
@@ -186,11 +190,14 @@ describe('registration form drafts: save and publish', () => {
 
     const submission = {
       formId: form.id,
-      selections: [{ camperId: CAMPER, classId: CLASS_NEW }],
+      selections: [{ camperId: CAMPER, sessionId: SESSION_NEW }],
       standard,
       custom: { photos: 'yes' },
     };
-    await expect(service.submit(as('staff'), form.id, submission)).resolves.toEqual(expect.any(String));
+    await expect(service.submit(as('staff'), form.id, submission)).resolves.toHaveProperty(
+      'registrationId',
+      expect.any(String),
+    );
   });
 
   it('publishing a form whose draft has no sessions is refused, and no version is written', async () => {
