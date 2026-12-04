@@ -13,14 +13,14 @@ const as = (role: Actor['role'], instructor = false) => ({ userId: 'u', orgId: '
 
 const creator = 'creator-id';
 const members: ProjectMember[] = [
-  { personId: creator, role: 'creator' },
-  { personId: 'ana', role: 'member' },
+  { personId: creator, role: 'creator', access: 'edit' },
+  { personId: 'ana', role: 'member', access: 'edit' },
 ];
 
 describe('initialProjectMembers', () => {
   it('always includes the creator, even when they are not picked', () => {
     expect(initialProjectMembers(creator, ['ana'])).toEqual(members);
-    expect(initialProjectMembers(creator, [])).toEqual([{ personId: creator, role: 'creator' }]);
+    expect(initialProjectMembers(creator, [])).toEqual([{ personId: creator, role: 'creator', access: 'edit' }]);
   });
 
   it('lists each picked person once and never repeats the creator', () => {
@@ -31,7 +31,7 @@ describe('initialProjectMembers', () => {
 describe('an owner as a project participant', () => {
   it('is the creator of a project they make, and sees it as its member', () => {
     const made = initialProjectMembers('owner-id', []);
-    expect(made).toEqual([{ personId: 'owner-id', role: 'creator' }]);
+    expect(made).toEqual([{ personId: 'owner-id', role: 'creator', access: 'edit' }]);
     expect(
       canSeeProject(
         as('owner'),
@@ -109,7 +109,7 @@ describe('canRemoveProjectMember', () => {
   });
 
   it('refuses to remove the last member', () => {
-    const lastOnly: ProjectMember[] = [{ personId: 'ana', role: 'member' }];
+    const lastOnly: ProjectMember[] = [{ personId: 'ana', role: 'member', access: 'edit' }];
     expect(canRemoveProjectMember(lastOnly, 'ana')).toEqual({ allow: false, reason: 'last_member' });
   });
 

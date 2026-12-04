@@ -14,7 +14,7 @@ import { CalendarView } from '@/components/components/kanban/board-views';
 import { ListView } from '@/components/components/kanban/board-views';
 import { TimelineView } from '@/components/components/kanban/board-views';
 import { FilterBar, ProjectSwitcher } from '@/components/components/kanban';
-import { ProjectDialog } from '@/components/components/kanban/dialogs';
+import { ProjectDialog, ShareProjectDialog } from '@/components/components/kanban/dialogs';
 import { emptyFilter, matchesFilter, sortTasks } from '@buxa/shared';
 import { diffDays, fmt, today } from '@buxa/shared';
 import type { Filter, ViewKind } from '@buxa/shared';
@@ -25,10 +25,13 @@ import { requirePresent } from '@buxa/domain';
 
 export function BoardPage({ boardId }: { boardId?: string }) {
   const router = useRouter();
-  const { s, actions, project, projects, kindOf, readOnly, members } = useStore();
+  const { s, actions, project, projects, kindOf, readOnly, members, myRole } = useStore();
   const { openTask } = useTaskDrawer();
   const [filter, setFilter] = useState<Filter>(emptyFilter);
   const [edit, setEdit] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  // Only a camp admin or owner manages who is on a project, and only while the camp is open (readOnly covers archived camps too).
+  const canManageMembers = !readOnly && (myRole === 'owner' || myRole === 'admin');
   const target = boardId ? s.projects.find(p => p.id === boardId) : project;
 
   useEffect(() => {
@@ -118,6 +121,9 @@ export function BoardPage({ boardId }: { boardId?: string }) {
                 <Avatar key={m.userId} user={m.user} size={24} />
               ))}
             </span>
+            <Button variant="ghost" size="sm" icon="users" onClick={() => setSharing(true)}>
+              Share
+            </Button>
             <Button variant="ghost" size="sm" icon="edit" onClick={() => setEdit(true)}>
               Edit
             </Button>
@@ -142,6 +148,9 @@ export function BoardPage({ boardId }: { boardId?: string }) {
         {view === 'timeline' && <TimelineView tasks={visible} />}
       </div>
       {edit && <ProjectDialog project={target} onClose={() => setEdit(false)} />}
+      {sharing && (
+        <ShareProjectDialog project={target} canManage={canManageMembers} onClose={() => setSharing(false)} />
+      )}
     </div>
   );
 }

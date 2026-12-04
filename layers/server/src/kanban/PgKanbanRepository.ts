@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { withOrg } from '@buxa/db';
-import type { Actor } from '@buxa/domain';
+import type { Actor, ProjectAccess } from '@buxa/domain';
 import type {
   ActivityItem,
   Board,
@@ -24,7 +24,7 @@ import type {
   TaskUpdateInput,
 } from '@buxa/contracts';
 import type { KanbanRepository } from './KanbanRepository';
-import { addMemberRow, insertPickedMembers, readMembers, removeMemberRow } from './PgKanbanMembers';
+import { addMemberRow, insertPickedMembers, readMembers, removeMemberRow, setMemberAccessRow } from './PgKanbanMembers';
 import {
   readActivity,
   readCampPeople,
@@ -91,6 +91,12 @@ export class PgKanbanRepository implements KanbanRepository {
 
   removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void> {
     return withOrg(this.pool, actor.userId, actor.orgId, db => removeMemberRow(db, actor, boardId, personId));
+  }
+
+  setProjectMemberAccess(actor: Actor, boardId: string, personId: string, access: ProjectAccess): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db =>
+      setMemberAccessRow(db, actor, boardId, personId, access),
+    );
   }
 
   createBoard(actor: Actor, input: BoardInput): Promise<Board> {

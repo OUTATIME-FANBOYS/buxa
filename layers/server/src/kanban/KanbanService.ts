@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { Actor } from '@buxa/domain';
 import {
   AddProjectMemberInputSchema,
+  SetProjectAccessInputSchema,
   BoardDeleteInputSchema,
   BoardInputSchema,
   BoardUpdateInputSchema,
@@ -71,6 +72,7 @@ export interface KanbanService {
   addProjectMember(actor: Actor, boardId: string, input: unknown): Promise<ProjectMember>;
   /** Removes a member from a project. Needs tasks:manage_board. The creator and the last member cannot be removed. */
   removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void>;
+  setProjectMemberAccess(actor: Actor, boardId: string, input: unknown): Promise<void>;
   /** Creates a project (a board). Needs tasks:manage_board. The creator becomes its member; `memberIds` are the people picked. */
   createBoard(actor: Actor, input: unknown): Promise<Board>;
   /** Renames or edits a board when `expectedVersion` matches; otherwise returns a conflict outcome and writes nothing. */
@@ -140,6 +142,13 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
       const { personId } = parse(AddProjectMemberInputSchema, input);
 
       return repo.addProjectMember(actor, boardId, personId);
+    },
+
+    async setProjectMemberAccess(actor, boardId, input) {
+      assertAllowed(actor, 'tasks:manage_board');
+      const { personId, access } = parse(SetProjectAccessInputSchema, input);
+
+      return repo.setProjectMemberAccess(actor, boardId, personId, access);
     },
 
     async removeProjectMember(actor, boardId, personId) {

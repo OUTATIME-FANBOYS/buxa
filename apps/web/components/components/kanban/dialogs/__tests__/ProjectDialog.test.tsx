@@ -78,7 +78,7 @@ describe('ProjectDialog', () => {
     expect((h.store.actions as { createBoard: ReturnType<typeof vi.fn> }).createBoard).not.toHaveBeenCalled();
   });
 
-  it('creates a project with the creator and the people picked, and nobody else', () => {
+  it('creates a project with only its creator: people are added from the Share panel', () => {
     const createBoard = (h.store.actions as { createBoard: ReturnType<typeof vi.fn> }).createBoard;
     act(() =>
       root.render(
@@ -87,7 +87,9 @@ describe('ProjectDialog', () => {
         </UiProvider>,
       ),
     );
-    // The name is the first field, before the picker's search box.
+    // No people picker in the dialog: the search box and its options belong to the Share panel now.
+    expect(document.querySelector('input[type="search"]')).toBeNull();
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
     const name = document.querySelector<HTMLInputElement>('input');
     if (!name) {
       throw new Error('no name field');
@@ -96,35 +98,18 @@ describe('ProjectDialog', () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'Lake week');
       name.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const [, ana] = fixturePeople;
-    // The creator is a locked chip, never an option, so the dropdown holds only the other people.
-    const search = document.querySelector<HTMLInputElement>('input[type="search"]');
-    act(() => search?.focus());
-    const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
-      o => o.textContent === ana.name,
-    );
-    expect(Array.from(document.querySelectorAll('[role="option"]')).map(o => o.textContent)).not.toContain(
-      fixturePeople[0].name,
-    );
-    act(() => option?.click());
-
     act(() => {
-      // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it to the type this test calls methods on.
+      // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it
       (document.querySelector('form') as HTMLFormElement).dispatchEvent(
         new Event('submit', { bubbles: true, cancelable: true }),
       );
     });
 
-    // The creator is always a member on the server, so only the people picked are sent.
-    expect(createBoard).toHaveBeenCalledWith({
-      name: 'Lake week',
-      description: '',
-      deadline: null,
-      memberIds: [ana.id],
-    });
+    // The server adds the creator. The dialog sends only the name, description and deadline.
+    expect(createBoard).toHaveBeenCalledWith({ name: 'Lake week', description: '', deadline: null });
   });
 
-  it('keeps the invite section disabled and sends nothing', () => {
+  it('has no invite or member section: those live in the Share panel on the board', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
@@ -133,12 +118,7 @@ describe('ProjectDialog', () => {
       ),
     );
 
-    const email = document.querySelector<HTMLInputElement>('input[type="email"]');
-    expect(email?.disabled).toBe(true);
-    expect(document.body.textContent).toContain('Inviting people from outside the camp is coming soon.');
-    const send = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
-      b => b.textContent?.trim() === 'Send invite',
-    );
-    expect(send?.disabled).toBe(true);
+    expect(document.querySelector('input[type="email"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('Who can see this project');
   });
 });

@@ -4,7 +4,9 @@ import type { ProjectMember } from '@buxa/contracts';
 import {
   canAddProjectMember,
   canRemoveProjectMember,
+  canSetProjectAccess,
   initialProjectMembers,
+  type ProjectAccess,
   type ProjectMember as DomainMember,
 } from '@buxa/domain';
 import { BoardNotFoundError, KanbanValidationError, ProjectMemberRefusedError } from './errors';
@@ -24,6 +26,7 @@ interface MemberRow {
   person_id: string;
   name: string;
   role: ProjectMember['role'];
+  access: ProjectMember['access'];
   added_at: Date;
 }
 
@@ -31,6 +34,7 @@ const toMember = (row: MemberRow): ProjectMember => ({
   personId: row.person_id,
   name: row.name,
   role: row.role,
+  access: row.access,
   addedAt: row.added_at.toISOString(),
 });
 
@@ -119,6 +123,36 @@ export async function removeMemberRow(db: PoolClient, actor: Actor, boardId: str
   await logActivity(db, actor, boardId, { verb: 'removed from project', detail: name });
 }
 
+/**
+ * Changes one member's access. The creator's cannot change, and a member's access is set only when it differs (an unchanged value
+ * writes nothing and logs nothing). Row-level security allows this to an admin or owner who can see the project (migration 0012).
+ */
+export async function setMemberAccessRow(
+  db: PoolClient,
+  actor: Actor,
+  boardId: string,
+  personId: string,
+  access: ProjectAccess,
+): Promise<void> {
+  await lockProjectMembers(db, boardId);
+  const current = await requireVisibleMembers(db, boardId);
+  const decision = canSetProjectAccess(current, personId);
+  if (!decision.allow) {
+    throw new ProjectMemberRefusedError(decision.reason);
+  }
+  const before = current.find(m => m.personId === personId)?.access;
+  if (before === access) {
+    return;
+  }
+  const name = await nameOf(db, personId);
+  await db.query(`UPDATE project_members SET access = $3 WHERE board_id = $1 AND person_id = $2`, [
+    boardId,
+    personId,
+    access,
+  ]);
+  await logActivity(db, actor, boardId, { verb: 'changed access on project', detail: `${name}: ${access}` });
+}
+
 /** Serialises membership changes on one project for the rest of the transaction. */
 async function lockProjectMembers(db: PoolClient, boardId: string): Promise<void> {
   await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`kanban-project-members:${boardId}`]);
@@ -130,12 +164,12 @@ async function requireVisibleMembers(db: PoolClient, boardId: string): Promise<D
   if (!board) {
     throw new BoardNotFoundError();
   }
-  const rows = await db.query<{ person_id: string; role: DomainMember['role'] }>(
-    `SELECT person_id, role FROM project_members WHERE board_id = $1`,
+  const rows = await db.query<{ person_id: string; role: DomainMember['role']; access: ProjectAccess }>(
+    `SELECT person_id, role, access FROM project_members WHERE board_id = $1`,
     [boardId],
   );
 
-  return rows.rows.map(r => ({ personId: r.person_id, role: r.role }));
+  return rows.rows.map(r => ({ personId: r.person_id, role: r.role, access: r.access }));
 }
 
 async function nameOf(db: PoolClient, personId: string): Promise<string> {

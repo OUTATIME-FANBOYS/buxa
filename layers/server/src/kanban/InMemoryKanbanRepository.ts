@@ -3,10 +3,12 @@ import {
   canAddProjectMember,
   canManageProjectMembers,
   canRemoveProjectMember,
+  canSetProjectAccess,
   canSeeProject,
   initialProjectMembers,
   settle,
   type Actor,
+  type ProjectAccess,
   type Role,
 } from '@buxa/domain';
 import {
@@ -81,6 +83,7 @@ interface StoredProjectMember {
   orgId: string;
   personId: string;
   role: ProjectMember['role'];
+  access: ProjectAccess;
   addedAt: string;
 }
 
@@ -157,12 +160,34 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         orgId: actor.orgId,
         personId,
         role: 'member',
+        access: 'edit',
         addedAt: now(),
       };
       this.projectMembers.push(row);
       this.log(actor, boardId, { verb: 'added to project', detail: this.names.get(personId) ?? '' });
 
       return this.memberView(row);
+    });
+  }
+
+  setProjectMemberAccess(actor: Actor, boardId: string, personId: string, access: ProjectAccess): Promise<void> {
+    return settle(() => {
+      this.assertCanManageMembers(actor);
+      if (!this.canSee(actor.orgId, actor.userId, boardId) || !this.boardIn(actor.orgId, boardId)) {
+        throw new BoardNotFoundError();
+      }
+      const decision = canSetProjectAccess(this.projectMembersOf(boardId), personId);
+      if (!decision.allow) {
+        throw new ProjectMemberRefusedError(decision.reason);
+      }
+      const row = this.projectMembers.find(m => m.boardId === boardId && m.personId === personId);
+      if (row && row.access !== access) {
+        row.access = access;
+        this.log(actor, boardId, {
+          verb: 'changed access on project',
+          detail: `${this.names.get(personId) ?? ''}: ${access}`,
+        });
+      }
     });
   }
 
@@ -245,6 +270,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         this.projectMembers.push({
           boardId: board.id,
           orgId: actor.orgId,
+          access: 'edit',
           personId: m.personId,
           role: m.role,
           addedAt: now(),
@@ -734,7 +760,13 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   }
 
   private memberView(m: StoredProjectMember): ProjectMember {
-    return { personId: m.personId, name: this.names.get(m.personId) ?? '', role: m.role, addedAt: m.addedAt };
+    return {
+      personId: m.personId,
+      name: this.names.get(m.personId) ?? '',
+      role: m.role,
+      access: m.access,
+      addedAt: m.addedAt,
+    };
   }
 
   /** A live task the login may see. A task on a project the login cannot see reads as missing, as it does under row-level security. */

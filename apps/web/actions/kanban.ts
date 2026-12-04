@@ -32,6 +32,7 @@ import {
   loadProjectMembers as loadProjectMembersImpl,
   addProjectMemberAction as addProjectMemberActionImpl,
   removeProjectMemberAction as removeProjectMemberActionImpl,
+  setProjectMemberAccessAction as setProjectMemberAccessActionImpl,
 } from '@buxa/server/composers/operations/kanban/projectMemberActions';
 
 // Server action wrappers for the staff board. Client components import this module, never @buxa/server. Next.js allows only async
@@ -63,6 +64,10 @@ export async function loadProjectMembers(...args: Parameters<typeof loadProjectM
 
 export async function addProjectMemberAction(...args: Parameters<typeof addProjectMemberActionImpl>) {
   return addProjectMemberActionImpl(...args);
+}
+
+export async function setProjectMemberAccessAction(...args: Parameters<typeof setProjectMemberAccessActionImpl>) {
+  return setProjectMemberAccessActionImpl(...args);
 }
 
 export async function removeProjectMemberAction(...args: Parameters<typeof removeProjectMemberActionImpl>) {

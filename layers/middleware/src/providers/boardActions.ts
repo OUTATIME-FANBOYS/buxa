@@ -54,6 +54,11 @@ export interface BoardApi {
   deleteBoardAction(boardId: string, input: unknown): Promise<ActionOutcome<void> | BoardConflict>;
   addProjectMemberAction(boardId: string, personId: string): Promise<ActionOutcome<ProjectMember>>;
   removeProjectMemberAction(boardId: string, personId: string): Promise<ActionOutcome<null>>;
+  setProjectMemberAccessAction(
+    boardId: string,
+    personId: string,
+    access: ProjectMember['access'],
+  ): Promise<ActionOutcome<null>>;
   createColumnAction(boardId: string, input: unknown): Promise<ActionOutcome<Column>>;
   updateColumnAction(columnId: string, input: unknown): Promise<ActionOutcome<Column> | ColumnConflict>;
   moveColumnAction(columnId: string, input: unknown): Promise<ActionOutcome<Column> | ColumnConflict>;
@@ -236,6 +241,17 @@ export function createBoardActions(h: ActionHost) {
     // ---- members ----
     async addMember(boardId: string, personId: string): Promise<Saved<ProjectMember>> {
       const saved = settle(h, await h.api.addProjectMemberAction(boardId, personId));
+      if (saved.kind === 'saved') {
+        const members = await h.api.loadProjectMembers(boardId);
+        if (members.ok) {
+          h.set(s => withMembers(s, boardId, members.value));
+        }
+      }
+
+      return saved;
+    },
+    async setMemberAccess(boardId: string, personId: string, access: ProjectMember['access']): Promise<Saved<null>> {
+      const saved = settle(h, await h.api.setProjectMemberAccessAction(boardId, personId, access));
       if (saved.kind === 'saved') {
         const members = await h.api.loadProjectMembers(boardId);
         if (members.ok) {

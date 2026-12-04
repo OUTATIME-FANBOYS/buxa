@@ -1,6 +1,7 @@
 'use server';
 
 import type { ProjectMember } from '@buxa/contracts';
+import type { ProjectAccess } from '@buxa/domain';
 import type { ActionOutcome } from '@buxa/shared';
 import { getRuntime } from '../../../shared/runtime';
 import type { Loaded } from '../classes/load';
@@ -20,6 +21,19 @@ export async function addProjectMemberAction(boardId: string, personId: string):
   return runKanbanAction([boardId, personId], actor =>
     getRuntime().services.kanban.addProjectMember(actor, boardId, { personId }),
   );
+}
+
+/** Changes a member's access to a project: 'edit' or 'view'. The creator's access cannot change. */
+export async function setProjectMemberAccessAction(
+  boardId: string,
+  personId: string,
+  access: ProjectAccess,
+): Promise<ActionOutcome<null>> {
+  return runKanbanAction([boardId, personId, access], async actor => {
+    await getRuntime().services.kanban.setProjectMemberAccess(actor, boardId, { personId, access });
+
+    return null;
+  });
 }
 
 /** Removes a person from a project. The creator and the last member are refused. */

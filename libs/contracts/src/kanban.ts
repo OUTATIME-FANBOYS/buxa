@@ -168,9 +168,17 @@ export const ProjectMemberSchema = z.object({
   personId: z.string(),
   name: z.string(),
   role: z.enum(['creator', 'member']),
+  access: z.enum(['edit', 'view']),
   addedAt: z.string(),
 });
 export type ProjectMember = z.infer<typeof ProjectMemberSchema>;
+
+/** Changes a member's access to a project (the creator's cannot change). */
+export const SetProjectAccessInputSchema = z.object({
+  personId: z.string().uuid(),
+  access: z.enum(['edit', 'view']),
+});
+export type SetProjectAccessInput = z.infer<typeof SetProjectAccessInputSchema>;
 
 /**
  * A camp person as the staff board names them: an assignee, a comment's author, a project member. Names only. Email, phone and every
