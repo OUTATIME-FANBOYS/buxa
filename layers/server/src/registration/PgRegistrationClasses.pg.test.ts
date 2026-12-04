@@ -101,21 +101,24 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
   /** The registration rows of a form, as staff see them. */
   const rowsOf = async (actor: Actor, formId: string) => registration.listSubmissions(actor, formId);
 
-  it('a child takes two classes whose times do not overlap: each gets a hold', async () => {
+  it('a child takes one class of a session: its hold is made, and a second class of that session is refused', async () => {
     const { fx, formId, staff } = await campWithForm();
-    const id = await submit(formId, staff, [
-      pick(fx.children.ada, fx.classes.archery),
-      pick(fx.children.ada, fx.classes.painting),
-    ]);
+    const id = await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
 
     const [row] = await rowsOf(staff, formId);
     expect(row.id).toBe(id);
-    expect(row.classes.map(c => c.status).sort()).toEqual(['held', 'held']);
-    expect(row.classes.map(c => c.paymentStatus)).toEqual(['unpaid', 'unpaid']);
+    expect(row.classes.map(c => c.status)).toEqual(['held']);
+    expect(row.classes.map(c => c.paymentStatus)).toEqual(['unpaid']);
     const holds = await withOrg(pool, fx.userId, fx.orgId, db =>
       db.query<{ n: number }>(`SELECT count(*)::int AS n FROM seat_holds WHERE released_at IS NULL`),
     );
-    expect(holds.rows[0].n).toBe(2);
+    expect(holds.rows[0].n).toBe(1);
+
+    // One enrolment per child per session (issue #459): a second class of the same session, even with no overlap, is refused.
+    await expect(
+      submit(formId, staff, [pick(fx.children.ada, fx.classes.archery), pick(fx.children.ada, fx.classes.painting)]),
+    ).rejects.toMatchObject({ reason: 'one_class_per_session' });
+    expect(await rowsOf(staff, formId)).toHaveLength(1);
   });
 
   it('overlapping classes for one child are refused, and no place is written', async () => {
@@ -167,10 +170,7 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
 
   it('confirmation creates one enrolment per held class and releases each hold as completed', async () => {
     const { fx, formId, staff } = await campWithForm();
-    await submit(formId, staff, [
-      pick(fx.children.ada, fx.classes.archery),
-      pick(fx.children.ada, fx.classes.painting),
-    ]);
+    await submit(formId, staff, [pick(fx.children.ada, fx.classes.archery)]);
     const [row] = await rowsOf(staff, formId);
 
     await registration.confirm(staff, row.id);
@@ -180,13 +180,13 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
         fx.children.ada,
       ]),
     );
-    expect(enrolments.rows.map(r => r.status)).toEqual(['enrolled', 'enrolled']);
+    expect(enrolments.rows.map(r => r.status)).toEqual(['enrolled']);
     const holds = await withOrg(pool, fx.userId, fx.orgId, db =>
       db.query<{ release_reason: string | null }>(`SELECT release_reason FROM seat_holds`),
     );
-    expect(holds.rows.map(h => h.release_reason)).toEqual(['completed', 'completed']);
+    expect(holds.rows.map(h => h.release_reason)).toEqual(['completed']);
     const [confirmed] = await rowsOf(staff, formId);
-    expect(confirmed.classes.map(c => c.status)).toEqual(['enrolled', 'enrolled']);
+    expect(confirmed.classes.map(c => c.status)).toEqual(['enrolled']);
   });
 
   it('the expiry job still frees a hold that ran out before confirmation, and the place shows as expired', async () => {
@@ -343,9 +343,9 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
     await registration.confirm(staff, first.id);
     expect(await seriesRows('enrolments', "AND t.status = 'enrolled'")).toBe(1);
 
-    // The same child cannot take the series again, from another family.
+    // The same child cannot take the series again, from another family: the session is bought already (issue #459).
     await expect(submit(formId, staff, [pick(fx.children.ada, anchor)])).rejects.toMatchObject({
-      reason: 'class_refused',
+      reason: 'already_purchased',
     });
     expect(await seriesRows('enrolments', "AND t.status = 'enrolled'")).toBe(1);
   });

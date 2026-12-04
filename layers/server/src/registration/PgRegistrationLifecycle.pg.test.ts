@@ -231,7 +231,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       const { fx, formId, staff } = await campWithForm();
       await submit(formId, staff, [
         pick(fx.children.ada, fx.classes.archery),
-        pick(fx.children.ada, fx.classes.painting),
+        pick(fx.children.ben, fx.classes.painting),
       ]);
 
       expect((await sql(fx, 'SELECT 1 FROM registration_sessions')).rowCount).toBe(0);

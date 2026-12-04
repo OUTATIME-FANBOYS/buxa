@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { formDraftDiffers, type Actor, type DocumentReviewStatus, type RegistrationStatus } from '@buxa/domain';
+import {
+  decideSessionPurchase,
+  formDraftDiffers,
+  type Actor,
+  type DocumentReviewStatus,
+  type RegistrationStatus,
+} from '@buxa/domain';
 import type { FormAttachment } from '@buxa/contracts';
 import { documentRowsFor } from './documentRows';
 import type { CustomField, RegistrationClass, RegistrationForm, RegistrationRow } from '@buxa/contracts';
@@ -65,6 +71,14 @@ function publishedSessionIds(form: StoredForm): string[] {
   return form.versions.at(-1)?.sessions.map(s => s.id) ?? [];
 }
 
+interface StoredPurchase {
+  orgId: string;
+  registrationId: string;
+  sessionId: string;
+  camperId: string;
+  cancelled: boolean;
+}
+
 interface StoredRegistration {
   id: string;
   orgId: string;
@@ -92,6 +106,8 @@ const later = <T>(work: () => T): Promise<T> => new Promise<T>(resolve => resolv
 export class InMemoryRegistrationRepository implements RegistrationRepository {
   private readonly forms = new Map<string, StoredForm>();
   private readonly registrations = new Map<string, StoredRegistration>();
+  /** Purchases of sessions (issue #459). A cancelled purchase (its registration was withdrawn) no longer counts. */
+  private readonly purchases: StoredPurchase[] = [];
 
   /** Test setup: the sessions that are a draft or archived. A submission that names one is refused (session_not_open). */
   readonly closedSessionIds = new Set<string>();
@@ -381,6 +397,29 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
         throw new RegistrationRefusedError(decision.reason);
       }
       const id = randomUUID();
+      // Every purchase is checked before anything is stored, so a refused purchase leaves no place behind (as the Postgres adapter).
+      const newPurchases: StoredPurchase[] = [];
+      for (const purchase of registration.purchases) {
+        const taken = [...this.purchases, ...newPurchases].some(
+          p =>
+            p.orgId === actor.orgId &&
+            !p.cancelled &&
+            p.sessionId === purchase.sessionId &&
+            p.camperId === purchase.camperId,
+        );
+        const purchaseDecision = decideSessionPurchase({ alreadyPurchased: taken });
+        if (!purchaseDecision.allow) {
+          throw new RegistrationRefusedError(purchaseDecision.reason);
+        }
+        newPurchases.push({
+          orgId: actor.orgId,
+          registrationId: id,
+          sessionId: purchase.sessionId,
+          camperId: purchase.camperId,
+          cancelled: false,
+        });
+      }
+      this.purchases.push(...newPurchases);
       const lookups = this.campClasses[actor.orgId] ?? [];
       const places: StoredPlace[] = registration.selections.map(selection => {
         const lookup = lookups.find(c => c.classId === selection.classId);
@@ -470,6 +509,11 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
       }
       found.status = 'withdrawn';
       found.withdrawnAt = new Date().toISOString();
+      for (const purchase of this.purchases) {
+        if (purchase.registrationId === registrationId) {
+          purchase.cancelled = true;
+        }
+      }
       for (const place of found.places) {
         place.status = place.status === 'held' ? 'expired' : 'cancelled';
       }
@@ -494,6 +538,12 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
         throw new RegistrationRefusedError(decision.reason);
       }
       this.registrations.delete(found.id);
+      // The purchases go with the registration (the Postgres foreign key cascades the same way).
+      for (let i = this.purchases.length - 1; i >= 0; i--) {
+        if (this.purchases[i].registrationId === found.id) {
+          this.purchases.splice(i, 1);
+        }
+      }
     });
   }
 

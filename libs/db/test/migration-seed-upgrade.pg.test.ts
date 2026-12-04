@@ -117,6 +117,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0002_staff_board_tasks.sql',
       '0003_task_version.sql',
       '0004_remove_class_prices.sql',
+      '0005_session_price_purchases.sql',
     ]);
   });
 

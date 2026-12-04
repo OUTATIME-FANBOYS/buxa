@@ -45,6 +45,10 @@ const lookup = (classId: string, sessionId: string, className: string, startsAt:
   endsAt,
   seriesId: classId,
   occurrences: [{ startsAt, endsAt }],
+  sessionName: 'Winter Camp',
+  sessionPrice: null,
+  sessionAgeRange: null,
+  sessionDay: '2027-07-10',
 });
 
 type Day = readonly [startsAt: string, endsAt: string];
@@ -72,6 +76,10 @@ const seriesDay = (classId: string, seriesId: string, className: string, days: r
     endsAt,
     seriesId,
     occurrences: days.map(([start, end]) => ({ startsAt: start, endsAt: end })),
+    sessionName: 'Winter Camp',
+    sessionPrice: null,
+    sessionAgeRange: null,
+    sessionDay: '2027-07-10',
   };
 };
 
@@ -250,11 +258,11 @@ describe('registration service: submissions', () => {
     await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
   });
 
-  it('lets one child take two classes whose times do not overlap', async () => {
+  it('refuses one child two classes of the same session, even when their times do not overlap (one enrolment per session)', async () => {
     const { service, formId } = await publishedForm();
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_A1, CLASS_A3]))).resolves.toEqual(
-      expect.any(String),
-    );
+    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_A1, CLASS_A3]))).rejects.toMatchObject({
+      reason: 'one_class_per_session',
+    });
   });
 
   it('refuses one child two classes whose times overlap, names both, and writes nothing', async () => {

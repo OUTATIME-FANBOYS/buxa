@@ -1,4 +1,4 @@
-import { decideSelections, type Actor } from '@buxa/domain';
+import { decideSelections, decideSessionPurchase, type Actor } from '@buxa/domain';
 import type { RegistrationStatus } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
@@ -14,6 +14,7 @@ import {
 import type {
   ConfirmationRule,
   FormDeletionRule,
+  NewPurchase,
   NewRegistration,
   RegistrationFactsInTx,
   RegistrationFormWrite,
@@ -260,6 +261,9 @@ export async function insertRegistrationInTx(
   );
   const id = inserted.rows[0].id;
   // registration_sessions is no longer written: a registration's sessions are derived from its places (registration_classes).
+  for (const purchase of registration.purchases) {
+    await recordPurchaseInTx(db, actor, id, purchase);
+  }
   for (const selection of registration.selections) {
     await takeClassPlaceInTx(db, actor, id, selection);
   }
@@ -278,6 +282,41 @@ export async function insertRegistrationInTx(
   });
 
   return id;
+}
+
+/**
+ * Records a child's purchase of a session for a registration (issue #459). Refused, with nothing written, when the child already has
+ * a live purchase of that session. A purchase that loses a race to another one is refused by the unique index the same way.
+ */
+async function recordPurchaseInTx(db: Db, actor: Actor, registrationId: string, purchase: NewPurchase): Promise<void> {
+  const { rows } = await db.query<{ taken: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM session_purchases
+                     WHERE session_id = $1 AND person_id = $2 AND cancelled_at IS NULL) AS taken`,
+    [purchase.sessionId, purchase.camperId],
+  );
+  const decision = decideSessionPurchase({ alreadyPurchased: rows[0]?.taken ?? false });
+  if (!decision.allow) {
+    throw new RegistrationRefusedError(decision.reason);
+  }
+  try {
+    await db.query(
+      `INSERT INTO session_purchases (org_id, session_id, person_id, registration_id, price_minor, price_currency)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        actor.orgId,
+        purchase.sessionId,
+        purchase.camperId,
+        registrationId,
+        purchase.price?.priceMinor ?? null,
+        purchase.price?.priceCurrency ?? null,
+      ],
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
+      throw new RegistrationRefusedError('already_purchased');
+    }
+    throw error;
+  }
 }
 
 /**

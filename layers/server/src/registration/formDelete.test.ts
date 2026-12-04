@@ -26,6 +26,10 @@ const CLASSES = {
       endsAt: '2027-07-10T14:00:00.000Z',
       seriesId: CLASS_A3,
       occurrences: [{ startsAt: '2027-07-10T13:00:00.000Z', endsAt: '2027-07-10T14:00:00.000Z' }],
+      sessionName: 'Winter Camp',
+      sessionPrice: null,
+      sessionAgeRange: null,
+      sessionDay: '2027-07-10',
     },
   ],
 };

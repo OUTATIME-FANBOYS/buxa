@@ -4,10 +4,13 @@ import {
   decideConfirmation,
   decideErasure,
   decideFormDeletion,
+  decideOneClassPerSession,
   decideRegistration,
   decideSelections,
+  decideSessionEligibility,
   decideWithdrawal,
   isUuid,
+  MAX_AGE_LIMIT,
   type Actor,
   type ClassSelection,
   type SelectionDecision,
@@ -48,6 +51,7 @@ import type {
   ClassLookup,
   FileDownload,
   NewDocument,
+  NewPurchase,
   PublishedVersion,
   RegistrationRepository,
   StoredFileInput,
@@ -369,9 +373,11 @@ export function createRegistrationService(
       const parentToSave = parentToSaveFor(camper, standard);
       const parentBirthDate = parentBirthDateToSave(camper, standard);
       const uploaded = storeDocuments(published.fields, documents);
-      const selections = await resolveSelections(repo, actor, chosen);
+      const { selections, lookups } = await resolveSelections(repo, actor, chosen);
       // The session is taken from each class: the family never picks one.
       const sessionIds = [...new Set(selections.map(s => s.sessionId))];
+      // Checked before anything is written: each child fits the session's age range, and buys each session once (issue #459).
+      const purchases = await sessionPurchasesFor(people, actor, selections, lookups);
 
       const registration = await repo.submit(
         actor,
@@ -380,6 +386,7 @@ export function createRegistrationService(
           version: published.version,
           sessionIds,
           selections,
+          purchases,
           answers: { standard: present(standard), custom: { ...present(custom), ...uploaded.answers } },
           documents: uploaded.documents,
         },
@@ -550,11 +557,84 @@ function parentBirthDateToSave(camper: CamperOnFile, standard: Record<string, st
   return standard.guardianDateOfBirth ?? null;
 }
 
+/**
+ * The purchases a submission makes: one per child per session (the session price is paid once, however many classes it has). Refused,
+ * with nothing written, when a child takes two classes of one session, or when a child does not fit the session's age range. The age is
+ * read from People on the day the session starts. A session with no age range takes any child.
+ */
+async function sessionPurchasesFor(
+  people: RegistrantPeople,
+  actor: Actor,
+  selections: readonly (ClassSelection & { camperId: string; sessionId: string })[],
+  lookups: ReadonlyMap<string, ClassLookup>,
+): Promise<NewPurchase[]> {
+  const oneClass = decideOneClassPerSession(
+    selections.map(s => ({ camperId: s.camperId, sessionId: s.sessionId, classId: s.classId })),
+  );
+  if (!oneClass.allow) {
+    throw new RegistrationRefusedError(oneClass.reason);
+  }
+  const campers = new Map<string, CamperOnFile | null>();
+  for (const camperId of new Set(selections.map(s => s.camperId))) {
+    campers.set(camperId, await readCamper(people, actor, camperId));
+  }
+  const purchases: NewPurchase[] = [];
+  const bought = new Set<string>();
+  for (const selection of selections) {
+    const camper = campers.get(selection.camperId);
+    if (!camper) {
+      throw new RegistrationInvalidError({ selections: 'Choose the children from People first.' });
+    }
+    const key = `${selection.camperId}|${selection.sessionId}`;
+    if (bought.has(key)) {
+      continue;
+    }
+    bought.add(key);
+    const lookup = lookups.get(selection.classId);
+    if (!lookup) {
+      throw new RegistrationClassNotFoundError();
+    }
+    const eligibility = decideSessionEligibility({
+      dateOfBirth: camper.dateOfBirth,
+      sessionDay: lookup.sessionDay,
+      ageRange: lookup.sessionAgeRange,
+    });
+    if (eligibility.kind === 'refuse') {
+      throw new RegistrationRefusedError(
+        'class_refused',
+        sessionEligibilityMessage(camper.name, lookup.sessionName, eligibility),
+      );
+    }
+    purchases.push({ camperId: selection.camperId, sessionId: selection.sessionId, price: lookup.sessionPrice });
+  }
+
+  return purchases;
+}
+
+/** The sentence a family or staff member sees when a child may not buy a session. It names the child and the session. */
+function sessionEligibilityMessage(
+  childName: string,
+  sessionName: string,
+  refusal:
+    { reason: 'age_unknown' } | { reason: 'age_out_of_range'; age: number; range: { minAge: number; maxAge: number } },
+): string {
+  if (refusal.reason === 'age_unknown') {
+    return `Add ${childName}'s date of birth in People before buying ${sessionName}.`;
+  }
+  const { minAge, maxAge } = refusal.range;
+  const ages = maxAge >= MAX_AGE_LIMIT ? `${minAge} and over` : `${minAge} to ${maxAge}`;
+
+  return `${childName} is ${refusal.age} on the day ${sessionName} starts. ${sessionName} is for ages ${ages}.`;
+}
+
 async function resolveSelections(
   repo: RegistrationRepository,
   actor: Actor,
   chosen: { camperId: string; classId: string }[],
-): Promise<(ClassSelection & { camperId: string; sessionId: string })[]> {
+): Promise<{
+  selections: (ClassSelection & { camperId: string; sessionId: string })[];
+  lookups: Map<string, ClassLookup>;
+}> {
   const lookups = await repo.classesFor(
     actor.userId,
     actor.orgId,
@@ -583,7 +663,7 @@ async function resolveSelections(
     refuseSelections(decision, new Map(lookups.map(l => [l.classId, l.className])));
   }
 
-  return selections;
+  return { selections, lookups: byClass };
 }
 
 /** A form as the camp sends it. A bad form is reported with the field names the form uses. */

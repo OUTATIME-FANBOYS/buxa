@@ -71,6 +71,10 @@ const parent: Session = {
   status: 'live',
   archivedAt: null,
   createdAt: '2027-07-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  ageMin: null,
+  ageMax: null,
 };
 const painting: Class = {
   id: PAINTING_CLASS,

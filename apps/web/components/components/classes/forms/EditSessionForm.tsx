@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Field } from '@/components/elements';
 import { Checkbox, DatePicker, TextField, Button } from '@/components/atoms';
+import { minorToInput } from '@buxa/domain';
 import { fieldError, flaggedClassesSummary, idle } from '@buxa/shared';
 import type { Session } from '@buxa/contracts';
 import { previewSessionDatesAction, updateSessionAction } from '@/actions/classes';
@@ -88,6 +89,11 @@ export function EditSessionForm({
   };
 
   const err = (name: string) => fieldError(state, name);
+  // The saved price as an editable amount ("450.00"), or blank when the session has none (issue #459).
+  const priceAmount =
+    session.priceMinor === null || session.priceCurrency === null
+      ? undefined
+      : minorToInput(session.priceMinor, session.priceCurrency);
 
   return (
     <form
@@ -124,6 +130,48 @@ export function EditSessionForm({
       <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
         <DatePicker label="Start" name="startsOn" defaultValue={session.startsOn} error={err('startsOn')} isRequired />
         <DatePicker label="End" name="endsOn" defaultValue={session.endsOn} error={err('endsOn')} isRequired />
+      </div>
+      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+        <TextField
+          label="Youngest age"
+          name="ageMin"
+          error={err('ageMin')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={session.ageMin === null ? undefined : String(session.ageMin)}
+        />
+        <TextField
+          label="Oldest age"
+          name="ageMax"
+          error={err('ageMax')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={session.ageMax === null ? undefined : String(session.ageMax)}
+        />
+      </div>
+      {/* The session's price and ages are for families to see before they register (issue #459). Blank means no limit. */}
+      {/* The price each child pays once for the session (issue #459). Blank means no price. */}
+      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+        <TextField
+          label="Price per child"
+          name="priceAmount"
+          error={err('priceAmount')}
+          errorRole="status"
+          maxLength={20}
+          autoComplete="off"
+          defaultValue={priceAmount}
+        />
+        <TextField
+          label="Currency"
+          name="priceCurrency"
+          error={err('priceCurrency')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={session.priceCurrency ?? 'USD'}
+        />
       </div>
       <Checkbox name="isPublic" value="on" defaultSelected={session.isPublic}>
         Show this session on the public pages

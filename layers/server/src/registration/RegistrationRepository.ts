@@ -1,11 +1,13 @@
 import type {
   Actor,
+  AgeRange,
   AttachmentContentType,
   ClassSelection,
   DocumentReviewStatus,
   RegistrationDecision,
   RegistrationFacts,
   RegistrationStatus,
+  SessionPrice,
 } from '@buxa/domain';
 import type {
   DocumentAnswer,
@@ -59,6 +61,24 @@ export interface ClassLookup {
   endsAt: string;
   seriesId: string;
   occurrences: { startsAt: string; endsAt: string }[];
+  /** The session's name, for the messages that name it. */
+  sessionName: string;
+  /** The session's price (issue #459), or null when the session has none. */
+  sessionPrice: SessionPrice | null;
+  /** The session's age range, or null when it sets none. A child must fit it to buy the session. */
+  sessionAgeRange: AgeRange | null;
+  /** The camp-local day the session starts (YYYY-MM-DD). The age is taken on this day. */
+  sessionDay: string;
+}
+
+/**
+ * One child's purchase of a session in a registration: the session's price when they registered (a snapshot, null when the session
+ * had none). A child buys a session once; a second purchase of it is refused (decideSessionPurchase).
+ */
+export interface NewPurchase {
+  camperId: string;
+  sessionId: string;
+  price: SessionPrice | null;
 }
 
 /**
@@ -70,6 +90,8 @@ export interface NewRegistration {
   version: number;
   sessionIds: string[];
   selections: (ClassSelection & { camperId: string })[];
+  /** One purchase per child per session, in the same transaction as the places. */
+  purchases: NewPurchase[];
   answers: { standard: Record<string, string>; custom: Record<string, string | boolean | DocumentAnswer> };
   /** The files for the document questions, one per question given. Stored with the registration, in the same transaction. */
   documents: NewDocument[];

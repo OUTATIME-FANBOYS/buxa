@@ -1,4 +1,5 @@
 import {
+  MAX_AGE_LIMIT,
   classDatesRefusal,
   decideEnrolment,
   describeRefusal,
@@ -302,9 +303,19 @@ export async function classLookupsInTx(db: Db, classIds: readonly string[]): Pro
     class_name: string;
     starts_at: Date;
     ends_at: Date;
+    session_name: string;
+    price_minor: number | null;
+    price_currency: string | null;
+    age_min: number | null;
+    age_max: number | null;
+    session_day: string;
   }>(
-    `SELECT s.id AS class_id, s.class_id AS session_id, s.series_id, s.name AS class_name, s.starts_at, s.ends_at
+    `SELECT s.id AS class_id, s.class_id AS session_id, s.series_id, s.name AS class_name, s.starts_at, s.ends_at,
+            c.name AS session_name, c.price_minor, c.price_currency, c.age_min, c.age_max,
+            COALESCE(c.starts_on::text, (s.starts_at AT TIME ZONE o.timezone)::date::text) AS session_day
        FROM sessions s
+       JOIN classes c ON c.id = s.class_id AND c.org_id = s.org_id
+       JOIN orgs o ON o.id = s.org_id
       WHERE s.id = ANY($1::uuid[])`,
     [valid],
   );
@@ -321,6 +332,14 @@ export async function classLookupsInTx(db: Db, classIds: readonly string[]): Pro
     endsAt: r.ends_at.toISOString(),
     seriesId: r.series_id,
     occurrences: days.get(r.series_id) ?? [],
+    sessionName: r.session_name,
+    sessionPrice:
+      r.price_minor === null || r.price_currency === null
+        ? null
+        : { priceMinor: r.price_minor, priceCurrency: r.price_currency },
+    sessionAgeRange:
+      r.age_min === null && r.age_max === null ? null : { minAge: r.age_min ?? 0, maxAge: r.age_max ?? MAX_AGE_LIMIT },
+    sessionDay: r.session_day,
   }));
 }
 

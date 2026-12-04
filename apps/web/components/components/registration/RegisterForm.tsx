@@ -1,7 +1,14 @@
 'use client';
 
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
-import { anySpanOverlaps, MAX_AGE_LIMIT, type ClockFormat } from '@buxa/domain';
+import {
+  anySpanOverlaps,
+  decideSessionEligibility,
+  formatMoney,
+  MAX_AGE_LIMIT,
+  toLocalDate,
+  type ClockFormat,
+} from '@buxa/domain';
 import { type CustomField, type FormAttachment, type RegistrationSeries } from '@buxa/contracts';
 import {
   ATTACHMENT_ACCEPT,
@@ -37,8 +44,55 @@ export interface RegisterSession {
   id: string;
   name: string;
   series: readonly RegistrationSeries[];
+  /** The session's first day (YYYY-MM-DD), the day its ages are taken on. Null when no class has a day yet. */
+  startsOn?: string | null;
+  /** The session's price per child (issue #459), or null when it has none. */
+  priceMinor?: number | null;
+  priceCurrency?: string | null;
+  /** The session's age range (issue #459), or null when it sets none. */
+  ageMin?: number | null;
+  ageMax?: number | null;
 }
 
+/** "Ages 5 to 12, $450.00 per child, paid once." The terms a family sees before choosing; blank parts are left out. */
+function sessionTerms(session: RegisterSession): string {
+  const parts: string[] = [];
+  if (session.ageMin != null || session.ageMax != null) {
+    const low = session.ageMin ?? 0;
+    const high = session.ageMax ?? MAX_AGE_LIMIT;
+    parts.push(high >= MAX_AGE_LIMIT ? `Ages ${low} and over` : `Ages ${low} to ${high}`);
+  }
+  if (session.priceMinor != null && session.priceCurrency != null) {
+    parts.push(`${formatMoney(session.priceMinor, session.priceCurrency)} per child, paid once`);
+  }
+
+  return parts.length > 0 ? `${parts.join(', ')}.` : '';
+}
+
+/**
+ * Why one child may not buy the session, in plain words, or null when they may (issue #459). The server checks again on submit;
+ * this shows the family the answer before they choose a class.
+ */
+function sessionRefusal(session: RegisterSession, child: RegisterCamper, timeZone: string): string | null {
+  const range =
+    session.ageMin == null && session.ageMax == null
+      ? null
+      : { minAge: session.ageMin ?? 0, maxAge: session.ageMax ?? MAX_AGE_LIMIT };
+  const firstDay = session.series.flatMap(s => s.occurrences)[0];
+  const sessionDay = session.startsOn ?? (firstDay ? toLocalDate(new Date(firstDay.startsAt), timeZone) : null);
+  if (sessionDay === null) {
+    return null;
+  }
+  const decision = decideSessionEligibility({ dateOfBirth: child.dateOfBirth, sessionDay, ageRange: range });
+  if (decision.kind === 'eligible') {
+    return null;
+  }
+  if (decision.reason === 'age_unknown') {
+    return `Add ${child.name}'s date of birth in People before buying ${session.name}.`;
+  }
+
+  return `${child.name} is ${decision.age} on the day ${session.name} starts, so this session is not open to them.`;
+}
 /** A child a family can register, with the details the form fills in from the person record (see CamperRecord). */
 export type RegisterCamper = CamperRecord;
 
@@ -258,16 +312,32 @@ export function RegisterForm({
             <fieldset key={child.id} className="form-section" aria-label={child.name}>
               {/* The child's name is for screen readers only: the choices under it are the child's, and the name is not shown. */}
               <legend className="sr-only">{child.name}</legend>
-              {sessions.map(session =>
-                session.series.length === 0 ? null : (
+              {sessions.map(session => {
+                if (session.series.length === 0) {
+                  return null;
+                }
+                const refusal = sessionRefusal(session, child, timeZone);
+                const terms = sessionTerms(session);
+
+                return (
                   <div key={session.id} className="check-group">
+                    {terms && <span className="muted block">{terms}</span>}
+                    {refusal && (
+                      <span className="field-error" role="status">
+                        {refusal}
+                      </span>
+                    )}
                     {session.series.map(series => {
                       const selected = picks.some(p => p.camperId === child.id && p.classId === series.anchorClassId);
                       const key = `${child.id}|${series.anchorClassId}`;
 
                       return (
                         <div key={series.id}>
-                          <Checkbox isSelected={selected} onChange={on => togglePlace(child.id, series, on)}>
+                          <Checkbox
+                            isSelected={selected}
+                            isDisabled={refusal !== null && !selected}
+                            onChange={on => togglePlace(child.id, series, on)}
+                          >
                             {`${series.name}. ${ageLabel(series)}. ${seriesDaysLabel(series.weekdays)}, ${timesLabel(series, timeZone, clockFormat)}, ${seatLabel(series)}`}
                           </Checkbox>
                           {clash?.key === key && (
@@ -279,8 +349,8 @@ export function RegisterForm({
                       );
                     })}
                   </div>
-                ),
-              )}
+                );
+              })}
             </fieldset>
           ))}
         </section>

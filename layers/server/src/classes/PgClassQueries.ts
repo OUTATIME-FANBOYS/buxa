@@ -23,6 +23,11 @@ export interface SessionRow {
   status: SessionStatus;
   archived_at: Date | null;
   created_at: Date;
+  price_minor: number | null;
+  price_currency: string | null;
+  /** The session's own age range (aliased from the session row, so it does not clash with a class's range). */
+  session_age_min: number | null;
+  session_age_max: number | null;
 }
 
 /** A class row: its own time range, ages and camp size, with its session's name and the seat counts from the same statement. */
@@ -76,6 +81,10 @@ export function toSession(row: SessionRow): Session {
     status: row.status,
     archivedAt: row.archived_at ? toIso(row.archived_at) : null,
     createdAt: toIso(row.created_at),
+    priceMinor: row.price_minor,
+    priceCurrency: row.price_currency,
+    ageMin: row.session_age_min,
+    ageMax: row.session_age_max,
   };
 }
 
@@ -131,6 +140,7 @@ export function toActiveFacts(row: {
 
 const SESSION_COLUMNS = `p.id, p.name, p.description, to_char(p.starts_on, 'YYYY-MM-DD') AS starts_on,
   to_char(p.ends_on, 'YYYY-MM-DD') AS ends_on, p.is_public, p.status, p.archived_at, p.created_at,
+  p.price_minor, p.price_currency, p.age_min AS session_age_min, p.age_max AS session_age_max,
   (SELECT count(*)::int FROM class_series cs WHERE cs.class_id = p.id) AS class_count`;
 
 /** Seats and instructors are counted in the same statement, so a class read is one consistent snapshot. */
