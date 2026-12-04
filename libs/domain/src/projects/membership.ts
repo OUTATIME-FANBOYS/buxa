@@ -44,11 +44,11 @@ export const canManageProjectMembers = (actor: Pick<Actor, 'role' | 'instructor'
   grantsFor(actor).has('tasks:manage_board');
 
 /**
- * Who may see a project: an admin sees every project in the camp. Everyone else, owners included, sees a project only as a member of
- * it. Staff, viewers and instructors in the teaching view see only the projects they are members of. An unknown role sees nothing.
+ * Who may see a project: an admin or an owner sees every project in the camp (migration 0013). Staff and viewers see a project only as
+ * a member of it, and so do instructors in the teaching view. An unknown role sees nothing.
  */
 export const canSeeProject = (actor: Pick<Actor, 'role' | 'instructor'>, isMember: boolean): boolean =>
-  isOrgAccess(actor.role) && (actor.role === 'admin' || isMember);
+  isOrgAccess(actor.role) && (actor.role === 'admin' || actor.role === 'owner' || isMember);
 
 /**
  * The members a new project starts with: its creator, always, then the people picked (each once, and the creator is not listed

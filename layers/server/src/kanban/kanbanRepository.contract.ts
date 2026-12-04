@@ -28,7 +28,7 @@ export interface KanbanFixture {
   admin: Actor;
   /** A viewer of camp A. Sees a project only as a member. */
   viewer: Actor;
-  /** A second owner of camp A. An owner is a participant like staff: on no project unless a test adds them. */
+  /** A second owner of camp A. An owner sees and writes to every project, as an admin does. */
   secondOwner: Actor;
   close(): Promise<void>;
 }
@@ -773,7 +773,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
         expect(await boardNamesFor(fx.actor)).not.toContain('Outsider');
       });
 
-      it('hides a project from an owner who is not on it, and refuses that owner every write to it', async () => {
+      it('lets an owner see a project they are not on and write to it; a staff member not on it sees and writes nothing', async () => {
         const board = await fx.repo.createBoard(fx.actor, {
           name: 'Owner off the list',
           description: '',
@@ -783,18 +783,16 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
         const todo = columnNamed(board, 'To Do');
         const owner = fx.secondOwner;
 
-        expect(await boardNamesFor(owner)).not.toContain('Owner off the list');
+        expect(await boardNamesFor(owner)).toContain('Owner off the list');
         expect(await fx.repo.listTasks(owner.userId, owner.orgId, board.id)).toEqual([]);
-        expect(await fx.repo.listProjectMembers(owner.userId, owner.orgId, board.id)).toEqual([]);
+        await fx.repo.createTask(owner, board.id, taskInput(todo.id, { title: 'Owner task' }));
+        expect((await tasksOf(board)).map(t => t.title)).toEqual(['Owner task']);
 
-        await refusedWith(fx.repo.createTask(owner, board.id, taskInput(todo.id)), /.+/);
-        await refusedWith(fx.repo.createColumn(owner, board.id, { name: 'Sneaky', kind: 'active' }), /.+/);
-        await refusedWith(fx.repo.updateBoard(owner, board.id, { expectedVersion: 1, name: 'Renamed' }), /.+/);
-        await refusedWith(fx.repo.addProjectMember(owner, board.id, fx.memberId), /.+/);
-        await refusedWith(fx.repo.deleteBoard(owner, board.id, { expectedVersion: 1 }), /.+/);
+        const staff = fx.staff;
+        expect(await boardNamesFor(staff)).not.toContain('Owner off the list');
+        expect(await fx.repo.listTasks(staff.userId, staff.orgId, board.id)).toEqual([]);
+        await refusedWith(fx.repo.createTask(staff, board.id, taskInput(todo.id)), /.+/);
 
-        expect(await tasksOf(board)).toEqual([]);
-        expect(await boardNamesFor(fx.actor)).toContain('Owner off the list');
         expect((await membersOf(board)).map(m => m.personId)).toEqual([fx.actor.userId]);
       });
 

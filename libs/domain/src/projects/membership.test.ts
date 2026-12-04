@@ -40,8 +40,8 @@ describe('an owner as a project participant', () => {
     ).toBe(true);
   });
 
-  it('cannot see a project another person made unless they are added to it', () => {
-    expect(canSeeProject(as('owner'), false)).toBe(false);
+  it('sees a project another person made, as an admin does', () => {
+    expect(canSeeProject(as('owner'), false)).toBe(true);
   });
 });
 
@@ -68,8 +68,8 @@ describe('canSeeProject', () => {
     expect(canSeeProject(as('admin'), true)).toBe(true);
   });
 
-  it('lets an owner see a project only as a member (owners are participants, like staff)', () => {
-    expect(canSeeProject(as('owner'), false)).toBe(false);
+  it('lets an owner see every project, member or not, as an admin does', () => {
+    expect(canSeeProject(as('owner'), false)).toBe(true);
     expect(canSeeProject(as('owner'), true)).toBe(true);
   });
 
