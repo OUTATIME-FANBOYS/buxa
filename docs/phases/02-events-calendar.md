@@ -90,4 +90,4 @@ The names are the file format and are not renamed. `class_name` is the name of t
 
 ### Not in this feature
 
-Room and instructor double-booking across the whole day (phase 5), PDF parsing, and images of schedules.
+Room and instructor double-booking across the whole day (post-release, `docs/postrelease/01-scheduling.md`), PDF parsing, and images of schedules.

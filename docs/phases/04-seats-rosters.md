@@ -107,7 +107,7 @@ Built on branch `v0.4/fix/teacher-person-link`. Decision (owner): a class's teac
 
 ## Not in this phase
 
-Automatic group creation or auto-assignment (phase 5), transport, meal plans, medical grouping.
+Automatic group creation or auto-assignment (post-release, `docs/postrelease/01-scheduling.md`), transport, meal plans, medical grouping.
 
 ## Open for review
 

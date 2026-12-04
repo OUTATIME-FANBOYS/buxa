@@ -1,11 +1,11 @@
-# Phase 6: communications, parent and instructor portals, waivers and reports
+# Phase 5: communications, parent and instructor portals, waivers and reports
 
 Status: **spec for review. Not started**, except the PWA manifest and install hint (see "Staff mobile app" below). Roadmap row: "Comms & extras: reminders, waivers, parent portal, reports."
 Depends on: phases 3 and 4. The parent portal is the largest part and needs the privacy review before real data (see `docs/security.md`).
 
 ## Moved from phase 3: price display on registration
 
-A price is stored per session (migration 0024) with an optional early-bird amount and last day, in the camp's time zone. It is shown on the session and class screens already. Still to do: show the price to a family on the registration form, with the early-bird rule applied. Nothing is charged until phase 9.
+A price is stored per session (migration 0024) with an optional early-bird amount and last day, in the camp's time zone. It is shown on the session and class screens already. Still to do: show the price to a family on the registration form, with the early-bird rule applied. Nothing is charged until phase 8.
 
 ## Words we use
 

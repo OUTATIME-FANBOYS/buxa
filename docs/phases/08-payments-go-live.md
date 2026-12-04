@@ -1,7 +1,7 @@
-# Phase 9: payments and go-live
+# Phase 8: payments and go-live
 
 Status: **spec for review. No code yet.** Roadmap row: "Payments & go-live: Stripe Connect payments, refunds, and every security item needed for real children's data."
-Depends on: every earlier phase, and phase 8 (plans to charge for). Until this phase is done, the app runs on demo and mock data only (see the real data rule in `docs/ROADMAP.md`).
+Depends on: every earlier phase, and phase 7 (plans to charge for). Until this phase is done, the app runs on demo and mock data only (see the real data rule in `docs/ROADMAP.md`).
 
 ## Part A: payments
 
@@ -62,5 +62,5 @@ Multi-currency, instalment plans, school invoices, medical records, photos.
 
 ## Open for review
 
-- Whether payments go live before the parent portal (phase 6) or after it.
+- Whether payments go live before the parent portal (phase 5) or after it.
 - Which camp (pilot) goes live first, and what its data is.
