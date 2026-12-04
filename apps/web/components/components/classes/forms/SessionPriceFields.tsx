@@ -29,7 +29,11 @@ export function SessionPriceFields({
   error: (name: string) => string | null | undefined;
   defaults?: SessionPriceDefaults;
 }) {
-  const [discountType, setDiscountType] = useState<DiscountChoice | null>(defaults.discountType ?? null);
+  // Percentage is shown first. It is posted only once a discount value or end date is entered (see the hidden input below).
+  const [discountType, setDiscountType] = useState<DiscountChoice>(defaults.discountType ?? 'percentage');
+  const [discountValueText, setDiscountValueText] = useState(defaults.discountValue ?? '');
+  const [discountUntilSet, setDiscountUntilSet] = useState(Boolean(defaults.discountUntil));
+  const discountStarted = discountValueText.trim() !== '' || discountUntilSet;
   const headingId = useId();
 
   return (
@@ -69,15 +73,15 @@ export function SessionPriceFields({
           <Segmented<DiscountChoice>
             label="Discount type"
             className="buxa:h-[var(--control-h)] buxa:w-full"
-            value={discountType ?? ('' as DiscountChoice)}
+            value={discountType}
             onChange={setDiscountType}
             options={[
               { value: 'percentage', label: 'Percentage' },
               { value: 'amount', label: 'Amount' },
             ]}
           />
-          {/* The chosen type travels with the form. Blank (no discount) posts an empty value, which the server reads as none. */}
-          <input type="hidden" name="discountType" value={discountType ?? ''} />
+          {/* The type travels with the form only once a discount is started. Otherwise it posts blank, which the server reads as none. */}
+          <input type="hidden" name="discountType" value={discountStarted ? discountType : ''} />
           {error('discountType') && (
             <p className="class-helper" role="status">
               {error('discountType')}
@@ -93,11 +97,13 @@ export function SessionPriceFields({
           maxLength={20}
           autoComplete="off"
           defaultValue={defaults.discountValue}
+          onChange={setDiscountValueText}
         />
         <DatePicker
           label="Discount applies until"
           name="discountUntil"
           defaultValue={defaults.discountUntil ?? null}
+          onChange={until => setDiscountUntilSet(until !== null)}
           error={error('discountUntil')}
         />
       </div>
