@@ -96,7 +96,7 @@ describe('ProjectDialog', () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'Lake week');
       name.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const [me, ana] = fixturePeople;
+    const [, ana] = fixturePeople;
     // The creator is a locked chip, never an option, so the dropdown holds only the other people.
     const search = document.querySelector<HTMLInputElement>('input[type="search"]');
     act(() => search?.focus());
