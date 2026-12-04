@@ -117,6 +117,8 @@ export interface TaskFields {
 export interface ActivityLine {
   verb: string;
   detail: string;
+  /** The column the line names (a column line, or a task moved to or created in a column). The purge scrubs it with the column. */
+  columnId?: string;
 }
 
 /**
@@ -144,7 +146,7 @@ export function describeTaskChanges(before: TaskFields, after: TaskFields, reord
     lines.push({ verb: after.archived ? 'archived' : 'restored', detail: '' });
   }
   if (before.columnId !== after.columnId) {
-    lines.push({ verb: 'moved', detail: `to ${after.columnName}` });
+    lines.push({ verb: 'moved', detail: `to ${after.columnName}`, columnId: after.columnId });
   } else if (reordered) {
     lines.push({ verb: 'reordered', detail: '' });
   }

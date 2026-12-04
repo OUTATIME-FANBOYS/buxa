@@ -142,7 +142,7 @@ describe('describeTaskChanges', () => {
   it('names the column a task moved to, and not a reorder', () => {
     const moved = { ...base, columnId: 'done', columnName: 'Done' };
 
-    expect(describeTaskChanges(base, moved, true)).toEqual([{ verb: 'moved', detail: 'to Done' }]);
+    expect(describeTaskChanges(base, moved, true)).toEqual([{ verb: 'moved', detail: 'to Done', columnId: 'done' }]);
   });
 
   it('logs a reorder inside one column', () => {

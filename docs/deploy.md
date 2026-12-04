@@ -157,6 +157,14 @@ The job runs as one member of each camp that has expired holds, because row-leve
 - **Schedule:** `apps/web/vercel.json` runs it once a day at 12:00 UTC: `"crons": [{ "path": "/api/cron/close-visits", "schedule": "0 12 * * *" }]`. Each run closes every open camper visit whose camp-local 23:00 has passed, so one daily run covers all camps (their times are in different zones). Visits from a night stay on the on-site list until that run. Hobby allows daily cron jobs only. The 10-minute run is the Cloudflare Worker in `apps/ops/cloudflare-cron` (see its README), which calls this route every 10 minutes; the Vercel daily cron stays as a fallback, because the close is idempotent.
 - **Migration:** 0075 adds `buxa_camps_with_open_camper_visits()`, a definer function that returns only camp ids, one member and the zone. Apply it with the other migrations before the schedule goes live.
 
+## Scheduled job: staff board purge (migration 0008)
+
+`GET /api/cron/purge-deleted-board-rows` removes the staff board tasks and columns deleted more than 30 days ago, one camp at a time, each under that camp's row-level security (see `docs/security.md`, section 9). It writes one `board.purge` audit row per camp per run, with counts only.
+
+- **Secret:** `CRON_SECRET`, the same variable as the jobs above. With none set the route answers 503 and purges nothing; a missing or wrong bearer token gets 401.
+- **Schedule:** none. The route is not in `apps/web/vercel.json`, and preview runs are manual: call it with `Authorization: Bearer <CRON_SECRET>` from a machine that holds the secret, and read the counts in the response. Scheduling it is a later decision.
+- **Migration:** 0008 drops the owner-level purge (0005, never released) and adds `buxa_orgs_with_purgeable_board_rows()`, a definer function that returns only the camps with a task or column past the retention, with one owner or admin id each.
+
 ## Phase 3 migrations (0023 to 0040)
 
 Migrations `0023` to `0040` add registration forms and registrations, session prices (`0024`, later moved to classes and then removed in v0.4; see `docs/phases/03-registration.md`), seat holds, the teacher role and its assignments and options, the calendar feeds, public session pages, confirmation, notifications, the session delete guard, teacher invites, owner role changes and owner person delete. Each is one transaction, and a production build applies them in order, as described above.
