@@ -7,7 +7,7 @@ import {
   isSubtaskNotFound,
 } from '../../../kanban/errors';
 import type { ActionOutcome } from '@buxa/shared';
-import type { Task } from '@buxa/contracts';
+import type { Board, Column, Task } from '@buxa/contracts';
 
 export const NO_CAMP = 'Choose a camp first.';
 export const BAD_ID = 'That item is not valid.';
@@ -27,6 +27,19 @@ export interface KanbanConflict {
 
 /** What a task update or move hands back: the saved task, a conflict, or one of the refusals. */
 export type TaskWriteOutcome = ActionOutcome<Task> | KanbanConflict;
+
+/** A column or board save refused because it changed since the screen read it. The same shape as KanbanConflict, for the column or board. */
+export interface ColumnConflict {
+  kind: 'conflict';
+  currentVersion: number;
+  column: Column;
+}
+
+export interface BoardConflict {
+  kind: 'conflict';
+  currentVersion: number;
+  board: Board;
+}
 
 /**
  * Turns the failures a person can cause into the outcome the board shows. 403 is a permission refusal (the service's message, which

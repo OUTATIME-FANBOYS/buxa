@@ -3,35 +3,58 @@ import type { Actor } from '@buxa/domain';
 import {
   datesInOrder,
   DUE_BEFORE_START,
+  type Board,
+  type BoardDeleteInput,
   type BoardInput,
+  type BoardUpdateInput,
+  type Column,
   type ColumnInput,
-  type ColumnPatch,
+  type ColumnMoveInput,
+  type ColumnUpdateInput,
   type CommentInput,
+  type DeleteColumnInput,
   type SubtaskInput,
   type TaskCreateInput,
   type TaskUpdateInput,
 } from '@buxa/contracts';
 import {
   BoardNotFoundError,
+  BoardVersionConflictError,
   ColumnNotFoundError,
+  ColumnVersionConflictError,
   KanbanValidationError,
   SubtaskNotFoundError,
   TaskNotFoundError,
   TaskVersionConflictError,
 } from './errors';
-import { readBoard, readTask } from './PgKanbanReads';
-import { DEFAULT_COLUMNS, describeTaskChanges, positionFor, type ActivityLine, type TaskFields } from './rules';
+import { readBoard, readColumn, readTask } from './PgKanbanReads';
+import {
+  columnOrderAfterMove,
+  DEFAULT_COLUMNS,
+  describeTaskChanges,
+  EXPIRED_RESTORE,
+  isRestoreExpired,
+  placeInColumn,
+  type ActivityLine,
+  type TaskFields,
+} from './rules';
 
 /*
  * Writes for the staff board. Each function runs inside the caller's withOrg transaction (row-level security applies) and writes its
  * activity line in that same transaction. A missing or invisible row is reported with the domain error, after nothing is written.
+ *
+ * Concurrency. A version is checked against a row that this transaction has locked (FOR UPDATE), so two saves from one version cannot
+ * both pass. Positions in a column are placed under a per-column advisory lock, so two tasks dropped into one gap are placed one after
+ * the other and cannot both take the midpoint. The lock is taken by key, not by row, because a staff role may move tasks but has no
+ * update right on the column row.
  */
 
 interface ColumnRecord {
   id: string;
+  version: number;
   board_id: string;
   name: string;
-  kind: 'open' | 'active' | 'done';
+  kind: Column['kind'];
   position: number;
 }
 
@@ -51,7 +74,7 @@ interface TaskRecord {
   completed_at: Date | null;
 }
 
-/** The task a line is about. A deleted task has no id any more; its line keeps the title it had. */
+/** The task a line is about. A deleted task keeps its id (its row is kept); its line keeps the title it had. */
 export interface ActivityTask {
   taskId: string | null;
   taskTitle: string | null;
@@ -96,6 +119,61 @@ export async function insertBoard(db: PoolClient, actor: Actor, input: BoardInpu
   return boardId;
 }
 
+/**
+ * Changes a board's own fields. The board row is locked, so the version is checked against the stored row. A change that alters no
+ * value writes nothing and keeps the version.
+ */
+export async function updateBoardRow(
+  db: PoolClient,
+  actor: Actor,
+  boardId: string,
+  patch: BoardUpdateInput,
+): Promise<void> {
+  const row = await lockBoardRow(db, boardId);
+  if (row.version !== patch.expectedVersion) {
+    throw new BoardVersionConflictError(row.version, await requireBoardView(db, boardId));
+  }
+  const name = patch.name ?? row.name;
+  const description = patch.description ?? row.description;
+  const deadline = patch.deadline !== undefined ? patch.deadline : row.deadline;
+  const lines: ActivityLine[] = [];
+  if (name !== row.name) {
+    lines.push({ verb: 'renamed board', detail: `from “${row.name}”` });
+  }
+  if (description !== row.description) {
+    lines.push({ verb: 'edited the description of board', detail: '' });
+  }
+  if (deadline !== row.deadline) {
+    lines.push({ verb: 'changed the deadline of board', detail: deadline ?? 'none' });
+  }
+  if (lines.length === 0) {
+    return;
+  }
+  await db.query(`UPDATE boards SET name = $2, description = $3, deadline = $4, version = version + 1 WHERE id = $1`, [
+    boardId,
+    name,
+    description,
+    deadline,
+  ]);
+  for (const line of lines) {
+    await logActivity(db, actor, boardId, line);
+  }
+}
+
+/**
+ * Removes a board with its columns, tasks and activity (the foreign keys cascade). The version is checked against the locked row first.
+ */
+export async function deleteBoardRow(db: PoolClient, boardId: string, input: BoardDeleteInput): Promise<void> {
+  const row = await lockBoardRow(db, boardId);
+  if (row.version !== input.expectedVersion) {
+    throw new BoardVersionConflictError(row.version, await requireBoardView(db, boardId));
+  }
+  const { rowCount } = await db.query(`DELETE FROM boards WHERE id = $1`, [boardId]);
+  if (rowCount !== 1) {
+    throw new BoardNotFoundError();
+  }
+}
+
 export async function insertColumn(db: PoolClient, actor: Actor, boardId: string, input: ColumnInput): Promise<string> {
   if (!(await readBoard(db, boardId))) {
     throw new BoardNotFoundError();
@@ -111,16 +189,30 @@ export async function insertColumn(db: PoolClient, actor: Actor, boardId: string
   return rows[0].id;
 }
 
+/**
+ * Changes a column. The version is checked against the locked row. A kind change re-applies the done rule to the tasks in the column,
+ * and each of those tasks' versions rises too.
+ */
 export async function updateColumnRow(
   db: PoolClient,
   actor: Actor,
   columnId: string,
-  patch: ColumnPatch,
+  patch: ColumnUpdateInput,
 ): Promise<void> {
-  const column = await requireColumn(db, columnId);
+  const column = await requireColumn(db, columnId, { lock: true });
+  if (column.version !== patch.expectedVersion) {
+    throw new ColumnVersionConflictError(column.version, await requireColumnView(db, columnId));
+  }
   const name = patch.name ?? column.name;
   const kind = patch.kind ?? column.kind;
-  await db.query(`UPDATE board_columns SET name = $2, kind = $3 WHERE id = $1`, [columnId, name, kind]);
+  if (name === column.name && kind === column.kind) {
+    return;
+  }
+  await db.query(`UPDATE board_columns SET name = $2, kind = $3, version = version + 1 WHERE id = $1`, [
+    columnId,
+    name,
+    kind,
+  ]);
   if (kind !== column.kind) {
     await db.query(
       `UPDATE tasks SET completed_at = CASE WHEN $2 = 'done' THEN COALESCE(completed_at, now()) ELSE NULL END,
@@ -137,36 +229,111 @@ export async function updateColumnRow(
   }
 }
 
+/**
+ * Places a column before another column of its board (last when none is named). The board row is locked first so two moves on one
+ * board run one after the other. A move that changes no order writes nothing.
+ */
+export async function moveColumnRow(
+  db: PoolClient,
+  actor: Actor,
+  columnId: string,
+  input: ColumnMoveInput,
+): Promise<void> {
+  const boardId = (await requireColumn(db, columnId)).board_id;
+  await lockBoardRow(db, boardId);
+  const column = await requireColumn(db, columnId, { lock: true });
+  if (column.version !== input.expectedVersion) {
+    throw new ColumnVersionConflictError(column.version, await requireColumnView(db, columnId));
+  }
+  const beforeColumnId = input.beforeColumnId ?? null;
+  if (beforeColumnId === columnId) {
+    throw new KanbanValidationError('Place the column somewhere else.');
+  }
+  if (beforeColumnId !== null) {
+    const target = await requireColumn(db, beforeColumnId);
+    if (target.board_id !== column.board_id) {
+      throw new ColumnNotFoundError();
+    }
+  }
+  const order = (
+    await db.query<{ id: string }>(
+      `SELECT id FROM board_columns WHERE board_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
+      [column.board_id],
+    )
+  ).rows.map(r => r.id);
+  const next = columnOrderAfterMove(order, columnId, beforeColumnId);
+  if (next.every((id, i) => id === order[i])) {
+    return;
+  }
+  for (const [i, id] of next.entries()) {
+    await db.query(`UPDATE board_columns SET position = $2 WHERE id = $1 AND position <> $2`, [id, i + 1]);
+  }
+  await db.query(`UPDATE board_columns SET version = version + 1 WHERE id = $1`, [columnId]);
+  await logActivity(db, actor, column.board_id, { verb: 'moved column', detail: column.name });
+}
+
+/**
+ * Soft-deletes a column: its tasks (live and deleted) move to the target column, which must be live and on the same board, and the
+ * column row keeps deleted_at. The version is checked against the locked row first.
+ */
 export async function deleteColumnRow(
   db: PoolClient,
   actor: Actor,
   columnId: string,
-  moveToColumnId: string,
+  input: DeleteColumnInput,
 ): Promise<void> {
-  const column = await requireColumn(db, columnId);
-  if (moveToColumnId === columnId) {
+  const column = await requireColumn(db, columnId, { lock: true });
+  if (column.version !== input.expectedVersion) {
+    throw new ColumnVersionConflictError(column.version, await requireColumnView(db, columnId));
+  }
+  if (input.moveToColumnId === columnId) {
     throw new KanbanValidationError('Move the tasks to a different column.');
   }
-  const target = await requireColumn(db, moveToColumnId);
+  const target = await requireColumn(db, input.moveToColumnId);
   if (target.board_id !== column.board_id) {
     throw new ColumnNotFoundError();
   }
+  await lockColumnPlacement(db, target.id);
   // Tasks keep their order: they are appended to the target in their current order, and done rules follow the target's kind.
   await db.query(
     `UPDATE tasks t SET column_id = $2,
             position = base.max_position + m.rn,
             completed_at = CASE WHEN $3 = 'done' THEN COALESCE(t.completed_at, now()) ELSE NULL END,
             version = t.version + 1
-       FROM (SELECT id, row_number() OVER (ORDER BY position) AS rn FROM tasks WHERE column_id = $1) m,
+       FROM (SELECT id, row_number() OVER (ORDER BY position, id) AS rn FROM tasks WHERE column_id = $1) m,
             (SELECT COALESCE(MAX(position), 0) AS max_position FROM tasks WHERE column_id = $2) base
       WHERE t.id = m.id`,
     [columnId, target.id, target.kind],
   );
-  await db.query(`DELETE FROM board_columns WHERE id = $1`, [columnId]);
+  await db.query(`UPDATE board_columns SET deleted_at = now(), version = version + 1 WHERE id = $1`, [columnId]);
   await logActivity(db, actor, column.board_id, {
     verb: 'deleted column',
     detail: `${column.name}, tasks moved to ${target.name}`,
   });
+}
+
+/** Brings a soft-deleted column back to the end of its board. Refused after the restore window. */
+export async function restoreColumnRow(db: PoolClient, actor: Actor, columnId: string): Promise<void> {
+  const row = (
+    await db.query<{ board_id: string; name: string; deleted_at: Date }>(
+      `SELECT board_id, name, deleted_at FROM board_columns WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`,
+      [columnId],
+    )
+  ).rows[0];
+  if (!row) {
+    throw new ColumnNotFoundError();
+  }
+  if (isRestoreExpired(row.deleted_at.toISOString())) {
+    throw new KanbanValidationError(EXPIRED_RESTORE);
+  }
+  await db.query(
+    `UPDATE board_columns
+        SET deleted_at = NULL, version = version + 1,
+            position = (SELECT COALESCE(MAX(position), 0) + 1 FROM board_columns WHERE board_id = $2)
+      WHERE id = $1`,
+    [columnId, row.board_id],
+  );
+  await logActivity(db, actor, row.board_id, { verb: 'restored column', detail: row.name });
 }
 
 export async function insertTask(
@@ -183,11 +350,12 @@ export async function insertTask(
     throw new ColumnNotFoundError();
   }
   await assertCampMember(db, actor, input.assigneeId);
+  await lockColumnPlacement(db, column.id);
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO tasks (org_id, board_id, column_id, title, description, priority, assignee_id, start_on, due_on,
                         position, archived, completed_at, created_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-             (SELECT COALESCE(MAX(position), 0) + 1 FROM tasks WHERE column_id = $3), false,
+             (SELECT COALESCE(MAX(position), 0) + 1 FROM tasks WHERE column_id = $3 AND deleted_at IS NULL), false,
              CASE WHEN $10 = 'done' THEN now() ELSE NULL END, $11)
      RETURNING id`,
     [
@@ -218,8 +386,9 @@ export async function insertTask(
 /**
  * Changes a task. The row is locked first, so two edits to one task run one after the other, and the version is checked against the
  * locked row: a stale `expectedVersion` throws TaskVersionConflictError before anything is written. A column change or a
- * `beforeTaskId` places the task; the activity lines are those of describeTaskChanges. A saved change adds 1 to the version in the
- * same statement; a change with no new value writes nothing and keeps the version.
+ * `beforeTaskId` places the task under the target column's placement lock; when the gap there is too small the column is renumbered
+ * in the same transaction (see placeInColumn). The activity lines are those of describeTaskChanges. A saved change adds 1 to the version
+ * in the same statement; a change with no new value writes nothing and keeps the version.
  */
 export async function updateTaskRow(
   db: PoolClient,
@@ -247,17 +416,21 @@ export async function updateTaskRow(
   const moving = target.id !== task.column_id;
   let position = task.position;
   if (moving || reordering) {
+    await lockColumnPlacement(db, target.id);
     const siblings = (
       await db.query<{ id: string; position: number }>(
-        `SELECT id, position FROM tasks WHERE column_id = $1 AND id <> $2`,
+        `SELECT id, position FROM tasks WHERE column_id = $1 AND id <> $2 AND deleted_at IS NULL`,
         [target.id, taskId],
       )
     ).rows;
-    const placed = positionFor(siblings, patch.beforeTaskId ?? null);
+    const placed = placeInColumn(siblings, patch.beforeTaskId ?? null);
     if (placed === undefined) {
       throw new TaskNotFoundError();
     }
-    position = placed;
+    position = placed.position;
+    for (const [id, pos] of placed.reassign) {
+      await db.query(`UPDATE tasks SET position = $2 WHERE id = $1`, [id, pos]);
+    }
   }
   const before: TaskFields = fieldsOf(task, current.name, current.id);
   const after: TaskFields = {
@@ -301,14 +474,50 @@ export async function updateTaskRow(
   }
 }
 
+/**
+ * Soft-deletes a task: deleted_at is set and the version rises, the row (with its subtasks and comments) stays. The activity line keeps
+ * the task id and title. Staff may not do this: the soft-delete trigger refuses a change of deleted_at unless the role is admin or owner.
+ */
 export async function deleteTaskRow(db: PoolClient, actor: Actor, taskId: string): Promise<void> {
   const task = await requireTask(db, taskId);
-  const { rowCount } = await db.query(`DELETE FROM tasks WHERE id = $1`, [taskId]);
-  if (rowCount !== 1) {
-    // Row-level security hides the task from a role that may not delete it (tasks:delete is admin and up).
+  await db.query(`UPDATE tasks SET deleted_at = now(), version = version + 1 WHERE id = $1`, [taskId]);
+  await logActivity(db, actor, task.board_id, { verb: 'deleted', detail: '' }, { taskId, taskTitle: task.title });
+}
+
+/**
+ * Brings a soft-deleted task back to the end of its column. Refused after the restore window, and when its column is itself deleted
+ * (the column must be restored first). The column's placement lock is taken, so the task lands after every task placed before it.
+ */
+export async function restoreTaskRow(db: PoolClient, actor: Actor, taskId: string): Promise<void> {
+  const row = (
+    await db.query<{ board_id: string; column_id: string; title: string; deleted_at: Date }>(
+      `SELECT board_id, column_id, title, deleted_at FROM tasks WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`,
+      [taskId],
+    )
+  ).rows[0];
+  if (!row) {
     throw new TaskNotFoundError();
   }
-  await logActivity(db, actor, task.board_id, { verb: 'deleted', detail: '' }, { taskId: null, taskTitle: task.title });
+  if (isRestoreExpired(row.deleted_at.toISOString())) {
+    throw new KanbanValidationError(EXPIRED_RESTORE);
+  }
+  const column = await readColumn(db, row.column_id);
+  if (!column) {
+    throw new KanbanValidationError('Restore its column first.');
+  }
+  await lockColumnPlacement(db, column.id);
+  const siblings = (
+    await db.query<{ id: string; position: number }>(
+      `SELECT id, position FROM tasks WHERE column_id = $1 AND deleted_at IS NULL`,
+      [column.id],
+    )
+  ).rows;
+  const placed = placeInColumn(siblings, null);
+  await db.query(`UPDATE tasks SET deleted_at = NULL, position = $2, version = version + 1 WHERE id = $1`, [
+    taskId,
+    placed?.position ?? 1,
+  ]);
+  await logActivity(db, actor, row.board_id, { verb: 'restored task', detail: '' }, { taskId, taskTitle: row.title });
 }
 
 export async function insertComment(
@@ -381,12 +590,66 @@ export async function toggleSubtaskRow(
   return { id: found.id, title: found.title, done };
 }
 
-/** Reads a column the user can see. No lock: a staff role may add tasks but cannot update columns, so it must not lock them. */
-async function requireColumn(db: PoolClient, columnId: string): Promise<ColumnRecord> {
+/**
+ * Takes the placement lock of a column for the rest of the transaction. Two transactions placing tasks in one column queue here, so the
+ * second reads the first one's positions. Keyed by the column id, so it works for any role (no update right on the column is needed).
+ */
+async function lockColumnPlacement(db: PoolClient, columnId: string): Promise<void> {
+  await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`kanban-column-placement:${columnId}`]);
+}
+
+/** Locks a board row for the rest of the transaction (admins only, through the board update policy) and returns its version fields. */
+async function lockBoardRow(
+  db: PoolClient,
+  boardId: string,
+): Promise<{ version: number; name: string; description: string; deadline: string | null }> {
   const row = (
-    await db.query<ColumnRecord>(`SELECT id, board_id, name, kind, position FROM board_columns WHERE id = $1`, [
-      columnId,
-    ])
+    await db.query<{ version: number; name: string; description: string; deadline: string | null }>(
+      `SELECT version, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline FROM boards WHERE id = $1 FOR UPDATE`,
+      [boardId],
+    )
+  ).rows[0];
+  if (!row) {
+    throw new BoardNotFoundError();
+  }
+
+  return row;
+}
+
+async function requireBoardView(db: PoolClient, boardId: string): Promise<Board> {
+  const board = await readBoard(db, boardId);
+  if (!board) {
+    throw new BoardNotFoundError();
+  }
+
+  return board;
+}
+
+async function requireColumnView(db: PoolClient, columnId: string): Promise<Column> {
+  const column = await readColumn(db, columnId);
+  if (!column) {
+    throw new ColumnNotFoundError();
+  }
+
+  return column;
+}
+
+/**
+ * Reads a live column the user can see. With `lock`, the row is locked for the rest of the transaction (the version check and the write
+ * then see the same row); only admins hold the update right on columns, so the lock is taken only by column changes.
+ */
+async function requireColumn(
+  db: PoolClient,
+  columnId: string,
+  options: { lock?: boolean } = {},
+): Promise<ColumnRecord> {
+  const row = (
+    await db.query<ColumnRecord>(
+      `SELECT id, version, board_id, name, kind, position FROM board_columns WHERE id = $1 AND deleted_at IS NULL${
+        options.lock ? ' FOR UPDATE' : ''
+      }`,
+      [columnId],
+    )
   ).rows[0];
   if (!row) {
     throw new ColumnNotFoundError();
@@ -395,13 +658,14 @@ async function requireColumn(db: PoolClient, columnId: string): Promise<ColumnRe
   return row;
 }
 
+/** Reads a live task for an edit, with its row locked. Soft-deleted tasks read as missing. */
 async function requireTask(db: PoolClient, taskId: string): Promise<TaskRecord & { title: string }> {
   const row = (
     await db.query<TaskRecord & { title: string }>(
       `SELECT id, version, board_id, column_id, title, description, priority, assignee_id,
               to_char(start_on, 'YYYY-MM-DD') AS start, to_char(due_on, 'YYYY-MM-DD') AS due,
               position, archived, completed_at
-         FROM tasks WHERE id = $1 FOR UPDATE`,
+         FROM tasks WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
       [taskId],
     )
   ).rows[0];

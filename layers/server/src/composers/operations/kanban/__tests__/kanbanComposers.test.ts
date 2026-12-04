@@ -26,8 +26,11 @@ const { loadBoard } = await import('../loadBoard');
 const { loadActivity } = await import('../loadActivity');
 const { loadBoardChanges } = await import('../loadBoardChanges');
 const { createBoardAction } = await import('../createBoardAction');
-const { createColumnAction, updateColumnAction, deleteColumnAction } = await import('../columnActions');
-const { createTaskAction, updateTaskAction, moveTaskAction, deleteTaskAction } = await import('../taskActions');
+const { createColumnAction, updateColumnAction, moveColumnAction, deleteColumnAction, restoreColumnAction } =
+  await import('../columnActions');
+const { updateBoardAction, deleteBoardAction } = await import('../boardActions');
+const { createTaskAction, updateTaskAction, moveTaskAction, deleteTaskAction, restoreTaskAction } =
+  await import('../taskActions');
 const { addCommentAction, addSubtaskAction, toggleSubtaskAction } = await import('../taskDetailActions');
 const { NO_CAMP, BAD_ID } = await import('../failures');
 
@@ -198,11 +201,73 @@ describe('staff board actions: happy path', () => {
       throw new Error('unreachable');
     }
 
-    expect(await deleteColumnAction(review.value.id, { moveToColumnId: todo.id })).toEqual({
+    expect(await deleteColumnAction(review.value.id, { expectedVersion: 1, moveToColumnId: todo.id })).toEqual({
       kind: 'ok',
       value: undefined,
     });
-    expect(await updateColumnAction(review.value.id, { name: 'Gone' })).toMatchObject({ kind: 'invalid' });
+    expect(await updateColumnAction(review.value.id, { expectedVersion: 1, name: 'Gone' })).toMatchObject({
+      kind: 'invalid',
+    });
+  });
+
+  it('a stale column save comes back as a conflict with the stored column, and nothing is written', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('admin');
+
+    expect(await updateColumnAction(todo.id, { expectedVersion: 1, name: 'Doing' })).toMatchObject({
+      kind: 'ok',
+      value: { name: 'Doing', version: 2 },
+    });
+    expect(await updateColumnAction(todo.id, { expectedVersion: 1, name: 'Stale' })).toEqual({
+      kind: 'conflict',
+      currentVersion: 2,
+      column: { id: todo.id, name: 'Doing', kind: 'open', version: 2 },
+    });
+    expect(await moveColumnAction(todo.id, { expectedVersion: 1, beforeColumnId: null })).toMatchObject({
+      kind: 'conflict',
+      currentVersion: 2,
+    });
+    expect(
+      await deleteColumnAction(todo.id, { expectedVersion: 1, moveToColumnId: board.columns[0].id }),
+    ).toMatchObject({ kind: 'conflict', currentVersion: 2 });
+  });
+
+  it('a stale board save or delete comes back as a conflict with the stored board', async () => {
+    const { board } = await seedBoard();
+    signedInAs('admin');
+
+    expect(await updateBoardAction(board.id, { expectedVersion: 1, name: 'Summer 2027 final' })).toMatchObject({
+      kind: 'ok',
+      value: { name: 'Summer 2027 final', version: 2 },
+    });
+    expect(await deleteBoardAction(board.id, { expectedVersion: 1 })).toMatchObject({
+      kind: 'conflict',
+      currentVersion: 2,
+      board: { id: board.id, name: 'Summer 2027 final' },
+    });
+    expect(await deleteBoardAction(board.id, { expectedVersion: 2 })).toEqual({ kind: 'ok', value: undefined });
+  });
+
+  it('a deleted task is restored by its id, and a deleted column by its id', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('admin');
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Restore me' });
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+
+    expect(await deleteTaskAction(created.value.id)).toEqual({ kind: 'ok', value: undefined });
+    expect(await restoreTaskAction(created.value.id)).toMatchObject({ kind: 'ok', value: { title: 'Restore me' } });
+
+    const review = await createColumnAction(board.id, { name: 'Review', kind: 'active' });
+    if (review.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+    expect(await deleteColumnAction(review.value.id, { expectedVersion: 1, moveToColumnId: todo.id })).toEqual({
+      kind: 'ok',
+      value: undefined,
+    });
+    expect(await restoreColumnAction(review.value.id)).toMatchObject({ kind: 'ok', value: { name: 'Review' } });
   });
 });
 

@@ -4,13 +4,20 @@ import { createBoardAction as createBoardActionImpl } from '@buxa/server/compose
 import {
   createColumnAction as createColumnActionImpl,
   updateColumnAction as updateColumnActionImpl,
+  moveColumnAction as moveColumnActionImpl,
   deleteColumnAction as deleteColumnActionImpl,
+  restoreColumnAction as restoreColumnActionImpl,
 } from '@buxa/server/composers/operations/kanban/columnActions';
+import {
+  updateBoardAction as updateBoardActionImpl,
+  deleteBoardAction as deleteBoardActionImpl,
+} from '@buxa/server/composers/operations/kanban/boardActions';
 import {
   createTaskAction as createTaskActionImpl,
   updateTaskAction as updateTaskActionImpl,
   moveTaskAction as moveTaskActionImpl,
   deleteTaskAction as deleteTaskActionImpl,
+  restoreTaskAction as restoreTaskActionImpl,
 } from '@buxa/server/composers/operations/kanban/taskActions';
 import {
   addCommentAction as addCommentActionImpl,
@@ -48,8 +55,28 @@ export async function updateColumnAction(...args: Parameters<typeof updateColumn
   return updateColumnActionImpl(...args);
 }
 
+export async function moveColumnAction(...args: Parameters<typeof moveColumnActionImpl>) {
+  return moveColumnActionImpl(...args);
+}
+
 export async function deleteColumnAction(...args: Parameters<typeof deleteColumnActionImpl>) {
   return deleteColumnActionImpl(...args);
+}
+
+export async function restoreColumnAction(...args: Parameters<typeof restoreColumnActionImpl>) {
+  return restoreColumnActionImpl(...args);
+}
+
+export async function updateBoardAction(...args: Parameters<typeof updateBoardActionImpl>) {
+  return updateBoardActionImpl(...args);
+}
+
+export async function deleteBoardAction(...args: Parameters<typeof deleteBoardActionImpl>) {
+  return deleteBoardActionImpl(...args);
+}
+
+export async function restoreTaskAction(...args: Parameters<typeof restoreTaskActionImpl>) {
+  return restoreTaskActionImpl(...args);
 }
 
 export async function createTaskAction(...args: Parameters<typeof createTaskActionImpl>) {
