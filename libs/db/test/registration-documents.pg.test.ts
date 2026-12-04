@@ -83,6 +83,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0010_board_seed_marker.sql',
       '0011_project_access.sql',
       '0012_project_access_update.sql',
+      '0013_owner_sees_all_projects.sql',
     ]);
   });
 

@@ -723,7 +723,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   }
 
   /**
-   * Whether the login may see the project: the same rule as can_see_project in migration 0007, read from libs/domain. An admin sees every project;
+   * Whether the login may see the project: the same rule as can_see_project in migration 0013, read from libs/domain. An admin and an owner see every project;
    * everyone else, owners included, sees it only as a project member.
    */
   private canSee(orgId: string, userId: string, boardId: string): boolean {

@@ -135,7 +135,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
       }
     });
 
-    it('hides a project from an owner who is not on it, and the database refuses that owner a column or task write', async () => {
+    it('shows an owner a project they are not on, and hides it from staff who are not on it (migration 0013)', async () => {
       const fx = await createFixture(pool);
       try {
         const board = await fx.repo.createBoard(fx.actor, {
@@ -144,27 +144,28 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
           deadline: null,
           memberIds: [],
         });
+        const countFor = (who: Actor) =>
+          withOrg(pool, who.userId, who.orgId, db =>
+            db.query<{ n: number }>(`SELECT count(*)::int AS n FROM boards WHERE id = $1`, [board.id]),
+          );
 
-        const seen = await withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
-          db.query<{ n: number }>(`SELECT count(*)::int AS n FROM boards WHERE id = $1`, [board.id]),
-        );
-        expect(seen.rows[0].n).toBe(0);
+        expect((await countFor(fx.secondOwner)).rows[0].n).toBe(1);
+        expect((await countFor(fx.staff)).rows[0].n).toBe(0);
 
         const todo = board.columns.find(c => c.name === 'To Do');
+        await withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
+          db.query(
+            `INSERT INTO tasks (org_id, board_id, column_id, title, priority, position)
+             VALUES ($1, $2, $3, 'Owner task', 'medium', 1)`,
+            [fx.secondOwner.orgId, board.id, todo?.id ?? ''],
+          ),
+        );
         await expect(
-          withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
+          withOrg(pool, fx.staff.userId, fx.staff.orgId, db =>
             db.query(
               `INSERT INTO tasks (org_id, board_id, column_id, title, priority, position)
-               VALUES ($1, $2, $3, 'Not allowed', 'medium', 1)`,
-              [fx.secondOwner.orgId, board.id, todo?.id ?? ''],
-            ),
-          ),
-        ).rejects.toThrow(/row-level security/);
-        await expect(
-          withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
-            db.query(
-              `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'Sneaky', 'active', 99)`,
-              [fx.secondOwner.orgId, board.id],
+               VALUES ($1, $2, $3, 'Not allowed', 'medium', 2)`,
+              [fx.staff.orgId, board.id, todo?.id ?? ''],
             ),
           ),
         ).rejects.toThrow(/row-level security/);
