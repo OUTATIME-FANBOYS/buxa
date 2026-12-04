@@ -58,7 +58,15 @@ export async function moveTaskAction(
   return writeTask([taskId, target.columnId], actor => getRuntime().services.kanban.updateTask(actor, taskId, patch));
 }
 
-/** Deletes a task with its subtasks and comments (its activity lines stay). Needs tasks:delete (admins and owners). */
+/**
+ * Deletes a task. It is a soft delete: the task leaves the board, its subtasks and comments are kept, and it can be restored within 30
+ * days (restoreTaskAction). Needs tasks:delete (admins and owners).
+ */
 export async function deleteTaskAction(taskId: string): Promise<ActionOutcome<void>> {
   return runKanbanAction([taskId], actor => getRuntime().services.kanban.deleteTask(actor, taskId));
+}
+
+/** Brings a task deleted within the last 30 days back to the end of its column. Needs tasks:delete (admins and owners). */
+export async function restoreTaskAction(taskId: string): Promise<ActionOutcome<Task>> {
+  return runKanbanAction([taskId], actor => getRuntime().services.kanban.restoreTask(actor, taskId));
 }

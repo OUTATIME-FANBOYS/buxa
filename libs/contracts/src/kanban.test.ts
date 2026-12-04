@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BoardInputSchema,
-  ColumnPatchSchema,
+  BoardUpdateInputSchema,
+  ColumnMoveInputSchema,
+  ColumnUpdateInputSchema,
   CommentInputSchema,
   DUE_BEFORE_START,
   SubtaskInputSchema,
@@ -90,8 +92,21 @@ describe('board, column, comment and subtask inputs', () => {
   });
 
   it('needs at least one field to change a column', () => {
-    expect(ColumnPatchSchema.safeParse({}).success).toBe(false);
-    expect(ColumnPatchSchema.safeParse({ kind: 'done' }).success).toBe(true);
+    expect(ColumnUpdateInputSchema.safeParse({ expectedVersion: 1 }).success).toBe(false);
+    expect(ColumnUpdateInputSchema.safeParse({ kind: 'done' }).success).toBe(false);
+    expect(ColumnUpdateInputSchema.safeParse({ expectedVersion: 1, kind: 'done' }).success).toBe(true);
+    expect(ColumnUpdateInputSchema.safeParse({ expectedVersion: 0, kind: 'done' }).success).toBe(false);
+    expect(ColumnMoveInputSchema.safeParse({ expectedVersion: 2, beforeColumnId: null }).success).toBe(true);
+  });
+
+  it('keeps a board edit to the fields it is allowed, and leaves an omitted description or deadline alone', () => {
+    expect(BoardUpdateInputSchema.safeParse({ expectedVersion: 1 }).success).toBe(false);
+    const renamed = BoardUpdateInputSchema.parse({ expectedVersion: 1, name: 'Summer 2027' });
+    expect(renamed).toEqual({ expectedVersion: 1, name: 'Summer 2027' });
+    expect(BoardUpdateInputSchema.parse({ expectedVersion: 1, deadline: null })).toEqual({
+      expectedVersion: 1,
+      deadline: null,
+    });
   });
 
   it('keeps comments and subtasks to their length limits', () => {

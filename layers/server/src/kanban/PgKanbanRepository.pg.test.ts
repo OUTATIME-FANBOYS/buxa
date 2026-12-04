@@ -5,7 +5,13 @@ import { migrate, withOrg } from '@buxa/db';
 import type { Actor, Role } from '@buxa/domain';
 import { kanbanRepositoryContract, type KanbanFixture } from './kanbanRepository.contract';
 import { PgKanbanRepository } from './PgKanbanRepository';
-import { KanbanValidationError, TaskNotFoundError, TaskVersionConflictError } from './errors';
+import { purgeDeletedBoardRows } from './PgKanbanPurge';
+import {
+  BoardVersionConflictError,
+  ColumnVersionConflictError,
+  KanbanValidationError,
+  TaskVersionConflictError,
+} from './errors';
 
 const url = process.env.DATABASE_URL;
 
@@ -133,7 +139,8 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
           due: null,
         });
 
-        await expect(fx.repo.deleteTask(fx.staff, task.id)).rejects.toBeInstanceOf(TaskNotFoundError);
+        // A soft delete is an update of the row. The staff update policy would allow it, so the soft-delete trigger refuses it.
+        await expect(fx.repo.deleteTask(fx.staff, task.id)).rejects.toThrow(/admin or owner/);
         expect(await fx.repo.listTasks(fx.staff.userId, fx.staff.orgId, board.id)).toHaveLength(1);
       } finally {
         await fx.close();
@@ -267,6 +274,206 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         expect(marker.revision).toBe(3);
         expect(marker.revision).toBe(direct.revision);
         expect(marker.changedAt).toBe(direct.changed_at.toISOString());
+      } finally {
+        await fx.close();
+      }
+    });
+  });
+
+  describe('positions, versions and soft delete, on the database', () => {
+    /** Runs one SQL statement as the camp member `actor` (row-level security applies), and returns its rows. */
+    const asMember = async <T extends object>(actor: Actor, sql: string, params: unknown[] = []): Promise<T[]> =>
+      (await withOrg(pool, actor.userId, actor.orgId, db => db.query<T>(sql, params))).rows;
+
+    it('places two simultaneous moves into one gap at distinct positions, both kept', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const backlog = board.columns.find(c => c.name === 'Backlog')?.id ?? '';
+        const input = (columnId: string, title: string) => ({
+          columnId,
+          title,
+          description: '',
+          priority: 'medium' as const,
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+        const a = await fx.repo.createTask(fx.actor, board.id, input(todo, 'A'));
+        const b = await fx.repo.createTask(fx.actor, board.id, input(todo, 'B'));
+        const x = await fx.repo.createTask(fx.actor, board.id, input(backlog, 'X'));
+        const y = await fx.repo.createTask(fx.actor, board.id, input(backlog, 'Y'));
+
+        // Both moves read the gap before B at the same time. The column's placement lock makes the second wait for the first.
+        const results = await Promise.allSettled([
+          fx.repo.updateTask(fx.actor, x.id, { expectedVersion: 1, columnId: todo, beforeTaskId: b.id }),
+          fx.repo.updateTask(fx.actor, y.id, { expectedVersion: 1, columnId: todo, beforeTaskId: b.id }),
+        ]);
+        expect(results.map(r => r.status)).toEqual(['fulfilled', 'fulfilled']);
+
+        const ordered = (await fx.repo.listTasks(fx.actor.userId, fx.actor.orgId, board.id))
+          .filter(t => t.columnId === todo)
+          .map(t => t.id);
+        expect(ordered).toHaveLength(4);
+        expect(ordered[0]).toBe(a.id);
+        expect(ordered[3]).toBe(b.id);
+        const positions = await asMember<{ position: number }>(
+          fx.actor,
+          `SELECT position FROM tasks WHERE column_id = $1 AND deleted_at IS NULL`,
+          [todo],
+        );
+        expect(new Set(positions.map(p => p.position)).size).toBe(4);
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('orders two tasks that share a stored position by id, so the order never depends on the database', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const one = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'One',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+        const two = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'Two',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+        // A duplicate position can exist from before the fractional rule. Written directly, as the owner, to model that state.
+        await pool.query(`UPDATE tasks SET position = 7 WHERE id = ANY($1::uuid[])`, [[one.id, two.id]]);
+
+        const ordered = (await fx.repo.listTasks(fx.actor.userId, fx.actor.orgId, board.id)).map(t => t.id);
+        expect(ordered).toEqual([one.id, two.id].sort());
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('stores a column and a board version, and a refused save changes neither the row nor the version', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do');
+        if (!todo) {
+          throw new Error('no To Do column');
+        }
+        await fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'Next' });
+        await fx.repo.updateBoard(fx.actor, board.id, { expectedVersion: 1, name: 'Camp A renamed' });
+
+        const refusedColumn = await fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'Stale' }).then(
+          () => null,
+          (e: unknown) => e,
+        );
+        expect(refusedColumn).toBeInstanceOf(ColumnVersionConflictError);
+        const refusedBoard = await fx.repo.updateBoard(fx.actor, board.id, { expectedVersion: 1, name: 'Stale' }).then(
+          () => null,
+          (e: unknown) => e,
+        );
+        expect(refusedBoard).toBeInstanceOf(BoardVersionConflictError);
+
+        const [column] = await asMember<{ version: number; name: string }>(
+          fx.actor,
+          `SELECT version, name FROM board_columns WHERE id = $1`,
+          [todo.id],
+        );
+        const [stored] = await asMember<{ version: number; name: string }>(
+          fx.actor,
+          `SELECT version, name FROM boards WHERE id = $1`,
+          [board.id],
+        );
+        expect(column).toEqual({ version: 2, name: 'Next' });
+        expect(stored).toEqual({ version: 2, name: 'Camp A renamed' });
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('refuses a staff member who tries to soft-delete a task through the update policy', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const task = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'Staff cannot delete',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+
+        await expect(
+          asMember(fx.staff, `UPDATE tasks SET deleted_at = now() WHERE id = $1`, [task.id]),
+        ).rejects.toThrow(/admin or owner/);
+        const [row] = await asMember<{ deleted_at: Date | null }>(
+          fx.actor,
+          `SELECT deleted_at FROM tasks WHERE id = $1`,
+          [task.id],
+        );
+        expect(row.deleted_at).toBeNull();
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('refuses a restore after the 30-day window, and the purge removes only the rows past it', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const input = (title: string) => ({
+          columnId: todo,
+          title,
+          description: '',
+          priority: 'medium' as const,
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+        const old = await fx.repo.createTask(fx.actor, board.id, input('Old'));
+        const recent = await fx.repo.createTask(fx.actor, board.id, input('Recent'));
+        await fx.repo.deleteTask(fx.actor, old.id);
+        await fx.repo.deleteTask(fx.actor, recent.id);
+        const review = await fx.repo.createColumn(fx.actor, board.id, { name: 'Review', kind: 'active' });
+        await fx.repo.deleteColumn(fx.actor, review.id, { expectedVersion: 1, moveToColumnId: todo });
+
+        // Backdate the old task and the column to 31 days ago. The owner does it through the database, so the trigger allows it.
+        await asMember(fx.actor, `UPDATE tasks SET deleted_at = now() - interval '31 days' WHERE id = $1`, [old.id]);
+        await asMember(fx.actor, `UPDATE board_columns SET deleted_at = now() - interval '31 days' WHERE id = $1`, [
+          review.id,
+        ]);
+
+        await expect(fx.repo.restoreTask(fx.actor, old.id)).rejects.toThrow(/30 days/);
+        await expect(fx.repo.restoreColumn(fx.actor, review.id)).rejects.toBeInstanceOf(KanbanValidationError);
+
+        const counts = await purgeDeletedBoardRows(pool);
+        expect(counts.tasksPurged).toBeGreaterThanOrEqual(1);
+        expect(counts.columnsPurged).toBeGreaterThanOrEqual(1);
+
+        const left = await asMember<{ id: string }>(fx.actor, `SELECT id FROM tasks WHERE id = ANY($1::uuid[])`, [
+          [old.id, recent.id],
+        ]);
+        expect(left.map(r => r.id)).toEqual([recent.id]);
+        const gone = await asMember<{ id: string }>(fx.actor, `SELECT id FROM board_columns WHERE id = $1`, [
+          review.id,
+        ]);
+        expect(gone).toEqual([]);
+        // The recent one is still restorable, and it comes back.
+        expect((await fx.repo.restoreTask(fx.actor, recent.id)).title).toBe('Recent');
       } finally {
         await fx.close();
       }

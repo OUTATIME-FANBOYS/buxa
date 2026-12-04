@@ -18,6 +18,15 @@ export const DEFAULT_COLUMNS: ReadonlyArray<{ name: string; kind: ColumnKind }> 
 /** How many activity lines a board shows, newest first. */
 export const ACTIVITY_LIMIT = 200;
 
+/** A soft-deleted task or column can be restored for this many days. The purge (migration 0005) removes it after this. */
+export const RESTORE_WINDOW_DAYS = 30;
+export const EXPIRED_RESTORE = `This was deleted more than ${RESTORE_WINDOW_DAYS} days ago, so it can no longer be restored.`;
+
+/** True when a soft-deleted row is past the restore window. `deletedAt` is an ISO time. */
+export function isRestoreExpired(deletedAt: string | null, nowMs: number = Date.now()): boolean {
+  return deletedAt !== null && nowMs - Date.parse(deletedAt) > RESTORE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /** A task's place in its column: its id and its position (manual order). */
 export interface Placed {
   id: string;
@@ -25,15 +34,34 @@ export interface Placed {
 }
 
 /**
- * The position for a task that goes before `beforeId` among `siblings` (the other tasks in its column), or at the end when
- * `beforeId` is null. Returns undefined when `beforeId` is not one of the siblings, so the caller can refuse it.
+ * Two positions closer than this are a gap too small to split again, so the column is renumbered instead. Positions are floats; each
+ * insert between two tasks halves the gap, so after about twenty inserts into the same gap the next midpoint would not be distinct.
  */
-export function positionFor(siblings: readonly Placed[], beforeId: string | null): number | undefined {
-  const sorted = [...siblings].sort((a, b) => a.position - b.position);
+export const MIN_GAP = 1e-6;
+
+/** Tasks in their order in the column. Ties (two tasks sharing a position) are broken by id, so the order never depends on the database. */
+export function inColumnOrder(tasks: readonly Placed[]): Placed[] {
+  return [...tasks].sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * Where a task goes in its column, given its siblings (the other live tasks of the column): at the end when `beforeId` is null, or
+ * before `beforeId`. Returns undefined when `beforeId` is not one of the siblings, so the caller can refuse it.
+ *
+ * `reassign` is empty for an ordinary placement. When the gap at the spot is too small (or two siblings share a position), it lists
+ * the new position of every sibling: the column is renumbered 1..n in its current order, with the placed task in its slot, so
+ * every position in the column is distinct afterwards. The caller writes `reassign` and `position` in the same transaction.
+ */
+export function placeInColumn(
+  siblings: readonly Placed[],
+  beforeId: string | null,
+): { position: number; reassign: Map<string, number> } | undefined {
+  const sorted = inColumnOrder(siblings);
+  const none = new Map<string, number>();
   if (beforeId === null) {
     const last = sorted[sorted.length - 1];
 
-    return last ? last.position + 1 : 1;
+    return { position: last ? last.position + 1 : 1, reassign: none };
   }
   const at = sorted.findIndex(t => t.id === beforeId);
   if (at < 0) {
@@ -41,8 +69,30 @@ export function positionFor(siblings: readonly Placed[], beforeId: string | null
   }
   const next = sorted[at];
   const previous = sorted[at - 1];
+  if (!previous) {
+    return { position: next.position - 1, reassign: none };
+  }
+  if (next.position - previous.position >= MIN_GAP) {
+    return { position: (previous.position + next.position) / 2, reassign: none };
+  }
+  const reassign = new Map<string, number>();
+  sorted.forEach((t, i) => reassign.set(t.id, i < at ? i + 1 : i + 2));
 
-  return previous ? (previous.position + next.position) / 2 : next.position - 1;
+  return { position: at + 1, reassign };
+}
+
+/**
+ * The column order after a move: `movingId` placed before `beforeId` (or last when null). `order` is the board's live column ids in
+ * their current order. Pure, so both adapters renumber a board the same way.
+ */
+export function columnOrderAfterMove(order: readonly string[], movingId: string, beforeId: string | null): string[] {
+  const rest = order.filter(id => id !== movingId);
+  if (beforeId === null) {
+    return [...rest, movingId];
+  }
+  const at = rest.indexOf(beforeId);
+
+  return at < 0 ? [...order] : [...rest.slice(0, at), movingId, ...rest.slice(at)];
 }
 
 /** A task in a done column has completedAt; any other column clears it. An existing completedAt is kept while the task stays done. */

@@ -36,6 +36,8 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     "teacher calendar feed: the camp of a teacher's own token hash, while the holder is still a teacher (migration 0033)",
   buxa_teacher_calendar_feed_classes:
     'teacher calendar feed: only the classes assigned to the one teacher who owns the token hash (migration 0033)',
+  purge_deleted_board_rows:
+    'staff board retention purge (cron): removes the board rows soft-deleted more than 30 days ago in every camp, and reads no user or membership (migration 0005)',
   buxa_public_session: 'public session page: returns only public fields, for a camp that is not archived',
   buxa_public_classes: 'public session page: returns only public class fields, for a camp that is not archived',
   buxa_public_classes_v2: 'public session page: the public class fields, for a camp that is not archived',
