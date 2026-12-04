@@ -21,7 +21,10 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
   // The people picked besides the creator. The creator is always a member, so they are added on save and never listed here.
   const [picked, setPicked] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
-  const people: PickerPerson[] = (members ?? []).map(m => ({ id: m.userId, name: m.user.name }));
+  // Automated accounts (agents) are not people to pick. The creator is kept even if they were ever an agent, so they stay listed and locked.
+  const people: PickerPerson[] = (members ?? [])
+    .filter(m => !m.user.agent || m.userId === me?.id)
+    .map(m => ({ id: m.userId, name: m.user.name }));
   const creatorId = me?.id ?? '';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
