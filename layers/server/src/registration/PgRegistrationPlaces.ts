@@ -1,4 +1,5 @@
 import {
+  MAX_AGE_LIMIT,
   classDatesRefusal,
   decideEnrolment,
   describeRefusal,
@@ -6,6 +7,7 @@ import {
   isUuid,
   toLocalDate,
   type Actor,
+  type Span,
 } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
@@ -14,17 +16,20 @@ import { isClassError, isEnrolmentRefusal } from '../classes/errors';
 import { countTaken, enrolInTransaction, insertEnrolment, lockCamper, lockClass } from '../classes/PgEnrolmentWrites';
 import { placeHoldInTransaction, releaseExpiredHoldsInSession } from '../holds/PgSeatHoldWrites';
 import { RegistrationClassNotFoundError, RegistrationRefusedError } from './errors';
-import type { ClassLookup, NewRegistration } from './RegistrationRepository';
+import type { ClassLookup, PlacementStock } from './RegistrationRepository';
+import { placementSessions } from './placementSessions';
 
 /*
- * The child-and-class places of a registration (decision: families register for classes). Each place is taken under the same locks
+ * The child-and-class places of a registration. The family chooses the session and the children; the class is placed by the rule in
+ * libs/domain (registration/placement) under the same locks. Each place is taken under the same locks
  * as an enrolment (the camper's row, then the class's row, see PgEnrolmentWrites), with the same rule (decideEnrolment). A place that
  * is free at submission is held for the child, recorded with the household they belong to (seat_holds, 15 minutes). Siblings each hold their own place in the same class. A full class puts the child on its waitlist: a waitlist
  * enrolment, in the order they joined. Confirmation releases each hold as 'completed' and creates the enrolment.
  * Everything here runs inside the caller's transaction (withOrg), so a refused place leaves nothing behind.
  */
 
-type Selection = NewRegistration['selections'][number];
+/** One child's place to take: the class the placement chose for them. */
+type Selection = { camperId: string; classId: string };
 
 /** The camp's time zone, which decides the day a session's age is taken on. */
 async function timeZoneInTx(db: Db, orgId: string): Promise<string> {
@@ -287,11 +292,16 @@ async function enrolAtConfirmation(
 }
 
 /**
- * The camp's classes among `classIds`, with their parent session and their series. The series' active days come with each class, so a
- * child's series can be checked for overlap on every day. Row-level security keeps other camps' classes out.
+ * The classes (series) of the camp's sessions among `sessionIds`, with their session. Each class is its series' anchor day (the row the
+ * places are made against, with its capacity and age range). A series with no active day is not listed; a flagged one is listed and
+ * the placement refuses it (its dates are outside the session's). Row-level security keeps other camps' sessions out.
  */
-export async function classLookupsInTx(db: Db, classIds: readonly string[]): Promise<ClassLookup[]> {
-  const valid = classIds.filter(isUuid);
+export async function classLookupsInSessionsTx(
+  db: Db,
+  orgId: string,
+  sessionIds: readonly string[],
+): Promise<ClassLookup[]> {
+  const valid = sessionIds.filter(isUuid);
   if (valid.length === 0) {
     return [];
   }
@@ -302,11 +312,32 @@ export async function classLookupsInTx(db: Db, classIds: readonly string[]): Pro
     class_name: string;
     starts_at: Date;
     ends_at: Date;
+    capacity: number;
+    class_age_min: number | null;
+    class_age_max: number | null;
+    session_name: string;
+    price_minor: number | null;
+    price_currency: string | null;
+    age_min: number | null;
+    age_max: number | null;
+    session_day: string;
+    flagged: boolean;
   }>(
-    `SELECT s.id AS class_id, s.class_id AS session_id, s.series_id, s.name AS class_name, s.starts_at, s.ends_at
-       FROM sessions s
-      WHERE s.id = ANY($1::uuid[])`,
-    [valid],
+    `SELECT anchor.id AS class_id, cs.class_id AS session_id, cs.id AS series_id, anchor.name AS class_name,
+            anchor.starts_at, anchor.ends_at, anchor.capacity, anchor.age_min AS class_age_min, anchor.age_max AS class_age_max,
+            p.name AS session_name, p.price_minor, p.price_currency, p.age_min, p.age_max,
+            COALESCE(p.starts_on::text, (anchor.starts_at AT TIME ZONE o.timezone)::date::text) AS session_day,
+            EXISTS (SELECT 1 FROM sessions d WHERE d.series_id = cs.id AND d.status = 'active' AND d.dates_outside_session) AS flagged
+       FROM class_series cs
+       JOIN classes p ON p.id = cs.class_id AND p.org_id = cs.org_id
+       JOIN orgs o ON o.id = cs.org_id
+       JOIN LATERAL (SELECT s.id, s.name, s.starts_at, s.ends_at, s.capacity, s.age_min, s.age_max
+                       FROM sessions s WHERE s.series_id = cs.id
+                      ORDER BY (s.status = 'active') DESC, s.starts_at, s.id LIMIT 1) anchor ON true
+      WHERE cs.org_id = $1 AND cs.class_id = ANY($2::uuid[])
+        AND EXISTS (SELECT 1 FROM sessions d WHERE d.series_id = cs.id AND d.status = 'active')
+      ORDER BY p.id, anchor.starts_at, anchor.id`,
+    [orgId, valid],
   );
   const days = await activeDaysInTx(
     db,
@@ -321,7 +352,81 @@ export async function classLookupsInTx(db: Db, classIds: readonly string[]): Pro
     endsAt: r.ends_at.toISOString(),
     seriesId: r.series_id,
     occurrences: days.get(r.series_id) ?? [],
+    capacity: r.capacity,
+    ageRange: { minAge: r.class_age_min ?? 0, maxAge: r.class_age_max ?? MAX_AGE_LIMIT },
+    sessionName: r.session_name,
+    sessionPrice:
+      r.price_minor === null || r.price_currency === null
+        ? null
+        : { priceMinor: r.price_minor, priceCurrency: r.price_currency },
+    sessionAgeRange:
+      r.age_min === null && r.age_max === null ? null : { minAge: r.age_min ?? 0, maxAge: r.age_max ?? MAX_AGE_LIMIT },
+    sessionDay: r.session_day,
+    datesOutsideSession: r.flagged,
   }));
+}
+
+/**
+ * The facts a placement reads, inside the caller's transaction, in the fixed lock order: the children's rows first (by id), then the
+ * classes' rows (by id), the same order an enrolment takes them (a child, then a class). Expired holds give their places back first, so
+ * the seat counts are current. Returns the classes with their seats taken, and each child's busy days (enrolled, waitlisted or held).
+ */
+export async function placementFactsInTx(
+  db: Db,
+  actor: Actor,
+  sessionIds: readonly string[],
+  camperIds: readonly string[],
+): Promise<PlacementStock> {
+  const campers = [...new Set(camperIds.filter(isUuid))].sort();
+  await db.query('SELECT id FROM people WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [campers]);
+  const lookups = await classLookupsInSessionsTx(db, actor.orgId, sessionIds);
+  const classIds = [...new Set(lookups.map(l => l.classId))].sort();
+  await db.query('SELECT id FROM sessions WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [classIds]);
+  for (const classId of classIds) {
+    await releaseExpiredHoldsInSession(db, classId, actor);
+  }
+
+  return placementStockOf(db, lookups, campers);
+}
+
+/** The same facts without locks: what a preview of the placement reads. Expired holds are not counted (the seat function ignores them). */
+export async function placementStockTx(
+  db: Db,
+  orgId: string,
+  sessionIds: readonly string[],
+  camperIds: readonly string[],
+): Promise<PlacementStock> {
+  const lookups = await classLookupsInSessionsTx(db, orgId, sessionIds);
+
+  return placementStockOf(db, lookups, [...new Set(camperIds.filter(isUuid))]);
+}
+
+/** The seats and busy days for the given classes and children. Seats are read per class (the same count the take uses). */
+async function placementStockOf(db: Db, lookups: ClassLookup[], campers: readonly string[]): Promise<PlacementStock> {
+  const seats = new Map<string, number>();
+  for (const lookup of lookups) {
+    seats.set(lookup.classId, await countTaken(db, lookup.classId));
+  }
+  const busy: Record<string, Span[]> = Object.fromEntries(campers.map(id => [id, [] as Span[]]));
+  if (campers.length > 0) {
+    const { rows } = await db.query<{ person_id: string; starts_at: Date; ends_at: Date }>(
+      `SELECT e.person_id, s.starts_at, s.ends_at
+         FROM enrolments e
+         JOIN sessions s ON s.series_id = e.series_id AND s.status = 'active'
+        WHERE e.person_id = ANY($1::uuid[]) AND e.status IN ('enrolled', 'waitlisted')
+       UNION ALL
+       SELECT h.person_id, s.starts_at, s.ends_at
+         FROM seat_holds h
+         JOIN sessions s ON s.series_id = h.series_id AND s.status = 'active'
+        WHERE h.person_id = ANY($1::uuid[]) AND h.released_at IS NULL AND h.expires_at > now()`,
+      [campers],
+    );
+    for (const row of rows) {
+      busy[row.person_id]?.push({ startsAt: row.starts_at.toISOString(), endsAt: row.ends_at.toISOString() });
+    }
+  }
+
+  return { sessions: placementSessions(lookups, seats), busy };
 }
 
 /** The active days of each series among `seriesIds`, in start order. A cancelled day takes no place, so it is not checked for overlap. */

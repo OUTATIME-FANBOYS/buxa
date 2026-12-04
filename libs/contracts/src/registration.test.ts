@@ -75,7 +75,7 @@ describe('registration form input', () => {
 
 describe('submission schema built from a form version', () => {
   const schema = buildSubmissionSchema(fields);
-  const submission = { formId: FORM, selections: [{ camperId: CAMPER, classId: CLASS }], standard, custom: answers };
+  const submission = { formId: FORM, selections: [{ camperId: CAMPER, sessionId: CLASS }], standard, custom: answers };
 
   it('accepts a complete submission', () => {
     expect(schema.safeParse(submission).success).toBe(true);
@@ -127,7 +127,7 @@ describe('submission schema built from a form version', () => {
 
   it('needs at least one class selection and a form id', () => {
     expect(schema.safeParse({ ...submission, selections: [] }).success).toBe(false);
-    expect(schema.safeParse({ ...submission, selections: [{ camperId: 'x', classId: CLASS }] }).success).toBe(false);
+    expect(schema.safeParse({ ...submission, selections: [{ camperId: 'x', sessionId: CLASS }] }).success).toBe(false);
     expect(schema.safeParse({ ...submission, formId: 'not-a-uuid' }).success).toBe(false);
   });
 });

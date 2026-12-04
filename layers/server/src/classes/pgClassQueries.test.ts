@@ -24,6 +24,10 @@ const sessionRow = (over: Partial<SessionRow> = {}): SessionRow => ({
   status: 'live',
   archived_at: null,
   created_at: created,
+  price_minor: null,
+  price_currency: null,
+  session_age_min: null,
+  session_age_max: null,
   ...over,
 });
 
@@ -76,6 +80,17 @@ describe('toSession', () => {
       status: 'live',
       archivedAt: null,
       createdAt: '2027-07-01T00:00:00.000Z',
+      priceMinor: null,
+      priceCurrency: null,
+      ageMin: null,
+      ageMax: null,
+    });
+  });
+
+  it('carries the session price per child, when one is set (issue #459)', () => {
+    expect(toSession(sessionRow({ price_minor: 45000, price_currency: 'USD' }))).toMatchObject({
+      priceMinor: 45000,
+      priceCurrency: 'USD',
     });
   });
 

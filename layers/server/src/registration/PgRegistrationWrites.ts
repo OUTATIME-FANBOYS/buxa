@@ -1,8 +1,8 @@
-import { decideSelections, type Actor } from '@buxa/domain';
+import { decideOneClassPerSession, decideSessionPurchase, type Actor } from '@buxa/domain';
 import type { RegistrationStatus } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
-import { settleClassesInTx, takeClassPlaceInTx } from './PgRegistrationPlaces';
+import { placementFactsInTx, settleClassesInTx, takeClassPlaceInTx } from './PgRegistrationPlaces';
 import { insertDocumentsInTx } from './PgRegistrationFiles';
 import {
   RegistrationFormNoSessionsError,
@@ -14,10 +14,13 @@ import {
 import type {
   ConfirmationRule,
   FormDeletionRule,
+  NewPurchase,
   NewRegistration,
+  PlacementRule,
   RegistrationFactsInTx,
   RegistrationFormWrite,
   RegistrationRule,
+  SubmittedRegistration,
 } from './RegistrationRepository';
 
 /*
@@ -213,14 +216,17 @@ function translateFormDeleteError(error: unknown): unknown {
 
 /**
  * Locks the form, gathers the facts the rule needs, and writes the registration only when the rule allows it. The lock serialises
- * submissions to one form, so the facts the rule sees are the ones the write is based on.
+ * submissions to one form. Then, in one transaction: the purchases (one per child per session), the classes the children are placed in
+ * (the placement rule reads the seats under the row locks, so two families racing for the last place cannot both take it), and each
+ * place is written through the same enrolment path as a staff enrolment.
  */
 export async function insertRegistrationInTx(
   db: Db,
   actor: Actor,
   registration: NewRegistration,
   rule: RegistrationRule,
-): Promise<string> {
+  place: PlacementRule,
+): Promise<SubmittedRegistration> {
   // The sessions a family may ask for are the published version's (migration 0071), never the draft's.
   const { rows } = await db.query<{ published_version: number | null; session_ids: string[] }>(
     `SELECT f.published_version, buxa_form_published_session_ids(f.org_id, f.id)::text[] AS session_ids
@@ -248,11 +254,6 @@ export async function insertRegistrationInTx(
     throw new RegistrationRefusedError(decision.reason);
   }
 
-  // The clash rule between one child's classes is checked again here, under the same transaction as the places it guards.
-  const selections = decideSelections(registration.selections);
-  if (!selections.allow) {
-    throw new RegistrationRefusedError(selections.reason);
-  }
   const inserted = await db.query<{ id: string }>(
     `INSERT INTO registrations (org_id, form_id, form_version, answers, submitted_by)
      VALUES ($1, $2, $3, $4::jsonb, $5) RETURNING id`,
@@ -260,8 +261,38 @@ export async function insertRegistrationInTx(
   );
   const id = inserted.rows[0].id;
   // registration_sessions is no longer written: a registration's sessions are derived from its places (registration_classes).
-  for (const selection of registration.selections) {
-    await takeClassPlaceInTx(db, actor, id, selection);
+  for (const purchase of registration.purchases) {
+    await recordPurchaseInTx(db, actor, id, purchase);
+  }
+  // The placement is decided under the locks, so the seats the rule sees are the ones each place is written against.
+  const stock = await placementFactsInTx(
+    db,
+    actor,
+    [...new Set(registration.picks.map(p => p.sessionId))],
+    registration.children.map(c => c.camperId),
+  );
+  const planned = place({
+    sessions: stock.sessions,
+    children: registration.children.map(c => ({
+      camperId: c.camperId,
+      dateOfBirth: c.dateOfBirth,
+      busy: stock.busy[c.camperId] ?? [],
+    })),
+  });
+  // The service refuses a plan with any refusal before this point; a refusal here is a backstop, and writes nothing.
+  const placed = planned.flatMap(p => (p.outcome.kind === 'refuse' ? [] : [{ ...p, classId: p.outcome.classId }]));
+  if (placed.length !== planned.length) {
+    throw new RegistrationRefusedError('class_refused');
+  }
+  // One class per child per session, checked on the plan under the same transaction as the places it guards.
+  const oneClass = decideOneClassPerSession(
+    placed.map(p => ({ camperId: p.camperId, sessionId: p.sessionId, classId: p.classId })),
+  );
+  if (!oneClass.allow) {
+    throw new RegistrationRefusedError(oneClass.reason);
+  }
+  for (const placement of placed) {
+    await takeClassPlaceInTx(db, actor, id, { camperId: placement.camperId, classId: placement.classId });
   }
   await insertDocumentsInTx(db, actor, id, registration.documents);
   await recordAudit(db, {
@@ -272,12 +303,47 @@ export async function insertRegistrationInTx(
     data: {
       formId: registration.formId,
       sessions: registration.sessionIds.length,
-      places: registration.selections.length,
+      places: planned.length,
       documents: registration.documents.length,
     },
   });
 
-  return id;
+  return { id, placements: planned };
+}
+
+/**
+ * Records a child's purchase of a session for a registration (issue #459). Refused, with nothing written, when the child already has
+ * a live purchase of that session. A purchase that loses a race to another one is refused by the unique index the same way.
+ */
+async function recordPurchaseInTx(db: Db, actor: Actor, registrationId: string, purchase: NewPurchase): Promise<void> {
+  const { rows } = await db.query<{ taken: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM session_purchases
+                     WHERE session_id = $1 AND person_id = $2 AND cancelled_at IS NULL) AS taken`,
+    [purchase.sessionId, purchase.camperId],
+  );
+  const decision = decideSessionPurchase({ alreadyPurchased: rows[0]?.taken ?? false });
+  if (!decision.allow) {
+    throw new RegistrationRefusedError(decision.reason);
+  }
+  try {
+    await db.query(
+      `INSERT INTO session_purchases (org_id, session_id, person_id, registration_id, price_minor, price_currency)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        actor.orgId,
+        purchase.sessionId,
+        purchase.camperId,
+        registrationId,
+        purchase.price?.priceMinor ?? null,
+        purchase.price?.priceCurrency ?? null,
+      ],
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
+      throw new RegistrationRefusedError('already_purchased');
+    }
+    throw error;
+  }
 }
 
 /**

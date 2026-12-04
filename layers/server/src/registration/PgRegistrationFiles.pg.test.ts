@@ -89,9 +89,9 @@ describe.skipIf(!url)('registration files in Postgres', () => {
     fields: FIELDS,
   });
 
-  const submission = (formId: string, camperId: string, classId: string) => ({
+  const submission = (formId: string, camperId: string, sessionId: string) => ({
     formId,
-    selections: [{ camperId, classId }],
+    selections: [{ camperId, sessionId }],
     standard,
     custom: { photos: 'yes' },
   });
@@ -135,7 +135,7 @@ describe.skipIf(!url)('registration files in Postgres', () => {
   it('a family document is stored with the registration as pending, and a wrong type or an oversized file is refused', async () => {
     const { camp, formId } = await campWithPublishedForm();
     const staff = await memberOf(camp.orgId, 'staff');
-    await service.submit(staff, formId, submission(formId, camp.children.ada, camp.classes.climbing), {
+    await service.submit(staff, formId, submission(formId, camp.children.ada, camp.sessionId), {
       immunization: { name: 'record.pdf', bytes: PDF },
     });
     const [row] = await service.listSubmissions(staff, formId);
@@ -145,7 +145,7 @@ describe.skipIf(!url)('registration files in Postgres', () => {
 
     // A text file named .pdf is refused by its bytes; nothing is stored.
     const textError = await service
-      .submit(staff, formId, submission(formId, camp.children.ben, camp.classes.climbing), {
+      .submit(staff, formId, submission(formId, camp.children.ben, camp.sessionId), {
         immunization: { name: 'record.pdf', bytes: TEXT },
       })
       .catch((e: unknown) => e);
@@ -154,7 +154,7 @@ describe.skipIf(!url)('registration files in Postgres', () => {
     const oversized = new Uint8Array(ATTACHMENT_MAX_BYTES + 1);
     oversized.set(PDF);
     await expect(
-      service.submit(staff, formId, submission(formId, camp.children.ben, camp.classes.climbing), {
+      service.submit(staff, formId, submission(formId, camp.children.ben, camp.sessionId), {
         immunization: { name: 'big.pdf', bytes: oversized },
       }),
     ).rejects.toBeInstanceOf(RegistrationInvalidError);
@@ -165,11 +165,11 @@ describe.skipIf(!url)('registration files in Postgres', () => {
     const { camp, formId } = await campWithPublishedForm();
     const staff = await memberOf(camp.orgId, 'staff');
     const viewer = await memberOf(camp.orgId, 'viewer');
-    await service.submit(staff, formId, submission(formId, camp.children.ada, camp.classes.climbing));
+    await service.submit(staff, formId, submission(formId, camp.children.ada, camp.sessionId));
     const [row] = await service.listSubmissions(staff, formId);
     expect(row?.documents).toEqual([expect.objectContaining({ fieldKey: 'immunization', status: 'not_received' })]);
 
-    await service.submit(staff, formId, submission(formId, camp.children.ben, camp.classes.climbing), {
+    await service.submit(staff, formId, submission(formId, camp.children.ben, camp.sessionId), {
       immunization: { name: 'ben.pdf', bytes: PDF },
     });
     const rows = await service.listSubmissions(staff, formId);
@@ -191,9 +191,11 @@ describe.skipIf(!url)('registration files in Postgres', () => {
   it('erasing a registration removes its documents with it', async () => {
     const { camp, admin, formId } = await campWithPublishedForm();
     const staff = await memberOf(camp.orgId, 'staff');
-    const id = await service.submit(staff, formId, submission(formId, camp.children.ada, camp.classes.climbing), {
-      immunization: { name: 'erase.pdf', bytes: PDF },
-    });
+    const id = (
+      await service.submit(staff, formId, submission(formId, camp.children.ada, camp.sessionId), {
+        immunization: { name: 'erase.pdf', bytes: PDF },
+      })
+    ).registrationId;
     const before = await pool.query<{ n: string }>(
       'SELECT count(*)::text AS n FROM registration_files WHERE registration_id = $1',
       [id],

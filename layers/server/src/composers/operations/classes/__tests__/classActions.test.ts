@@ -56,6 +56,10 @@ describe('createSessionAction (the date range)', () => {
       startsOn: '2027-07-01',
       endsOn: '2027-07-14',
       isPublic: false,
+      priceMinor: null,
+      priceCurrency: null,
+      ageMin: null,
+      ageMax: null,
     });
   });
 
