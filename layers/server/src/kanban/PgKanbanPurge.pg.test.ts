@@ -136,9 +136,11 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security (mig
     await expect(purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campB.owner.userId })).rejects.toThrow(
       /row-level security/,
     );
-    await expect(purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.staff.userId })).rejects.toThrow(
-      /admin or owner/,
-    );
+    // A staff member of camp A is not refused here: the purge runs, and row-level security (tasks_admin_delete) removes nothing.
+    // The cron only ever names an admin or owner of each camp (buxa_orgs_with_purgeable_board_rows), so this is the second guard.
+    await expect(
+      purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.staff.userId }),
+    ).resolves.toMatchObject({ tasks: 0 });
     expect(await countRows('tasks', a.taskId)).toBe(1);
 
     // Clean up for the other tests: the camp admin purges it.
