@@ -1,0 +1,56 @@
+/*
+ * Domain errors for the staff board. Adapters throw these; the service and the routes map them to outcomes. They are recognised by
+ * `kind`, never `instanceof`, because Next.js can load a module more than once (see server/http/errors.ts).
+ */
+
+export class BoardNotFoundError extends Error {
+  readonly kind = 'board-not-found';
+  constructor() {
+    super('Board not found');
+    this.name = 'BoardNotFoundError';
+  }
+}
+
+export class ColumnNotFoundError extends Error {
+  readonly kind = 'column-not-found';
+  constructor() {
+    super('Column not found');
+    this.name = 'ColumnNotFoundError';
+  }
+}
+
+export class TaskNotFoundError extends Error {
+  readonly kind = 'task-not-found';
+  constructor() {
+    super('Task not found');
+    this.name = 'TaskNotFoundError';
+  }
+}
+
+export class SubtaskNotFoundError extends Error {
+  readonly kind = 'subtask-not-found';
+  constructor() {
+    super('Subtask not found');
+    this.name = 'SubtaskNotFoundError';
+  }
+}
+
+/** The input is well formed but cannot be saved: a column move to the same column, an assignee who is not in the camp, and so on. */
+export class KanbanValidationError extends Error {
+  readonly kind = 'kanban-validation';
+  constructor(message: string) {
+    super(message);
+    this.name = 'KanbanValidationError';
+  }
+}
+
+/** True when the error carries this marker. Markers, not instanceof, so a module loaded twice still recognises its errors. */
+export function isKanbanError(error: unknown, kind: string): boolean {
+  return typeof error === 'object' && error !== null && 'kind' in error && error.kind === kind;
+}
+
+export const isBoardNotFound = (e: unknown): e is BoardNotFoundError => isKanbanError(e, 'board-not-found');
+export const isColumnNotFound = (e: unknown): e is ColumnNotFoundError => isKanbanError(e, 'column-not-found');
+export const isTaskNotFound = (e: unknown): e is TaskNotFoundError => isKanbanError(e, 'task-not-found');
+export const isSubtaskNotFound = (e: unknown): e is SubtaskNotFoundError => isKanbanError(e, 'subtask-not-found');
+export const isKanbanValidation = (e: unknown): e is KanbanValidationError => isKanbanError(e, 'kanban-validation');

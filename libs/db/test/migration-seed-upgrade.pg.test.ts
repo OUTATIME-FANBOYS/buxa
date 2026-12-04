@@ -111,8 +111,8 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
     await dropDatabase(handle);
   });
 
-  it('applies the baseline as the only file', () => {
-    expect(handle?.applied).toEqual(['0001_baseline.sql']);
+  it('applies the baseline and the staff board migration, in order', () => {
+    expect(handle?.applied).toEqual(['0001_baseline.sql', '0002_staff_board_tasks.sql']);
   });
 
   it('a second run applies nothing', async () => {

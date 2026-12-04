@@ -1,0 +1,144 @@
+import type { z } from 'zod';
+import type { Actor } from '@buxa/domain';
+import {
+  BoardInputSchema,
+  ColumnInputSchema,
+  ColumnPatchSchema,
+  CommentInputSchema,
+  DeleteColumnInputSchema,
+  SubtaskInputSchema,
+  TaskCreateInputSchema,
+  TaskUpdateInputSchema,
+  type ActivityItem,
+  type Board,
+  type Column,
+  type Comment,
+  type Subtask,
+  type Task,
+} from '@buxa/contracts';
+import { assertAllowed } from '../shared/auth/authorize';
+import type { KanbanRepository } from './KanbanRepository';
+import { KanbanValidationError } from './errors';
+
+/**
+ * What a screen or an API route may ask of the staff board. Each method checks its permission first (a denial is a 403, so a viewer
+ * learns nothing about the input), then validates the input with the contract schema, then calls the repository. The actions are the
+ * tasks:* grants in libs/domain/src/permissions.ts: viewers read; staff create, edit, move, comment and toggle subtasks; admins and
+ * owners manage boards and columns and delete tasks. Moving a task needs tasks:move as well as tasks:update.
+ */
+export interface KanbanService {
+  listBoards(actor: Actor): Promise<Board[]>;
+  listTasks(actor: Actor, boardId: string): Promise<Task[]>;
+  listActivity(actor: Actor, boardId: string): Promise<ActivityItem[]>;
+  createBoard(actor: Actor, input: unknown): Promise<Board>;
+  createColumn(actor: Actor, boardId: string, input: unknown): Promise<Column>;
+  updateColumn(actor: Actor, columnId: string, input: unknown): Promise<Column>;
+  deleteColumn(actor: Actor, columnId: string, input: unknown): Promise<void>;
+  createTask(actor: Actor, boardId: string, input: unknown): Promise<Task>;
+  updateTask(actor: Actor, taskId: string, input: unknown): Promise<Task>;
+  deleteTask(actor: Actor, taskId: string): Promise<void>;
+  addComment(actor: Actor, taskId: string, input: unknown): Promise<Comment>;
+  addSubtask(actor: Actor, taskId: string, input: unknown): Promise<Subtask>;
+  toggleSubtask(actor: Actor, taskId: string, subtaskId: string): Promise<Subtask>;
+}
+
+export interface KanbanServiceDeps {
+  repo: KanbanRepository;
+}
+
+export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService {
+  return {
+    async listBoards(actor) {
+      assertAllowed(actor, 'tasks:read');
+
+      return repo.listBoards(actor.userId, actor.orgId);
+    },
+
+    async listTasks(actor, boardId) {
+      assertAllowed(actor, 'tasks:read');
+
+      return repo.listTasks(actor.userId, actor.orgId, boardId);
+    },
+
+    async listActivity(actor, boardId) {
+      assertAllowed(actor, 'tasks:read');
+
+      return repo.listActivity(actor.userId, actor.orgId, boardId);
+    },
+
+    async createBoard(actor, input) {
+      assertAllowed(actor, 'tasks:manage_board');
+
+      return repo.createBoard(actor, parse(BoardInputSchema, input));
+    },
+
+    async createColumn(actor, boardId, input) {
+      assertAllowed(actor, 'tasks:manage_board');
+
+      return repo.createColumn(actor, boardId, parse(ColumnInputSchema, input));
+    },
+
+    async updateColumn(actor, columnId, input) {
+      assertAllowed(actor, 'tasks:manage_board');
+
+      return repo.updateColumn(actor, columnId, parse(ColumnPatchSchema, input));
+    },
+
+    async deleteColumn(actor, columnId, input) {
+      assertAllowed(actor, 'tasks:manage_board');
+      const { moveToColumnId } = parse(DeleteColumnInputSchema, input);
+
+      return repo.deleteColumn(actor, columnId, moveToColumnId);
+    },
+
+    async createTask(actor, boardId, input) {
+      assertAllowed(actor, 'tasks:create');
+
+      return repo.createTask(actor, boardId, parse(TaskCreateInputSchema, input));
+    },
+
+    async updateTask(actor, taskId, input) {
+      assertAllowed(actor, 'tasks:update');
+      const patch = parse(TaskUpdateInputSchema, input);
+      if (patch.columnId !== undefined || patch.beforeTaskId !== undefined) {
+        assertAllowed(actor, 'tasks:move');
+      }
+
+      return repo.updateTask(actor, taskId, patch);
+    },
+
+    async deleteTask(actor, taskId) {
+      assertAllowed(actor, 'tasks:delete');
+
+      return repo.deleteTask(actor, taskId);
+    },
+
+    async addComment(actor, taskId, input) {
+      assertAllowed(actor, 'tasks:comment');
+
+      return repo.addComment(actor, taskId, parse(CommentInputSchema, input));
+    },
+
+    async addSubtask(actor, taskId, input) {
+      assertAllowed(actor, 'tasks:update');
+
+      return repo.addSubtask(actor, taskId, parse(SubtaskInputSchema, input));
+    },
+
+    async toggleSubtask(actor, taskId, subtaskId) {
+      assertAllowed(actor, 'tasks:update');
+
+      return repo.toggleSubtask(actor, taskId, subtaskId);
+    },
+  };
+}
+
+/** Parses an input with its contract schema. The first message is safe to show; the rest are dropped. */
+function parse<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    throw new KanbanValidationError(result.error.issues[0]?.message ?? 'Check the form and try again.');
+  }
+
+  return result.data;
+}
