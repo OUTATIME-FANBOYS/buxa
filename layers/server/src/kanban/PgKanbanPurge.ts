@@ -42,7 +42,7 @@ const NO_COUNTS: PurgeCounts = {
 
 /**
  * The camps that have a deleted task or column past the retention, with one active owner or admin of each. It reads ids only (no
- * titles, no contents). Migration 0006 defines the function: it is a definer, because a camp cannot be listed under row-level
+ * titles, no contents). Migration 0008 defines the function: it is a definer, because a camp cannot be listed under row-level
  * security with no user in context, and it is granted to the request role only.
  */
 export async function listCampsToPurge(pool: Pool, retentionDays = PURGE_RETENTION_DAYS): Promise<PurgeCamp[]> {
@@ -69,39 +69,68 @@ export async function purgeCampDeletedBoardRows(
   const retention = `${retentionDays} days`;
 
   return withOrg(pool, camp.userId, camp.orgId, async db => {
-    const taskIds = await lockPurgeableTasks(db, retention);
-    const columnIds = await lockPurgeableColumns(db, retention, taskIds);
-    if (taskIds.length === 0 && columnIds.length === 0) {
-      return NO_COUNTS;
-    }
+    const counts = await removePurgeable(db, retention);
+    await writePurgeAudit(db, camp.orgId, counts);
 
-    const subtasks = taskIds.length === 0 ? 0 : await countChildren(db, 'subtasks', taskIds);
-    const taskComments = taskIds.length === 0 ? 0 : await countChildren(db, 'task_comments', taskIds);
-
-    const { rows: scrubbed } = await db.query<{ n: number }>(
-      `SELECT buxa_scrub_purged_board_activity($1::uuid[], $2::uuid[], $3::interval)::integer AS n`,
-      [taskIds, columnIds, retention],
-    );
-
-    const tasks = await db.query(
-      `DELETE FROM tasks WHERE id = ANY($1::uuid[]) AND deleted_at IS NOT NULL AND deleted_at < now() - $2::interval`,
-      [taskIds, retention],
-    );
-    const boardColumns = await db.query(
-      `DELETE FROM board_columns c
-        WHERE c.id = ANY($1::uuid[]) AND c.deleted_at IS NOT NULL AND c.deleted_at < now() - $2::interval
-          AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.column_id = c.id)`,
-      [columnIds, retention],
-    );
-
-    return {
-      tasks: tasks.rowCount ?? 0,
-      subtasks,
-      taskComments,
-      boardColumns: boardColumns.rowCount ?? 0,
-      activityLinesScrubbed: scrubbed[0]?.n ?? 0,
-    };
+    return counts;
   });
+}
+
+/** The purge's work for one camp, inside its transaction. The camp's audit row is written after this by the caller. */
+async function removePurgeable(db: PoolClient, retention: string): Promise<PurgeCounts> {
+  const taskIds = await lockPurgeableTasks(db, retention);
+  const columnIds = await lockPurgeableColumns(db, retention, taskIds);
+  if (taskIds.length === 0 && columnIds.length === 0) {
+    return NO_COUNTS;
+  }
+
+  const subtasks = taskIds.length === 0 ? 0 : await countChildren(db, 'subtasks', taskIds);
+  const taskComments = taskIds.length === 0 ? 0 : await countChildren(db, 'task_comments', taskIds);
+
+  const { rows: scrubbed } = await db.query<{ n: number }>(
+    `SELECT buxa_scrub_purged_board_activity($1::uuid[], $2::uuid[], $3::interval)::integer AS n`,
+    [taskIds, columnIds, retention],
+  );
+
+  const tasks = await db.query(
+    `DELETE FROM tasks WHERE id = ANY($1::uuid[]) AND deleted_at IS NOT NULL AND deleted_at < now() - $2::interval`,
+    [taskIds, retention],
+  );
+  const boardColumns = await db.query(
+    `DELETE FROM board_columns c
+      WHERE c.id = ANY($1::uuid[]) AND c.deleted_at IS NOT NULL AND c.deleted_at < now() - $2::interval
+        AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.column_id = c.id)`,
+    [columnIds, retention],
+  );
+
+  return {
+    tasks: tasks.rowCount ?? 0,
+    subtasks,
+    taskComments,
+    boardColumns: boardColumns.rowCount ?? 0,
+    activityLinesScrubbed: scrubbed[0]?.n ?? 0,
+  };
+}
+
+/**
+ * One audit row per camp per purge run: the counts by table, and the time (audit_log.at, the transaction's time). It has no actor
+ * (a system job, as the gate's check-in rows do), and no title, name or content. The camp's admin and owner can read it (audit_read).
+ */
+async function writePurgeAudit(db: PoolClient, orgId: string, counts: PurgeCounts): Promise<void> {
+  await db.query(
+    `INSERT INTO audit_log (org_id, actor_id, action, entity, entity_id, data) VALUES ($1::uuid, NULL, 'board.purge', 'camp', $2::text, $3::jsonb)`,
+    [
+      orgId,
+      orgId,
+      JSON.stringify({
+        tasks: counts.tasks,
+        subtasks: counts.subtasks,
+        task_comments: counts.taskComments,
+        board_columns: counts.boardColumns,
+        activity_lines_scrubbed: counts.activityLinesScrubbed,
+      }),
+    ],
+  );
 }
 
 /**

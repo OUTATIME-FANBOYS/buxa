@@ -4,10 +4,10 @@ import { migrate } from '../src';
 
 const url = process.env.DATABASE_URL;
 
-// Migration 0006 removed the purge that ran as the owner and deleted across every camp (0005). These tests read the catalogue and
+// Migration 0008 removed the purge that ran as the owner and deleted across every camp (0005). These tests read the catalogue and
 // fail if it comes back, or if a SECURITY DEFINER function in public deletes staff board rows (a definer bypasses row-level
 // security). Other owner functions delete with their own camp and role checks, and are not in scope here.
-describe.skipIf(!url)('board purge has no bypass (migration 0006)', () => {
+describe.skipIf(!url)('board purge has no bypass (migration 0008)', () => {
   const pool = new pg.Pool({ connectionString: url });
 
   beforeAll(async () => {

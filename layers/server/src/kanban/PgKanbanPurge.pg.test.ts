@@ -20,7 +20,7 @@ interface Seeded {
   todoId: string;
 }
 
-describe.skipIf(!url)('staff board purge, per camp under row-level security (migration 0006)', () => {
+describe.skipIf(!url)('staff board purge, per camp under row-level security (migration 0008)', () => {
   const pool = new pg.Pool({ connectionString: url });
   const repo = new PgKanbanRepository(pool);
   let campA: Camp;
@@ -131,8 +131,11 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security (mig
   it('a user of camp B sees none of camp A, and a staff member of camp A cannot purge (tasks:delete is admin and up)', async () => {
     const a = await seedTask(campA, 'Purge A guarded', 40);
 
-    const byOtherCamp = await purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campB.owner.userId });
-    expect(byOtherCamp.tasks).toBe(0);
+    // A user of another camp is refused by row-level security (the audit row cannot be written for a camp they do not belong to),
+    // and the transaction rolls back, so nothing of camp A is removed.
+    await expect(purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campB.owner.userId })).rejects.toThrow(
+      /row-level security/,
+    );
     await expect(purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.staff.userId })).rejects.toThrow(
       /admin or owner/,
     );
@@ -241,5 +244,65 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security (mig
     expect(Object.keys(camps[0] ?? {}).sort()).toEqual(['orgId', 'userId']);
     await purgeCampDeletedBoardRows(pool, { orgId: campB.orgId, userId: campB.owner.userId });
     expect(await countRows('tasks', old.taskId)).toBe(0);
+  });
+
+  it('does not list a camp whose board rows are all within the retention', async () => {
+    const camp = await createCamp();
+    await seedTask(camp, 'List recent only', 5);
+    await seedTask(camp, 'List live only', null);
+    try {
+      const camps = await listCampsToPurge(pool);
+
+      expect(camps.map(c => c.orgId)).not.toContain(camp.orgId);
+    } finally {
+      await pool.query('DELETE FROM orgs WHERE id = $1', [camp.orgId]);
+    }
+  });
+
+  it('lists a camp with no active owner or admin with a null user id, so the job skips it', async () => {
+    const camp = await createCamp();
+    await seedTask(camp, 'List without admin', 40);
+    await pool.query('DELETE FROM org_members WHERE org_id = $1 AND user_id = $2', [camp.orgId, camp.owner.userId]);
+    try {
+      const mine = (await listCampsToPurge(pool)).find(c => c.orgId === camp.orgId);
+
+      expect(mine).toEqual({ orgId: camp.orgId, userId: null });
+    } finally {
+      await pool.query('DELETE FROM orgs WHERE id = $1', [camp.orgId]);
+    }
+  });
+
+  it('writes one audit row per camp per run, with counts only, readable by the admin and owner and not by staff', async () => {
+    const title = 'Audit title Epsilon';
+    await seedTask(campA, title, 40);
+    const readAudit = (camp: Camp, userId: string) =>
+      withOrg(pool, userId, camp.orgId, db =>
+        db.query<{
+          action: string;
+          entity: string;
+          entity_id: string;
+          actor_id: string | null;
+          data: Record<string, unknown>;
+        }>(`SELECT action, entity, entity_id, actor_id, data FROM audit_log WHERE action = 'board.purge' ORDER BY at`),
+      ).then(r => r.rows);
+    const before = (await readAudit(campA, campA.owner.userId)).length;
+
+    await purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.owner.userId });
+
+    const rows = await readAudit(campA, campA.owner.userId);
+    expect(rows.length - before).toBe(1);
+    const row = rows[rows.length - 1];
+    expect(row).toMatchObject({ action: 'board.purge', entity: 'camp', entity_id: campA.orgId, actor_id: null });
+    expect(Object.keys(row.data).sort()).toEqual(
+      ['activity_lines_scrubbed', 'board_columns', 'subtasks', 'task_comments', 'tasks'].sort(),
+    );
+    expect(JSON.stringify(row)).not.toContain(title);
+    expect(await readAudit(campA, campA.staff.userId)).toEqual([]);
+
+    // A run with nothing left to purge still writes its one row for the camp.
+    await purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.owner.userId });
+    const after = await readAudit(campA, campA.owner.userId);
+    expect(after.length - rows.length).toBe(1);
+    expect(after[after.length - 1].data).toMatchObject({ tasks: 0 });
   });
 });

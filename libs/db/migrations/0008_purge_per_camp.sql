@@ -12,10 +12,14 @@
 --    user in context. It is granted to buxa_app only.
 -- 3. board_activity.column_id: the column a board activity line names (a column rename, move, add, delete or restore, and a task
 --    moved to or created in that column). Lines written before this migration have no column_id, so they cannot be tied to a
---    purged column and keep their text (see docs/security.md section 9).
+--    purged column. Step 5 clears the text of those that name a column.
 -- 4. buxa_scrub_purged_board_activity(): when a task or column is purged, removes the title and the detail text from the activity
 --    lines that belong to it. The event type, time, camp, board and actor stay. Only an admin or owner of the current camp may
 --    call it, and it touches only rows of the current camp whose task or column is deleted past the retention.
+-- 5. Activity lines written before column_id existed that name a column cannot be linked to a column, so their text (task_title,
+--    detail) is cleared. The verb, time, camp, board, actor and task link stay. Only preview data is affected: no real camp uses it yet.
+-- 6. Each purge run writes one audit_log row per camp (action board.purge, no actor: a system job, as in the gate). Its data holds
+--    counts only. audit_read lets the camp's admin and owner read it.
 
 -- 1. The bypass. Removed, with its grant.
 -- drop-approved: v0.5
@@ -24,6 +28,13 @@ DROP FUNCTION IF EXISTS public.purge_deleted_board_rows(interval);
 -- 3. The column a line names.
 ALTER TABLE public.board_activity ADD COLUMN column_id uuid;
 CREATE INDEX board_activity_column_idx ON public.board_activity USING btree (org_id, column_id) WHERE (column_id IS NOT NULL);
+
+-- 5. Lines that name a column but have no column_id: the column verbs, and the task line for a task created in a column ("in <name>").
+--    Their text is cleared. The task link (task_id) is kept, so a later purge can still find the line.
+UPDATE public.board_activity
+   SET task_title = NULL, detail = ''
+ WHERE column_id IS NULL
+   AND (verb LIKE '%column%' OR (verb = 'created' AND detail LIKE 'in %'));
 
 -- 2. The camps to purge, with one active owner or admin each. Ids only.
 CREATE FUNCTION public.buxa_orgs_with_purgeable_board_rows(p_retention interval) RETURNS TABLE(org_id uuid, user_id uuid)

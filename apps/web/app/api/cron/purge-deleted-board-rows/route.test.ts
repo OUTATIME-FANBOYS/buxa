@@ -56,10 +56,17 @@ describe('GET /api/cron/purge-deleted-board-rows', () => {
     expect(purgeDeletedBoardRowsEverywhere).not.toHaveBeenCalled();
   });
 
-  it('refuses every call, with 401, when CRON_SECRET is not set', async () => {
+  it('refuses every call, with 503 (misconfiguration), when CRON_SECRET is not set', async () => {
     const response = await GET(new Request(URL_UNDER_TEST, { headers: { authorization: 'Bearer anything' } }));
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(503);
+    expect(purgeDeletedBoardRowsEverywhere).not.toHaveBeenCalled();
+  });
+
+  it('refuses a call without the secret with 503 too when CRON_SECRET is not set', async () => {
+    const response = await GET(new Request(URL_UNDER_TEST));
+
+    expect(response.status).toBe(503);
     expect(purgeDeletedBoardRowsEverywhere).not.toHaveBeenCalled();
   });
 
