@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { Actor, Role } from '@buxa/domain';
+import type { Actor } from '@buxa/domain';
 import type { CampPerson } from '@buxa/contracts';
 import { createKanbanService, type KanbanService } from '@buxa/server/kanban/KanbanService';
 import { PgKanbanRepository } from '@buxa/server/kanban/PgKanbanRepository';
@@ -113,7 +113,9 @@ export async function resolveCamp(
   options: { campSlug?: string; ownerEmail?: string },
 ): Promise<{ camp: SeedCamp; owner: { userId: string; email: string } }> {
   const camps = await owner.query<CampRow>(
-    options.campSlug ? 'SELECT id, slug, name FROM orgs WHERE slug = $1' : 'SELECT id, slug, name FROM orgs ORDER BY slug',
+    options.campSlug
+      ? 'SELECT id, slug, name FROM orgs WHERE slug = $1'
+      : 'SELECT id, slug, name FROM orgs ORDER BY slug',
     options.campSlug ? [options.campSlug] : [],
   );
   if (camps.rows.length === 0) {
@@ -162,7 +164,7 @@ export async function prepareBoardSeed(
     throw new SeedAlreadyRunError();
   }
   const { camp, owner } = await resolveCamp(pools.owner, options);
-  const actor: Actor = { userId: owner.userId, orgId: camp.orgId, role: 'owner' as Role };
+  const actor: Actor = { userId: owner.userId, orgId: camp.orgId, role: 'owner' };
   const service: KanbanService = createKanbanService({ repo: new PgKanbanRepository(pools.app) });
   const people = await service.listCampPeople(actor);
 

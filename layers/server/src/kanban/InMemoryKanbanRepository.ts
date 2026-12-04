@@ -114,10 +114,10 @@ export class InMemoryKanbanRepository implements KanbanRepository {
       !this.isMember(orgId, userId)
         ? []
         : [...this.members.keys()]
-        .filter(key => key.startsWith(orgId + ':'))
-        .map(key => key.slice(orgId.length + 1))
-        .map(id => ({ id, name: this.names.get(id) ?? '' }))
-        .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
+            .filter(key => key.startsWith(orgId + ':'))
+            .map(key => key.slice(orgId.length + 1))
+            .map(id => ({ id, name: this.names.get(id) ?? '' }))
+            .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
     );
   }
 

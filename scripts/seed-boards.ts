@@ -67,7 +67,9 @@ async function main(): Promise<void> {
     return;
   }
   if (options.allowNonDevelopment) {
-    console.warn('WARNING: --allow-non-development is set. This run may write to a database that is not a development one.');
+    console.warn(
+      'WARNING: --allow-non-development is set. This run may write to a database that is not a development one.',
+    );
   }
   const app = new pg.Pool({ connectionString: urls.app, max: 2 });
   const owner = new pg.Pool({ connectionString: urls.migration, max: 2 });
@@ -85,12 +87,17 @@ async function main(): Promise<void> {
 async function seed(app: pg.Pool, owner: pg.Pool, options: Options): Promise<void> {
   // Imported after the guard, so a refusal never loads the server code.
   const { prepareBoardSeed, writeBoardSeed } = await import('./seed-boards/seed');
-  const prepared = await prepareBoardSeed({ app, owner }, { campSlug: options.campSlug, ownerEmail: options.ownerEmail });
+  const prepared = await prepareBoardSeed(
+    { app, owner },
+    { campSlug: options.campSlug, ownerEmail: options.ownerEmail },
+  );
   const { plan } = prepared;
   console.log(`Camp: ${plan.camp.name} (${plan.camp.slug}). Acting as ${plan.owner.email}.`);
   console.log('The seed will insert:');
   for (const board of plan.boards) {
-    console.log(`  board "${board.name}": ${board.columns} columns, ${board.tasks} tasks, ${board.subtasks} subtasks, ${board.comments} comments`);
+    console.log(
+      `  board "${board.name}": ${board.columns} columns, ${board.tasks} tasks, ${board.subtasks} subtasks, ${board.comments} comments`,
+    );
     console.log(`    members: ${board.members.join(', ') || 'none'}`);
   }
   const t = plan.totals;
@@ -106,7 +113,8 @@ async function reset(owner: pg.Pool, options: Options): Promise<void> {
   const { confirmReset } = await import('./seed-mock/confirm');
   const plan = await resetBoardSeed(owner, { dryRun: true });
   const d = plan.deleted;
-  const nothing = d.boards + d.tasks + d.columns + d.comments + d.subtasks + d.activity + d.members === 0 && plan.kept.boards === 0;
+  const nothing =
+    d.boards + d.tasks + d.columns + d.comments + d.subtasks + d.activity + d.members === 0 && plan.kept.boards === 0;
   if (nothing) {
     console.log('No seeded board rows found. Nothing to delete.');
 
