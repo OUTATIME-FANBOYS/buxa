@@ -1,19 +1,51 @@
 'use client';
 
-import { useState } from 'react';
-import { Button, Checkbox, Icon, SearchField, TextField } from '@/components/atoms';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { Button, Icon, SearchField, TextField } from '@/components/atoms';
+import { rankByName } from './fuzzyMatch';
 
 /*
  * Picks who can see a project (docs/phases/05-staff-board.md, decisions 5 and 6). Only people already in the camp are listed: an outside
  * person needs the person and login split first (docs/adr/0003, decision 2), so the invite section is a disabled placeholder that sends nothing.
- * The creator is always a member: they are preselected, locked, and listed once, as the first row, so they cannot be taken off the project they are making.
- * Search narrows the list only; "Select all" picks the people the search shows, not the hidden ones.
+ * The creator is always a member: they are locked as the first chip, and never appear in the dropdown, so their name shows once.
+ * The search field is the only people control: typing (or focusing it, or pressing an arrow key) opens a combobox of matching people.
+ * Enter or a click toggles a person; the dropdown stays open so several people can be picked in one go. Escape closes it.
+ * "Select all" picks everyone the search matches; "Clear" unpicks everyone but the creator.
  */
 
 export interface PickerPerson {
   id: string;
   name: string;
 }
+
+const AVATAR_TONES = ['accent', 'ok', 'warn', 'crit', 'agent'] as const;
+
+/** Up to two letters: the first letter of the first and the last word. */
+export function avatarInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return '?';
+  }
+  const first = words[0].charAt(0);
+  const last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
+
+  return (first + last).toUpperCase();
+}
+
+/** A fixed tone per person, chosen by a hash of the id, so the same person keeps the same colour. */
+export function avatarTone(id: string): (typeof AVATAR_TONES)[number] {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
+
+const OPTION_HEIGHT = 36;
+
+const optionIdFor = (listboxId: string, index: number) => `${listboxId}-option-${index}`;
+const VISIBLE_ROWS = 8;
 
 export function ProjectMemberPicker({
   people,
@@ -27,22 +59,73 @@ export function ProjectMemberPicker({
   selectedIds: readonly string[];
   onChange: (ids: string[]) => void;
 }) {
+  const listboxId = useId();
   const [query, setQuery] = useState('');
-  const creator = people.find(p => p.id === creatorId) ?? { id: creatorId, name: 'You' };
-  const selected = new Set([creatorId, ...selectedIds]);
-  const byName = (a: PickerPerson, b: PickerPerson) => a.name.localeCompare(b.name);
-  // The creator is shown only as a chip, so the list holds everyone else: picked people first, then the rest, each A to Z.
-  const others = people.filter(p => p.id !== creatorId);
-  const pickedOthers = others.filter(p => selected.has(p.id)).sort(byName);
-  const restOthers = others.filter(p => !selected.has(p.id)).sort(byName);
-  const listed = [...pickedOthers, ...restOthers];
-  const needle = query.trim().toLowerCase();
-  const shown = listed.filter(p => p.name.toLowerCase().includes(needle));
-  const chips = [creator, ...pickedOthers];
-  const pickedCount = pickedOthers.length;
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
 
-  const toggle = (id: string, on: boolean) =>
-    onChange(on ? [...selectedIds.filter(x => x !== id), id] : selectedIds.filter(x => x !== id));
+  const creator = people.find(p => p.id === creatorId) ?? { id: creatorId, name: 'You' };
+  const byName = (a: PickerPerson, b: PickerPerson) => a.name.localeCompare(b.name);
+  // The creator is shown only as a chip, so the others are everyone else, A to Z.
+  const others = people.filter(p => p.id !== creatorId).sort(byName);
+  const picked = new Set(selectedIds.filter(id => id !== creatorId));
+  const pickedOthers = others.filter(p => picked.has(p.id));
+  const selectedCount = new Set([creatorId, ...selectedIds]).size;
+  const chips = [creator, ...pickedOthers];
+
+  // With no search, the dropdown offers the people not yet picked; with a search, every match, picked ones checked.
+  const matches = rankByName(query, others);
+  const options = query.trim() === '' ? others.filter(p => !picked.has(p.id)) : matches;
+  const highlighted = options.length === 0 ? -1 : Math.min(active, options.length - 1);
+
+  useEffect(() => {
+    if (open && highlighted >= 0) {
+      document.getElementById(optionIdFor(listboxId, highlighted))?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [open, highlighted, listboxId]);
+
+  const toggle = (id: string) => {
+    if (picked.has(id)) {
+      onChange(selectedIds.filter(x => x !== id));
+    } else {
+      onChange([...selectedIds.filter(x => x !== id), id]);
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+
+        return;
+      }
+      if (options.length > 0) {
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        setActive((highlighted + step + options.length) % options.length);
+      }
+    } else if (event.key === 'Enter') {
+      // Enter picks a person; it never submits the dialog while the picker has focus.
+      event.preventDefault();
+
+      if (!open) {
+        setOpen(true);
+
+        return;
+      }
+      const option = options[highlighted];
+      if (option) {
+        toggle(option.id);
+      }
+    } else if (event.key === 'Escape' && open) {
+      // Closes the dropdown only; a second Escape then closes the dialog.
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    }
+  };
+
+  const activeId = open && highlighted >= 0 ? optionIdFor(listboxId, highlighted) : undefined;
 
   return (
     <fieldset className="stack buxa:border-0 buxa:p-0 buxa:m-0 buxa:min-w-0">
@@ -50,10 +133,75 @@ export function ProjectMemberPicker({
         Who can see this project
       </legend>
       <span className="buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-3)]">
-        Admins can always see it. Pick the other people who should see it; you can change this later.
+        Admins can always see it. Search for the other people who should see it; you can change this later.
       </span>
 
-      <SearchField aria-label="Search people" placeholder="Search people" value={query} onChange={setQuery} />
+      <div className="buxa:relative">
+        <SearchField
+          aria-label="Search people"
+          placeholder="Search people"
+          value={query}
+          onChange={value => {
+            setQuery(value);
+            setOpen(true);
+            setActive(0);
+          }}
+          inputProps={{
+            role: 'combobox',
+            'aria-expanded': open,
+            'aria-controls': open ? listboxId : undefined,
+            'aria-autocomplete': 'list',
+            'aria-activedescendant': activeId,
+            onKeyDown,
+            onFocus: () => setOpen(true),
+            onBlur: () => setOpen(false),
+          }}
+        />
+
+        {open && (
+          <ul
+            id={listboxId}
+            role="listbox"
+            aria-label="People"
+            aria-multiselectable="true"
+            className="buxa:absolute buxa:left-0 buxa:right-0 buxa:top-full buxa:z-10 buxa:mt-[var(--s1)] buxa:m-0 buxa:p-[var(--s1)] buxa:list-none buxa:overflow-y-auto buxa:rounded-[10px] buxa:border buxa:border-[var(--line)] buxa:bg-[var(--surface)] buxa:shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+            style={{ maxHeight: OPTION_HEIGHT * VISIBLE_ROWS + 2 * 4 }}
+          >
+            {options.map((person, index) => {
+              const isPicked = picked.has(person.id);
+              const isHighlighted = index === highlighted;
+
+              return (
+                <li
+                  key={person.id}
+                  id={optionIdFor(listboxId, index)}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  aria-checked={isPicked}
+                  // Keeps focus in the field: the dropdown is a picker, not a place to move to.
+                  onMouseDown={event => event.preventDefault()}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => toggle(person.id)}
+                  className={`buxa:flex buxa:h-[36px] buxa:items-center buxa:justify-between buxa:gap-[var(--s2)] buxa:rounded-[6px] buxa:px-[10px] buxa:cursor-pointer buxa:text-[length:var(--fs-s)] buxa:text-[var(--text)] ${
+                    isHighlighted ? 'buxa:bg-[var(--hover)]' : ''
+                  }`}
+                >
+                  <span className="buxa:truncate">{person.name}</span>
+                  {isPicked && <Icon name="check" size={14} />}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {open && options.length === 0 && (
+          <p
+            className="buxa:m-0 buxa:mt-[var(--s1)] buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-3)]"
+            role="status"
+          >
+            No one matches
+          </p>
+        )}
+      </div>
 
       <ul
         aria-label="Selected people"
@@ -61,13 +209,22 @@ export function ProjectMemberPicker({
       >
         {chips.map(person => {
           const isCreator = person.id === creatorId;
+          const tone = avatarTone(person.id);
 
           return (
             <li
               key={person.id}
-              className="buxa:inline-flex buxa:items-center buxa:gap-1 buxa:rounded-full buxa:border buxa:border-[var(--line)] buxa:py-[2px] buxa:pl-[10px] buxa:pr-[4px] buxa:text-[length:var(--fs-s)]"
+              className="buxa:inline-flex buxa:items-center buxa:gap-[6px] buxa:rounded-full buxa:border buxa:border-[var(--line)] buxa:py-[2px] buxa:pl-[2px] buxa:pr-[4px] buxa:text-[length:var(--fs-s)]"
             >
-              {person.name}
+              <span
+                data-avatar
+                aria-hidden="true"
+                className="buxa:inline-flex buxa:items-center buxa:justify-center buxa:w-[22px] buxa:h-[22px] buxa:rounded-full buxa:text-[11px] buxa:font-semibold"
+                style={{ background: `var(--${tone}-soft)`, color: `var(--${tone}-ink)` }}
+              >
+                {avatarInitials(person.name)}
+              </span>
+              <span className="buxa:pl-[4px]">{person.name}</span>
               {isCreator ? (
                 <span className="buxa:inline-flex buxa:items-center buxa:gap-1 buxa:pr-[6px] buxa:text-[var(--text-3)]">
                   <Icon name="user" size={12} /> Creator
@@ -76,7 +233,7 @@ export function ProjectMemberPicker({
                 <button
                   type="button"
                   aria-label={`Remove ${person.name}`}
-                  onClick={() => toggle(person.id, false)}
+                  onClick={() => toggle(person.id)}
                   className="buxa:inline-flex buxa:items-center buxa:justify-center buxa:w-[22px] buxa:h-[22px] buxa:rounded-full buxa:text-[var(--muted)]! buxa:hover:bg-[var(--hover)]!"
                 >
                   <Icon name="x" size={12} />
@@ -88,37 +245,28 @@ export function ProjectMemberPicker({
       </ul>
 
       <div className="row buxa:justify-between buxa:items-center buxa:gap-[var(--s2)]">
-        <span className="buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-2)]">{selected.size} selected</span>
+        <span className="buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-2)]">{selectedCount} selected</span>
         <div className="row buxa:gap-[var(--s1)]">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            disabled={shown.length === 0}
-            onClick={() => onChange([...new Set([...selectedIds, ...shown.map(p => p.id)])])}
+            disabled={matches.length === 0}
+            onClick={() => onChange([...new Set([...selectedIds, ...matches.map(p => p.id)])])}
           >
             Select all
           </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={pickedCount === 0} onClick={() => onChange([])}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={pickedOthers.length === 0}
+            onClick={() => onChange([])}
+          >
             Clear
           </Button>
         </div>
       </div>
-
-      <ul className="stack buxa:list-none buxa:p-0 buxa:m-0">
-        {shown.map(person => (
-          <li key={person.id}>
-            <Checkbox isSelected={selected.has(person.id)} onChange={on => toggle(person.id, on)}>
-              {person.name}
-            </Checkbox>
-          </li>
-        ))}
-      </ul>
-      {shown.length === 0 && (
-        <p className="buxa:m-0 buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-3)]" role="status">
-          No one matches
-        </p>
-      )}
 
       <div className="stack">
         <TextField

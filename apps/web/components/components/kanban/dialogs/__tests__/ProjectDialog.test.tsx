@@ -81,8 +81,8 @@ describe('ProjectDialog', () => {
         </UiProvider>,
       ),
     );
-    // The name is the first field, before the picker's checkboxes.
-    const name = document.querySelector<HTMLInputElement>('input:not([type="checkbox"])');
+    // The name is the first field, before the picker's search box.
+    const name = document.querySelector<HTMLInputElement>('input');
     if (!name) {
       throw new Error('no name field');
     }
@@ -90,13 +90,17 @@ describe('ProjectDialog', () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'Lake week');
       name.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    // The creator is a locked chip, not a row, so the list holds only the other people, A to Z.
-    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    const [me, ana, bo] = seed.users;
-    expect(boxes).toHaveLength(2);
-    const boxFor = (name: string) => boxes.find(b => b.closest('label')?.textContent?.includes(name));
-    act(() => boxFor(ana.name)?.click());
-    expect(boxFor(bo.name)?.checked).toBe(false);
+    const [me, ana] = seed.users;
+    // The creator is a locked chip, never an option, so the dropdown holds only the other people.
+    const search = document.querySelector<HTMLInputElement>('input[type="search"]');
+    act(() => search?.focus());
+    const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      o => o.textContent === ana.name,
+    );
+    expect(Array.from(document.querySelectorAll('[role="option"]')).map(o => o.textContent)).not.toContain(
+      seed.users[0].name,
+    );
+    act(() => option?.click());
 
     act(() => {
       // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it to the type this test calls methods on.
@@ -123,7 +127,28 @@ describe('ProjectDialog', () => {
       ),
     );
 
+    const search = document.querySelector<HTMLInputElement>('input[type="search"]');
+    act(() => search?.focus());
+    const optionNames = Array.from(document.querySelectorAll('[role="option"]')).map(o => o.textContent);
+    expect(optionNames).toEqual([ana.name]);
     expect(document.body.textContent).not.toContain('Triage Agent');
-    expect(document.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
+  });
+
+  it('keeps the invite section disabled and sends nothing', () => {
+    act(() =>
+      root.render(
+        <UiProvider Dialog={ConfirmDialog}>
+          <ProjectDialog onClose={() => undefined} />
+        </UiProvider>,
+      ),
+    );
+
+    const email = document.querySelector<HTMLInputElement>('input[type="email"]');
+    expect(email?.disabled).toBe(true);
+    expect(document.body.textContent).toContain('Inviting people from outside the camp is coming soon.');
+    const send = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+      b => b.textContent?.trim() === 'Send invite',
+    );
+    expect(send?.disabled).toBe(true);
   });
 });
