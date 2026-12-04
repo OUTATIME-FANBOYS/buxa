@@ -2,17 +2,18 @@
 
 import { useState } from 'react';
 import type { Priority, Project, Task } from '@buxa/shared';
-import { useStore } from '../providers/providers';
-import { useTaskDrawer } from '../providers/providers';
+import { useStore } from '../providers/store';
+import { useTaskDrawer } from '../providers/TaskDrawerContext';
 import { datesError, newTaskErrors, titleError, type TaskFormErrors } from '@buxa/shared';
 import { useUi } from '../providers/UiProvider';
 
 /**
- * The drawer's form. A new task is held locally until "Create"; an existing task is written through to the store on each change.
+ * The drawer's form. A new task is held locally until "Create", which saves it on the server. An existing task is saved on each
+ * change. A save that the server refuses shows a notice and keeps the field as typed; a stale save (a conflict) keeps the typed value
+ * too, and the notice offers a reload. The field values are the person's own state, never replaced by the store.
  * `projects` is the list the task may go to: one project for a board or a saved task, several when the person picks one.
  * With exactly one project it is preselected; otherwise no project is chosen until the person picks one (`project` is null).
  * Choosing a project resets the status to that project's first column.
- * Field values stay as independent state; only the validation messages are grouped.
  */
 export function useTaskDraft(
   task: Task | null,
@@ -27,8 +28,8 @@ export function useTaskDraft(
   const [desc, setDesc] = useState(task?.description ?? '');
   const [start, setStart] = useState(task?.start ?? '');
   const [due, setDue] = useState(task?.due ?? defaults?.due ?? '');
-  const [projectId, setProjectId] = useState(task?.projectId ?? (projects.length === 1 ? projects[0].id : ''));
-  const project = projects.find(p => p.id === projectId) ?? null;
+  const [boardId, setBoardId] = useState(task?.boardId ?? (projects.length === 1 ? projects[0].id : ''));
+  const project = projects.find(p => p.id === boardId) ?? null;
   const [columnId, setColumnId] = useState(task?.columnId ?? defaults?.columnId ?? project?.columns[0]?.id ?? '');
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium');
   const [assignee, setAssignee] = useState(task?.assigneeId ?? me?.id ?? '');
@@ -42,7 +43,7 @@ export function useTaskDraft(
     setErrs(e => ({ ...e, title: err }));
     const t = title.trim();
     if (!err && t !== task.title) {
-      actions.updateTask(task.id, { title: t });
+      void actions.updateTask(task, { title: t });
     }
   };
   const changeDates = (st: string, du: string, which: 'start' | 'due') => {
@@ -51,33 +52,34 @@ export function useTaskDraft(
     const err = datesError(st, du);
     setErrs(e => ({ ...e, due: err }));
     if (!err && task) {
-      actions.updateTask(task.id, which === 'start' ? { start: st || undefined } : { due: du || undefined });
+      void actions.updateTask(task, which === 'start' ? { start: st || null } : { due: du || null });
     }
   };
   const chooseProject = (id: string) => {
     const next = projects.find(p => p.id === id) ?? null;
-    setProjectId(id);
+    setBoardId(id);
     setColumnId(next?.columns[0]?.id ?? '');
     setErrs(e => ({ ...e, project: undefined }));
   };
-  const create = () => {
+  const create = async () => {
     const er = newTaskErrors({ title, start, due, hasProject: !!project });
     setErrs(er);
     if (!project || er.title || er.due) {
       return;
     }
-    const id = actions.createTask({
-      projectId: project.id,
+    const saved = await actions.createTask(project.id, {
       columnId,
       title: title.trim(),
       description: desc.trim(),
       priority,
-      assigneeId: assignee || undefined,
-      start: start || undefined,
-      due: due || undefined,
+      assigneeId: assignee || null,
+      start: start || null,
+      due: due || null,
     });
-    toast('Task created');
-    openTask(id);
+    if (saved.kind === 'saved') {
+      toast('Task created');
+      openTask(saved.value.id);
+    }
   };
   const clearTitleError = () => {
     if (errs.title) {
@@ -88,7 +90,7 @@ export function useTaskDraft(
   return {
     isNew,
     project,
-    projectId,
+    boardId,
     chooseProject,
     title,
     setTitle,

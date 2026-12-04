@@ -1,5 +1,5 @@
 import type { Role as CampRole } from '@buxa/domain';
-import type { AppState, ColumnKind, Role, Task } from './types';
+import type { BoardState, ColumnKind, Role, Task, User } from './types';
 import { today } from '../dates';
 
 /**
@@ -14,34 +14,28 @@ const KANBAN_ROLE_FOR_CAMP: Record<CampRole, Role> = {
 };
 
 /**
- * Everything the screens read from the raw state: who I am, my workspace and project, and lookups. Pure, so it is testable.
- * With a camp role, that role decides what I may do and which projects I see: every camp member can read the camp's
- * projects (the matrix gives every role `tasks:read`), and the camp role replaces any kanban membership role.
- * Without one (no camp yet), the kanban's own membership decides, as before.
+ * Everything the screens read from the board state: who I am, the boards I can see, the open one and its members. Pure, so it is
+ * testable. The boards in the state are the ones the server returned, so a board the person may not see is not in it.
+ * The camp role decides what the person may do (a viewer reads only).
  */
-export function deriveView(s: AppState, camp: CampRole | null = null) {
-  const me = s.users.find(u => u.id === s.session.userId) ?? null;
-  const myWorkspaces = camp ? s.workspaces : s.workspaces.filter(w => w.members.some(m => m.userId === me?.id));
-  const workspace = myWorkspaces.find(w => w.id === s.ui.workspaceId) ?? myWorkspaces[0] ?? null;
-  const projects = s.projects.filter(p => p.workspaceId === workspace?.id);
-  const project = projects.find(p => p.id === s.ui.projectId) ?? projects[0] ?? null;
-  const members = (workspace?.members ?? []).flatMap(m => {
-    const user = s.users.find(u => u.id === m.userId);
-
-    return user ? [{ ...m, user }] : [];
-  });
-  const membershipRole = workspace?.members.find(m => m.userId === me?.id)?.role ?? 'viewer';
-  const myRole: Role = camp ? KANBAN_ROLE_FOR_CAMP[camp] : membershipRole;
+export function deriveView(s: BoardState, camp: CampRole | null, meId: string | null) {
+  const me: User | null = s.people.find(u => u.id === meId) ?? null;
+  const projects = s.projects;
+  const project = projects.find(p => p.id === s.ui.boardId) ?? projects[0] ?? null;
+  const userById = (id?: string | null) => s.people.find(u => u.id === id);
+  const members = (project ? (s.members[project.id] ?? []) : []).map(m => ({
+    userId: m.personId,
+    role: m.role,
+    user: userById(m.personId) ?? { id: m.personId, name: m.name },
+  }));
+  const myRole: Role = camp ? KANBAN_ROLE_FOR_CAMP[camp] : 'viewer';
   const kinds = new Map<string, ColumnKind>();
   s.projects.forEach(p => p.columns.forEach(c => kinds.set(p.id + ':' + c.id, c.kind)));
-  const kindOf = (t: Task): ColumnKind => kinds.get(t.projectId + ':' + t.columnId) ?? 'open';
-  const wsTasks = s.tasks.filter(t => projects.some(p => p.id === t.projectId));
-  const userById = (id?: string) => s.users.find(u => u.id === id);
+  const kindOf = (t: Task): ColumnKind => kinds.get(t.boardId + ':' + t.columnId) ?? 'open';
+  const wsTasks = s.tasks.filter(t => projects.some(p => p.id === t.boardId));
 
   return {
     me,
-    myWorkspaces,
-    workspace,
     projects,
     project,
     members,
@@ -53,3 +47,5 @@ export function deriveView(s: AppState, camp: CampRole | null = null) {
     today: today(),
   };
 }
+
+export type DerivedView = ReturnType<typeof deriveView>;
