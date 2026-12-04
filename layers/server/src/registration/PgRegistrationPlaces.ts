@@ -320,12 +320,17 @@ export async function classLookupsInSessionsTx(
     price_currency: string | null;
     age_min: number | null;
     age_max: number | null;
+    discount_type: 'percentage' | 'amount' | null;
+    discount_value: number | null;
+    discount_until: string | null;
+    camp_time_zone: string;
     session_day: string;
     flagged: boolean;
   }>(
     `SELECT anchor.id AS class_id, cs.class_id AS session_id, cs.id AS series_id, anchor.name AS class_name,
             anchor.starts_at, anchor.ends_at, anchor.capacity, anchor.age_min AS class_age_min, anchor.age_max AS class_age_max,
             p.name AS session_name, p.price_minor, p.price_currency, p.age_min, p.age_max,
+            p.discount_type, p.discount_value, to_char(p.discount_until, 'YYYY-MM-DD') AS discount_until, o.timezone AS camp_time_zone,
             COALESCE(p.starts_on::text, (anchor.starts_at AT TIME ZONE o.timezone)::date::text) AS session_day,
             EXISTS (SELECT 1 FROM sessions d WHERE d.series_id = cs.id AND d.status = 'active' AND d.dates_outside_session) AS flagged
        FROM class_series cs
@@ -359,6 +364,11 @@ export async function classLookupsInSessionsTx(
       r.price_minor === null || r.price_currency === null
         ? null
         : { priceMinor: r.price_minor, priceCurrency: r.price_currency },
+    sessionDiscount:
+      r.discount_type === null || r.discount_value === null || r.discount_until === null
+        ? null
+        : { type: r.discount_type, value: r.discount_value, until: r.discount_until },
+    campTimeZone: r.camp_time_zone,
     sessionAgeRange:
       r.age_min === null && r.age_max === null ? null : { minAge: r.age_min ?? 0, maxAge: r.age_max ?? MAX_AGE_LIMIT },
     sessionDay: r.session_day,

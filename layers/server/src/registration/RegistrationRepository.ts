@@ -9,6 +9,7 @@ import type {
   RegistrationDecision,
   RegistrationFacts,
   RegistrationStatus,
+  SessionDiscount,
   SessionPrice,
   Span,
 } from '@buxa/domain';
@@ -73,6 +74,10 @@ export interface ClassLookup {
   sessionName: string;
   /** The session's price (issue #459), or null when the session has none. */
   sessionPrice: SessionPrice | null;
+  /** The session's discount (issue #459), or null when it has none. It applies to purchases made on or before its until day. */
+  sessionDiscount: SessionDiscount | null;
+  /** The camp's IANA time zone. The purchase day, and so the discount, is read in it. */
+  campTimeZone: string;
   /** The session's age range, or null when it sets none. A child must fit it to buy the session. */
   sessionAgeRange: AgeRange | null;
   /** The camp-local day the session starts (YYYY-MM-DD). The age is taken on this day. */
@@ -101,13 +106,24 @@ export interface SubmittedRegistration {
 }
 
 /**
- * One child's purchase of a session in a registration: the session's price when they registered (a snapshot, null when the session
- * had none). A child buys a session once; a second purchase of it is refused (decideSessionPurchase).
+ * The price a purchase is charged as quoted when it is made (a snapshot): the amount charged, and the session's full price then. When a
+ * discount applied, `priceMinor` is the discounted amount and `discountApplied` is true. A later change to the session never changes it.
+ */
+export interface PurchasePrice {
+  priceMinor: number;
+  priceCurrency: string;
+  listPriceMinor: number;
+  discountApplied: boolean;
+}
+
+/**
+ * One child's purchase of a session in a registration: the price quoted at the time (null when the session has no price). A child
+ * buys a session once; a second purchase of it is refused (decideSessionPurchase).
  */
 export interface NewPurchase {
   camperId: string;
   sessionId: string;
-  price: SessionPrice | null;
+  price: PurchasePrice | null;
 }
 
 /**

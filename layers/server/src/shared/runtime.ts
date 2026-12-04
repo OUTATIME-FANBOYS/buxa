@@ -193,6 +193,7 @@ export function createServices(
           cipher: badgeCipher,
         }),
       peopleService,
+      clock,
     ),
     calendar: createCalendarService({ repo: repositories.calendar }),
     publicSessions: createPublicSessionService({ repo: repositories.publicSessions }),

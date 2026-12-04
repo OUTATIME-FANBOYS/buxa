@@ -64,6 +64,50 @@ export function classRepositoryContract(factory: ClassContractFactory): void {
       await fx.close();
     });
 
+    describe('a session discount (issue #459)', () => {
+      const priced = {
+        ...SESSION,
+        isPublic: false,
+        priceMinor: 45000,
+        priceCurrency: 'USD',
+        ageMin: null,
+        ageMax: null,
+      };
+
+      it('stores a discount with its price, reads it back, and a later edit replaces it', async () => {
+        const created = await fx.repo.createSession(fx.actor, {
+          ...priced,
+          startsOn: '2027-07-01',
+          endsOn: '2027-07-31',
+          discountType: 'percentage',
+          discountValue: 10,
+          discountUntil: '2027-07-01',
+        });
+        expect(created).toMatchObject({ discountType: 'percentage', discountValue: 10, discountUntil: '2027-07-01' });
+
+        const edited = await fx.repo.updateSession(fx.actor, created.id, {
+          ...priced,
+          startsOn: '2027-07-01',
+          endsOn: '2027-07-31',
+          discountType: 'amount',
+          discountValue: 5000,
+          discountUntil: '2027-06-30',
+        });
+        expect(edited).toMatchObject({ discountType: 'amount', discountValue: 5000, discountUntil: '2027-06-30' });
+        const listed = (await fx.repo.listSessions(fx.actor.userId, fx.actor.orgId)).find(s => s.id === created.id);
+        expect(listed).toMatchObject({ discountType: 'amount', discountValue: 5000, discountUntil: '2027-06-30' });
+      });
+
+      it('a session with no discount reads back with none', async () => {
+        const created = await fx.repo.createSession(fx.actor, {
+          ...priced,
+          startsOn: '2027-07-01',
+          endsOn: '2027-07-31',
+        });
+        expect(created).toMatchObject({ discountType: null, discountValue: null, discountUntil: null });
+      });
+    });
+
     describe('one day of a series', () => {
       it('cancels a day once, refuses a second cancel, and restores it once', async () => {
         const classId = await classOf(5);

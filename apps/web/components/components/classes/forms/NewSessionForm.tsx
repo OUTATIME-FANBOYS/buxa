@@ -7,6 +7,7 @@ import { ROUTES } from '@/config/routes';
 import { fieldError, idle } from '@buxa/shared';
 import { createSessionAction } from '@/actions/classes';
 import { ActionMessage } from './ActionMessage';
+import { SessionPriceFields } from './SessionPriceFields';
 
 /**
  * A new session: its name, description, first and last day (calendar dates; the session holds the classes that run in it). A session
@@ -98,28 +99,8 @@ export function NewSessionForm({
           defaultValue={undefined}
         />
       </div>
-      {/* The session's price and ages are for families to see before they register (issue #459). Blank means no limit. */}
-      {/* The price each child pays once for the session (issue #459). Blank means no price yet. */}
-      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
-        <TextField
-          label="Price per child"
-          name="priceAmount"
-          error={err('priceAmount')}
-          errorRole="status"
-          maxLength={20}
-          autoComplete="off"
-          defaultValue={undefined}
-        />
-        <TextField
-          label="Currency"
-          name="priceCurrency"
-          error={err('priceCurrency')}
-          errorRole="status"
-          maxLength={3}
-          autoComplete="off"
-          defaultValue={'USD'}
-        />
-      </div>
+      {/* The price each child pays once for the session, with an optional discount (issue #459). Information only: nothing is charged. */}
+      <SessionPriceFields error={err} />
       <Checkbox name="isPublic" value="on">
         Show this session on the public pages
       </Checkbox>

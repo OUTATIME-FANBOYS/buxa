@@ -28,6 +28,8 @@ const CLASSES = {
       occurrences: [{ startsAt: '2027-07-10T13:00:00.000Z', endsAt: '2027-07-10T14:00:00.000Z' }],
       sessionName: 'Winter Camp',
       sessionPrice: null,
+      sessionDiscount: null,
+      campTimeZone: 'UTC',
       sessionAgeRange: null,
       capacity: 2,
       ageRange: { minAge: 0, maxAge: 120 },

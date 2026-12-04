@@ -327,8 +327,9 @@ async function recordPurchaseInTx(db: Db, actor: Actor, registrationId: string, 
   }
   try {
     await db.query(
-      `INSERT INTO session_purchases (org_id, session_id, person_id, registration_id, price_minor, price_currency)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO session_purchases (org_id, session_id, person_id, registration_id, price_minor, price_currency,
+                                      list_price_minor, discount_applied)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         actor.orgId,
         purchase.sessionId,
@@ -336,6 +337,8 @@ async function recordPurchaseInTx(db: Db, actor: Actor, registrationId: string, 
         registrationId,
         purchase.price?.priceMinor ?? null,
         purchase.price?.priceCurrency ?? null,
+        purchase.price?.listPriceMinor ?? null,
+        purchase.price?.discountApplied ?? false,
       ],
     );
   } catch (error) {

@@ -16,6 +16,9 @@ import {
   MAX_CANCEL_REASON_LENGTH,
   normaliseName,
   OCCURRENCE_STATUSES,
+  DISCOUNT_TYPES,
+  refuseDiscount,
+  type DiscountRefusal,
 } from '@buxa/domain';
 
 /** Ages as stored and read back: 0 to 120, so an open-ended class (stored as NULL) reads as its full range. */
@@ -91,6 +94,10 @@ export const SessionSchema = z.object({
   /** The session's age range (issue #459): a child may buy it only if they fit it on the day it starts. Null when not set. */
   ageMin: z.number().int().nullable(),
   ageMax: z.number().int().nullable(),
+  /** The session's discount (issue #459): its type, its value (a percentage, or minor units), and the last day it applies. Null when none. */
+  discountType: z.enum(DISCOUNT_TYPES).nullable(),
+  discountValue: z.number().int().nullable(),
+  discountUntil: z.string().nullable(),
 });
 export type Session = z.infer<typeof SessionSchema>;
 
@@ -115,6 +122,58 @@ const agesInOrder = (v: { ageMin?: number | null; ageMax?: number | null }): boo
   (v.ageMin ?? null) === null || (v.ageMax ?? null) === null || (v.ageMin ?? 0) <= (v.ageMax ?? 0);
 const AGES_IN_ORDER = { message: 'The youngest age cannot be above the oldest.', path: ['ageMax'] };
 
+/**
+ * A session's discount as the form sends it (issue #459). A discount is all three parts or none: its type, its value, and the last day
+ * it applies (camp-local, inclusive). The value is a whole percentage, or minor units in the session's currency.
+ */
+const SessionDiscountShape = {
+  discountType: z.enum(DISCOUNT_TYPES).nullable().optional(),
+  discountValue: z.number().int().nullable().optional(),
+  discountUntil: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-07-05.')
+    .nullable()
+    .optional(),
+};
+const DISCOUNT_INCOMPLETE =
+  'Choose the discount type, its value and the day it applies until, or leave all three blank.';
+const DISCOUNT_MESSAGES: Record<DiscountRefusal, string> = {
+  discount_without_price: 'Give the session a price before you add a discount.',
+  percentage_out_of_range: 'A percentage discount is a whole number from 1 to 99.',
+  amount_not_positive: 'The discount amount must be more than zero.',
+  amount_not_below_price: 'The discount must be less than the price.',
+};
+const DISCOUNT_AFTER_START = 'The discount must end on or before the session starts, when registration closes.';
+
+/** The first problem with a session's discount, named by its field, or null. Refuses in plain words; the rule itself is in @buxa/domain. */
+function discountProblem(v: {
+  priceMinor?: number | null;
+  startsOn: string;
+  discountType?: 'percentage' | 'amount' | null;
+  discountValue?: number | null;
+  discountUntil?: string | null;
+}): { path: string; message: string } | null {
+  const parts = [v.discountType ?? null, v.discountValue ?? null, v.discountUntil ?? null];
+  const filled = parts.filter(p => p !== null).length;
+  if (filled === 0) {
+    return null;
+  }
+  if (filled < 3) {
+    return { path: 'discountType', message: DISCOUNT_INCOMPLETE };
+  }
+  const price = v.priceMinor === undefined || v.priceMinor === null ? null : { priceMinor: v.priceMinor };
+  const refusal = refuseDiscount(price, { type: v.discountType ?? null, value: v.discountValue ?? null });
+  if (refusal !== null) {
+    return { path: 'discountValue', message: DISCOUNT_MESSAGES[refusal] };
+  }
+  // Owner decision: the until date (inclusive) may not be later than the session's start, the first class.
+  if ((v.discountUntil ?? '') > v.startsOn) {
+    return { path: 'discountUntil', message: DISCOUNT_AFTER_START };
+  }
+
+  return null;
+}
+
 const hasPrice = (v: { priceMinor?: number | null }): boolean => (v.priceMinor ?? null) !== null;
 const hasCurrency = (v: { priceCurrency?: string | null }): boolean => (v.priceCurrency ?? null) !== null;
 const priceTogether = (v: { priceMinor?: number | null; priceCurrency?: string | null }): boolean =>
@@ -131,13 +190,20 @@ export const NewSessionInputSchema = z
     isPublic: z.boolean().optional(),
     ...SessionPriceShape,
     ...SessionAgeShape,
+    ...SessionDiscountShape,
   })
   .refine(v => v.endsOn >= v.startsOn, {
     message: 'The session must end on or after its first day.',
     path: ['endsOn'],
   })
   .refine(priceTogether, PRICE_TOGETHER)
-  .refine(agesInOrder, AGES_IN_ORDER);
+  .refine(agesInOrder, AGES_IN_ORDER)
+  .superRefine((v, ctx) => {
+    const problem = discountProblem({ ...v, startsOn: v.startsOn });
+    if (problem) {
+      ctx.addIssue({ code: 'custom', message: problem.message, path: [problem.path] });
+    }
+  });
 export type NewSessionInput = z.infer<typeof NewSessionInputSchema>;
 /** A session's details as edited: the same fields as a new session. */
 export type SessionEditInput = NewSessionInput;

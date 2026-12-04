@@ -39,6 +39,8 @@ const lookup = (
   occurrences: [{ startsAt, endsAt }],
   sessionName,
   sessionPrice: { priceMinor: 45000, priceCurrency: 'USD' },
+  sessionDiscount: null,
+  campTimeZone: 'UTC',
   sessionAgeRange: ageRange,
   capacity: 2,
   ageRange: { minAge: 0, maxAge: 120 },
