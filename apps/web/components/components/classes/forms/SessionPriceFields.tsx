@@ -63,13 +63,12 @@ export function SessionPriceFields({
         />
       </div>
       {/* The three discount fields share one row, each a third of its width. */}
-      <div className="buxa:grid buxa:grid-cols-3 buxa:gap-[var(--s3)] buxa:items-end">
-        <div className="buxa:grid buxa:gap-[var(--s2)]">
-          <span className="field-label buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)]">
-            Discount
-          </span>
+      <div className="buxa:grid buxa:grid-cols-3 buxa:gap-[var(--s3)] buxa:items-start">
+        <div className="buxa:grid buxa:gap-2">
+          <span className="field-label">Discount</span>
           <Segmented<DiscountChoice>
             label="Discount type"
+            className="buxa:h-[var(--control-h)] buxa:w-full"
             value={discountType ?? ('' as DiscountChoice)}
             onChange={setDiscountType}
             options={[
