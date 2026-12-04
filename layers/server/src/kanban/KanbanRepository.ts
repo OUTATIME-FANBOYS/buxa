@@ -2,6 +2,7 @@ import type { Actor } from '@buxa/domain';
 import type {
   ActivityItem,
   Board,
+  BoardChanges,
   BoardInput,
   Column,
   ColumnInput,
@@ -31,6 +32,11 @@ export interface KanbanRepository {
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]>;
   /** The board's activity, newest first. */
   listActivity(userId: string, orgId: string, boardId: string): Promise<ActivityItem[]>;
+  /**
+   * The board's change marker: when it last changed and how many changes it has had, read in one query. Each change writes an
+   * activity line in its transaction, so the activity log is the record of changes. An unknown board reads as no changes.
+   */
+  boardChanges(userId: string, orgId: string, boardId: string): Promise<BoardChanges>;
   /** Creates the board with the five default columns. Audits `created board`. */
   createBoard(actor: Actor, input: BoardInput): Promise<Board>;
   /** Appends a column to the board. Throws BoardNotFoundError. */
@@ -45,7 +51,9 @@ export interface KanbanRepository {
   /** Adds a task at the end of its column. Throws BoardNotFoundError, ColumnNotFoundError. */
   createTask(actor: Actor, boardId: string, input: TaskCreateInput): Promise<Task>;
   /**
-   * Changes a task. A column change or a `beforeTaskId` places it in the target column (at the end when none is named). Throws
+   * Changes a task. A column change or a `beforeTaskId` places it in the target column (at the end when none is named). When the
+   * stored version is not `patch.expectedVersion`, nothing is written and TaskVersionConflictError is thrown. A write raises the
+   * task's version by 1, in the same transaction; an update that changes no value writes nothing and keeps the version. Throws
    * TaskNotFoundError, ColumnNotFoundError, KanbanValidationError (dates out of order, or an assignee outside the camp).
    */
   updateTask(actor: Actor, taskId: string, patch: TaskUpdateInput): Promise<Task>;

@@ -89,10 +89,12 @@ export type Comment = z.infer<typeof CommentSchema>;
 
 /**
  * A task. `assigneeId` and `createdBy` are camp members, never campers. `start` and `due` are days or null; `completedAt` is set
- * while the task sits in a done column.
+ * while the task sits in a done column. `version` starts at 1 and rises by 1 with each saved update or move; a client sends the
+ * version it last saw as `expectedVersion` when it changes the task.
  */
 export const TaskSchema = z.object({
   id: z.string(),
+  version: z.number().int().min(1),
   boardId: z.string(),
   columnId: z.string(),
   title: z.string(),
@@ -109,6 +111,16 @@ export const TaskSchema = z.object({
   comments: z.array(CommentSchema),
 });
 export type Task = z.infer<typeof TaskSchema>;
+
+/**
+ * The board's change marker: `changedAt` is when anything on the board last changed (null when nothing has), and `revision` counts
+ * every change made to it. Both move together on a write and stay put when nothing is written, so a screen can tell whether to reload.
+ */
+export const BoardChangesSchema = z.object({
+  changedAt: z.string().nullable(),
+  revision: z.number().int().min(0),
+});
+export type BoardChanges = z.infer<typeof BoardChangesSchema>;
 
 /**
  * One line of a board's activity log, written in the same transaction as the change. `taskId` is null once the task is deleted;
@@ -176,10 +188,12 @@ export type TaskCreateInput = z.output<typeof TaskCreateInputSchema>;
 
 /**
  * A task edit: any of the fields, at least one. Moving a task sets `columnId`, and `beforeTaskId` places it above that task in
- * the column (null, or left out, puts it at the end). `archived` is the browser's archive flag.
+ * the column (null, or left out, puts it at the end). `archived` is the browser's archive flag. `expectedVersion` is the version of the
+ * task the client last saw; it is required, and a different stored version refuses the change with a conflict.
  */
 export const TaskUpdateInputSchema = z
   .object({
+    expectedVersion: z.number().int().min(1, 'Reload the task and try again.'),
     title: TitleSchema.optional(),
     description: DescriptionSchema.optional(),
     priority: PrioritySchema.optional(),
@@ -191,7 +205,7 @@ export const TaskUpdateInputSchema = z
     beforeTaskId: IdSchema.nullable().optional(),
   })
   .strict()
-  .refine(patch => Object.keys(patch).length > 0, 'Change at least one field.')
+  .refine(patch => Object.keys(patch).some(key => key !== 'expectedVersion'), 'Change at least one field.')
   .refine(v => datesInOrder(v.start, v.due), { message: DUE_BEFORE_START, path: ['due'] });
 export type TaskUpdateInput = z.output<typeof TaskUpdateInputSchema>;
 

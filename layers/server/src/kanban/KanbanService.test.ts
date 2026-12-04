@@ -72,13 +72,18 @@ describe('KanbanService permissions by role', () => {
     },
     {
       name: 'edits a task (tasks:update)',
-      run: (w, s, a) => w.service.updateTask(a, s.task.id, { title: 'Renamed' }),
+      run: (w, s, a) => w.service.updateTask(a, s.task.id, { expectedVersion: 1, title: 'Renamed' }),
       allowed: ['owner', 'admin', 'staff'],
     },
     {
       name: 'moves a task to another column (tasks:move)',
-      run: (w, s, a) => w.service.updateTask(a, s.task.id, { columnId: s.done.id }),
+      run: (w, s, a) => w.service.updateTask(a, s.task.id, { expectedVersion: 1, columnId: s.done.id }),
       allowed: ['owner', 'admin', 'staff'],
+    },
+    {
+      name: 'reads the board change marker (tasks:read)',
+      run: (w, s, a) => w.service.boardChanges(a, s.board.id),
+      allowed: roles,
     },
     {
       name: 'comments on a task (tasks:comment)',
@@ -203,5 +208,54 @@ describe('KanbanService input', () => {
     await expect(
       world.service.createTask(viewer, s.board.id, { columnId: s.todo.id, title: '' }),
     ).rejects.toMatchObject(forbidden);
+  });
+});
+
+describe('KanbanService task versions', () => {
+  it('returns ok with the saved task, and raises its version', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+
+    const outcome = await world.service.updateTask(world.owner, s.task.id, { expectedVersion: 1, title: 'Renamed' });
+
+    expect(outcome).toMatchObject({ kind: 'ok', task: { title: 'Renamed', version: 2 } });
+  });
+
+  it('returns a conflict with the current version and task when the version is stale, and writes nothing', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+    await world.service.updateTask(world.owner, s.task.id, { expectedVersion: 1, title: 'Colleague edit' });
+
+    const outcome = await world.service.updateTask(world.owner, s.task.id, {
+      expectedVersion: 1,
+      columnId: s.done.id,
+    });
+
+    expect(outcome).toMatchObject({
+      kind: 'conflict',
+      currentVersion: 2,
+      task: { id: s.task.id, title: 'Colleague edit', columnId: s.todo.id, version: 2 },
+    });
+    expect((await world.service.listTasks(world.owner, s.board.id))[0]).toMatchObject({
+      columnId: s.todo.id,
+      version: 2,
+    });
+  });
+
+  it('refuses an update that does not say which version the client saw', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+
+    await expect(world.service.updateTask(world.owner, s.task.id, { title: 'No version' })).rejects.toBeInstanceOf(
+      KanbanValidationError,
+    );
+  });
+
+  it('gives the change marker to a viewer, and refuses it to an instructor (who has no board access)', async () => {
+    const world = setUp();
+    const s = await seeded(world);
+
+    expect(await world.service.boardChanges(world.actorFor('viewer'), s.board.id)).toMatchObject({ revision: 2 });
+    await expect(world.service.boardChanges(world.actorFor('instructor'), s.board.id)).rejects.toMatchObject(forbidden);
   });
 });

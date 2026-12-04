@@ -5,6 +5,7 @@ import {
   DUE_BEFORE_START,
   type ActivityItem,
   type Board,
+  type BoardChanges,
   type BoardInput,
   type Column,
   type ColumnInput,
@@ -24,6 +25,7 @@ import {
   KanbanValidationError,
   SubtaskNotFoundError,
   TaskNotFoundError,
+  TaskVersionConflictError,
 } from './errors';
 import {
   ACTIVITY_LIMIT,
@@ -108,6 +110,22 @@ export class InMemoryKanbanRepository implements KanbanRepository {
     });
   }
 
+  boardChanges(userId: string, orgId: string, boardId: string): Promise<BoardChanges> {
+    return settle(() => {
+      if (!this.isMember(orgId, userId)) {
+        return { changedAt: null, revision: 0 };
+      }
+      const lines = this.activity.filter(a => a.orgId === orgId && a.boardId === boardId);
+      // Activity times are ISO strings in one format, so they compare as text.
+      const changedAt = lines.reduce<string | null>(
+        (latest, a) => (latest === null || a.at > latest ? a.at : latest),
+        null,
+      );
+
+      return { changedAt, revision: lines.length };
+    });
+  }
+
   createBoard(actor: Actor, input: BoardInput): Promise<Board> {
     return settle(() => {
       const board: StoredBoard = {
@@ -172,6 +190,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
       if (before.kind !== column.kind) {
         for (const task of this.tasks.filter(t => t.columnId === columnId)) {
           task.completedAt = completedAtFor(column.kind, task.completedAt, now());
+          task.version += 1;
         }
         this.log(actor, column.boardId, {
           verb: 'changed the kind of column',
@@ -202,6 +221,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         task.position = positionFor(siblings, null) ?? 1;
         task.columnId = target.id;
         task.completedAt = completedAtFor(target.kind, task.completedAt, now());
+        task.version += 1;
       }
       this.columns = this.columns.filter(c => c.id !== columnId);
       this.log(actor, column.boardId, {
@@ -236,6 +256,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         position: positionFor(siblings, null) ?? 1,
         archived: false,
         completedAt: completedAtFor(column.kind, null, now()),
+        version: 1,
         createdBy: actor.userId,
         createdAt: now(),
       };
@@ -249,6 +270,9 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   updateTask(actor: Actor, taskId: string, patch: TaskUpdateInput): Promise<Task> {
     return settle(() => {
       const task = this.taskIn(actor.orgId, taskId);
+      if (task.version !== patch.expectedVersion) {
+        throw new TaskVersionConflictError(task.version, taskView(task, this.subtasks, this.comments));
+      }
       const current = this.columnOf(task.columnId);
       if (!current) {
         throw new ColumnNotFoundError();
@@ -304,6 +328,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         columnId: target.id,
         position,
         completedAt: completedAtFor(target.kind, task.completedAt, now()),
+        version: task.version + 1,
       });
       for (const line of lines) {
         this.log(actor, task.boardId, line, task);

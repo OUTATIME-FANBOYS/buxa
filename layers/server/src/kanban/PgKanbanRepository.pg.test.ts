@@ -5,7 +5,7 @@ import { migrate, withOrg } from '@buxa/db';
 import type { Actor, Role } from '@buxa/domain';
 import { kanbanRepositoryContract, type KanbanFixture } from './kanbanRepository.contract';
 import { PgKanbanRepository } from './PgKanbanRepository';
-import { TaskNotFoundError } from './errors';
+import { KanbanValidationError, TaskNotFoundError, TaskVersionConflictError } from './errors';
 
 const url = process.env.DATABASE_URL;
 
@@ -161,6 +161,112 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         await expect(
           withOrg(pool, fx.actor.userId, fx.actor.orgId, db => db.query(`DELETE FROM board_activity`)),
         ).rejects.toThrow(/permission denied/);
+      } finally {
+        await fx.close();
+      }
+    });
+  });
+
+  describe('task versions and the change marker, on the database', () => {
+    it('stores the version in the same transaction as the write, and a refused write leaves it and the row alone', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const task = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'Plan the trip',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: '2027-07-10',
+          due: null,
+        });
+        const stored = async () =>
+          (
+            await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
+              db.query<{ version: number; title: string; due: string | null }>(
+                `SELECT version, title, to_char(due_on, 'YYYY-MM-DD') AS due FROM tasks WHERE id = $1`,
+                [task.id],
+              ),
+            )
+          ).rows[0];
+
+        const saved = await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Plan the bus trip' });
+        expect(saved.version).toBe(2);
+        expect(await stored()).toEqual({ version: 2, title: 'Plan the bus trip', due: null });
+
+        // Due before start is refused after the row is locked and the version checked: the whole write rolls back.
+        await expect(
+          fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 2, title: 'Half saved', due: '2027-07-01' }),
+        ).rejects.toBeInstanceOf(KanbanValidationError);
+        expect(await stored()).toEqual({ version: 2, title: 'Plan the bus trip', due: null });
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('lets exactly one of two simultaneous edits made from the same version through', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const task = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'Race',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+
+        const results = await Promise.allSettled([
+          fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'First' }),
+          fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Second' }),
+        ]);
+
+        const won = results.filter(r => r.status === 'fulfilled');
+        const lost = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+        expect(won).toHaveLength(1);
+        expect(lost).toHaveLength(1);
+        expect(lost[0].reason).toBeInstanceOf(TaskVersionConflictError);
+        const [after] = await fx.repo.listTasks(fx.actor.userId, fx.actor.orgId, board.id);
+        expect(after.version).toBe(2);
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('reads the change marker from the activity log: the newest line time and the count of lines', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const task = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'Counted',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+        await fx.repo.addComment(fx.actor, task.id, { body: 'One more change' });
+
+        const marker = await fx.repo.boardChanges(fx.actor.userId, fx.actor.orgId, board.id);
+        const direct = (
+          await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
+            db.query<{ changed_at: Date; revision: number }>(
+              `SELECT max(at) AS changed_at, count(*)::int AS revision FROM board_activity WHERE board_id = $1`,
+              [board.id],
+            ),
+          )
+        ).rows[0];
+
+        expect(marker.revision).toBe(3);
+        expect(marker.revision).toBe(direct.revision);
+        expect(marker.changedAt).toBe(direct.changed_at.toISOString());
       } finally {
         await fx.close();
       }

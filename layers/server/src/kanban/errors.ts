@@ -3,6 +3,8 @@
  * `kind`, never `instanceof`, because Next.js can load a module more than once (see server/http/errors.ts).
  */
 
+import type { Task } from '@buxa/contracts';
+
 export class BoardNotFoundError extends Error {
   readonly kind = 'board-not-found';
   constructor() {
@@ -35,6 +37,21 @@ export class SubtaskNotFoundError extends Error {
   }
 }
 
+/**
+ * The task changed since the client last read it: its stored version is not the `expectedVersion` the client sent. Nothing is
+ * written. `currentVersion` and `task` are the stored state, so the screen can show what changed and try again.
+ */
+export class TaskVersionConflictError extends Error {
+  readonly kind = 'task-version-conflict';
+  constructor(
+    readonly currentVersion: number,
+    readonly task: Task,
+  ) {
+    super('This task changed while you were editing it. Reload it and try again.');
+    this.name = 'TaskVersionConflictError';
+  }
+}
+
 /** The input is well formed but cannot be saved: a column move to the same column, an assignee who is not in the camp, and so on. */
 export class KanbanValidationError extends Error {
   readonly kind = 'kanban-validation';
@@ -54,3 +71,5 @@ export const isColumnNotFound = (e: unknown): e is ColumnNotFoundError => isKanb
 export const isTaskNotFound = (e: unknown): e is TaskNotFoundError => isKanbanError(e, 'task-not-found');
 export const isSubtaskNotFound = (e: unknown): e is SubtaskNotFoundError => isKanbanError(e, 'subtask-not-found');
 export const isKanbanValidation = (e: unknown): e is KanbanValidationError => isKanbanError(e, 'kanban-validation');
+export const isTaskVersionConflict = (e: unknown): e is TaskVersionConflictError =>
+  isKanbanError(e, 'task-version-conflict');

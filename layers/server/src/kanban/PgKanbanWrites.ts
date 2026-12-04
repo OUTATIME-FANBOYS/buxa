@@ -17,8 +17,9 @@ import {
   KanbanValidationError,
   SubtaskNotFoundError,
   TaskNotFoundError,
+  TaskVersionConflictError,
 } from './errors';
-import { readBoard } from './PgKanbanReads';
+import { readBoard, readTask } from './PgKanbanReads';
 import { DEFAULT_COLUMNS, describeTaskChanges, positionFor, type ActivityLine, type TaskFields } from './rules';
 
 /*
@@ -36,6 +37,7 @@ interface ColumnRecord {
 
 interface TaskRecord {
   id: string;
+  version: number;
   board_id: string;
   column_id: string;
   title: string;
@@ -121,7 +123,8 @@ export async function updateColumnRow(
   await db.query(`UPDATE board_columns SET name = $2, kind = $3 WHERE id = $1`, [columnId, name, kind]);
   if (kind !== column.kind) {
     await db.query(
-      `UPDATE tasks SET completed_at = CASE WHEN $2 = 'done' THEN COALESCE(completed_at, now()) ELSE NULL END
+      `UPDATE tasks SET completed_at = CASE WHEN $2 = 'done' THEN COALESCE(completed_at, now()) ELSE NULL END,
+              version = version + 1
         WHERE column_id = $1`,
       [columnId, kind],
     );
@@ -152,7 +155,8 @@ export async function deleteColumnRow(
   await db.query(
     `UPDATE tasks t SET column_id = $2,
             position = base.max_position + m.rn,
-            completed_at = CASE WHEN $3 = 'done' THEN COALESCE(t.completed_at, now()) ELSE NULL END
+            completed_at = CASE WHEN $3 = 'done' THEN COALESCE(t.completed_at, now()) ELSE NULL END,
+            version = t.version + 1
        FROM (SELECT id, row_number() OVER (ORDER BY position) AS rn FROM tasks WHERE column_id = $1) m,
             (SELECT COALESCE(MAX(position), 0) AS max_position FROM tasks WHERE column_id = $2) base
       WHERE t.id = m.id`,
@@ -212,8 +216,10 @@ export async function insertTask(
 }
 
 /**
- * Changes a task. The row is locked first, so two edits to one task run one after the other. A column change or a `beforeTaskId`
- * places the task; the activity lines are those of describeTaskChanges.
+ * Changes a task. The row is locked first, so two edits to one task run one after the other, and the version is checked against the
+ * locked row: a stale `expectedVersion` throws TaskVersionConflictError before anything is written. A column change or a
+ * `beforeTaskId` places the task; the activity lines are those of describeTaskChanges. A saved change adds 1 to the version in the
+ * same statement; a change with no new value writes nothing and keeps the version.
  */
 export async function updateTaskRow(
   db: PoolClient,
@@ -222,6 +228,9 @@ export async function updateTaskRow(
   patch: TaskUpdateInput,
 ): Promise<void> {
   const task = await requireTask(db, taskId);
+  if (task.version !== patch.expectedVersion) {
+    throw new TaskVersionConflictError(task.version, await readTask(db, taskId));
+  }
   const current = await requireColumn(db, task.column_id);
   const target = await requireColumn(db, patch.columnId ?? task.column_id);
   if (target.board_id !== task.board_id) {
@@ -270,7 +279,8 @@ export async function updateTaskRow(
   await db.query(
     `UPDATE tasks SET title = $2, description = $3, priority = $4, assignee_id = $5, start_on = $6, due_on = $7,
             archived = $8, column_id = $9, position = $10,
-            completed_at = CASE WHEN $11 = 'done' THEN COALESCE(completed_at, now()) ELSE NULL END
+            completed_at = CASE WHEN $11 = 'done' THEN COALESCE(completed_at, now()) ELSE NULL END,
+            version = version + 1
       WHERE id = $1`,
     [
       taskId,
@@ -388,7 +398,7 @@ async function requireColumn(db: PoolClient, columnId: string): Promise<ColumnRe
 async function requireTask(db: PoolClient, taskId: string): Promise<TaskRecord & { title: string }> {
   const row = (
     await db.query<TaskRecord & { title: string }>(
-      `SELECT id, board_id, column_id, title, description, priority, assignee_id,
+      `SELECT id, version, board_id, column_id, title, description, priority, assignee_id,
               to_char(start_on, 'YYYY-MM-DD') AS start, to_char(due_on, 'YYYY-MM-DD') AS due,
               position, archived, completed_at
          FROM tasks WHERE id = $1 FOR UPDATE`,
