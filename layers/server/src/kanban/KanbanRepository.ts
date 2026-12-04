@@ -6,6 +6,7 @@ import type {
   BoardDeleteInput,
   BoardInput,
   BoardUpdateInput,
+  CampPerson,
   Column,
   ColumnInput,
   ColumnMoveInput,
@@ -40,6 +41,8 @@ export interface KanbanRepository {
    * anyone who is one of its members, owners included (see can_see_project in migration 0007 and libs/domain/src/projects).
    */
   listBoards(userId: string, orgId: string): Promise<Board[]>;
+  /** Every camp member, by name, for the assignee and member pickers. Any camp member may read it (tasks:read). */
+  listCampPeople(userId: string, orgId: string): Promise<CampPerson[]>;
   /** The members of one project, creator first, then in the order they were added. An invisible project gives an empty list. */
   listProjectMembers(userId: string, orgId: string, boardId: string): Promise<ProjectMember[]>;
   /**

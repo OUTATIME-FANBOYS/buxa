@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import type { ActivityItem, Board, BoardChanges, Column, Comment, Subtask, Task } from '@buxa/contracts';
+import type { ActivityItem, Board, BoardChanges, CampPerson, Column, Comment, Subtask, Task } from '@buxa/contracts';
 import { TaskNotFoundError } from './errors';
 import { ACTIVITY_LIMIT } from './rules';
 
@@ -129,6 +129,18 @@ export async function readTask(db: PoolClient, taskId: string): Promise<Task> {
   }
 
   return task;
+}
+
+/** Every camp member by name, for the pickers. Org membership is read under row-level security, so only this camp's people appear. */
+export async function readCampPeople(db: PoolClient): Promise<CampPerson[]> {
+  const { rows } = await db.query<{ id: string; name: string }>(
+    `SELECT om.user_id AS id, u.name
+       FROM org_members om
+       JOIN users u ON u.id = om.user_id
+      ORDER BY u.name, om.user_id`,
+  );
+
+  return rows;
 }
 
 /** The newest activity lines of a board. */
