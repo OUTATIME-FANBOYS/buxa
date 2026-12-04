@@ -37,12 +37,12 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
       task &&
       (await confirm({
         title: 'Delete this task?',
-        body: 'Comments, files and history go with it. You can undo right after.',
+        body: 'Comments and subtasks go with it. You can undo right after.',
         confirmLabel: 'Delete',
         danger: true,
       }))
     ) {
-      cmd.remove(task);
+      await cmd.remove(task);
       onClose();
     }
   };
@@ -61,7 +61,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 label="Project"
                 isRequired
                 placeholder="Choose a project"
-                value={d.projectId}
+                value={d.boardId}
                 error={d.errs.project}
                 onChange={value => {
                   if (value) {
@@ -92,7 +92,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     if (d.isNew) {
-                      d.create();
+                      void d.create();
                     } else {
                       (e.target as HTMLElement).blur();
                     }
@@ -115,7 +115,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 onChange={e => d.setDesc(e.target.value)}
                 onBlur={() => {
                   if (task && d.desc !== task.description) {
-                    actions.updateTask(task.id, { description: d.desc });
+                    void actions.updateTask(task, { description: d.desc });
                   }
                 }}
               />
@@ -132,7 +132,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 icon="plus"
                 aria-disabled={d.project ? undefined : true}
                 className={d.project ? undefined : 'buxa:opacity-50'}
-                onClick={d.create}
+                onClick={() => void d.create()}
               >
                 Create task
               </Button>

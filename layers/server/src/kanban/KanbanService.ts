@@ -16,6 +16,7 @@ import {
   type ActivityItem,
   type Board,
   type BoardChanges,
+  type CampPerson,
   type Column,
   type Comment,
   type ProjectMember,
@@ -58,6 +59,8 @@ export type BoardDeleteOutcome = { kind: 'ok' } | { kind: 'conflict'; currentVer
  */
 export interface KanbanService {
   listBoards(actor: Actor): Promise<Board[]>;
+  /** The camp's people by name, for the pickers (tasks:read). */
+  listCampPeople(actor: Actor): Promise<CampPerson[]>;
   listTasks(actor: Actor, boardId: string): Promise<Task[]>;
   listActivity(actor: Actor, boardId: string): Promise<ActivityItem[]>;
   /** The board's change marker (tasks:read). One query; see KanbanRepository.boardChanges. */
@@ -96,6 +99,12 @@ export interface KanbanServiceDeps {
 
 export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService {
   return {
+    async listCampPeople(actor) {
+      assertAllowed(actor, 'tasks:read');
+
+      return repo.listCampPeople(actor.userId, actor.orgId);
+    },
+
     async listBoards(actor) {
       assertAllowed(actor, 'tasks:read');
 

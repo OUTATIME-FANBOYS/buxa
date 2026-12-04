@@ -41,7 +41,6 @@ export const ROUTES = {
   projects: '/camp/projects',
   boards: '/camp/boards',
   calendar: '/camp/calendar',
-  agents: '/camp/agents',
   reports: '/camp/reports',
   settings: '/camp/settings',
   // Help: how to export and import, in plain words. Anyone signed in to a camp may read it.

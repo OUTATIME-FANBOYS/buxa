@@ -24,7 +24,7 @@ export function DisplayNameCard({
   firstName: string;
   lastName: string | null;
   className?: string;
-  onSaved: (saved: SavedName) => void;
+  onSaved?: (saved: SavedName) => void;
 }) {
   const [first, setFirst] = useState(firstName);
   const [last, setLast] = useState(lastName ?? '');
@@ -47,7 +47,7 @@ export function DisplayNameCard({
     }
     setErrors({});
     toast(saved.status === 'success' ? (saved.message ?? 'Name saved') : 'Name saved');
-    onSaved({ firstName: first.trim(), lastName: last.trim() || null });
+    onSaved?.({ firstName: first.trim(), lastName: last.trim() || null });
   };
 
   return (

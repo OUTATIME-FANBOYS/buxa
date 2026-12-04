@@ -18,7 +18,7 @@ describe('the sidebar groups', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
       ['Home'],
       ['Sessions', 'My classes', 'Registration', 'Attendance', 'Check-in', 'On site'],
-      ['My tasks', 'Projects', 'Boards', 'Calendar', 'Agents'],
+      ['My tasks', 'Projects', 'Boards', 'Calendar'],
       ['People', 'Team access', 'Reports'],
     ]);
   });
@@ -105,7 +105,6 @@ describe('navFor', () => {
       ROUTES.projects,
       ROUTES.boards,
       ROUTES.calendar,
-      ROUTES.agents,
     ]);
   });
 

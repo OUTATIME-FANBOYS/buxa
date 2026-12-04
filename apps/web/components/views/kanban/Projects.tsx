@@ -19,7 +19,7 @@ import type { Project } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
 
 export function Projects() {
-  const { s, actions, projects, workspace, wsTasks, kindOf, members, readOnly } = useStore();
+  const { s, actions, projects, wsTasks, kindOf, userById, readOnly } = useStore();
   const { confirm, toast } = useUi();
   const router = useRouter();
   const [dlg, setDlg] = useState<{ project?: Project } | null>(null);
@@ -32,11 +32,12 @@ export function Projects() {
         danger: true,
       })
     ) {
-      actions.deleteProject(p.id);
-      toast('Project deleted');
+      const saved = await actions.deleteBoard(p);
+      if (saved.kind === 'saved') {
+        toast('Project deleted');
+      }
     }
   };
-  void s;
 
   return (
     <div className="page">
@@ -44,7 +45,7 @@ export function Projects() {
         <div className="page-title">
           <h1>Projects</h1>
           <p className="muted">
-            {workspace?.name} · {projects.length} project{projects.length === 1 ? '' : 's'}
+            {projects.length} project{projects.length === 1 ? '' : 's'}
           </p>
         </div>
         {!readOnly && (
@@ -72,7 +73,7 @@ export function Projects() {
         <div className="cards-grid">
           {projects.map(p => {
             const pr = progressOf(
-              wsTasks.filter(x => x.projectId === p.id),
+              wsTasks.filter(x => x.boardId === p.id),
               kindOf,
             );
             const { done: d, total, pct: v } = pr;
@@ -83,7 +84,7 @@ export function Projects() {
               <article key={p.id} className={`card card--project tone-${HEALTH_TONE[h]}`}>
                 <div className="pc-top">
                   <h2>
-                    <Link href={boardPath(p.id)} onClick={() => actions.selectProject(p.id)}>
+                    <Link href={boardPath(p.id)} onClick={() => actions.selectBoard(p.id)}>
                       {p.name}
                     </Link>
                   </h2>
@@ -115,8 +116,8 @@ export function Projects() {
                 </div>
                 <div className="pc-foot">
                   <span className="avatars">
-                    {members.slice(0, 4).map(m => (
-                      <Avatar key={m.userId} user={m.user} size={24} />
+                    {(s.members[p.id] ?? []).slice(0, 4).map(m => (
+                      <Avatar key={m.personId} user={userById(m.personId) ?? { name: m.name }} size={24} />
                     ))}
                   </span>
                   {p.deadline && (

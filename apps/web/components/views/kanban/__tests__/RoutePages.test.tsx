@@ -2,8 +2,8 @@ import { ConfirmDialog } from '@/components/components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
-import { AgentsPage, BoardsPage, HomePage, ProjectsPage, SettingsPage } from '@/components/views/kanban';
+import { makeState } from '@buxa/shared';
+import { BoardsPage, HomePage, ProjectsPage, SettingsPage } from '@/components/views/kanban';
 
 const h = vi.hoisted(() => ({ store: {} }));
 vi.mock('@buxa/middleware/providers/store', () => ({ useStore: () => h.store }));
@@ -15,14 +15,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/camp',
 }));
 
-const seed = buildSeed();
-
 describe('kanban route pages', () => {
   beforeEach(() => {
     h.store = {
-      s: { ...seed, ui: { ...seed.ui, agentsEnabled: true } },
+      s: makeState({ boards: [] }),
       actions: {},
-      workspace: null,
       project: null,
       projects: [],
       wsTasks: [],
@@ -32,9 +29,7 @@ describe('kanban route pages', () => {
       myRole: 'viewer',
       readOnly: true,
       userById: () => undefined,
-      saveStatus: 'saved',
-      sync: 'local',
-      actions_: undefined,
+      status: 'ready',
     };
   });
 
@@ -62,6 +57,7 @@ describe('kanban route pages', () => {
     expect(home).toContain('On site now');
     expect(home).not.toContain('No workspace');
   });
+
   it('the boards page asks for a project when there are none', () => {
     expect(
       renderToStaticMarkup(
@@ -71,16 +67,7 @@ describe('kanban route pages', () => {
       ),
     ).toContain('No projects yet');
   });
-  it('the agents page explains that agents are off when they are switched off in Settings', () => {
-    h.store = { ...h.store, s: { ...seed, ui: { ...seed.ui, agentsEnabled: false } } };
-    expect(
-      renderToStaticMarkup(
-        <UiProvider Dialog={ConfirmDialog}>
-          <AgentsPage />
-        </UiProvider>,
-      ),
-    ).toContain('Agents are turned off');
-  });
+
   it('the projects and settings pages render their views', () => {
     expect(
       renderToStaticMarkup(

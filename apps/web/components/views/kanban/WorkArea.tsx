@@ -4,10 +4,12 @@ import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import type { Role } from '@buxa/domain';
 import { TaskDrawer } from '@/components/components/kanban/drawer';
-import type { SessionIdentity } from '@buxa/shared/kanban/actions/auth';
+import type { SessionIdentity } from '@buxa/shared';
+import * as boardApi from '@/actions/kanban';
 
-// The task store reads and writes localStorage and is never server-rendered, so the whole work area is client-only.
-// The task drawer is composed here, in the screens layer, so the providers do not import components.
+// The staff board's state is read from the server through the server actions in apps/web/actions/kanban.ts, and the state is held in
+// the browser only while the page is open. The whole work area is client-only. The task drawer is composed here, in the screens layer,
+// so the providers do not depend on components.
 export const WorkArea = dynamic(
   () =>
     import('@buxa/middleware/providers/providers').then(m => ({
@@ -22,7 +24,7 @@ export const WorkArea = dynamic(
         archived?: boolean;
         children: ReactNode;
       }) => (
-        <m.WorkProviders user={user} campRole={campRole} archived={archived} drawer={<TaskDrawer />}>
+        <m.WorkProviders api={boardApi} user={user} campRole={campRole} archived={archived} drawer={<TaskDrawer />}>
           {children}
         </m.WorkProviders>
       ),

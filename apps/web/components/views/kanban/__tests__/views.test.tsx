@@ -2,17 +2,17 @@ import { ConfirmDialog } from '@/components/components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { fixturePeople, makeBoard, makeMember, makeState, makeTask } from '@buxa/shared';
 import type { CampHome } from '@buxa/shared/camp/campHomeTypes';
-import { Settings } from '@/components/views/kanban';
-import { Projects } from '@/components/views/kanban';
-import { MyTasks } from '@/components/views/kanban';
-import { Dashboard } from '@/components/views/kanban';
-import { WorkspaceCalendar } from '@/components/views/kanban';
-import { BoardPage } from '@/components/views/kanban';
-import { Agents } from '@/components/views/kanban';
-import { Reports } from '@/components/views/kanban';
-import { requirePresent } from '@buxa/domain';
+import {
+  BoardPage,
+  Dashboard,
+  MyTasks,
+  Projects,
+  Reports,
+  Settings,
+  WorkspaceCalendar,
+} from '@/components/views/kanban';
 
 const h = vi.hoisted(() => ({ store: {} }));
 vi.mock('@buxa/middleware/providers/store', () => ({ useStore: () => h.store }));
@@ -24,12 +24,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/camp/boards',
 }));
 
-const seed = buildSeed();
-const member = seed.workspaces[0].members[0];
-const me = requirePresent(
-  seed.users.find(u => u.id === member.userId),
-  'seed.users.find((u) => u.id === member.userId)',
-);
+const board = makeBoard({ id: 'b-main', name: 'Summer registration' });
+const me = fixturePeople[0];
+const tasks = [makeTask({ id: 't-1', boardId: board.id, columnId: 'c-todo', assigneeId: me.id })];
 const camp: CampHome = {
   campId: 'o1',
   name: 'Lake Camp',
@@ -45,39 +42,26 @@ const camp: CampHome = {
   membershipStatus: { valid: 35, notStarted: 0, expired: 3, none: 2 },
 };
 
-/** A store as the views see it, for a signed-in editor with the seed camp selected. */
+/** A store as the views see it, for a signed-in editor with one board open. */
 function store(over: Record<string, unknown> = {}) {
   return {
-    s: seed,
-    actions: {
-      setTheme() {},
-      setView() {},
-      selectProject() {},
-      setAgentsEnabled() {},
-      updateUser() {},
-      exportData: () => '{}',
-      importData: () => null,
-      simulateRun: () => 0,
-    },
+    s: makeState({
+      boards: [board],
+      tasks,
+      people: fixturePeople,
+      members: { [board.id]: [makeMember(me.id, me.name, 'creator')] },
+    }),
+    actions: {},
     me,
-    workspace: seed.workspaces[0],
-    project: seed.projects[0],
-    projects: seed.projects,
-    wsTasks: seed.tasks,
+    project: board,
+    projects: [board],
+    wsTasks: tasks,
     kindOf: () => 'open',
-    members: seed.workspaces[0].members.map(m => ({
-      userId: m.userId,
-      role: m.role,
-      user: requirePresent(
-        seed.users.find(u => u.id === m.userId),
-        'seed.users.find((u) => u.id === m.userId)',
-      ),
-    })),
+    members: [{ userId: me.id, role: 'creator', user: me }],
     myRole: 'owner',
     readOnly: false,
-    userById: (id?: string) => seed.users.find(u => u.id === id),
-    saveStatus: 'saved',
-    sync: 'local',
+    userById: (id?: string | null) => fixturePeople.find(u => u.id === id),
+    status: 'ready',
     ...over,
   };
 }
@@ -88,24 +72,24 @@ describe('kanban views', () => {
     h.store = store();
   });
 
-  it('Settings lists the agents, data and shortcuts cards and links to the profile, with no Camp clock', () => {
+  it('Settings lists the shortcuts card and links to the profile, with no agents or data tiles', () => {
     const html = page(<Settings />);
-    for (const heading of ['Agents', 'Your data', 'Keyboard shortcuts']) {
-      expect(html).toContain(heading);
-    }
-    expect(html).not.toContain('Display name');
+    expect(html).toContain('Keyboard shortcuts');
+    expect(html).not.toContain('>Agents<');
+    expect(html).not.toContain('Export JSON');
     expect(html).toContain('href="/account"');
-    expect(html).not.toContain('Camp clock');
-    expect(html).toContain('>Export JSON</button>');
   });
+
   it('Projects offers to start the first project when there are none', () => {
-    h.store = store({ projects: [] });
+    h.store = store({ projects: [], wsTasks: [] });
     expect(page(<Projects />)).toContain('Start your first project');
   });
+
   it('My tasks says so when nothing is assigned to the signed-in person', () => {
     h.store = store({ wsTasks: [] });
     expect(page(<MyTasks />)).toContain('No tasks assigned to you');
   });
+
   it('Home shows the camp dashboard, and never the kanban empty state', () => {
     const html = page(<Dashboard camp={camp} />);
     for (const heading of ['On site now', 'Upcoming classes', 'Your tasks']) {
@@ -113,6 +97,7 @@ describe('kanban views', () => {
     }
     expect(html).not.toContain('No workspace');
   });
+
   it('Home offers its own sentence for each section that has no data', () => {
     const html = page(
       <Dashboard
@@ -132,27 +117,22 @@ describe('kanban views', () => {
     expect(html).toContain('Classes are not shown for your role.');
     expect(page(<Dashboard camp={camp} />)).toContain('No upcoming classes are scheduled.');
   });
+
   it('the workspace calendar is titled Calendar', () => {
     expect(page(<WorkspaceCalendar />)).toContain('<h1>Calendar</h1>');
   });
+
   it('a board page with no project says it has no projects yet', () => {
     h.store = store({ project: null, projects: [] });
     expect(page(<BoardPage />)).toContain('No projects yet');
   });
+
   it('a board page for a project shows its name and the board view', () => {
     const html = page(<BoardPage />);
-    expect(html).toContain(`<h1>${seed.projects[0].name}</h1>`);
+    expect(html).toContain(`<h1>${board.name}</h1>`);
     expect(html).toContain('aria-label="Board view"');
   });
-  it('the agents page lists its tabs for a workspace', () => {
-    const html = page(<Agents />);
-    expect(html).toContain('<h1>Agents</h1>');
-    expect(html).toContain('aria-label="Agents section"');
-  });
-  it('the agents page says there is no workspace', () => {
-    h.store = store({ workspace: null });
-    expect(page(<Agents />)).toContain('No workspace');
-  });
+
   it('reports titles the page and shows the range choice', () => {
     expect(page(<Reports />)).toContain('Reports');
   });

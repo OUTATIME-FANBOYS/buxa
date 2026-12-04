@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import type { Task } from '@buxa/shared';
+import { useStore } from '@buxa/middleware/providers/providers';
 import { Avatar } from '@/components/elements';
-import { Button, Icon } from '@/components/atoms';
+import { Button } from '@/components/atoms';
 import { ago, fmt } from '@buxa/shared';
 import { CommentComposer } from './CommentComposer';
 
@@ -12,7 +13,7 @@ interface DiscussionProps {
   task: Task;
   ro: boolean;
   members: { id: string; name: string }[];
-  userById: (id?: string) => Named;
+  userById: (id?: string | null) => Named;
 }
 
 const mentions = (b: string) =>
@@ -39,6 +40,11 @@ const TAB_ON = 'buxa:text-[var(--text)]! buxa:bg-[var(--surface-3)]!';
 /** Comments and activity, as two tabs. */
 export function Discussion({ task, ro, members, userById }: DiscussionProps) {
   const [tab, setTab] = useState<'comments' | 'activity'>('comments');
+  const { s } = useStore();
+  // The activity log is kept per board on the server; this task's lines are the history the drawer shows.
+  const history = s.activity
+    .filter(a => a.taskId === task.id)
+    .map(a => ({ id: a.id, at: a.at, actorId: a.actorId, text: a.verb + (a.detail ? ' ' + a.detail : '') }));
 
   return (
     <section className="section buxa:grid buxa:gap-[var(--s3)]">
@@ -63,7 +69,7 @@ export function Discussion({ task, ro, members, userById }: DiscussionProps) {
           className={`${TAB} ${tab === 'activity' ? `on ${TAB_ON}` : TAB_OFF}`}
           onClick={() => setTab('activity')}
         >
-          Activity <span className="count">{task.history.length}</span>
+          Activity <span className="count">{history.length}</span>
         </Button>
       </div>
       {tab === 'comments' ? (
@@ -87,21 +93,15 @@ export function Discussion({ task, ro, members, userById }: DiscussionProps) {
               </li>
             ))}
           </ul>
-          {!ro && <CommentComposer taskId={task.id} members={members} />}
+          {!ro && <CommentComposer task={task} members={members} />}
         </div>
       ) : (
         <ul className="history buxa:grid buxa:gap-[var(--s3)] buxa:[padding:var(--s4)_0]!" role="tabpanel">
-          {task.history.map(h => (
+          {history.map(h => (
             <li key={h.id} className="buxa:flex buxa:gap-[var(--s3)]">
               <span className="dot buxa:w-[7px] buxa:h-[7px] buxa:rounded-full buxa:bg-[var(--line-strong)] buxa:mt-[8px] buxa:flex-none" />
               <span>
                 <strong>{userById(h.actorId)?.name ?? 'System'}</strong> {h.text}
-                {h.via && (
-                  <span className="via">
-                    <Icon name="agent" size={12} />
-                    {h.via.reason}
-                  </span>
-                )}
                 <span className="muted small block">
                   {ago(h.at)}
                   {h.at ? ` · ${fmt(h.at.slice(0, 10))}` : ''}

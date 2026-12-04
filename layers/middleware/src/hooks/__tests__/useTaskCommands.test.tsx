@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '../../providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
-import { type Task } from '@buxa/shared';
+import { makeBoard, makeTask, type Task } from '@buxa/shared';
 import { useTaskCommands, type TaskCommands } from '../useTaskCommands';
 import { requirePresent } from '@buxa/domain';
 
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Kept: the compiler needs this assertion to type the value; removing it fails typecheck.
-const h = vi.hoisted(() => ({ store: {} as Record<string, unknown>, openTask: vi.fn() }));
+const h = vi.hoisted(() => ({
+  store: {},
+  openTask: vi.fn(),
+}));
 vi.mock('../../providers/store', () => ({ useStore: () => h.store }));
 vi.mock('../../providers/TaskDrawerContext', () => ({ useTaskDrawer: () => ({ openTask: h.openTask }) }));
 
@@ -24,67 +25,80 @@ function Probe() {
   return null;
 }
 
+const saved = <T,>(value: T) => ({ kind: 'saved' as const, value });
+
 describe('useTaskCommands', () => {
   let root: Root;
-  const seed = buildSeed();
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Kept: the compiler needs this assertion to type the value; removing it fails typecheck.
-  const task = seed.tasks[0] as Task;
+  const board = makeBoard();
+  const task: Task = makeTask({ id: 't-1' });
+  const actions = {
+    deleteTask: vi.fn(() => Promise.resolve({ kind: 'saved' as const, value: undefined })),
+    restoreTask: vi.fn(() => Promise.resolve(saved(task))),
+    moveTask: vi.fn(() => Promise.resolve(saved(task))),
+    archiveTask: vi.fn(() => Promise.resolve(saved(task))),
+    duplicateTask: vi.fn(() => Promise.resolve(saved(makeTask({ id: 't-copy' })))),
+  };
+
   beforeEach(() => {
     cmd = undefined;
-    h.store = {
-      actions: {
-        deleteTask: vi.fn(),
-        restoreTask: vi.fn(),
-        moveTask: vi.fn(),
-        archiveTask: vi.fn(),
-        duplicateTask: vi.fn(() => 't-copy'),
-      },
-    };
+    vi.clearAllMocks();
+    h.store = { actions };
     root = createRoot(document.body.appendChild(document.createElement('div')));
-    act(() =>
+    act(() => {
       root.render(
         <UiProvider Dialog={StubDialog}>
           <Probe />
         </UiProvider>,
-      ),
-    );
+      );
+    });
   });
   afterEach(() => {
     act(() => root.unmount());
     document.body.innerHTML = '';
   });
 
-  it('deletes a task and offers to undo', () => {
-    act(() => requirePresent(cmd, 'cmd').remove(task));
-    expect((h.store.actions as { deleteTask: ReturnType<typeof vi.fn> }).deleteTask).toHaveBeenCalledWith(task.id);
-    expect(document.querySelector('.toast')?.textContent).toContain('Task deleted');
-    // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it to the type this test calls methods on.
-    act(() => (document.querySelector('.toast button') as HTMLButtonElement).click());
-    expect((h.store.actions as { restoreTask: ReturnType<typeof vi.fn> }).restoreTask).toHaveBeenCalledWith(task);
+  it('deletes a task on the server and offers to undo with a restore', async () => {
+    await act(async () => {
+      await requirePresent(cmd, 'cmd').remove(task);
+    });
+    expect(actions.deleteTask).toHaveBeenCalledWith(task);
+    expect(document.body.textContent).toContain('Task deleted');
+    act(() => document.querySelector<HTMLButtonElement>('.toast button')?.click());
+    expect(actions.restoreTask).toHaveBeenCalledWith(task);
   });
-  it('archives or restores with a matching message', () => {
-    act(() => requirePresent(cmd, 'cmd').toggleArchive(task));
-    expect((h.store.actions as { archiveTask: ReturnType<typeof vi.fn> }).archiveTask).toHaveBeenCalledWith(
-      task.id,
-      true,
-    );
+
+  it('says nothing when the server refuses the delete', async () => {
+    actions.deleteTask.mockResolvedValueOnce({ kind: 'refused', message: 'No.' } as never);
+    await act(async () => {
+      await requirePresent(cmd, 'cmd').remove(task);
+    });
+    expect(document.body.textContent).not.toContain('Task deleted');
+  });
+
+  it('archives, and restores an archived task, with a matching message', async () => {
+    await act(async () => {
+      await requirePresent(cmd, 'cmd').toggleArchive(task);
+    });
+    expect(actions.archiveTask).toHaveBeenCalledWith(task, true);
     expect(document.body.textContent).toContain('Task archived');
   });
-  it('duplicates a task and returns the copy’s id', () => {
-    let copy: string | undefined;
-    act(() => {
-      copy = requirePresent(cmd, 'cmd').duplicate(task);
+
+  it('duplicates a task and returns the saved copy', async () => {
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await requirePresent(cmd, 'cmd').duplicate(task);
     });
-    expect(copy).toBe('t-copy');
+    expect(outcome).toEqual(saved(makeTask({ id: 't-copy' })));
   });
-  it('moves a task to another column', () => {
-    act(() => requirePresent(cmd, 'cmd').moveTo(task, seed.projects[0].columns[2]));
-    expect((h.store.actions as { moveTask: ReturnType<typeof vi.fn> }).moveTask).toHaveBeenCalledWith(
-      task.id,
-      seed.projects[0].columns[2].id,
-      null,
-    );
+
+  it('moves a task to the chosen column, at the end', async () => {
+    await act(async () => {
+      await requirePresent(cmd, 'cmd').moveTo(task, board.columns[2]);
+    });
+    expect(actions.moveTask).toHaveBeenCalledWith(task, board.columns[2].id, null);
+    expect(document.body.textContent).toContain(`Moved to ${board.columns[2].name}`);
   });
+
   it('opens a task in the drawer', () => {
     act(() => requirePresent(cmd, 'cmd').open(task));
     expect(h.openTask).toHaveBeenCalledWith(task.id);

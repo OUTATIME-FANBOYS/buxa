@@ -18,7 +18,6 @@ The rules are in `test/architecture/packages.test.ts`. `layers/server` may impor
 - `http/`: helpers for route handlers. `route.ts` has `authedRoute`, `errors.ts` the `HttpError` type and error body, `parse.ts` the body size limit, and `requestId.ts` the request id.
 - `audit/recordAudit.ts`: the one place that writes `audit_log` rows.
 - `rateLimit/`: the Postgres rate limiter.
-- `agents/`: the agent server entry point (`npm run server` runs `agents/index.ts`).
 - `config.ts`, `log.ts`: configuration from the environment, and the logger.
 - `unimplemented.ts`: a placeholder for ports that have no adapter yet. Import storage has one.
 

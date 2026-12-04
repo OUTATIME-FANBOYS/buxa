@@ -1,31 +1,25 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
-import type { SessionIdentity } from '@buxa/shared/kanban/actions/auth';
+import type { ReactNode } from 'react';
 import { useStore } from './store';
 
 /**
- * The work pages act as the signed-in person. Until the board has adopted that person as its current user, nothing renders.
- * The server layout has already sent anyone without a session to sign-in, so there is no signed-out state here.
+ * The work pages wait for the first load: the boards the person can see and the camp's people. Until it is done, nothing renders, and
+ * a failed load says so with a retry. The server layout has already sent anyone without a session to sign-in.
  */
-export function WorkGate({ user, children }: { user: SessionIdentity; children: ReactNode }) {
-  const { s, actions } = useStore();
-  const { id, name, email } = user;
-  const ready = s.session.userId === id;
-  // The board's copy of the person follows the account: when a saved name changes it, the board takes the new one too.
-  const record = s.users.find(u => u.id === id);
-  const stale = record?.name !== name || record?.email !== email;
-
-  useEffect(() => {
-    if (!ready || stale) {
-      actions.adoptSessionUser({ id, name, email });
-    }
-  }, [ready, stale, id, name, email, actions]);
-
-  if (!ready) {
+export function WorkGate({ children }: { children: ReactNode }) {
+  const { status } = useStore();
+  if (status === 'loading') {
     return (
       <p className="muted" role="status" style={{ padding: 24 }}>
         Loading…
+      </p>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <p className="muted" role="alert" style={{ padding: 24 }}>
+        The board could not be loaded. Reload the page to try again.
       </p>
     );
   }
