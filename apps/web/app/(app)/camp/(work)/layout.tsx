@@ -25,7 +25,8 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   const notifications = await loadNotifications();
 
   return (
-    <WorkArea user={user} campRole={camp?.role ?? null} archived={archived}>
+    // Keyed by camp: a camp switch keeps this layout mounted, so without a new key the board store would keep the old camp's boards.
+    <WorkArea key={camp?.orgId ?? 'no-camp'} user={user} campRole={camp?.role ?? null} archived={archived}>
       <WorkFrame
         role={camp?.role ?? null}
         teaching={teaching}
