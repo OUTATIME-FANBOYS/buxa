@@ -1,7 +1,7 @@
-# Phase 8: licensing, plans and feature locks
+# Phase 7: licensing, plans and feature locks
 
-Status: **spec for review. No code yet.** Roadmap row: "Licensing & plans: plans per camp, feature entitlements enforced on the server, trials, manual plan assignment. Charging comes in phase 9."
-Depends on: phases 1 to 7 (the features it locks). Payments (phase 9) charge for the plans this phase defines.
+Status: **spec for review. No code yet.** Roadmap row: "Licensing & plans: plans per camp, feature entitlements enforced on the server, trials, manual plan assignment. Charging comes in phase 8."
+Depends on: phases 1 to 6 (the features it locks). Payments (phase 8) charge for the plans this phase defines.
 
 ## Words we use
 
@@ -18,8 +18,8 @@ Depends on: phases 1 to 7 (the features it locks). Payments (phase 9) charge for
 3. **Plans are seeded data, versioned.** Changing a plan's features does not change a camp's signed-up plan without an admin action, recorded in the audit log.
 4. **Trials** are a time-limited plan with all features, ending with a clear notice. A trial needs no card in this phase.
 5. **Data is never held hostage.** A lapsed camp can always export its own data (CSV) and read its records; only writes to locked features stop.
-6. **Manual assignment first.** In this phase Buxa's own staff assign plans. Self-service checkout arrives in phase 9 with Stripe.
-7. **Feature locks are introduced from phase 2 onward.** Each new feature in phases 2 to 7 declares its entitlement key; phase 8 adds the plan table, the enforcement, and the screens for it.
+6. **Manual assignment first.** In this phase Buxa's own staff assign plans. Self-service checkout arrives in phase 8 with Stripe.
+7. **Feature locks are introduced from phase 2 onward.** Each new feature in phases 2 to 6 declares its entitlement key; phase 7 adds the plan table, the enforcement, and the screens for it.
 
 ## Acceptance criteria
 
@@ -50,7 +50,7 @@ This is a business decision for the owner, not an engineering one. The LICENSE f
 
 ## Not in this phase
 
-Card payments and invoices (phase 9), usage-based billing, self-hosted licence keys, reseller and white-label plans, tax handling.
+Card payments and invoices (phase 8), usage-based billing, self-hosted licence keys, reseller and white-label plans, tax handling.
 
 ## Open for review
 

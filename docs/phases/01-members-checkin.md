@@ -113,4 +113,4 @@ Released as `v0.1.0`. The installable staff app is not part of this release, so 
 
 > **Closed.** The code for this phase is done. The owner's open checks run after phase 4: see `docs/phases/owner-acceptance.md`.
 
-> **Mobile app moved.** The installable staff app is part of phase 6 now (see `docs/phases/06-comms-extras.md`), not phase 1.
+> **Mobile app moved.** The installable staff app is part of phase 5 now (see `docs/phases/05-comms-extras.md`), not phase 1.

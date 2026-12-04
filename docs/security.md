@@ -55,7 +55,7 @@ section 6 are done and the privacy review is signed off. This page says what is 
   - **Family documents** (`registration_files`): one row per document question per registration. The answer holds the file id and its review (`answers.custom.<key>` = `{ fileId, status }`). A submission stores the file in the same transaction as the registration. A required question with no file is shown as **Not received** and does not stop the registration.
   - **Review:** `pending` (the default on upload), `accepted` or `needs_replacing`, set by `buxa_set_document_review_v1`. The function updates the file and the answer together, and checks the caller's role (staff, admin or owner). The request role cannot update either table directly.
   - **Download routes** (Next route handlers, `apps/web/app/(app)/camp/(operations)/registration/`):
-    - `GET /camp/registration/files/{fileId}?session={sessionId}` sends a form attachment. The service needs `registration:submit`, and the join requires the file's form to cover `sessionId` (`registration_form_sessions`). A file of another camp, another form or a session the form does not cover answers **404** with one message. Families reach it through the same route once they have a parent login (phase 6); until then staff who take a registration hand the file out.
+    - `GET /camp/registration/files/{fileId}?session={sessionId}` sends a form attachment. The service needs `registration:submit`, and the join requires the file's form to cover `sessionId` (`registration_form_sessions`). A file of another camp, another form or a session the form does not cover answers **404** with one message. Families reach it through the same route once they have a parent login (phase 5); until then staff who take a registration hand the file out.
     - `GET /camp/registration/documents/{fileId}` sends a family's document. The service needs `registration:read`; a file of another camp answers 404.
     - Both answer as an attachment (`Content-Disposition: attachment`), with the stored type, `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`. The bytes are never served from a public or guessable URL.
   - **Erasure:** a registration's files are removed by the existing erasure (`buxa_delete_registration_v1`, migration `0054`), because `registration_files` cascades from `registrations`. Withdrawing a registration keeps its files, as it keeps its answers.
@@ -105,7 +105,7 @@ section 6 are done and the privacy review is signed off. This page says what is 
 - **Access logging for people records:** who viewed which child's record, and when. Needed before real data.
 - **Rate limiting** on the other API endpoints. Camp creation, scanning and the readiness probe are limited (section 2). Supabase limits sign-in attempts.
 - **Two-factor sign-in for admins and staff.**
-- **Field-level encryption** for sensitive fields such as medical notes (phase 6 or later; medical data is out of scope for now).
+- **Field-level encryption** for sensitive fields such as medical notes (phase 5 or later; medical data is out of scope for now).
 - **Error and security monitoring** with a service that alerts on repeated failures.
 - **Backups:** automated daily, with point-in-time recovery on a paid plan, and a restore test before launch (see `docs/deploy.md`).
 - **Separate environments:** real data only in its own Supabase project and Vercel environment; previews never connect to it.

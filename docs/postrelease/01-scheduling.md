@@ -1,4 +1,4 @@
-# Phase 5: scheduling
+# Post-release: scheduling
 
 Status: **spec for review. No code yet.** Roadmap row: "Scheduling: conflict detection first, auto-schedule later."
 Depends on: phases 2, 3 and 4. Auto-scheduling is out of scope for this phase (roadmap: "not doing yet").

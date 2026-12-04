@@ -1,7 +1,7 @@
 # Staff board: tasks and projects per camp
 
 Status: **spec for review.** The board is built in the browser (`apps/shared/src/kanban`, the Work pages under `/camp`). Moving it to Postgres has not started: there is no tasks table yet. Roadmap row: "ops, staff board (existing kanban): move onto the new backend, scoped per org; existing tests ported or replaced."
-Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 6, not in sequence.
+Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 5, not in sequence.
 
 ## Words we use
 
@@ -33,7 +33,7 @@ Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 6, not in 
 
 ## AI assistant: agents that act for the signed-in person
 
-Decided: this is part of phase 7, after the staff board is in the database.
+Decided: this is part of phase 6, after the staff board is in the database.
 
 Admins and staff can ask an AI assistant to do camp work in plain words (create a camp, add or update classes and sessions, assign teachers, move tasks). The assistant connects through the app's MCP server, and each request runs with the signed-in person's permissions.
 

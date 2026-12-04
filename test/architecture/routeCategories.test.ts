@@ -11,7 +11,7 @@ const CAMP = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'apps', '
 
 /** The categories that exist now. Each is a route group folder directly under camp. */
 const CATEGORIES = ['(operations)', '(work)', '(admin)'] as const;
-/** Reserved for the parent portal (phase 6). It has no folder and no routes until that phase. */
+/** Reserved for the parent portal (phase 5). It has no folder and no routes until that phase. */
 const RESERVED_PARENT = '(parent)';
 /** The Home page (/camp). It sits in (work) because it shares the work shell (WorkArea), and it is the only page allowed at a group's root. */
 const HOME_FILE = '(work)/page.tsx';

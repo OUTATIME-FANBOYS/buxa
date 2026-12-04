@@ -49,7 +49,7 @@ A plain-words summary of the change requests the owner has made for the Buxa cam
 | ------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------- |
 | Phase 1 closed                                                                                                      | Done        | #198, PR #87                                          |
 | Owner checks moved to phase 2                                                                                       | Superseded  | #223, PR #97. Now after phase 4 (owner-acceptance.md) |
-| Mobile app moved to phase 6                                                                                         | Done        | #238, PR #221                                         |
+| Mobile app moved to phase 5                                                                                         | Done        | #238, PR #221                                         |
 | Permission categories in phase 3                                                                                    | Done        | Not tracked yet (#254)                                |
 | Clock format: 12 or 24 hour (server messages still to follow)                                                       | In progress | #205, PR #94, #105                                    |
 | Stacked check-in chart with Parent/Guardians and Students                                                           | Done        | Not tracked yet (#255)                                |
@@ -78,5 +78,5 @@ A plain-words summary of the change requests the owner has made for the Buxa cam
 - The owner sees everything in the kanban.
 - Labels are "Students" and "Parent/Guardians".
 - Phase 1 is closed.
-- The mobile app is in phase 6.
+- The mobile app is in phase 5.
 - The 36px button height is below the 44px touch target. To check.
