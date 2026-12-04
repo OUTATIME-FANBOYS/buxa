@@ -90,12 +90,13 @@ describe('ProjectDialog', () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'Lake week');
       name.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    // The creator is a locked chip, not a row, so the list holds only the other people, A to Z.
     const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    const [me, ana] = seed.users;
-    expect(boxes).toHaveLength(3);
-    expect(boxes[0].disabled).toBe(true);
-    act(() => boxes[1].click());
-    expect(boxes[2].checked).toBe(false);
+    const [me, ana, bo] = seed.users;
+    expect(boxes).toHaveLength(2);
+    const boxFor = (name: string) => boxes.find(b => b.closest('label')?.textContent?.includes(name));
+    act(() => boxFor(ana.name)?.click());
+    expect(boxFor(bo.name)?.checked).toBe(false);
 
     act(() => {
       // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- Kept: querySelector returns the wider Element, and a plain ! would not narrow it to the type this test calls methods on.
@@ -123,6 +124,6 @@ describe('ProjectDialog', () => {
     );
 
     expect(document.body.textContent).not.toContain('Triage Agent');
-    expect(document.querySelectorAll('input[type="checkbox"]')).toHaveLength(2);
+    expect(document.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
   });
 });
