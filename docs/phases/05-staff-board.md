@@ -33,7 +33,7 @@ Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 5, not in 
 
 ## AI assistant: agents that act for the signed-in person
 
-Decided: this is part of phase 6, after the staff board is in the database.
+Decided: this is part of phase 5, after the staff board is in the database.
 
 Admins and staff can ask an AI assistant to do camp work in plain words (create a camp, add or update classes and sessions, assign teachers, move tasks). The assistant connects through the app's MCP server, and each request runs with the signed-in person's permissions.
 

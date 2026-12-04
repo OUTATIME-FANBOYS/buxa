@@ -62,5 +62,5 @@ Multi-currency, instalment plans, school invoices, medical records, photos.
 
 ## Open for review
 
-- Whether payments go live before the parent portal (phase 5) or after it.
+- Whether payments go live before the parent portal (phase 6) or after it.
 - Which camp (pilot) goes live first, and what its data is.
