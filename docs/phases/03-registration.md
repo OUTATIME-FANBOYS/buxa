@@ -247,6 +247,15 @@ Organization access is owner, admin, staff and viewer (`docs/ROLES.md`). Teachin
 - Payment is per class. A camp may also sell a package covering several classes at a discount.
 - Confirmation creates the enrolment in each class, and a waitlisted family moves up when a seat frees.
 
+## Built: families pick sessions, the server places each child (v0.4)
+
+- **Choice.** A family ticks a session for each child. The selection is posted as `selections` = `camperId|sessionId`. The family no longer picks a class.
+- **Placement rule** (`libs/domain/src/registration/placement.ts`, `planRegistration`). For each child and session: a class flagged for dates outside its session takes no place. A class whose age range does not fit the child on the session's first day is not offered. Of the rest, the first class with a free place (camp size less enrolled campers and unexpired holds) that does not clash with the child's other classes is taken, in order of start time, then id. When every fitting class is full, the child is waitlisted for the first class that fits. When no class fits the age, the registration is refused and the message names the child and the session.
+- **One rule for the preview and the submit.** The form's live preview (`previewPlacementAction`) and the submit both run `planRegistration`, so they cannot disagree. The confirmation lists where each child was placed.
+- **Concurrency.** Placement runs inside the submit transaction, locking people rows by id and then session rows by id before any hold is placed. Two families racing for the last place get one place and one waitlist entry (`PgRegistrationClasses.pg.test.ts`).
+- **Migration** `0006_session_price_purchases.sql` (renamed from 0005, which migration `0005_staff_board_integrity.sql` now holds).
+- **Not built.** A session-level sales cap. No column was added, so a session fills only through its classes' capacity. The owner's override is the existing waitlist promotion and class capacity editing, unchanged.
+
 ## Class series: who is enrolled, and per day (v0.4, in progress)
 
 See `04-seats-rosters.md`, "Class series and occurrences", for the model and the status. In short, for the series that is being built:
