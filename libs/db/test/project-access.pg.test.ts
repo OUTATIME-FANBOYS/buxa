@@ -1,0 +1,96 @@
+import { randomBytes } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { migrate, withOrg } from '@buxa/db';
+
+/*
+ * Project access levels (migration 0011). A project member with 'edit' writes to the project; one with 'view' reads it and
+ * cannot write. The database decides, so these run as the app role through withOrg, with row-level security applied.
+ */
+
+const url = process.env.DATABASE_URL;
+
+describe.skipIf(!url)('project access: view-only members read but cannot write (migration 0011)', () => {
+  const pool = new pg.Pool({ connectionString: url });
+  let orgId = '';
+  let owner = '';
+  let editor = '';
+  let viewer = '';
+  let boardId = '';
+  let columnId = '';
+
+  beforeAll(async () => {
+    await migrate(pool);
+    const tag = randomBytes(6).toString('hex');
+    orgId = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO orgs (name, slug, timezone) VALUES ('Access test', $1, 'Australia/Sydney') RETURNING id`,
+        [`access-${tag}`],
+      )
+    ).rows[0].id;
+    const users = await pool.query<{ id: string }>(
+      `INSERT INTO users (email, name) SELECT 'access-' || $1 || '-' || n || '@example.test', 'u' || n FROM generate_series(1, 3) n RETURNING id`,
+      [tag],
+    );
+    [owner, editor, viewer] = users.rows.map(r => r.id);
+    await pool.query(
+      `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner'), ($1, $3, 'staff'), ($1, $4, 'staff')`,
+      [orgId, owner, editor, viewer],
+    );
+    boardId = await withOrg(
+      pool,
+      owner,
+      orgId,
+      async db =>
+        (
+          await db.query<{ id: string }>(`INSERT INTO boards (org_id, name) VALUES ($1, 'Access board') RETURNING id`, [
+            orgId,
+          ])
+        ).rows[0].id,
+    );
+    columnId = (
+      await withOrg(pool, owner, orgId, async db =>
+        db.query<{ id: string }>(
+          `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'To do', 'todo', 1) RETURNING id`,
+          [orgId, boardId],
+        ),
+      )
+    ).rows[0].id;
+    await pool.query(
+      `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit'), ($1, $2, $4, 'member', 'view')`,
+      [orgId, boardId, editor, viewer],
+    );
+  });
+
+  afterAll(async () => {
+    await pool.query('DELETE FROM orgs WHERE id = $1', [orgId]);
+    await pool.end();
+  });
+
+  const insertTask = (userId: string, title: string) =>
+    withOrg(pool, userId, orgId, db =>
+      db.query(`INSERT INTO tasks (org_id, board_id, column_id, title, position) VALUES ($1, $2, $3, $4, 1)`, [
+        orgId,
+        boardId,
+        columnId,
+        title,
+      ]),
+    );
+
+  it('a view-only member can read the project', async () => {
+    const rows = await withOrg(pool, viewer, orgId, db => db.query(`SELECT id FROM boards WHERE id = $1`, [boardId]));
+    expect(rows.rowCount).toBe(1);
+  });
+
+  it('a view-only member cannot add a task, and no row is written', async () => {
+    await expect(insertTask(viewer, 'Blocked')).rejects.toThrow(/row-level security/);
+    const count = await pool.query(`SELECT count(*)::int AS n FROM tasks WHERE board_id = $1 AND title = 'Blocked'`, [
+      boardId,
+    ]);
+    expect(count.rows[0].n).toBe(0);
+  });
+
+  it('an edit member can add a task to the project', async () => {
+    await expect(insertTask(editor, 'Allowed')).resolves.toBeDefined();
+  });
+});
