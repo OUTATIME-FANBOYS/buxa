@@ -65,16 +65,6 @@ describe('ClassForm: the fields of a class', () => {
   });
 });
 
-describe('ClassForm: the price of a class', () => {
-  it('has the price and the early-bird fields, on the class (not the session)', () => {
-    const html = render();
-    expect(html).toContain('name="priceAmount"');
-    expect(html).toContain('name="priceCurrency"');
-    expect(html).toContain('name="earlyBirdUntil"');
-    expect(html).toContain('For information only. Nothing is charged.');
-  });
-});
-
 describe('ClassForm: adding and editing', () => {
   it('shows the weekday row on the page and in the dialog, and no specific-days picker', () => {
     expect(render({ variant: 'dialog' })).toContain('Days of the week');
@@ -82,7 +72,7 @@ describe('ClassForm: adding and editing', () => {
     expect(render({ variant: 'dialog' })).not.toContain('Specific days');
   });
 
-  it('lists the fields in the order Class name, ages, Camp Size, Starts, Ends, days, Location, Instructors, Price', () => {
+  it('lists the fields in the order Class name, ages, Camp Size, Starts, Ends, days, Location, Instructors', () => {
     const html = render({ variant: 'dialog' });
     const order = [
       'Class name',
@@ -94,7 +84,6 @@ describe('ClassForm: adding and editing', () => {
       'Days of the week',
       'Location',
       'Instructors',
-      '>Price<',
     ];
     const positions = order.map(label => html.indexOf(label));
     for (const position of positions) {

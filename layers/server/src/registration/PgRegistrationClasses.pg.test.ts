@@ -282,33 +282,6 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
     await expect(submit(formId, staff, [pick(sibling, fx.classes.climbing)])).rejects.toThrow();
   });
 
-  it('records the price at submission: the early-bird amount while it applies, nothing for a class with no price', async () => {
-    const { fx, formId, staff } = await campWithForm();
-    await pool.query(
-      `UPDATE sessions SET price_minor = 5000, price_currency = 'USD', early_bird_minor = 4000, early_bird_until = DATE '2999-01-01' WHERE id = $1`,
-      [fx.classes.archery],
-    );
-    await submit(formId, staff, [
-      pick(fx.children.ada, fx.classes.archery),
-      pick(fx.children.ada, fx.classes.painting),
-    ]);
-    const [row] = await rowsOf(staff, formId);
-    const byName = Object.fromEntries(row.classes.map(c => [c.className, c.price]));
-    expect(byName.Archery).toEqual({ amountMinor: 4000, currency: 'USD', earlyBird: true });
-    expect(byName.Painting).toBeNull();
-    // A later price change does not touch what was recorded.
-    await pool.query(
-      `UPDATE sessions SET price_minor = 9000, early_bird_minor = NULL, early_bird_until = NULL WHERE id = $1`,
-      [fx.classes.archery],
-    );
-    const [again] = await rowsOf(staff, formId);
-    expect(again.classes.find(c => c.className === 'Archery')?.price).toEqual({
-      amountMinor: 4000,
-      currency: 'USD',
-      earlyBird: true,
-    });
-  });
-
   it('a class flagged for its dates takes no place: the registration is refused with the owner-approved message, and nothing is written', async () => {
     const { fx, formId, staff, admin } = await campWithForm();
     // Shrink the session to days none of its classes fall on. Nobody is on a class yet, so the change is allowed and flags them all.
@@ -341,7 +314,6 @@ describe.skipIf(!url)('registration by class in Postgres', () => {
       capacity: 5,
       location: 'Studio',
       instructorIds: [],
-      price: null,
       weekdays: [6, 7, 1],
       startsAt: '2027-07-10T09:00',
       endsAt: '2027-07-12T11:00',

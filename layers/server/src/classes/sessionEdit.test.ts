@@ -38,13 +38,6 @@ describe('edit session', () => {
     }
   });
 
-  it('a session carries no price: its read has no price field, and an edit writes none', async () => {
-    const { service, sessionId } = await sessionSetup();
-    await service.updateSession(as('admin'), sessionId, EDIT);
-    const session = await service.getSession(as('admin'), sessionId);
-    expect(session.ok && 'price' in session.value).toBe(false);
-  });
-
   it('refuses a last day before the first day, and changes nothing', async () => {
     const { service, sessionId, repo } = await sessionSetup();
     const outcome = await service.updateSession(as('admin'), sessionId, {
@@ -68,7 +61,6 @@ describe('edit session', () => {
       capacity: 12,
       location: 'Lab 1',
       instructorIds: [],
-      price: null,
       startsAt: '2027-07-05T09:00:00+10:00',
       endsAt: '2027-07-05T12:00:00+10:00',
     });

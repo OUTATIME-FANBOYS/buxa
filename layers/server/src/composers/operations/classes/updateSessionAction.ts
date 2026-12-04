@@ -10,7 +10,7 @@ import { currentActor } from '../../admin/people/camp';
 import { expectedFailure, NO_CAMP } from '../../admin/people/failures';
 
 /**
- * Edit a session's name, description, first and last day and public flag. The price has its own dialog and is not changed here.
+ * Edit a session's name, description, first and last day and public flag.
  * The service checks classes:manage and the rules (the last day on or after the first; every class inside the new dates) before
  * anything is written.
  */

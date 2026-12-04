@@ -20,7 +20,6 @@ function threeDaySeries(name: string): SeriesRecord {
     capacity: 5,
     location: 'Studio 2',
     instructorIds: [],
-    price: null,
     weekdays: [1, 2, 3],
     seriesStartsAt: '2027-07-05T09:00:00+10:00',
     seriesEndsAt: '2027-07-07T12:00:00+10:00',

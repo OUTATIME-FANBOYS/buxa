@@ -1,6 +1,5 @@
 import type { CustomField, RegistrationClass, RegistrationRow } from '@buxa/contracts';
 import { STANDARD_FIELDS } from '@buxa/contracts';
-import { formatMoney } from '@buxa/domain';
 import { fmt, isoDay } from '@buxa/shared';
 import { Pill } from '@/components/elements';
 import { ConfirmRegistration } from './ConfirmRegistration';
@@ -44,12 +43,6 @@ function PlaceList({ formId, places }: { formId: string; places: readonly Regist
               </span>
               <Pill tone={status.tone}>{status.label}</Pill>
               <Pill tone={paid ? 'ok' : 'neutral'}>{paid ? 'Paid' : 'Unpaid'}</Pill>
-              {place.price ? (
-                <span className="muted">
-                  {formatMoney(place.price.amountMinor, place.price.currency)}
-                  {place.price.earlyBird ? ' early bird' : ''}
-                </span>
-              ) : null}
               {paid && place.paymentNote ? <span className="muted">{place.paymentNote}</span> : null}
             </div>
             {place.status === 'cancelled' ? null : (

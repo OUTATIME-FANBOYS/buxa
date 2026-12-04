@@ -119,18 +119,16 @@ const heldPlace = {
   status: 'held',
   paymentStatus: 'unpaid',
   paymentNote: null,
-  price: { amountMinor: 12000, currency: 'USD', earlyBird: false },
 } as const;
 
 describe('SubmissionsBySession places and payment', () => {
-  it('puts the places line, the Held and Unpaid pills and the price on one line', () => {
+  it('puts the places line and the Held and Unpaid pills on one line', () => {
     const html = render([row('pending', 'reg-1', { classes: [heldPlace] })]);
     const line = html.match(/<div class="registration-place__line">[\s\S]*?<\/div>/)?.[0] ?? '';
 
     expect(line).toContain('Ada Lovelace, Art');
     expect(line).toContain('Held');
     expect(line).toContain('Unpaid');
-    expect(line).toContain('120');
   });
 
   it('puts the "How it was paid" box and the Mark paid button in the same payment row', () => {

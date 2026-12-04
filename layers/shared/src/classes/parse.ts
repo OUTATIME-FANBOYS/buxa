@@ -1,4 +1,3 @@
-import { DEFAULT_CURRENCY, parseMoney } from '@buxa/domain';
 import {
   CancelEnrolmentInputSchema,
   ClassInputSchema,
@@ -10,7 +9,6 @@ import {
   type EnrolInput,
   type NewSeriesInput,
   type NewSessionInput,
-  type ClassPriceInput,
 } from '@buxa/contracts';
 import { failure, type FieldErrors } from '../actionState';
 import { field, fieldAll, parseWith, type PersonParsed } from '../people/parse';
@@ -105,7 +103,6 @@ export function classForm(form: FormData): PersonParsed<ClassInput> {
   const capacity = numberField(form, 'capacity', problems, 'Enter the camp size.');
   const startsAt = instantField(form, 'startsAt', problems);
   const endsAt = instantField(form, 'endsAt', problems);
-  const price = priceFromForm(form, problems);
 
   // The contract reports the age-range refinement under `ageRange`; the form shows it on the oldest-age field.
   return withProblems(
@@ -119,7 +116,6 @@ export function classForm(form: FormData): PersonParsed<ClassInput> {
         endsAt,
         location: field(form, 'location'),
         instructorIds: fieldAll(form, 'instructorIds'),
-        price: price ?? null,
       }),
     { ageRange: 'maxAge' },
   );
@@ -142,7 +138,6 @@ export function seriesForm(form: FormData): PersonParsed<NewSeriesInput> {
   }
   const starts = localDateTime(form, 'startsAt', problems);
   const ends = localDateTime(form, 'endsAt', problems);
-  const price = priceFromForm(form, problems);
 
   return withProblems(
     problems,
@@ -153,7 +148,6 @@ export function seriesForm(form: FormData): PersonParsed<NewSeriesInput> {
         capacity,
         location: field(form, 'location'),
         instructorIds: fieldAll(form, 'instructorIds'),
-        price: price ?? null,
         weekdays,
         startsAt: starts ? `${starts.date}T${starts.time}` : '',
         endsAt: ends ? `${ends.date}T${ends.time}` : '',
@@ -195,58 +189,8 @@ function localDateTime(
   return { date: match[1], time: match[2] };
 }
 
-const MONEY_MESSAGES = {
-  format: 'Type an amount like 45 or 45.50.',
-  precision: 'This currency has fewer decimal places. Remove the extra digits.',
-  range: 'That amount is too large.',
-} as const;
-
 /**
- * The price fields of a class form: `priceAmount`, `priceCurrency` (default USD), `earlyBirdAmount` and `earlyBirdUntil`.
- * A blank price means no price. Amounts become minor units with parseMoney, which refuses extra decimals rather than rounding.
- * Returns undefined when a problem was recorded in `problems`.
- */
-function priceFromForm(form: FormData, problems: FieldErrors): ClassPriceInput | null | undefined {
-  const currency = field(form, 'priceCurrency').trim().toUpperCase() || DEFAULT_CURRENCY;
-  const amount = field(form, 'priceAmount').trim();
-  const early = field(form, 'earlyBirdAmount').trim();
-  const until = field(form, 'earlyBirdUntil').trim();
-  if (amount === '') {
-    if (early !== '' || until !== '') {
-      problems.priceAmount = 'Enter the price, or clear the early-bird fields.';
-
-      return undefined;
-    }
-
-    return null;
-  }
-  const regular = parseMoney(amount, currency);
-  if (!regular.ok) {
-    problems.priceAmount = MONEY_MESSAGES[regular.reason];
-
-    return undefined;
-  }
-  if (early === '' && until === '') {
-    return { currency, regularMinor: regular.minor, earlyBirdMinor: null, earlyBirdUntil: null };
-  }
-  const earlyParsed = early === '' ? null : parseMoney(early, currency);
-  if (earlyParsed && !earlyParsed.ok) {
-    problems.earlyBirdAmount = MONEY_MESSAGES[earlyParsed.reason];
-
-    return undefined;
-  }
-
-  return {
-    currency,
-    regularMinor: regular.minor,
-    earlyBirdMinor: earlyParsed ? earlyParsed.minor : null,
-    earlyBirdUntil: until === '' ? null : until,
-  };
-}
-
-/**
- * A session (the parent): its name, description, first and last day (calendar dates) and whether it is public. A session has no
- * price; each of its classes carries its own.
+ * A session (the parent): its name, description, first and last day (calendar dates) and whether it is public.
  */
 export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
   const problems: FieldErrors = {};

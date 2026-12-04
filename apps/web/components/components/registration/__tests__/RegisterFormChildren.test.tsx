@@ -38,7 +38,6 @@ const SERIES: RegistrationSeries = {
   anchorClassId: 'cls-1',
   instructorIds: [],
   instructors: [],
-  price: null,
   seatsTaken: 0,
   waitlisted: 0,
   occurrences: DAYS.map(day => ({ startsAt: `${day}T09:00:00Z`, endsAt: `${day}T11:00:00Z` })),

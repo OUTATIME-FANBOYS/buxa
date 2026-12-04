@@ -4,10 +4,8 @@ import {
   describeRefusal,
   holdExpiresAt,
   isUuid,
-  shownPrice,
   toLocalDate,
   type Actor,
-  type ClassPrice,
 } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
@@ -46,37 +44,6 @@ async function householdOfInTx(db: Db, personId: string): Promise<string | null>
   );
 
   return rows[0]?.household_id ?? null;
-}
-
-/** The price a family sees today for a class, to be kept on the registration place: the amount in force, its currency, and whether it is the early-bird amount. Null when the class has no price. */
-async function priceSnapshotInTx(
-  db: Db,
-  classId: string,
-  today: string,
-): Promise<{ minor: number; currency: string; earlyBird: boolean } | null> {
-  const { rows } = await db.query<{
-    price_minor: number | null;
-    price_currency: string | null;
-    early_bird_minor: number | null;
-    early_bird_until: string | null;
-  }>(
-    `SELECT price_minor, price_currency, early_bird_minor, to_char(early_bird_until, 'YYYY-MM-DD') AS early_bird_until
-       FROM sessions WHERE id = $1`,
-    [classId],
-  );
-  const row = rows[0];
-  if (!row || row.price_minor === null || row.price_currency === null) {
-    return null;
-  }
-  const price: ClassPrice = {
-    currency: row.price_currency,
-    regularMinor: row.price_minor,
-    earlyBirdMinor: row.early_bird_minor,
-    earlyBirdUntil: row.early_bird_until,
-  };
-  const shown = shownPrice(price, today);
-
-  return shown ? { minor: shown.amountMinor, currency: shown.currency, earlyBird: shown.earlyBird } : null;
 }
 
 /**
@@ -237,22 +204,11 @@ export async function takeClassPlaceInTx(
     }
   }
 
-  const price = await priceSnapshotInTx(db, selection.classId, toLocalDate(new Date(), timeZone));
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO registration_classes
-       (org_id, registration_id, class_id, person_id, hold_id, enrolment_id, price_minor, price_currency, early_bird_applied)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-    [
-      actor.orgId,
-      registrationId,
-      selection.classId,
-      selection.camperId,
-      holdId,
-      enrolmentId,
-      price?.minor ?? null,
-      price?.currency ?? null,
-      price === null ? null : price.earlyBird,
-    ],
+       (org_id, registration_id, class_id, person_id, hold_id, enrolment_id)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [actor.orgId, registrationId, selection.classId, selection.camperId, holdId, enrolmentId],
   );
 
   return rows[0].id;

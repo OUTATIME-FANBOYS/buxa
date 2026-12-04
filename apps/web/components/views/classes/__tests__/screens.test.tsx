@@ -100,7 +100,6 @@ const full: Class = {
   seriesId: 'series-1',
   occurrenceStatus: 'active',
   cancelReason: null,
-  price: null,
 };
 const enrolment: Enrolment = {
   id: '44444444-4444-4444-8444-444444444444',

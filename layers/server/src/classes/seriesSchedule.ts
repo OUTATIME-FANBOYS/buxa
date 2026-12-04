@@ -24,7 +24,6 @@ export function fieldsOf(input: NewSeriesInput): SeriesFields {
     capacity: input.capacity,
     location: input.location,
     instructorIds: input.instructorIds,
-    price: input.price,
   };
 }
 
@@ -35,7 +34,6 @@ export function detailsOfSeries(series: Series): SeriesDetails {
     capacity: series.capacity,
     location: series.location,
     instructorIds: series.instructorIds,
-    price: series.price,
     weekdays: series.weekdays,
     startsLocal: series.startsLocal,
     endsLocal: series.endsLocal,
@@ -49,7 +47,6 @@ export function detailsOfInput(input: NewSeriesInput): SeriesDetails {
     capacity: input.capacity,
     location: input.location,
     instructorIds: input.instructorIds,
-    price: input.price,
     weekdays: input.weekdays,
     startsLocal: input.startsAt,
     endsLocal: input.endsAt,

@@ -127,7 +127,7 @@ export interface ClassService {
   getSeries(actor: Actor, seriesId: string): Promise<Outcome<Series>>;
   /** Every day of a series, cancelled ones included, for the series page. Read only. */
   listSeriesOccurrences(actor: Actor, seriesId: string): Promise<Outcome<Class[]>>;
-  /** Saves a series' shared fields (name, ages, camp size, location, instructors, price) on every day. Needs classes:manage. */
+  /** Saves a series' shared fields (name, ages, camp size, location, instructors) on every day. Needs classes:manage. */
   updateSeries(actor: Actor, seriesId: string, input: SeriesEditInput): Promise<Outcome<Series>>;
   /** Deletes a series and its days. Needs classes:manage. A series with an enrolment, a hold or a registration is refused. */
   deleteSeries(actor: Actor, seriesId: string): Promise<Outcome<null>>;
@@ -189,7 +189,6 @@ function toRecord(input: ClassInput): ClassRecord {
     endsAt: input.endsAt,
     location: input.location,
     instructorIds: input.instructorIds,
-    price: input.price,
   };
 }
 
@@ -425,7 +424,6 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
           capacity: input.capacity,
           location: input.location,
           instructorIds: input.instructorIds,
-          price: input.price,
           weekdays: plan.series.weekdays,
           seriesStartsAt: plan.series.seriesStartsAt,
           seriesEndsAt: plan.series.seriesEndsAt,

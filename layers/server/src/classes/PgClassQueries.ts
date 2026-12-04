@@ -1,13 +1,5 @@
 import { isUuid, MAX_AGE_LIMIT, type ActiveEnrolmentFacts } from '@buxa/domain';
-import type {
-  Class,
-  ClassPriceInput,
-  Enrolment,
-  EnrolmentStatus,
-  Session,
-  SessionDeleteImpact,
-  SessionStatus,
-} from '@buxa/contracts';
+import type { Class, Enrolment, EnrolmentStatus, Session, SessionDeleteImpact, SessionStatus } from '@buxa/contracts';
 import { toIso, type Db } from '../people/pgRows';
 import { ClassNotFoundError, EnrolmentNotFoundError, SessionNotFoundError } from './errors';
 
@@ -33,28 +25,6 @@ export interface SessionRow {
   created_at: Date;
 }
 
-/** The price columns of a class row (the `sessions` table; see CLASS_COLUMNS). All NULL when no price is set. */
-export interface PriceRow {
-  price_minor: number | null;
-  price_currency: string | null;
-  early_bird_minor: number | null;
-  early_bird_until: string | null;
-}
-
-/** A session's stored price from its row, or null when it has none. */
-export function toPrice(row: PriceRow): ClassPriceInput | null {
-  if (row.price_minor === null || row.price_currency === null) {
-    return null;
-  }
-
-  return {
-    currency: row.price_currency,
-    regularMinor: row.price_minor,
-    earlyBirdMinor: row.early_bird_minor,
-    earlyBirdUntil: row.early_bird_until,
-  };
-}
-
 /** A class row: its own time range, ages and camp size, with its session's name and the seat counts from the same statement. */
 export interface ClassRow {
   id: string;
@@ -71,10 +41,6 @@ export interface ClassRow {
   waitlisted: number;
   /** Each instructor's person id and display name, as json from the same statement. */
   instructors: { id: string; name: string }[];
-  price_minor: number | null;
-  price_currency: string | null;
-  early_bird_minor: number | null;
-  early_bird_until: string | null;
   dates_outside_session: boolean;
   series_id: string;
   occurrence_status: 'active' | 'cancelled';
@@ -128,7 +94,6 @@ export function toClass(row: ClassRow): Class {
     instructors: row.instructors.map(i => ({ id: i.id, name: i.name })),
     seatsTaken: row.seats_taken,
     waitlisted: row.waitlisted,
-    price: toPrice(row),
     datesOutsideSession: row.dates_outside_session,
     seriesId: row.series_id,
     occurrenceStatus: row.occurrence_status,
@@ -171,7 +136,6 @@ const SESSION_COLUMNS = `p.id, p.name, p.description, to_char(p.starts_on, 'YYYY
 /** Seats and instructors are counted in the same statement, so a class read is one consistent snapshot. */
 export const CLASS_COLUMNS = `s.id, s.class_id AS session_id, p.name AS session_name, s.name, s.age_min, s.age_max, s.capacity,
   s.starts_at, s.ends_at, s.location,
-  s.price_minor, s.price_currency, s.early_bird_minor, to_char(s.early_bird_until, 'YYYY-MM-DD') AS early_bird_until,
   s.dates_outside_session, s.series_id, s.status AS occurrence_status, s.cancel_reason,
   session_seats_taken(s.id) AS seats_taken,
   (SELECT count(*)::int FROM enrolments e WHERE e.series_id = s.series_id AND e.status = 'waitlisted') AS waitlisted,

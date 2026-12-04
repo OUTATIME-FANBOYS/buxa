@@ -87,7 +87,6 @@ const robotics: Class = {
   seriesId: 'series-1',
   occurrenceStatus: 'active',
   cancelReason: null,
-  price: null,
 };
 
 const submission = (id: string, first: string, last: string, sessionId: string, sessionName: string) => ({

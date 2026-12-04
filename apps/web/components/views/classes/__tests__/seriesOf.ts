@@ -25,7 +25,6 @@ export function seriesOf(classes: readonly Class[]): Series[] {
     anchorClassId: c.id,
     instructorIds: c.instructorIds,
     instructors: c.instructors,
-    price: c.price,
     seatsTaken: c.seatsTaken,
     waitlisted: c.waitlisted,
   }));

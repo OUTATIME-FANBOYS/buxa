@@ -1,11 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { NewSessionForm, PriceFields } from '@/components/components/classes/forms';
-import type { ClassPrice } from '@buxa/domain';
+import { NewSessionForm } from '@/components/components/classes/forms';
 
 vi.mock('@/actions/classes', () => ({ createSessionAction: vi.fn() }));
-
-const noErrors = () => undefined;
 
 describe('NewSessionForm: a session is a date range', () => {
   it('asks for a name, a description and a start and an end date, picked as dates', () => {
@@ -34,7 +31,7 @@ describe('NewSessionForm: a session is a date range', () => {
     expect(html).not.toContain('Location');
   });
 
-  it('has no price field: a session has no price, its classes do', () => {
+  it('has no price field', () => {
     const html = renderToStaticMarkup(<NewSessionForm variant="page" />);
     expect(html).not.toContain('name="priceAmount"');
     expect(html).not.toContain('name="priceCurrency"');
@@ -60,46 +57,5 @@ describe('NewSessionForm: a session is a date range', () => {
 
   it('turns off the browser bubbles, so the app shows its own errors', () => {
     expect(renderToStaticMarkup(<NewSessionForm variant="dialog" />)).toContain('<form noValidate=""');
-  });
-});
-
-describe('PriceFields: the price, then the discount, with no fieldset box', () => {
-  const none = noErrors;
-
-  it('has a rule and a title, and never a fieldset', () => {
-    const html = renderToStaticMarkup(<PriceFields error={none} />);
-    expect(html).toContain('<hr');
-    expect(html).toContain('price-title');
-    expect(html).not.toContain('<fieldset');
-    expect(html).not.toContain('<legend');
-  });
-
-  it('keeps the placeholder on the price field and asks for the discount type, value and end day', () => {
-    const html = renderToStaticMarkup(<PriceFields error={none} />);
-    expect(html).toContain('placeholder="45.00"');
-    expect(html).toContain('Percentage');
-    expect(html).toContain('Amount');
-    expect(html).toContain('name="discountValue"');
-    expect(html).toContain('name="earlyBirdUntil"');
-    expect(html).toContain('Discount applies until');
-  });
-
-  it('shows the discounted price under the value, computed from the saved early-bird price', () => {
-    const price: ClassPrice = {
-      currency: 'USD',
-      regularMinor: 4500,
-      earlyBirdMinor: 4000,
-      earlyBirdUntil: '2027-06-01',
-    };
-    const html = renderToStaticMarkup(<PriceFields price={price} error={none} />);
-    // The saved early-bird price becomes an amount off (45.00 - 40.00 = 5.00) and posts back as 40.00.
-    expect(html).toContain('value="5.00"');
-    expect(html).toContain('name="earlyBirdAmount" value="40.00"');
-    expect(html).toContain('Early-bird price: $40.00');
-  });
-
-  it('posts no early-bird amount when there is no discount', () => {
-    const html = renderToStaticMarkup(<PriceFields error={none} />);
-    expect(html).toContain('name="earlyBirdAmount" value=""');
   });
 });

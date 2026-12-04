@@ -5,7 +5,7 @@ import { migrate } from '../src';
 
 const url = process.env.DATABASE_URL;
 
-// Migrations 0055 and 0056: terminal badges, registration keys, price snapshot, normalised names, unique email.
+// Migrations 0055 and 0056: terminal badges, registration keys, normalised names, unique email.
 // The pool is the test login (it can bypass row-level security); withOrg runs as the restricted request role.
 describe.skipIf(!url)('database integrity (0055, 0056)', () => {
   const pool = new pg.Pool({ connectionString: url });
@@ -105,7 +105,7 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
     });
   });
 
-  describe('registration keys and price snapshot', () => {
+  describe('registration keys', () => {
     let formId = '';
     let registrationA = '';
     let registrationB = '';
@@ -167,37 +167,6 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
           [org, registrationB, classId, person, holdId],
         ),
       ).rejects.toMatchObject({ code: '23505', constraint: 'registration_classes_hold_key' });
-    });
-
-    it('a place records the price at submission, and a price needs its currency', async () => {
-      const other = await newPerson('Priced');
-      const row = await pool.query<{ price_minor: number; price_currency: string; early_bird_applied: boolean }>(
-        `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, enrolment_id, price_minor, price_currency, early_bird_applied)
-         VALUES ($1, $2, $3, $4, $5, 4500, 'USD', true) RETURNING price_minor, price_currency, early_bird_applied`,
-        [
-          org,
-          registrationB,
-          classId,
-          other,
-          await one(
-            `INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'waitlisted') RETURNING id`,
-            [org, classId, other],
-          ),
-        ],
-      );
-      expect(row.rows[0]).toEqual({ price_minor: 4500, price_currency: 'USD', early_bird_applied: true });
-      await expect(
-        pool.query(
-          `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, hold_id, price_minor)
-           VALUES ($1, $2, $3, $4, $5, 100)`,
-          [org, registrationA, classId, await newPerson('Bad price'), holdId],
-        ),
-      ).rejects.toMatchObject({ code: '23514' });
-      // The snapshot cannot be changed by the request role.
-      const ok = await pool.query<{ ok: boolean }>(
-        `SELECT has_column_privilege('buxa_app', 'registration_classes', 'price_minor', 'UPDATE') AS ok`,
-      );
-      expect(ok.rows[0].ok).toBe(false);
     });
   });
 

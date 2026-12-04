@@ -48,10 +48,6 @@ const classRow = (over: Partial<ClassRow> = {}): ClassRow => ({
     { id: 'i1', name: 'Ada Test' },
     { id: 'i2', name: 'Ben Test' },
   ],
-  price_minor: null,
-  price_currency: null,
-  early_bird_minor: null,
-  early_bird_until: null,
   ...over,
 });
 
@@ -108,7 +104,6 @@ describe('toClass', () => {
       endsAt: '2027-07-05T02:00:00.000Z',
       location: 'Lab 1',
       instructorIds: ['i1', 'i2'],
-      price: null,
       instructors: [
         { id: 'i1', name: 'Ada Test' },
         { id: 'i2', name: 'Ben Test' },

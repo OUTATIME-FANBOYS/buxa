@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { ClassInput, ClassPriceInput } from '@buxa/contracts';
+import type { ClassInput } from '@buxa/contracts';
 import type { Actor } from '@buxa/domain';
 import type { Outcome } from '@buxa/server/classes/outcome';
 import type { Repositories } from '@buxa/server/shared/repositories';
@@ -37,8 +37,7 @@ export interface CamperRef {
 }
 
 /**
- * A class is a time range inside a session, with its own name, ages, camp size, location and price (null for none). Times are UTC
- * instants. Prices are on classes, never on sessions: each class carries its own price, and a family pays per class.
+ * A class is a time range inside a session, with its own name, ages, camp size and location. Times are UTC instants.
  */
 export interface ClassPlan {
   session: (typeof SESSION_PLAN)[number]['name'];
@@ -49,7 +48,6 @@ export interface ClassPlan {
   location: string;
   startsAt: string;
   endsAt: string;
-  price: ClassPriceInput | null;
   /** Campers enrolled, in order. A camper past the capacity is waitlisted. */
   campers: CamperRef[];
   /** The class has the teacher assigned. */
@@ -67,7 +65,6 @@ export const CLASS_PLAN: readonly ClassPlan[] = [
     location: 'Lake Pier',
     startsAt: '2027-07-05T09:00:00Z',
     endsAt: '2027-07-05T10:30:00Z',
-    price: { currency: 'USD', regularMinor: 45000, earlyBirdMinor: 39900, earlyBirdUntil: '2027-06-30' },
     campers: [
       { givenName: 'Owen', familyName: 'Adeyemi' },
       { givenName: 'Mila', familyName: 'Adeyemi' },
@@ -84,7 +81,6 @@ export const CLASS_PLAN: readonly ClassPlan[] = [
     location: 'Forest Trail',
     startsAt: '2027-07-06T13:00:00Z',
     endsAt: '2027-07-06T15:00:00Z',
-    price: { currency: 'USD', regularMinor: 45000, earlyBirdMinor: null, earlyBirdUntil: null },
     campers: [
       { givenName: 'Ada', familyName: 'Castillo' },
       { givenName: 'Sana', familyName: 'Gupta' },
@@ -101,7 +97,6 @@ export const CLASS_PLAN: readonly ClassPlan[] = [
     location: 'Studio 2',
     startsAt: '2026-11-21T10:00:00Z',
     endsAt: '2026-11-21T12:00:00Z',
-    price: null,
     campers: [
       { givenName: 'Eli', familyName: 'Gupta' },
       { givenName: 'Tara', familyName: 'Ibarra' },
@@ -231,32 +226,7 @@ function classInputOf(plan: ClassPlan): ClassInput {
     endsAt: plan.endsAt,
     location: plan.location,
     instructorIds: [],
-    price: plan.price,
   };
-}
-
-function samePlanPrice(a: ClassPriceInput | null, b: ClassPriceInput | null): boolean {
-  if (a === null || b === null) {
-    return a === b;
-  }
-
-  return (
-    a.currency === b.currency &&
-    a.regularMinor === b.regularMinor &&
-    a.earlyBirdMinor === b.earlyBirdMinor &&
-    a.earlyBirdUntil === b.earlyBirdUntil
-  );
-}
-
-/** Saves the plan's price on a class that already exists. Returns true when it wrote a change, false when the price already matches. */
-async function syncClassPrice(services: Services, owner: Actor, classId: string, plan: ClassPlan): Promise<boolean> {
-  const current = unwrap(await services.classes.getClass(owner, classId), `Class ${plan.name}`);
-  if (samePlanPrice(current.price, plan.price)) {
-    return false;
-  }
-  unwrap(await services.classes.updateClass(owner, classId, classInputOf(plan)), `Price for ${plan.name}`);
-
-  return true;
 }
 
 /** Totals for the seeded rows, so the report reads the same whether the run created them or found them. */
@@ -371,10 +341,6 @@ export async function seedClasses(
     );
     if (rows[0]) {
       classIds.set(plan.name, rows[0].id);
-      // A class made by an earlier run may predate its price: bring it to the plan (a no-op when it already matches).
-      if (await syncClassPrice(services, owner, rows[0].id, plan)) {
-        created++;
-      }
       continue;
     }
     const cls = unwrap(await services.classes.addClass(owner, sessionId, classInputOf(plan)), `Class ${plan.name}`);
