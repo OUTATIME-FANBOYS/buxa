@@ -182,6 +182,7 @@ export * from './registration';
 export * from './invites';
 export * from './groups';
 export * from './gate';
+export * from './kanban';
 
 /** A role change from Team access (Manage access). The role is one of the camp's permission roles. */
 export const ChangeMemberRoleInputSchema = z.object({

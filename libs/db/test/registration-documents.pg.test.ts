@@ -66,11 +66,11 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
     }
   });
 
-  it('applies the baseline, which includes the form attachment and document tables', () => {
+  it('applies the baseline, which includes the form attachment and document tables, then the staff board migration', () => {
     if (!pool) {
       return;
     }
-    expect(applied).toEqual(['0001_baseline.sql']);
+    expect(applied).toEqual(['0001_baseline.sql', '0002_staff_board_tasks.sql']);
   });
 
   it('keeps the stored answers exactly as they were written, and the document tables are empty', async () => {
