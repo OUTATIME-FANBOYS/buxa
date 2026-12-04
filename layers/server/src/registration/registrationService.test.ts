@@ -57,6 +57,8 @@ const lookup = (
   ageRange,
   sessionName: 'Winter Camp',
   sessionPrice: null,
+  sessionDiscount: null,
+  campTimeZone: 'UTC',
   sessionAgeRange: null,
   sessionDay: '2027-07-10',
 });

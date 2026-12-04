@@ -28,6 +28,9 @@ const sessionRow = (over: Partial<SessionRow> = {}): SessionRow => ({
   price_currency: null,
   session_age_min: null,
   session_age_max: null,
+  discount_type: null,
+  discount_value: null,
+  discount_until: null,
   ...over,
 });
 
@@ -84,6 +87,9 @@ describe('toSession', () => {
       priceCurrency: null,
       ageMin: null,
       ageMax: null,
+      discountType: null,
+      discountValue: null,
+      discountUntil: null,
     });
   });
 
@@ -92,6 +98,13 @@ describe('toSession', () => {
       priceMinor: 45000,
       priceCurrency: 'USD',
     });
+  });
+
+  it('carries the session discount with its type, value and until day, and none when there is none (issue #459)', () => {
+    expect(
+      toSession(sessionRow({ discount_type: 'percentage', discount_value: 10, discount_until: '2027-07-01' })),
+    ).toMatchObject({ discountType: 'percentage', discountValue: 10, discountUntil: '2027-07-01' });
+    expect(toSession(sessionRow())).toMatchObject({ discountType: null, discountValue: null, discountUntil: null });
   });
 
   it('carries the archive time when the session is archived, and null while it is live', () => {

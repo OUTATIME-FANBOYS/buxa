@@ -7,7 +7,14 @@ import type {
   LocalDate,
   SessionDatesPlan,
 } from '@buxa/domain';
-import { capacityCovers, classDatesRefusal, planSessionDates, seatsLeft, sessionNameKey } from '@buxa/domain';
+import {
+  capacityCovers,
+  classDatesRefusal,
+  planSessionDates,
+  seatsLeft,
+  sessionNameKey,
+  type DiscountType,
+} from '@buxa/domain';
 import type {
   Class,
   Enrolment,
@@ -74,6 +81,9 @@ interface StoredSession {
   priceCurrency: string | null;
   ageMin: number | null;
   ageMax: number | null;
+  discountType: DiscountType | null;
+  discountValue: number | null;
+  discountUntil: string | null;
 }
 
 /** A class: a time range under a session, with its own name, ages, camp size and location. */
@@ -241,6 +251,9 @@ export class InMemoryClassRepository implements ClassRepository {
         priceCurrency: input.priceCurrency ?? null,
         ageMin: input.ageMin ?? null,
         ageMax: input.ageMax ?? null,
+        discountType: input.discountType ?? null,
+        discountValue: input.discountValue ?? null,
+        discountUntil: input.discountUntil ?? null,
       };
       this.sessions.set(row.id, row);
       this.record(actor, 'session.create', 'session', row.id, { name: row.name });
@@ -265,6 +278,9 @@ export class InMemoryClassRepository implements ClassRepository {
         priceCurrency: row.priceCurrency,
         ageMin: row.ageMin,
         ageMax: row.ageMax,
+        discountType: row.discountType,
+        discountValue: row.discountValue,
+        discountUntil: row.discountUntil,
       };
       const after: SessionDetails = {
         name: input.name,
@@ -276,6 +292,9 @@ export class InMemoryClassRepository implements ClassRepository {
         priceCurrency: input.priceCurrency ?? null,
         ageMin: input.ageMin ?? null,
         ageMax: input.ageMax ?? null,
+        discountType: input.discountType ?? null,
+        discountValue: input.discountValue ?? null,
+        discountUntil: input.discountUntil ?? null,
       };
       if (!sameSessionDetails(before, after)) {
         const datesChanged = before.startsOn !== after.startsOn || before.endsOn !== after.endsOn;
@@ -1153,6 +1172,9 @@ export class InMemoryClassRepository implements ClassRepository {
       priceCurrency: s.priceCurrency,
       ageMin: s.ageMin,
       ageMax: s.ageMax,
+      discountType: s.discountType,
+      discountValue: s.discountValue,
+      discountUntil: s.discountUntil,
     };
   }
 

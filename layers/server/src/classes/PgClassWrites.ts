@@ -1,4 +1,4 @@
-import { isUuid, type Actor } from '@buxa/domain';
+import { isUuid, type Actor, type DiscountType } from '@buxa/domain';
 import { decideCancel, decideRestore, type OccurrenceCommand, type OccurrenceStatus } from '@buxa/domain';
 import type { NewSessionInput, SessionDeleteImpact, SessionEditInput, SessionStatus } from '@buxa/contracts';
 import { recordAudit } from '../shared/audit/recordAudit';
@@ -26,8 +26,8 @@ import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './ses
 export async function insertSession(db: Db, actor: Actor, input: NewSessionInput): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO classes (org_id, name, description, starts_on, ends_on, is_public, status, price_minor, price_currency,
-                          age_min, age_max)
-     VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft', $7, $8, $9, $10) RETURNING id`,
+                          age_min, age_max, discount_type, discount_value, discount_until)
+     VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft', $7, $8, $9, $10, $11, $12, $13::date) RETURNING id`,
     [
       actor.orgId,
       input.name,
@@ -39,6 +39,9 @@ export async function insertSession(db: Db, actor: Actor, input: NewSessionInput
       input.priceCurrency ?? null,
       input.ageMin ?? null,
       input.ageMax ?? null,
+      input.discountType ?? null,
+      input.discountValue ?? null,
+      input.discountUntil ?? null,
     ],
   );
   const id = rows[0].id;
@@ -73,9 +76,13 @@ export async function updateSessionRow(
     price_currency: string | null;
     age_min: number | null;
     age_max: number | null;
+    discount_type: DiscountType | null;
+    discount_value: number | null;
+    discount_until: string | null;
   }>(
     `SELECT name, description, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, is_public,
-            price_minor, price_currency, age_min, age_max
+            price_minor, price_currency, age_min, age_max, discount_type, discount_value,
+            to_char(discount_until, 'YYYY-MM-DD') AS discount_until
        FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE`,
     [sessionId, actor.orgId],
   );
@@ -92,6 +99,9 @@ export async function updateSessionRow(
     priceCurrency: rows[0].price_currency,
     ageMin: rows[0].age_min,
     ageMax: rows[0].age_max,
+    discountType: rows[0].discount_type,
+    discountValue: rows[0].discount_value,
+    discountUntil: rows[0].discount_until,
   };
   const after: SessionDetails = {
     name: input.name,
@@ -103,6 +113,9 @@ export async function updateSessionRow(
     priceCurrency: input.priceCurrency ?? null,
     ageMin: input.ageMin ?? null,
     ageMax: input.ageMax ?? null,
+    discountType: input.discountType ?? null,
+    discountValue: input.discountValue ?? null,
+    discountUntil: input.discountUntil ?? null,
   };
   if (sameSessionDetails(before, after)) {
     return;
@@ -118,7 +131,8 @@ export async function updateSessionRow(
   await db.query(
     `UPDATE classes
         SET name = $3, description = $4, starts_on = $5::date, ends_on = $6::date, is_public = $7,
-            price_minor = $8, price_currency = $9, age_min = $10, age_max = $11
+            price_minor = $8, price_currency = $9, age_min = $10, age_max = $11,
+            discount_type = $12, discount_value = $13, discount_until = $14::date
       WHERE id = $1 AND org_id = $2`,
     [
       sessionId,
@@ -132,6 +146,9 @@ export async function updateSessionRow(
       after.priceCurrency,
       after.ageMin,
       after.ageMax,
+      after.discountType,
+      after.discountValue,
+      after.discountUntil,
     ],
   );
   if (plan) {

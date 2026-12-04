@@ -25,6 +25,8 @@ export interface SearchFieldProps {
     role?: 'combobox' | 'searchbox';
     'aria-expanded'?: boolean;
     'aria-controls'?: string;
+    'aria-autocomplete'?: 'list' | 'none';
+    'aria-activedescendant'?: string;
     onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
     onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
     onBlur?: (event: FocusEvent<HTMLInputElement>) => void;

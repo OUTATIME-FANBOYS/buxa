@@ -8,6 +8,7 @@ import { fieldError, flaggedClassesSummary, idle } from '@buxa/shared';
 import type { Session } from '@buxa/contracts';
 import { previewSessionDatesAction, updateSessionAction } from '@/actions/classes';
 import { ActionMessage } from './ActionMessage';
+import { SessionPriceFields } from './SessionPriceFields';
 
 /**
  * The fields of the Edit session dialog: name, description, first and last day, and the public flag. The Save and Cancel buttons belong to the dialog's pinned footer, so the form is tied to them by
@@ -94,6 +95,13 @@ export function EditSessionForm({
     session.priceMinor === null || session.priceCurrency === null
       ? undefined
       : minorToInput(session.priceMinor, session.priceCurrency);
+  // The saved discount value as the field shows it: an amount as money, a percentage as a whole number (issue #459).
+  const discountValueInput =
+    session.discountValue === null
+      ? undefined
+      : session.discountType === 'amount' && session.priceCurrency !== null
+        ? minorToInput(session.discountValue, session.priceCurrency)
+        : String(session.discountValue);
 
   return (
     <form
@@ -151,28 +159,17 @@ export function EditSessionForm({
           defaultValue={session.ageMax === null ? undefined : String(session.ageMax)}
         />
       </div>
-      {/* The session's price and ages are for families to see before they register (issue #459). Blank means no limit. */}
-      {/* The price each child pays once for the session (issue #459). Blank means no price. */}
-      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
-        <TextField
-          label="Price per child"
-          name="priceAmount"
-          error={err('priceAmount')}
-          errorRole="status"
-          maxLength={20}
-          autoComplete="off"
-          defaultValue={priceAmount}
-        />
-        <TextField
-          label="Currency"
-          name="priceCurrency"
-          error={err('priceCurrency')}
-          errorRole="status"
-          maxLength={3}
-          autoComplete="off"
-          defaultValue={session.priceCurrency ?? 'USD'}
-        />
-      </div>
+      {/* The price each child pays once for the session, with an optional discount (issue #459). Information only: nothing is charged. */}
+      <SessionPriceFields
+        error={err}
+        defaults={{
+          priceAmount,
+          currency: session.priceCurrency ?? 'USD',
+          discountType: session.discountType,
+          discountValue: discountValueInput,
+          discountUntil: session.discountUntil,
+        }}
+      />
       <Checkbox name="isPublic" value="on" defaultSelected={session.isPublic}>
         Show this session on the public pages
       </Checkbox>

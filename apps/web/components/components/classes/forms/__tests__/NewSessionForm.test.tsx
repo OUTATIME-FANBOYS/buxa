@@ -31,15 +31,27 @@ describe('NewSessionForm: a session is a date range', () => {
     expect(html).not.toContain('Location');
   });
 
-  it('has a price per child and an age range, and no early-bird price (issue #459)', () => {
+  it('has a Price section (for information only), an age range, and no early-bird price (issue #459)', () => {
     const html = renderToStaticMarkup(<NewSessionForm variant="page" />);
+    expect(html).toContain('For information only. Nothing is charged.');
     expect(html).toContain('name="priceAmount"');
     expect(html).toContain('name="priceCurrency"');
     expect(html).toContain('name="ageMin"');
     expect(html).toContain('name="ageMax"');
     expect(html).not.toContain('name="earlyBirdAmount"');
     expect(html).not.toContain('price-block');
-    expect(html).not.toContain('Discount');
+  });
+
+  it('has the discount fields: a percentage or amount choice, a value, and an until day (issue #459)', () => {
+    const html = renderToStaticMarkup(<NewSessionForm variant="page" />);
+    expect(html).toContain('aria-label="Discount type"');
+    expect(html).toContain('>Percentage<');
+    expect(html).toContain('>Amount<');
+    expect(html).toContain('name="discountType"');
+    expect(html).toContain('name="discountValue"');
+    expect(html).toContain('name="discountUntil"');
+    expect(html).toContain('Discount applies until');
+    expect(html).toContain('until and including this day, in the camp');
   });
 
   it('marks the three required fields once each, with aria-required, and draws no fieldset', () => {

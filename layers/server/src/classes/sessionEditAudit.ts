@@ -1,3 +1,4 @@
+import type { DiscountType } from '@buxa/domain';
 import type { AuditData } from '../shared/audit/types';
 
 /** A session's editable details, as stored. Dates are YYYY-MM-DD, or null before a class has one. */
@@ -13,6 +14,10 @@ export interface SessionDetails {
   /** The session's age range (issue #459). Null when not set. */
   ageMin: number | null;
   ageMax: number | null;
+  /** The session's discount (issue #459): its type, its value, and the last day it applies. All null when there is none. */
+  discountType: DiscountType | null;
+  discountValue: number | null;
+  discountUntil: string | null;
 }
 
 /** True when no detail differs, so an unchanged save writes no audit entry. */
@@ -26,7 +31,10 @@ export function sameSessionDetails(a: SessionDetails, b: SessionDetails): boolea
     a.priceMinor === b.priceMinor &&
     a.priceCurrency === b.priceCurrency &&
     a.ageMin === b.ageMin &&
-    a.ageMax === b.ageMax
+    a.ageMax === b.ageMax &&
+    a.discountType === b.discountType &&
+    a.discountValue === b.discountValue &&
+    a.discountUntil === b.discountUntil
   );
 }
 
@@ -54,5 +62,11 @@ export function sessionEditAudit(before: SessionDetails, after: SessionDetails):
     ageMin: after.ageMin,
     previousAgeMax: before.ageMax,
     ageMax: after.ageMax,
+    previousDiscountType: before.discountType,
+    discountType: after.discountType,
+    previousDiscountValue: before.discountValue,
+    discountValue: after.discountValue,
+    previousDiscountUntil: before.discountUntil,
+    discountUntil: after.discountUntil,
   };
 }

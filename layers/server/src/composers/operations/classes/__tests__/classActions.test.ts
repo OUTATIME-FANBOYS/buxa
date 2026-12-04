@@ -58,6 +58,9 @@ describe('createSessionAction (the date range)', () => {
       isPublic: false,
       priceMinor: null,
       priceCurrency: null,
+      discountType: null,
+      discountValue: null,
+      discountUntil: null,
       ageMin: null,
       ageMax: null,
     });

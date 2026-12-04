@@ -28,6 +28,8 @@ function registrationsFor(camp: Camp): RegistrationService {
           occurrences: [{ startsAt: '2027-07-10T10:00:00.000Z', endsAt: '2027-07-10T11:00:00.000Z' }],
           sessionName: 'Winter Camp',
           sessionPrice: null,
+          sessionDiscount: null,
+          campTimeZone: 'UTC',
           sessionAgeRange: null,
           capacity: 2,
           ageRange: { minAge: 0, maxAge: 120 },

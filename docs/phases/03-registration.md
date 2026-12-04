@@ -256,6 +256,17 @@ Organization access is owner, admin, staff and viewer (`docs/ROLES.md`). Teachin
 - **Migration** `0006_session_price_purchases.sql` (renamed from 0005, which migration `0005_staff_board_integrity.sql` now holds).
 - **Not built.** A session-level sales cap. No column was added, so a session fills only through its classes' capacity. The owner's override is the existing waitlist promotion and class capacity editing, unchanged.
 
+### Session discount (#459, migration `0009_session_discount.sql`)
+
+- **Shape.** A session may carry a discount: a percentage (a whole number from 1 to 99) or an amount in the session's currency (above zero and less than the price), and a last day it applies. A discount needs a price. The three parts are all set or all blank.
+- **Wording.** The discount applies "until and including" its day, in the camp's time zone. The until day may not be later than the session's start (its first class), since registration closes when the session starts.
+- **Rounding.** A percentage gives the discounted price rounded half up to the minor unit (10.05 at 10% off is 9.05). An amount is exact.
+- **Timing.** The discount is decided at purchase: a purchase whose camp day is on or before the until day gets the discounted price; the day after gets the full price. The rule is `quoteSessionPrice` in `libs/domain/src/registration/priceQuote.ts`.
+- **Snapshot.** A purchase row keeps `price_minor` (the amount charged as quoted), `list_price_minor` (the full price then) and `discount_applied`. A later change to the session's price or discount never changes an existing purchase.
+- **Refusals.** Plain-words messages from the contract: a discount with no price, a percentage outside 1 to 99, an amount not above zero or not below the price, a discount with parts missing, and an until day after the session starts. The database checks the same ranges.
+- **Not built.** Late registration (a per-child admin override with a reason, allowed until the first class). A purchase after the until day is quoted the full price, which is the rule the override will rely on.
+- **Info only.** The form says "For information only. Nothing is charged." No payment happens.
+
 ## Class series: who is enrolled, and per day (v0.4, in progress)
 
 See `04-seats-rosters.md`, "Class series and occurrences", for the model and the status. In short, for the series that is being built:

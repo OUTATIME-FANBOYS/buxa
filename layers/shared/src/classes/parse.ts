@@ -205,6 +205,8 @@ export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
   }
   // The price per child (issue #459): blank means no price. The currency defaults to USD and is read as minor units.
   const price = sessionPriceFrom(form, problems);
+  // The discount (issue #459): blank means none. Its value is read against the type the person chose.
+  const discount = sessionDiscountFrom(form, problems);
   // The age range a child must fit to buy the session (issue #459). Blank means no limit at that end.
   const ageMin = wholeYearsFrom(form, 'ageMin', problems);
   const ageMax = wholeYearsFrom(form, 'ageMax', problems);
@@ -218,10 +220,52 @@ export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
       // A ticked "Show this session on the public pages" box posts `isPublic=on`; left unticked, the session is not public.
       isPublic: form.get('isPublic') === 'on',
       ...price,
+      ...discount,
       ageMin,
       ageMax,
     }),
   );
+}
+
+/**
+ * The discount a session form posts (issue #459): a type (percentage or amount), its value, and the until date. Blank means no
+ * discount. A percentage is a whole number; an amount is read in the price's currency as minor units. Bad text names its field; the
+ * rules (range, the price, the start date) are checked by the contract.
+ */
+function sessionDiscountFrom(
+  form: FormData,
+  problems: FieldErrors,
+): { discountType: 'percentage' | 'amount' | null; discountValue: number | null; discountUntil: string | null } {
+  const typed = field(form, 'discountType').trim();
+  const rawValue = field(form, 'discountValue').trim();
+  const discountUntil = field(form, 'discountUntil').trim() || null;
+  if (typed !== '' && typed !== 'percentage' && typed !== 'amount') {
+    problems.discountType = 'Choose a percentage or an amount.';
+
+    return { discountType: null, discountValue: null, discountUntil };
+  }
+  const discountType = typed === 'percentage' || typed === 'amount' ? typed : null;
+  if (rawValue === '') {
+    return { discountType, discountValue: null, discountUntil };
+  }
+  if (discountType === 'amount') {
+    const currency = field(form, 'priceCurrency').trim().toUpperCase() || DEFAULT_CURRENCY;
+    const parsed = parseMoney(rawValue, currency);
+    if (!parsed.ok) {
+      problems.discountValue = 'Use an amount like 10 or 10.50, with no more decimal places than the currency has.';
+
+      return { discountType, discountValue: null, discountUntil };
+    }
+
+    return { discountType, discountValue: parsed.minor, discountUntil };
+  }
+  if (!/^\d+$/.test(rawValue)) {
+    problems.discountValue = 'Use a whole number, such as 10.';
+
+    return { discountType, discountValue: null, discountUntil };
+  }
+
+  return { discountType, discountValue: Number(rawValue), discountUntil };
 }
 
 /** A whole number of years from a session form. Blank is no limit; other text names its field. */
