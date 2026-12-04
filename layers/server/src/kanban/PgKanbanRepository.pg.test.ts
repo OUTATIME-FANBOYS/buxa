@@ -5,7 +5,7 @@ import { migrate, withOrg } from '@buxa/db';
 import type { Actor, Role } from '@buxa/domain';
 import { kanbanRepositoryContract, type KanbanFixture } from './kanbanRepository.contract';
 import { PgKanbanRepository } from './PgKanbanRepository';
-import { purgeDeletedBoardRows } from './PgKanbanPurge';
+import { purgeCampDeletedBoardRows } from './PgKanbanPurge';
 import {
   BoardVersionConflictError,
   ColumnVersionConflictError,
@@ -460,9 +460,9 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         await expect(fx.repo.restoreTask(fx.actor, old.id)).rejects.toThrow(/30 days/);
         await expect(fx.repo.restoreColumn(fx.actor, review.id)).rejects.toBeInstanceOf(KanbanValidationError);
 
-        const counts = await purgeDeletedBoardRows(pool);
-        expect(counts.tasksPurged).toBeGreaterThanOrEqual(1);
-        expect(counts.columnsPurged).toBeGreaterThanOrEqual(1);
+        const counts = await purgeCampDeletedBoardRows(pool, { orgId: fx.actor.orgId, userId: fx.actor.userId });
+        expect(counts.tasks).toBeGreaterThanOrEqual(1);
+        expect(counts.boardColumns).toBeGreaterThanOrEqual(1);
 
         const left = await asMember<{ id: string }>(fx.actor, `SELECT id FROM tasks WHERE id = ANY($1::uuid[])`, [
           [old.id, recent.id],

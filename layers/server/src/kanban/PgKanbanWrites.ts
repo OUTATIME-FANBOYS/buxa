@@ -91,9 +91,9 @@ export async function logActivity(
   task: ActivityTask = NO_TASK,
 ): Promise<void> {
   await db.query(
-    `INSERT INTO board_activity (org_id, board_id, task_id, task_title, actor_id, verb, detail, at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())`,
-    [actor.orgId, boardId, task.taskId, task.taskTitle, actor.userId, line.verb, line.detail],
+    `INSERT INTO board_activity (org_id, board_id, task_id, task_title, actor_id, verb, detail, at, column_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), $8)`,
+    [actor.orgId, boardId, task.taskId, task.taskTitle, actor.userId, line.verb, line.detail, line.columnId ?? null],
   );
 }
 
@@ -184,7 +184,7 @@ export async function insertColumn(db: PoolClient, actor: Actor, boardId: string
      RETURNING id`,
     [actor.orgId, boardId, input.name, input.kind],
   );
-  await logActivity(db, actor, boardId, { verb: 'added column', detail: input.name });
+  await logActivity(db, actor, boardId, { verb: 'added column', detail: input.name, columnId: rows[0].id });
 
   return rows[0].id;
 }
@@ -222,10 +222,18 @@ export async function updateColumnRow(
     );
   }
   if (name !== column.name) {
-    await logActivity(db, actor, column.board_id, { verb: 'renamed column', detail: `from “${column.name}”` });
+    await logActivity(db, actor, column.board_id, {
+      verb: 'renamed column',
+      detail: `from “${column.name}”`,
+      columnId,
+    });
   }
   if (kind !== column.kind) {
-    await logActivity(db, actor, column.board_id, { verb: 'changed the kind of column', detail: `${name}, ${kind}` });
+    await logActivity(db, actor, column.board_id, {
+      verb: 'changed the kind of column',
+      detail: `${name}, ${kind}`,
+      columnId,
+    });
   }
 }
 
@@ -269,7 +277,7 @@ export async function moveColumnRow(
     await db.query(`UPDATE board_columns SET position = $2 WHERE id = $1 AND position <> $2`, [id, i + 1]);
   }
   await db.query(`UPDATE board_columns SET version = version + 1 WHERE id = $1`, [columnId]);
-  await logActivity(db, actor, column.board_id, { verb: 'moved column', detail: column.name });
+  await logActivity(db, actor, column.board_id, { verb: 'moved column', detail: column.name, columnId });
 }
 
 /**
@@ -309,6 +317,7 @@ export async function deleteColumnRow(
   await logActivity(db, actor, column.board_id, {
     verb: 'deleted column',
     detail: `${column.name}, tasks moved to ${target.name}`,
+    columnId,
   });
 }
 
@@ -333,7 +342,7 @@ export async function restoreColumnRow(db: PoolClient, actor: Actor, columnId: s
       WHERE id = $1`,
     [columnId, row.board_id],
   );
-  await logActivity(db, actor, row.board_id, { verb: 'restored column', detail: row.name });
+  await logActivity(db, actor, row.board_id, { verb: 'restored column', detail: row.name, columnId });
 }
 
 export async function insertTask(
@@ -376,7 +385,7 @@ export async function insertTask(
     db,
     actor,
     boardId,
-    { verb: 'created', detail: `in ${column.name}` },
+    { verb: 'created', detail: `in ${column.name}`, columnId: column.id },
     { taskId: rows[0].id, taskTitle: input.title },
   );
 
