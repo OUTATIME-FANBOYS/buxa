@@ -15,8 +15,6 @@
     "test": "vitest run",
     "test:unit": "vitest run --exclude '**/*.pg.test.ts' --exclude '**/limiter.test.ts' --exclude '**/PgOrgRepository.*.test.ts' --exclude 'libs/db/test/**' --exclude 'apps/web/__tests__/integration/**'",
     "test:db": "vitest run pg.test limiter.test PgOrgRepository libs/db/test apps/web/__tests__/integration",
-    "server": "tsx layers/server/src/agents/index.ts",
-    "server:dev": "tsx watch layers/server/src/agents/index.ts",
     "start": "next start apps/web",
     "db:migrate": "tsx --env-file-if-exists=apps/web/.env.local libs/db/src/cli.ts",
     "seed:mock": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts",
