@@ -86,9 +86,10 @@ describe.skipIf(!url)('project access: view-only members read but cannot write (
 
   it('a view-only member cannot add a task, and no row is written', async () => {
     await expect(insertTask(viewer, 'Blocked')).rejects.toThrow(/row-level security/);
-    const count = await pool.query(`SELECT count(*)::int AS n FROM tasks WHERE board_id = $1 AND title = 'Blocked'`, [
-      boardId,
-    ]);
+    const count = await pool.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM tasks WHERE board_id = $1 AND title = 'Blocked'`,
+      [boardId],
+    );
     expect(count.rows[0].n).toBe(0);
   });
 
