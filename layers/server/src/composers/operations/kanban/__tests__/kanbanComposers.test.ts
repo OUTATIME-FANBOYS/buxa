@@ -1,0 +1,259 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Actor, Role } from '@buxa/domain';
+import { createKanbanService, type KanbanService } from '../../../../kanban/KanbanService';
+import { InMemoryKanbanRepository } from '../../../../kanban/InMemoryKanbanRepository';
+
+// The staff board composers end to end, without a database: the real service over the in-memory repository, reached through the
+// runtime the composers read. The camp and the signed-in person come from the same currentActor the other composers use.
+
+const h = vi.hoisted(() => ({
+  actor: null as Actor | null,
+  service: null as KanbanService | null,
+}));
+
+vi.mock('../../../../shared/runtime', () => ({
+  getRuntime: () => ({ services: { kanban: h.service } }),
+}));
+vi.mock('../../../admin/people/camp', async () => {
+  const { settle } = await import('@buxa/domain');
+
+  return { currentActor: () => settle(() => h.actor) };
+});
+
+const { loadBoards } = await import('../loadBoards');
+const { loadBoard } = await import('../loadBoard');
+const { loadActivity } = await import('../loadActivity');
+const { createBoardAction } = await import('../createBoardAction');
+const { createColumnAction, updateColumnAction, deleteColumnAction } = await import('../columnActions');
+const { createTaskAction, updateTaskAction, moveTaskAction, deleteTaskAction } = await import('../taskActions');
+const { addCommentAction, addSubtaskAction, toggleSubtaskAction } = await import('../taskDetailActions');
+const { NO_CAMP, BAD_ID } = await import('../failures');
+
+const FORBIDDEN_MESSAGE = 'Your role cannot do this';
+
+let repo: InMemoryKanbanRepository;
+let orgId: string;
+
+/** Signs the person in as `role` in the test camp. Each call is a new person in that camp. */
+function signedInAs(role: Role): Actor {
+  const userId = randomUUID();
+  repo.addMember(orgId, userId);
+  h.actor = { userId, orgId, role };
+
+  return h.actor;
+}
+
+beforeEach(() => {
+  repo = new InMemoryKanbanRepository();
+  h.service = createKanbanService({ repo });
+  orgId = randomUUID();
+  h.actor = null;
+});
+
+/** An admin makes a board; the rest of the tests act on its columns and tasks. */
+async function seedBoard() {
+  signedInAs('admin');
+  const created = await createBoardAction({ name: 'Summer 2027', description: '' });
+  if (created.kind !== 'ok') {
+    throw new Error('the seed board was refused');
+  }
+  const board = created.value;
+  const todo = board.columns.find(c => c.name === 'To Do');
+  if (!todo) {
+    throw new Error('the default board has no To Do column');
+  }
+
+  return { board, todo };
+}
+
+describe('staff board loaders', () => {
+  it('lists the camp boards and loads one board with its tasks for a viewer', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('viewer');
+    const task = await createTaskAction(board.id, { columnId: todo.id, title: 'Book the field' });
+    expect(task.kind).toBe('forbidden');
+
+    const boards = await loadBoards();
+    expect(boards).toEqual({ ok: true, value: [expect.objectContaining({ id: board.id, name: 'Summer 2027' })] });
+
+    const loaded = await loadBoard(board.id);
+    expect(loaded.ok && loaded.value.board.id).toBe(board.id);
+    expect(loaded.ok && loaded.value.tasks).toEqual([]);
+    const activity = await loadActivity(board.id);
+    expect(activity.ok).toBe(true);
+  });
+
+  it('answers not-found for a board that is not in the camp, and for an id that is not a UUID', async () => {
+    await seedBoard();
+    signedInAs('viewer');
+
+    expect(await loadBoard(randomUUID())).toEqual({ ok: false, reason: 'not-found' });
+    expect(await loadBoard('../etc')).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  it('answers not-found when the person has no camp selected', async () => {
+    h.actor = null;
+
+    expect(await loadBoards()).toEqual({ ok: false, reason: 'not-found' });
+  });
+});
+
+describe('staff board actions: happy path', () => {
+  it('an admin creates a board, a column, a task, a comment and a subtask, then moves and toggles', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('admin');
+
+    const column = await createColumnAction(board.id, { name: 'Review', kind: 'active' });
+    expect(column.kind).toBe('ok');
+
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Confirm the buses' });
+    if (created.kind !== 'ok') {
+      throw new Error('the task was refused');
+    }
+    const taskId = created.value.id;
+
+    const comment = await addCommentAction(taskId, { body: 'Called the operator.' });
+    expect(comment.kind === 'ok' && comment.value.body).toBe('Called the operator.');
+
+    const subtask = await addSubtaskAction(taskId, { title: 'Send the route' });
+    if (subtask.kind !== 'ok') {
+      throw new Error('the subtask was refused');
+    }
+    expect(await toggleSubtaskAction(taskId, subtask.value.id)).toMatchObject({
+      kind: 'ok',
+      value: { id: subtask.value.id, done: true },
+    });
+
+    if (column.kind !== 'ok') {
+      throw new Error('the column was refused');
+    }
+    const moved = await moveTaskAction(taskId, { columnId: column.value.id });
+    expect(moved).toMatchObject({ kind: 'ok', value: { id: taskId, columnId: column.value.id } });
+
+    const edited = await updateTaskAction(taskId, { title: 'Confirm the coaches' });
+    expect(edited).toMatchObject({ kind: 'ok', value: { title: 'Confirm the coaches' } });
+
+    const deleted = await deleteTaskAction(taskId);
+    expect(deleted).toEqual({ kind: 'ok', value: undefined });
+  });
+
+  it('a staff member creates a task, but cannot delete one (only admins delete)', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Order lanyards' });
+    expect(created.kind).toBe('ok');
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+
+    expect(await deleteTaskAction(created.value.id)).toEqual({ kind: 'forbidden', message: FORBIDDEN_MESSAGE });
+  });
+
+  it('a column change needs tasks:manage_board; a staff member is refused', async () => {
+    const { board } = await seedBoard();
+    signedInAs('staff');
+
+    expect(await createColumnAction(board.id, { name: 'Review', kind: 'active' })).toEqual({
+      kind: 'forbidden',
+      message: FORBIDDEN_MESSAGE,
+    });
+  });
+
+  it('answers invalid, with the service message, when the input is not valid', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+
+    const result = await createTaskAction(board.id, { columnId: todo.id, title: '' });
+    expect(result.kind).toBe('invalid');
+    expect(result.kind === 'invalid' && result.message.length > 0).toBe(true);
+  });
+
+  it('answers invalid for an id in the path that is not a UUID, before anything is checked', async () => {
+    signedInAs('admin');
+
+    expect(await deleteTaskAction('not-a-task')).toEqual({ kind: 'invalid', message: BAD_ID });
+  });
+
+  it('answers invalid when the column to move to is not in the camp', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Fix the gate' });
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+
+    expect(await moveTaskAction(created.value.id, { columnId: randomUUID() })).toMatchObject({ kind: 'invalid' });
+  });
+
+  it('deletes a column after moving its tasks', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('admin');
+    const review = await createColumnAction(board.id, { name: 'Review', kind: 'active' });
+    if (review.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+
+    expect(await deleteColumnAction(review.value.id, { moveToColumnId: todo.id })).toEqual({
+      kind: 'ok',
+      value: undefined,
+    });
+    expect(await updateColumnAction(review.value.id, { name: 'Gone' })).toMatchObject({ kind: 'invalid' });
+  });
+});
+
+describe('staff board actions: refused permission', () => {
+  it('a viewer gets the refusal shape for creating a board, and nothing is stored', async () => {
+    signedInAs('viewer');
+
+    expect(await createBoardAction({ name: 'Summer 2027', description: '' })).toEqual({
+      kind: 'forbidden',
+      message: FORBIDDEN_MESSAGE,
+    });
+    signedInAs('admin');
+    expect(await loadBoards()).toEqual({ ok: true, value: [] });
+  });
+
+  it('a viewer cannot create, move, edit, comment on or delete a task', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Plan the trip' });
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+    const taskId = created.value.id;
+
+    signedInAs('viewer');
+    const refusal = { kind: 'forbidden', message: FORBIDDEN_MESSAGE };
+    expect(await createTaskAction(board.id, { columnId: todo.id, title: 'Nope' })).toEqual(refusal);
+    expect(await moveTaskAction(taskId, { columnId: todo.id })).toEqual(refusal);
+    expect(await updateTaskAction(taskId, { title: 'Nope' })).toEqual(refusal);
+    expect(await addCommentAction(taskId, { body: 'Nope' })).toEqual(refusal);
+    expect(await deleteTaskAction(taskId)).toEqual(refusal);
+  });
+
+  it('a viewer editing a task gets the same forbidden shape as the other refusals', async () => {
+    const { board, todo } = await seedBoard();
+    signedInAs('staff');
+    const created = await createTaskAction(board.id, { columnId: todo.id, title: 'Plan the trip' });
+    if (created.kind !== 'ok') {
+      throw new Error('unreachable');
+    }
+
+    signedInAs('viewer');
+    expect(await updateTaskAction(created.value.id, { title: 'Changed' })).toEqual({
+      kind: 'forbidden',
+      message: FORBIDDEN_MESSAGE,
+    });
+  });
+
+  it('answers forbidden with the choose-a-camp message when there is no camp', async () => {
+    h.actor = null;
+
+    expect(await createBoardAction({ name: 'Summer 2027', description: '' })).toEqual({
+      kind: 'forbidden',
+      message: NO_CAMP,
+    });
+  });
+});
