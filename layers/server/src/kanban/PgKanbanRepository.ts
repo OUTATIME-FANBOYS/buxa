@@ -15,6 +15,7 @@ import type {
   Comment,
   CommentInput,
   DeleteColumnInput,
+  ProjectMember,
   Subtask,
   SubtaskInput,
   Task,
@@ -22,6 +23,7 @@ import type {
   TaskUpdateInput,
 } from '@buxa/contracts';
 import type { KanbanRepository } from './KanbanRepository';
+import { addMemberRow, insertInitialMembers, readMembers, removeMemberRow } from './PgKanbanMembers';
 import {
   readActivity,
   readBoard,
@@ -73,9 +75,22 @@ export class PgKanbanRepository implements KanbanRepository {
     return withOrg(this.pool, userId, orgId, db => readBoardChanges(db, boardId));
   }
 
+  listProjectMembers(userId: string, orgId: string, boardId: string): Promise<ProjectMember[]> {
+    return withOrg(this.pool, userId, orgId, db => readMembers(db, boardId));
+  }
+
+  addProjectMember(actor: Actor, boardId: string, personId: string): Promise<ProjectMember> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => addMemberRow(db, actor, boardId, personId));
+  }
+
+  removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => removeMemberRow(db, actor, boardId, personId));
+  }
+
   createBoard(actor: Actor, input: BoardInput): Promise<Board> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       const id = await insertBoard(db, actor, input);
+      await insertInitialMembers(db, actor, id, input.memberIds ?? []);
 
       return requireBoard(db, id);
     });

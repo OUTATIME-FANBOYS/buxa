@@ -391,12 +391,29 @@ export const createProject = (
     name,
     description,
     deadline,
-  }: { id: string; workspaceId: string; name: string; description: string; deadline?: string },
+    memberIds,
+  }: {
+    id: string;
+    workspaceId: string;
+    name: string;
+    description: string;
+    deadline?: string;
+    memberIds?: string[];
+  },
 ): AppState => ({
   ...s,
   projects: [
     ...s.projects,
-    { id, workspaceId, name, description, deadline, columns: defaultColumns(), createdAt: clock.now() },
+    {
+      id,
+      workspaceId,
+      name,
+      description,
+      deadline,
+      columns: defaultColumns(),
+      createdAt: clock.now(),
+      ...(memberIds ? { memberIds } : {}),
+    },
   ],
   ui: { ...s.ui, projectId: id, workspaceId },
 });

@@ -1,5 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { settle, type Actor } from '@buxa/domain';
+import {
+  canAddProjectMember,
+  canManageProjectMembers,
+  canRemoveProjectMember,
+  canSeeProject,
+  initialProjectMembers,
+  settle,
+  type Actor,
+  type Role,
+} from '@buxa/domain';
 import {
   datesInOrder,
   DUE_BEFORE_START,
@@ -16,6 +25,7 @@ import {
   type Comment,
   type CommentInput,
   type DeleteColumnInput,
+  type ProjectMember,
   type Subtask,
   type SubtaskInput,
   type Task,
@@ -29,6 +39,7 @@ import {
   ColumnNotFoundError,
   ColumnVersionConflictError,
   KanbanValidationError,
+  ProjectMemberRefusedError,
   SubtaskNotFoundError,
   TaskNotFoundError,
   TaskVersionConflictError,
@@ -63,6 +74,15 @@ import {
 const now = () => new Date().toISOString();
 const memberKey = (orgId: string, userId: string) => `${orgId}:${userId}`;
 
+/** A project membership row (the in-memory form of project_members). */
+interface StoredProjectMember {
+  boardId: string;
+  orgId: string;
+  personId: string;
+  role: ProjectMember['role'];
+  addedAt: string;
+}
+
 /**
  * The staff board in memory, for tests and local runs without a database. It keeps the Postgres adapter's rules: a user reads a
  * camp's board only when they are a member (what row-level security does there), a task's column must be on its own board, deleted
@@ -76,25 +96,81 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   private subtasks: StoredSubtask[] = [];
   private comments: StoredComment[] = [];
   private activity: StoredActivity[] = [];
-  private members = new Set<string>();
+  /** Camp membership: each login's role in each camp, and the name shown for it. */
+  private members = new Map<string, Role>();
+  private names = new Map<string, string>();
+  /** Project membership (migration 0006). A row is kept only while the person is on the project. */
+  private projectMembers: StoredProjectMember[] = [];
 
-  addMember(orgId: string, userId: string): void {
-    this.members.add(memberKey(orgId, userId));
+  /** Registers a login's membership of a camp with its role. Defaults keep older tests: an owner, named 'Camp member'. */
+  addMember(orgId: string, userId: string, role: Role = 'owner', name = 'Camp member'): void {
+    this.members.set(memberKey(orgId, userId), role);
+    this.names.set(userId, name);
   }
 
   listBoards(userId: string, orgId: string): Promise<Board[]> {
+    return settle(() =>
+      this.boards
+        .filter(b => b.orgId === orgId && this.canSee(orgId, userId, b.id))
+        .map(b => boardView(b, this.columns)),
+    );
+  }
+
+  listProjectMembers(userId: string, orgId: string, boardId: string): Promise<ProjectMember[]> {
     return settle(() => {
-      if (!this.isMember(orgId, userId)) {
+      if (!this.canSee(orgId, userId, boardId)) {
         return [];
       }
 
-      return this.boards.filter(b => b.orgId === orgId).map(b => boardView(b, this.columns));
+      return this.projectMembersOf(boardId).map(m => this.memberView(m));
+    });
+  }
+
+  addProjectMember(actor: Actor, boardId: string, personId: string): Promise<ProjectMember> {
+    return settle(() => {
+      this.assertCanManageMembers(actor);
+      if (!this.canSee(actor.orgId, actor.userId, boardId) || !this.boardIn(actor.orgId, boardId)) {
+        throw new BoardNotFoundError();
+      }
+      const decision = canAddProjectMember(this.projectMembersOf(boardId), personId);
+      if (!decision.allow) {
+        throw new ProjectMemberRefusedError(decision.reason);
+      }
+      if (!this.isMember(actor.orgId, personId)) {
+        throw new KanbanValidationError('Only people in this camp can be added to a project.');
+      }
+      const row: StoredProjectMember = {
+        boardId,
+        orgId: actor.orgId,
+        personId,
+        role: 'member',
+        addedAt: now(),
+      };
+      this.projectMembers.push(row);
+      this.log(actor, boardId, { verb: 'added to project', detail: this.names.get(personId) ?? '' });
+
+      return this.memberView(row);
+    });
+  }
+
+  removeProjectMember(actor: Actor, boardId: string, personId: string): Promise<void> {
+    return settle(() => {
+      this.assertCanManageMembers(actor);
+      if (!this.canSee(actor.orgId, actor.userId, boardId) || !this.boardIn(actor.orgId, boardId)) {
+        throw new BoardNotFoundError();
+      }
+      const decision = canRemoveProjectMember(this.projectMembersOf(boardId), personId);
+      if (!decision.allow) {
+        throw new ProjectMemberRefusedError(decision.reason);
+      }
+      this.projectMembers = this.projectMembers.filter(m => !(m.boardId === boardId && m.personId === personId));
+      this.log(actor, boardId, { verb: 'removed from project', detail: this.names.get(personId) ?? '' });
     });
   }
 
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]> {
     return settle(() => {
-      if (!this.isMember(orgId, userId) || !this.boardIn(orgId, boardId)) {
+      if (!this.canSee(orgId, userId, boardId) || !this.boardIn(orgId, boardId)) {
         return [];
       }
       const columnPosition = (t: StoredTask) => this.columnOf(t.columnId)?.position ?? 0;
@@ -108,7 +184,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   listActivity(userId: string, orgId: string, boardId: string): Promise<ActivityItem[]> {
     return settle(() => {
-      if (!this.isMember(orgId, userId)) {
+      if (!this.canSee(orgId, userId, boardId)) {
         return [];
       }
 
@@ -122,7 +198,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   boardChanges(userId: string, orgId: string, boardId: string): Promise<BoardChanges> {
     return settle(() => {
-      if (!this.isMember(orgId, userId)) {
+      if (!this.canSee(orgId, userId, boardId)) {
         return { changedAt: null, revision: 0 };
       }
       const lines = this.activity.filter(a => a.orgId === orgId && a.boardId === boardId);
@@ -138,6 +214,10 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   createBoard(actor: Actor, input: BoardInput): Promise<Board> {
     return settle(() => {
+      const members = initialProjectMembers(actor.userId, input.memberIds ?? []);
+      if (members.some(m => !this.isMember(actor.orgId, m.personId))) {
+        throw new KanbanValidationError('Only people in this camp can be added to a project.');
+      }
       const board: StoredBoard = {
         id: randomUUID(),
         version: 1,
@@ -148,6 +228,15 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         createdAt: now(),
       };
       this.boards.push(board);
+      for (const m of members) {
+        this.projectMembers.push({
+          boardId: board.id,
+          orgId: actor.orgId,
+          personId: m.personId,
+          role: m.role,
+          addedAt: now(),
+        });
+      }
       DEFAULT_COLUMNS.forEach((column, i) =>
         this.columns.push({
           id: randomUUID(),
@@ -371,7 +460,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   createTask(actor: Actor, boardId: string, input: TaskCreateInput): Promise<Task> {
     return settle(() => {
-      if (!this.boardIn(actor.orgId, boardId)) {
+      if (!this.canSee(actor.orgId, actor.userId, boardId) || !this.boardIn(actor.orgId, boardId)) {
         throw new BoardNotFoundError();
       }
       const column = this.liveColumnIn(actor.orgId, input.columnId);
@@ -408,7 +497,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   updateTask(actor: Actor, taskId: string, patch: TaskUpdateInput): Promise<Task> {
     return settle(() => {
-      const task = this.taskIn(actor.orgId, taskId);
+      const task = this.taskVisibleTo(actor, taskId);
       if (task.version !== patch.expectedVersion) {
         throw new TaskVersionConflictError(task.version, taskView(task, this.subtasks, this.comments));
       }
@@ -487,7 +576,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   deleteTask(actor: Actor, taskId: string): Promise<void> {
     return settle(() => {
-      const task = this.taskIn(actor.orgId, taskId);
+      const task = this.taskVisibleTo(actor, taskId);
       task.deletedAt = now();
       task.version += 1;
       this.log(actor, task.boardId, { verb: 'deleted', detail: '' }, task);
@@ -517,7 +606,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   addComment(actor: Actor, taskId: string, input: CommentInput): Promise<Comment> {
     return settle(() => {
-      const task = this.taskIn(actor.orgId, taskId);
+      const task = this.taskVisibleTo(actor, taskId);
       const comment: StoredComment = {
         id: randomUUID(),
         orgId: actor.orgId,
@@ -535,7 +624,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   addSubtask(actor: Actor, taskId: string, input: SubtaskInput): Promise<Subtask> {
     return settle(() => {
-      const task = this.taskIn(actor.orgId, taskId);
+      const task = this.taskVisibleTo(actor, taskId);
       const subtask: StoredSubtask = { id: randomUUID(), orgId: actor.orgId, taskId, title: input.title, done: false };
       this.subtasks.push(subtask);
       this.log(actor, task.boardId, { verb: 'added a subtask to', detail: `“${input.title}”` }, task);
@@ -546,7 +635,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   toggleSubtask(actor: Actor, taskId: string, subtaskId: string): Promise<Subtask> {
     return settle(() => {
-      const task = this.taskIn(actor.orgId, taskId);
+      const task = this.taskVisibleTo(actor, taskId);
       const subtask = this.subtasks.find(s => s.id === subtaskId && s.taskId === taskId && s.orgId === actor.orgId);
       if (!subtask) {
         throw new SubtaskNotFoundError();
@@ -580,6 +669,57 @@ export class InMemoryKanbanRepository implements KanbanRepository {
 
   private isMember(orgId: string, userId: string): boolean {
     return this.members.has(memberKey(orgId, userId));
+  }
+
+  /**
+   * Whether the login may see the project: the same rule as can_see_project in migration 0006, read from libs/domain. Its camp role
+   * decides (admin and owner see every project); anyone else sees it only as a project member.
+   */
+  private canSee(orgId: string, userId: string, boardId: string): boolean {
+    const role = this.members.get(memberKey(orgId, userId));
+    if (!role) {
+      return false;
+    }
+    const onProject = this.projectMembers.some(
+      m => m.orgId === orgId && m.boardId === boardId && m.personId === userId,
+    );
+
+    return canSeeProject({ role }, onProject);
+  }
+
+  /** The project's members, creator first, then in the order they were added (the same order the database reads). */
+  private projectMembersOf(boardId: string): StoredProjectMember[] {
+    return this.projectMembers
+      .filter(m => m.boardId === boardId)
+      .sort((a, b) => {
+        if (a.role !== b.role) {
+          return a.role === 'creator' ? -1 : 1;
+        }
+
+        return a.addedAt < b.addedAt ? -1 : a.addedAt > b.addedAt ? 1 : a.personId < b.personId ? -1 : 1;
+      });
+  }
+
+  /** Adding and removing members needs the board permission. The database refuses anyone else on the project_members policies. */
+  private assertCanManageMembers(actor: Actor): void {
+    const role = this.members.get(memberKey(actor.orgId, actor.userId));
+    if (!role || !canManageProjectMembers({ role })) {
+      throw new Error('new row violates row-level security policy for table "project_members"');
+    }
+  }
+
+  private memberView(m: StoredProjectMember): ProjectMember {
+    return { personId: m.personId, name: this.names.get(m.personId) ?? '', role: m.role, addedAt: m.addedAt };
+  }
+
+  /** A live task the login may see. A task on a project the login cannot see reads as missing, as it does under row-level security. */
+  private taskVisibleTo(actor: Actor, taskId: string): StoredTask {
+    const task = this.taskIn(actor.orgId, taskId);
+    if (!this.canSee(actor.orgId, actor.userId, task.boardId)) {
+      throw new TaskNotFoundError();
+    }
+
+    return task;
   }
 
   private assertMember(orgId: string, userId: string | null | undefined): void {

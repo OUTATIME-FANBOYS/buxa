@@ -87,6 +87,12 @@ describe('board, column, comment and subtask inputs', () => {
     });
   });
 
+  it('takes the picked members as ids, and refuses one that is not an id', () => {
+    const member = '00000000-0000-4000-8000-000000000001';
+    expect(BoardInputSchema.parse({ name: 'Staffed', memberIds: [member] }).memberIds).toEqual([member]);
+    expect(() => BoardInputSchema.parse({ name: 'Staffed', memberIds: ['ana'] })).toThrow();
+  });
+
   it('refuses a board deadline that is not a real day', () => {
     expect(BoardInputSchema.safeParse({ name: 'Summer', deadline: '2027-02-30' }).success).toBe(false);
   });

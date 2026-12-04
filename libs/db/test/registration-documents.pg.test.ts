@@ -76,6 +76,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0003_task_version.sql',
       '0004_remove_class_prices.sql',
       '0005_staff_board_integrity.sql',
+      '0006_project_members.sql',
     ]);
   });
 

@@ -14,9 +14,15 @@ export function structureActions({ set, get }: ActionContext) {
       set(s => D.deleteColumn(s, projectId, colId, moveTo)),
     moveColumn: (projectId: string, colId: string, beforeId: string | null) =>
       set(s => D.moveColumn(s, projectId, colId, beforeId)),
-    createProject(workspaceId: string, name: string, description: string, deadline?: string): string {
+    createProject(
+      workspaceId: string,
+      name: string,
+      description: string,
+      deadline?: string,
+      memberIds: string[] = [],
+    ): string {
       const id = 'p-' + uid();
-      set(s => D.createProject(s, { id, workspaceId, name, description, deadline }));
+      set(s => D.createProject(s, { id, workspaceId, name, description, deadline, memberIds }));
 
       return id;
     },

@@ -33,3 +33,4 @@ export * from './operations/kanban/createBoardAction';
 export * from './operations/kanban/columnActions';
 export * from './operations/kanban/taskActions';
 export * from './operations/kanban/taskDetailActions';
+export * from './operations/kanban/projectMemberActions';

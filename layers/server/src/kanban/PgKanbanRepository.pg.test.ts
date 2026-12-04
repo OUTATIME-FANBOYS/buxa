@@ -24,9 +24,11 @@ async function createFixture(pool: pg.Pool): Promise<KanbanFixture & { viewer: A
   const ownerB = await insertUser(pool, `owner-b-${tag}@example.test`);
   const staffA = await insertUser(pool, `staff-a-${tag}@example.test`);
   const viewerA = await insertUser(pool, `viewer-a-${tag}@example.test`);
+  const adminA = await insertUser(pool, `admin-a-${tag}@example.test`);
   await addMember(pool, orgA, ownerA, 'owner');
   await addMember(pool, orgA, staffA, 'staff');
   await addMember(pool, orgA, viewerA, 'viewer');
+  await addMember(pool, orgA, adminA, 'admin');
   await addMember(pool, orgB, ownerB, 'owner');
 
   return {
@@ -36,6 +38,7 @@ async function createFixture(pool: pg.Pool): Promise<KanbanFixture & { viewer: A
     memberId: staffA,
     staff: { userId: staffA, orgId: orgA, role: 'staff' },
     viewer: { userId: viewerA, orgId: orgA, role: 'viewer' },
+    admin: { userId: adminA, orgId: orgA, role: 'admin' },
     close: async () => {
       await pool.query('DELETE FROM orgs WHERE id = ANY($1::uuid[])', [[orgA, orgB]]);
     },
@@ -104,7 +107,12 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
     it('lets a viewer read the board but not write to it (the database refuses the insert)', async () => {
       const fx = await createFixture(pool);
       try {
-        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Camp A',
+          description: '',
+          deadline: null,
+          memberIds: [fx.viewer.userId],
+        });
         expect((await fx.repo.listBoards(fx.viewer.userId, fx.viewer.orgId)).map(b => b.id)).toEqual([board.id]);
 
         const todo = board.columns.find(c => c.name === 'To Do');
@@ -127,7 +135,12 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
     it('lets staff create a task but not delete one (tasks:delete is admin and up)', async () => {
       const fx = await createFixture(pool);
       try {
-        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Camp A',
+          description: '',
+          deadline: null,
+          memberIds: [fx.staff.userId],
+        });
         const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
         const task = await fx.repo.createTask(fx.staff, board.id, {
           columnId: todo,
@@ -404,7 +417,12 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
     it('refuses a staff member who tries to soft-delete a task through the update policy', async () => {
       const fx = await createFixture(pool);
       try {
-        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Camp A',
+          description: '',
+          deadline: null,
+          memberIds: [fx.staff.userId],
+        });
         const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
         const task = await fx.repo.createTask(fx.actor, board.id, {
           columnId: todo,
@@ -474,6 +492,106 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         expect(gone).toEqual([]);
         // The recent one is still restorable, and it comes back.
         expect((await fx.repo.restoreTask(fx.actor, recent.id)).title).toBe('Recent');
+      } finally {
+        await fx.close();
+      }
+    });
+  });
+
+  // Project membership, read through the app role (withOrg switches to buxa_app), not the owner role. The database, not the service,
+  // decides what a camp member sees of a project they are not on.
+  describe('project membership (app role)', () => {
+    const asAppRole = async <T extends object>(actor: Actor, sql: string, params: unknown[] = []): Promise<T[]> =>
+      (await withOrg(pool, actor.userId, actor.orgId, db => db.query<T>(sql, params))).rows;
+
+    it('hides a project, its columns, activity and members from a camp member who is not on it', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Private',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        expect(await asAppRole(fx.staff, `SELECT id FROM boards WHERE id = $1`, [board.id])).toEqual([]);
+        expect(await asAppRole(fx.staff, `SELECT id FROM board_columns WHERE board_id = $1`, [board.id])).toEqual([]);
+        expect(await asAppRole(fx.staff, `SELECT id FROM board_activity WHERE board_id = $1`, [board.id])).toEqual([]);
+        expect(
+          await asAppRole(fx.staff, `SELECT person_id FROM project_members WHERE board_id = $1`, [board.id]),
+        ).toEqual([]);
+        const [seen] = await asAppRole<{ ok: boolean }>(fx.staff, `SELECT public.can_see_project($1) AS ok`, [
+          board.id,
+        ]);
+        expect(seen.ok).toBe(false);
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('shows the project and its members to a member once they are added', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Shared',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+        await fx.repo.addProjectMember(fx.actor, board.id, fx.staff.userId);
+
+        expect(await asAppRole(fx.staff, `SELECT id FROM boards WHERE id = $1`, [board.id])).toHaveLength(1);
+        expect(await asAppRole(fx.staff, `SELECT id FROM board_columns WHERE board_id = $1`, [board.id])).toHaveLength(
+          5,
+        );
+        const members = await asAppRole<{ person_id: string }>(
+          fx.staff,
+          `SELECT person_id FROM project_members WHERE board_id = $1`,
+          [board.id],
+        );
+        expect(members.map(m => m.person_id).sort()).toEqual([fx.actor.userId, fx.staff.userId].sort());
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('shows every project to an admin, whether or not they are on it', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Hidden',
+          description: '',
+          deadline: null,
+          memberIds: [],
+        });
+
+        expect(await asAppRole(fx.admin, `SELECT id FROM boards WHERE id = $1`, [board.id])).toHaveLength(1);
+        expect(
+          await asAppRole(fx.admin, `SELECT person_id FROM project_members WHERE board_id = $1`, [board.id]),
+        ).toHaveLength(1);
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('refuses a staff member who is on the project from adding someone at the database', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, {
+          name: 'Staff on it',
+          description: '',
+          deadline: null,
+          memberIds: [fx.staff.userId],
+        });
+
+        await expect(
+          asAppRole(
+            fx.staff,
+            `INSERT INTO project_members (org_id, board_id, person_id, role) VALUES ($1, $2, $3, 'member')`,
+            [fx.staff.orgId, board.id, fx.viewer.userId],
+          ),
+        ).rejects.toThrow(/row-level security/);
+        expect(await fx.repo.listProjectMembers(fx.actor.userId, fx.actor.orgId, board.id)).toHaveLength(2);
       } finally {
         await fx.close();
       }
