@@ -3,7 +3,7 @@
  * `kind`, never `instanceof`, because Next.js can load a module more than once (see server/http/errors.ts).
  */
 
-import type { Task } from '@buxa/contracts';
+import type { Board, Column, Task } from '@buxa/contracts';
 
 export class BoardNotFoundError extends Error {
   readonly kind = 'board-not-found';
@@ -52,6 +52,33 @@ export class TaskVersionConflictError extends Error {
   }
 }
 
+/**
+ * The column changed since the client last read it. Nothing is written. `currentVersion` and `column` are the stored state, the same
+ * shape as TaskVersionConflictError, so the screen can show it and try again.
+ */
+export class ColumnVersionConflictError extends Error {
+  readonly kind = 'column-version-conflict';
+  constructor(
+    readonly currentVersion: number,
+    readonly column: Column,
+  ) {
+    super('This column changed while you were editing it. Reload it and try again.');
+    this.name = 'ColumnVersionConflictError';
+  }
+}
+
+/** The board changed since the client last read it. Nothing is written. Same shape as TaskVersionConflictError. */
+export class BoardVersionConflictError extends Error {
+  readonly kind = 'board-version-conflict';
+  constructor(
+    readonly currentVersion: number,
+    readonly board: Board,
+  ) {
+    super('This board changed while you were editing it. Reload it and try again.');
+    this.name = 'BoardVersionConflictError';
+  }
+}
+
 /** The input is well formed but cannot be saved: a column move to the same column, an assignee who is not in the camp, and so on. */
 export class KanbanValidationError extends Error {
   readonly kind = 'kanban-validation';
@@ -73,3 +100,7 @@ export const isSubtaskNotFound = (e: unknown): e is SubtaskNotFoundError => isKa
 export const isKanbanValidation = (e: unknown): e is KanbanValidationError => isKanbanError(e, 'kanban-validation');
 export const isTaskVersionConflict = (e: unknown): e is TaskVersionConflictError =>
   isKanbanError(e, 'task-version-conflict');
+export const isColumnVersionConflict = (e: unknown): e is ColumnVersionConflictError =>
+  isKanbanError(e, 'column-version-conflict');
+export const isBoardVersionConflict = (e: unknown): e is BoardVersionConflictError =>
+  isKanbanError(e, 'board-version-conflict');

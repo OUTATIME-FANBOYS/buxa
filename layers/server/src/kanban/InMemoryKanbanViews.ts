@@ -5,6 +5,7 @@ import type { TaskFields } from './rules';
 
 export interface StoredBoard {
   id: string;
+  version: number;
   orgId: string;
   name: string;
   description: string;
@@ -14,16 +15,19 @@ export interface StoredBoard {
 
 export interface StoredColumn {
   id: string;
+  version: number;
   orgId: string;
   boardId: string;
   name: string;
   kind: ColumnKind;
   position: number;
+  deletedAt: string | null;
 }
 
 export interface StoredTask {
   id: string;
   version: number;
+  deletedAt: string | null;
   orgId: string;
   boardId: string;
   columnId: string;
@@ -69,18 +73,20 @@ export interface StoredActivity {
   at: string;
 }
 
-export const columnView = (c: StoredColumn): Column => ({ id: c.id, name: c.name, kind: c.kind });
+export const columnView = (c: StoredColumn): Column => ({ id: c.id, version: c.version, name: c.name, kind: c.kind });
 
+/** The board with its live columns (a soft-deleted column is left out, as the Postgres reads do). */
 export function boardView(b: StoredBoard, columns: StoredColumn[]): Board {
   return {
     id: b.id,
+    version: b.version,
     name: b.name,
     description: b.description,
     deadline: b.deadline,
     createdAt: b.createdAt,
     columns: columns
-      .filter(c => c.boardId === b.id)
-      .sort((x, y) => x.position - y.position)
+      .filter(c => c.boardId === b.id && c.deletedAt === null)
+      .sort((x, y) => x.position - y.position || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
       .map(columnView),
   };
 }

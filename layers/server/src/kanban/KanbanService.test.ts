@@ -110,6 +110,49 @@ describe('KanbanService permissions by role', () => {
       run: (w, s, a) => w.service.deleteTask(a, s.task.id),
       allowed: ['owner', 'admin'],
     },
+    {
+      name: 'restores a deleted task (tasks:delete)',
+      run: async (w, s, a) => {
+        await w.service.deleteTask(w.owner, s.task.id);
+
+        return w.service.restoreTask(a, s.task.id);
+      },
+      allowed: ['owner', 'admin'],
+    },
+    {
+      name: 'renames a column (tasks:manage_board)',
+      run: (w, s, a) => w.service.updateColumn(a, s.todo.id, { expectedVersion: 1, name: 'Doing' }),
+      allowed: ['owner', 'admin'],
+    },
+    {
+      name: 'moves a column (tasks:manage_board)',
+      run: (w, s, a) => w.service.moveColumn(a, s.done.id, { expectedVersion: 1, beforeColumnId: null }),
+      allowed: ['owner', 'admin'],
+    },
+    {
+      name: 'deletes a column (tasks:manage_board)',
+      run: (w, s, a) => w.service.deleteColumn(a, s.todo.id, { expectedVersion: 1, moveToColumnId: s.done.id }),
+      allowed: ['owner', 'admin'],
+    },
+    {
+      name: 'restores a deleted column (tasks:manage_board)',
+      run: async (w, s, a) => {
+        await w.service.deleteColumn(w.owner, s.todo.id, { expectedVersion: 1, moveToColumnId: s.done.id });
+
+        return w.service.restoreColumn(a, s.todo.id);
+      },
+      allowed: ['owner', 'admin'],
+    },
+    {
+      name: 'renames a board (tasks:manage_board)',
+      run: (w, s, a) => w.service.updateBoard(a, s.board.id, { expectedVersion: 1, name: 'Renamed' }),
+      allowed: ['owner', 'admin'],
+    },
+    {
+      name: 'deletes a board (tasks:manage_board)',
+      run: (w, s, a) => w.service.deleteBoard(a, s.board.id, { expectedVersion: 1 }),
+      allowed: ['owner', 'admin'],
+    },
   ];
 
   for (const c of cases) {

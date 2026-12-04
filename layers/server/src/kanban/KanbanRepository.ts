@@ -3,12 +3,16 @@ import type {
   ActivityItem,
   Board,
   BoardChanges,
+  BoardDeleteInput,
   BoardInput,
+  BoardUpdateInput,
   Column,
   ColumnInput,
-  ColumnPatch,
+  ColumnMoveInput,
+  ColumnUpdateInput,
   Comment,
   CommentInput,
+  DeleteColumnInput,
   Subtask,
   SubtaskInput,
   Task,
@@ -24,41 +28,78 @@ export type { ActivityItem, Board, Column, Comment, Subtask, Task } from '@buxa/
  * Implementations persist each change and write its activity line in the same transaction, so a change never exists without its
  * entry. Every method is scoped to the actor's organisation. Missing rows are thrown as the errors in ./errors.ts after the
  * transaction is rolled back, so nothing is written for a refused change.
+ *
+ * Deleting a task or a column is a soft delete: the row stays with deleted_at set, normal reads leave it out, and restoreTask or
+ * restoreColumn brings it back within 30 days. A change that carries `expectedVersion` throws the conflict error when the stored
+ * version differs, and writes nothing.
  */
 export interface KanbanRepository {
-  /** The camp's boards, oldest first, each with its columns in order. */
+  /** The camp's boards, oldest first, each with its live columns in order. */
   listBoards(userId: string, orgId: string): Promise<Board[]>;
-  /** The tasks of one board with their subtasks and comments. An unknown board gives an empty list. */
+  /** The live tasks of one board with their subtasks and comments. An unknown board gives an empty list. */
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]>;
   /** The board's activity, newest first. */
   listActivity(userId: string, orgId: string, boardId: string): Promise<ActivityItem[]>;
   /**
-   * The board's change marker: when it last changed and how many changes it has had, read in one query. Each change writes an
-   * activity line in its transaction, so the activity log is the record of changes. An unknown board reads as no changes.
+   * The board's change marker: when it last changed and how many changes it has had, read in one query. Each change writes an activity
+   * line in its transaction, so the activity log is the record of changes. An unknown board reads as no changes.
    */
   boardChanges(userId: string, orgId: string, boardId: string): Promise<BoardChanges>;
   /** Creates the board with the five default columns. Audits `created board`. */
   createBoard(actor: Actor, input: BoardInput): Promise<Board>;
+  /**
+   * Changes a board's own fields. Throws BoardNotFoundError and BoardVersionConflictError (stale `expectedVersion`). A change that
+   * alters no value writes nothing and keeps the version.
+   */
+  updateBoard(actor: Actor, boardId: string, patch: BoardUpdateInput): Promise<Board>;
+  /**
+   * Removes the board with its columns, tasks and activity (the activity goes with the board). Throws BoardNotFoundError and
+   * BoardVersionConflictError.
+   */
+  deleteBoard(actor: Actor, boardId: string, input: BoardDeleteInput): Promise<void>;
   /** Appends a column to the board. Throws BoardNotFoundError. */
   createColumn(actor: Actor, boardId: string, input: ColumnInput): Promise<Column>;
-  /** Changes a column. A change of kind re-applies the done rule to the tasks in it. Throws ColumnNotFoundError. */
-  updateColumn(actor: Actor, columnId: string, patch: ColumnPatch): Promise<Column>;
   /**
-   * Removes a column after moving its tasks to another column of the same board. Throws ColumnNotFoundError, KanbanValidationError
-   * when the target is the column itself.
+   * Changes a column. A change of kind re-applies the done rule to the tasks in it. Throws ColumnNotFoundError and
+   * ColumnVersionConflictError (stale `expectedVersion`). A change that alters no value writes nothing and keeps the version.
    */
-  deleteColumn(actor: Actor, columnId: string, moveToColumnId: string): Promise<void>;
+  updateColumn(actor: Actor, columnId: string, patch: ColumnUpdateInput): Promise<Column>;
+  /**
+   * Places a live column before `beforeColumnId` of the same board (last when null). Throws ColumnNotFoundError,
+   * ColumnVersionConflictError, and KanbanValidationError when the column is placed before itself. A move that changes no order
+   * writes nothing.
+   */
+  moveColumn(actor: Actor, columnId: string, input: ColumnMoveInput): Promise<Column>;
+  /**
+   * Soft-deletes a column after moving all its tasks (live and deleted) to another live column of the same board. Throws
+   * ColumnNotFoundError, ColumnVersionConflictError, and KanbanValidationError when the target is the column itself.
+   */
+  deleteColumn(actor: Actor, columnId: string, input: DeleteColumnInput): Promise<void>;
+  /**
+   * Brings a soft-deleted column back, at the end of its board. Throws ColumnNotFoundError when it is not deleted (or not visible), and
+   * KanbanValidationError when it was deleted more than 30 days ago.
+   */
+  restoreColumn(actor: Actor, columnId: string): Promise<Column>;
   /** Adds a task at the end of its column. Throws BoardNotFoundError, ColumnNotFoundError. */
   createTask(actor: Actor, boardId: string, input: TaskCreateInput): Promise<Task>;
   /**
    * Changes a task. A column change or a `beforeTaskId` places it in the target column (at the end when none is named). When the
    * stored version is not `patch.expectedVersion`, nothing is written and TaskVersionConflictError is thrown. A write raises the
    * task's version by 1, in the same transaction; an update that changes no value writes nothing and keeps the version. Throws
-   * TaskNotFoundError, ColumnNotFoundError, KanbanValidationError (dates out of order, or an assignee outside the camp).
+   * TaskNotFoundError (also for a deleted task), ColumnNotFoundError, KanbanValidationError (dates out of order, or an assignee
+   * outside the camp).
    */
   updateTask(actor: Actor, taskId: string, patch: TaskUpdateInput): Promise<Task>;
-  /** Deletes a task with its subtasks and comments. Its activity lines stay, with the title it had. Throws TaskNotFoundError. */
+  /**
+   * Soft-deletes a task: its row stays, with its subtasks and comments, and it leaves the board. Its activity line keeps the task id
+   * and title. Throws TaskNotFoundError.
+   */
   deleteTask(actor: Actor, taskId: string): Promise<void>;
+  /**
+   * Brings a soft-deleted task back to the end of its column. Throws TaskNotFoundError when it is not deleted (or not visible), and
+   * KanbanValidationError when it was deleted more than 30 days ago.
+   */
+  restoreTask(actor: Actor, taskId: string): Promise<Task>;
   /** Adds a comment. Throws TaskNotFoundError. */
   addComment(actor: Actor, taskId: string, input: CommentInput): Promise<Comment>;
   /** Adds a subtask. Throws TaskNotFoundError. */

@@ -5,12 +5,16 @@ import type {
   ActivityItem,
   Board,
   BoardChanges,
+  BoardDeleteInput,
   BoardInput,
+  BoardUpdateInput,
   Column,
   ColumnInput,
-  ColumnPatch,
+  ColumnMoveInput,
+  ColumnUpdateInput,
   Comment,
   CommentInput,
+  DeleteColumnInput,
   Subtask,
   SubtaskInput,
   Task,
@@ -28,6 +32,7 @@ import {
   readTasks,
 } from './PgKanbanReads';
 import {
+  deleteBoardRow,
   deleteColumnRow,
   deleteTaskRow,
   insertBoard,
@@ -35,7 +40,11 @@ import {
   insertComment,
   insertSubtask,
   insertTask,
+  moveColumnRow,
+  restoreColumnRow,
+  restoreTaskRow,
   toggleSubtaskRow,
+  updateBoardRow,
   updateColumnRow,
   updateTaskRow,
 } from './PgKanbanWrites';
@@ -72,6 +81,18 @@ export class PgKanbanRepository implements KanbanRepository {
     });
   }
 
+  updateBoard(actor: Actor, boardId: string, patch: BoardUpdateInput): Promise<Board> {
+    return withOrg(this.pool, actor.userId, actor.orgId, async db => {
+      await updateBoardRow(db, actor, boardId, patch);
+
+      return requireBoard(db, boardId);
+    });
+  }
+
+  deleteBoard(actor: Actor, boardId: string, input: BoardDeleteInput): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => deleteBoardRow(db, boardId, input));
+  }
+
   createColumn(actor: Actor, boardId: string, input: ColumnInput): Promise<Column> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       const id = await insertColumn(db, actor, boardId, input);
@@ -80,7 +101,7 @@ export class PgKanbanRepository implements KanbanRepository {
     });
   }
 
-  updateColumn(actor: Actor, columnId: string, patch: ColumnPatch): Promise<Column> {
+  updateColumn(actor: Actor, columnId: string, patch: ColumnUpdateInput): Promise<Column> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       await updateColumnRow(db, actor, columnId, patch);
 
@@ -88,8 +109,24 @@ export class PgKanbanRepository implements KanbanRepository {
     });
   }
 
-  deleteColumn(actor: Actor, columnId: string, moveToColumnId: string): Promise<void> {
-    return withOrg(this.pool, actor.userId, actor.orgId, db => deleteColumnRow(db, actor, columnId, moveToColumnId));
+  moveColumn(actor: Actor, columnId: string, input: ColumnMoveInput): Promise<Column> {
+    return withOrg(this.pool, actor.userId, actor.orgId, async db => {
+      await moveColumnRow(db, actor, columnId, input);
+
+      return requireColumn(db, columnId);
+    });
+  }
+
+  deleteColumn(actor: Actor, columnId: string, input: DeleteColumnInput): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => deleteColumnRow(db, actor, columnId, input));
+  }
+
+  restoreColumn(actor: Actor, columnId: string): Promise<Column> {
+    return withOrg(this.pool, actor.userId, actor.orgId, async db => {
+      await restoreColumnRow(db, actor, columnId);
+
+      return requireColumn(db, columnId);
+    });
   }
 
   createTask(actor: Actor, boardId: string, input: TaskCreateInput): Promise<Task> {
@@ -110,6 +147,14 @@ export class PgKanbanRepository implements KanbanRepository {
 
   deleteTask(actor: Actor, taskId: string): Promise<void> {
     return withOrg(this.pool, actor.userId, actor.orgId, db => deleteTaskRow(db, actor, taskId));
+  }
+
+  restoreTask(actor: Actor, taskId: string): Promise<Task> {
+    return withOrg(this.pool, actor.userId, actor.orgId, async db => {
+      await restoreTaskRow(db, actor, taskId);
+
+      return readTask(db, taskId);
+    });
   }
 
   addComment(actor: Actor, taskId: string, input: CommentInput): Promise<Comment> {

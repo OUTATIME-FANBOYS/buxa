@@ -52,17 +52,25 @@ const SubtaskTitleSchema = z
 
 /* ---------- read shapes ---------- */
 
-/** A column of a board. The list order of a board's columns is their order on screen. */
+/**
+ * A column of a board. The list order of a board's columns is their order on screen. `version` starts at 1 and rises with each saved
+ * rename, kind change, move or delete; a client sends the version it last saw as `expectedVersion`.
+ */
 export const ColumnSchema = z.object({
   id: z.string(),
+  version: z.number().int().min(1),
   name: z.string(),
   kind: ColumnKindSchema,
 });
 export type Column = z.infer<typeof ColumnSchema>;
 
-/** A board: one project's columns. `deadline` is a day or null. The browser's "project" is a board here. */
+/**
+ * A board: one project's columns. `deadline` is a day or null. The browser's "project" is a board here. `version` starts at 1 and rises
+ * with each saved rename or edit of the board itself (not with changes to its columns or tasks).
+ */
 export const BoardSchema = z.object({
   id: z.string(),
+  version: z.number().int().min(1),
   name: z.string(),
   description: z.string(),
   deadline: z.string().nullable(),
@@ -159,15 +167,59 @@ export const ColumnInputSchema = z
   .strict();
 export type ColumnInput = z.output<typeof ColumnInputSchema>;
 
-/** A column edit: any of the column's fields, at least one. */
-export const ColumnPatchSchema = ColumnInputSchema.partial()
-  .strict()
-  .refine(patch => Object.keys(patch).length > 0, 'Change at least one field.');
-export type ColumnPatch = z.output<typeof ColumnPatchSchema>;
+/** The version a client last saw. Required on every change to a column or board that is version-checked. */
+const ExpectedVersionSchema = z.number().int().min(1, 'Reload and try again.');
 
-/** Deleting a column moves its tasks to another column of the same board first. */
-export const DeleteColumnInputSchema = z.object({ moveToColumnId: IdSchema }).strict();
+/**
+ * A column edit: any of the column's fields, at least one. `expectedVersion` is the column's version as the client last read it; a
+ * different stored version refuses the change with a conflict, and nothing is written.
+ */
+export const ColumnUpdateInputSchema = z
+  .object({
+    expectedVersion: ExpectedVersionSchema,
+    name: ColumnInputSchema.shape.name.optional(),
+    kind: ColumnKindSchema.optional(),
+  })
+  .strict()
+  .refine(patch => Object.keys(patch).some(key => key !== 'expectedVersion'), 'Change at least one field.');
+export type ColumnUpdateInput = z.output<typeof ColumnUpdateInputSchema>;
+
+/**
+ * A column move: `beforeColumnId` places it before that column of the same board (null, or left out, puts it last). Version-checked
+ * like an update.
+ */
+export const ColumnMoveInputSchema = z
+  .object({
+    expectedVersion: ExpectedVersionSchema,
+    beforeColumnId: IdSchema.nullable().optional(),
+  })
+  .strict();
+export type ColumnMoveInput = z.output<typeof ColumnMoveInputSchema>;
+
+/** Deleting a column moves its tasks to another column of the same board first. Version-checked. */
+export const DeleteColumnInputSchema = z
+  .object({ expectedVersion: ExpectedVersionSchema, moveToColumnId: IdSchema })
+  .strict();
 export type DeleteColumnInput = z.output<typeof DeleteColumnInputSchema>;
+
+/**
+ * A board edit: any of the board's own fields, at least one. Version-checked like a column edit. Columns and tasks have their own
+ * versions and are not checked here.
+ */
+export const BoardUpdateInputSchema = z
+  .object({
+    expectedVersion: ExpectedVersionSchema,
+    name: BoardInputSchema.shape.name.optional(),
+    description: z.string().trim().max(2000, 'Keep the description under 2000 characters.').optional(),
+    deadline: DayInputSchema.nullable().optional(),
+  })
+  .strict()
+  .refine(patch => Object.keys(patch).some(key => key !== 'expectedVersion'), 'Change at least one field.');
+export type BoardUpdateInput = z.output<typeof BoardUpdateInputSchema>;
+
+/** Deleting a board removes it with its columns, tasks and activity. Version-checked. */
+export const BoardDeleteInputSchema = z.object({ expectedVersion: ExpectedVersionSchema }).strict();
+export type BoardDeleteInput = z.output<typeof BoardDeleteInputSchema>;
 
 /**
  * A new task. The fields are the ones the browser's task form has, and no others. `start` and `due` must be real days in order.

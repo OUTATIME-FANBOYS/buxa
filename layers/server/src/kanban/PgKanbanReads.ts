@@ -12,6 +12,7 @@ const iso = (d: Date): string => d.toISOString();
 
 interface BoardRow {
   id: string;
+  version: number;
   name: string;
   description: string;
   deadline: string | null;
@@ -19,6 +20,7 @@ interface BoardRow {
 }
 interface ColumnRow {
   id: string;
+  version: number;
   board_id: string;
   name: string;
   kind: Column['kind'];
@@ -63,7 +65,9 @@ interface ActivityRow {
   at: Date;
 }
 
-const BOARD_COLUMNS = `id, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline, created_at`;
+const BOARD_COLUMNS = `id, version, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline, created_at`;
+/** The live columns of a board, in order. A soft-deleted column is not read. */
+const COLUMN_COLUMNS = `id, version, board_id, name, kind`;
 const TASK_COLUMNS = `t.id, t.version, t.board_id, t.column_id, t.title, t.description, t.priority, t.assignee_id,
   to_char(t.start_on, 'YYYY-MM-DD') AS start, to_char(t.due_on, 'YYYY-MM-DD') AS due, t.archived,
   t.completed_at, t.created_by, t.created_at`;
@@ -72,7 +76,9 @@ const TASK_COLUMNS = `t.id, t.version, t.board_id, t.column_id, t.title, t.descr
 export async function readBoards(db: PoolClient): Promise<Board[]> {
   const boards = (await db.query<BoardRow>(`SELECT ${BOARD_COLUMNS} FROM boards ORDER BY created_at, id`)).rows;
   const columns = (
-    await db.query<ColumnRow>(`SELECT id, board_id, name, kind FROM board_columns ORDER BY board_id, position`)
+    await db.query<ColumnRow>(
+      `SELECT ${COLUMN_COLUMNS} FROM board_columns WHERE deleted_at IS NULL ORDER BY board_id, position, id`,
+    )
   ).rows;
 
   return boards.map(b =>
@@ -91,7 +97,7 @@ export async function readBoard(db: PoolClient, boardId: string): Promise<Board 
   }
   const columns = (
     await db.query<ColumnRow>(
-      `SELECT id, board_id, name, kind FROM board_columns WHERE board_id = $1 ORDER BY position`,
+      `SELECT ${COLUMN_COLUMNS} FROM board_columns WHERE board_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
       [boardId],
     )
   ).rows;
@@ -99,23 +105,25 @@ export async function readBoard(db: PoolClient, boardId: string): Promise<Board 
   return boardOf(board, columns);
 }
 
-/** One column, or undefined when it is missing or not visible to the user. */
+/** One live column, or undefined when it is missing, soft-deleted or not visible to the user. */
 export async function readColumn(db: PoolClient, columnId: string): Promise<Column | undefined> {
   const row = (
-    await db.query<ColumnRow>(`SELECT id, board_id, name, kind FROM board_columns WHERE id = $1`, [columnId])
+    await db.query<ColumnRow>(`SELECT ${COLUMN_COLUMNS} FROM board_columns WHERE id = $1 AND deleted_at IS NULL`, [
+      columnId,
+    ])
   ).rows[0];
 
-  return row ? { id: row.id, name: row.name, kind: row.kind } : undefined;
+  return row ? { id: row.id, version: row.version, name: row.name, kind: row.kind } : undefined;
 }
 
-/** The tasks of a board, in column order then position, with their subtasks and comments. */
+/** The live tasks of a board, in column order then position (then id, so ties are stable), with their subtasks and comments. */
 export async function readTasks(db: PoolClient, boardId: string): Promise<Task[]> {
-  return loadTasks(db, `t.board_id = $1`, [boardId], `c.position, t.position`);
+  return loadTasks(db, `t.board_id = $1 AND t.deleted_at IS NULL`, [boardId], `c.position, t.position, t.id`);
 }
 
-/** One task with its subtasks and comments. Throws TaskNotFoundError when it is missing or not visible. */
+/** One live task with its subtasks and comments. Throws TaskNotFoundError when it is missing, deleted or not visible. */
 export async function readTask(db: PoolClient, taskId: string): Promise<Task> {
-  const [task] = await loadTasks(db, `t.id = $1`, [taskId], `t.position`);
+  const [task] = await loadTasks(db, `t.id = $1 AND t.deleted_at IS NULL`, [taskId], `t.position`);
   if (!task) {
     throw new TaskNotFoundError();
   }
@@ -208,11 +216,12 @@ async function loadTasks(db: PoolClient, where: string, params: unknown[], order
 function boardOf(b: BoardRow, columns: ColumnRow[]): Board {
   return {
     id: b.id,
+    version: b.version,
     name: b.name,
     description: b.description,
     deadline: b.deadline,
     createdAt: iso(b.created_at),
-    columns: columns.map(c => ({ id: c.id, name: c.name, kind: c.kind })),
+    columns: columns.map(c => ({ id: c.id, version: c.version, name: c.name, kind: c.kind })),
   };
 }
 

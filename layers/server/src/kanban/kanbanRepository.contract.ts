@@ -4,7 +4,9 @@ import type { Board, Column, Task, TaskCreateInput } from '@buxa/contracts';
 import type { KanbanRepository } from './KanbanRepository';
 import {
   BoardNotFoundError,
+  BoardVersionConflictError,
   ColumnNotFoundError,
+  ColumnVersionConflictError,
   KanbanValidationError,
   SubtaskNotFoundError,
   TaskNotFoundError,
@@ -101,14 +103,14 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const created = await fx.repo.createTask(fx.actor, board.id, taskInput(active.id));
       expect(created.completedAt).toBeNull();
 
-      const renamed = await fx.repo.updateColumn(fx.actor, active.id, { name: 'Doing' });
-      expect(renamed).toMatchObject({ name: 'Doing', kind: 'active' });
+      const renamed = await fx.repo.updateColumn(fx.actor, active.id, { expectedVersion: 1, name: 'Doing' });
+      expect(renamed).toMatchObject({ name: 'Doing', kind: 'active', version: 2 });
 
-      await fx.repo.updateColumn(fx.actor, active.id, { kind: 'done' });
+      await fx.repo.updateColumn(fx.actor, active.id, { expectedVersion: 2, kind: 'done' });
       const [task] = await tasksOf(board);
       expect(task.completedAt).not.toBeNull();
 
-      await fx.repo.updateColumn(fx.actor, active.id, { kind: 'open' });
+      await fx.repo.updateColumn(fx.actor, active.id, { expectedVersion: 3, kind: 'open' });
       expect((await tasksOf(board))[0].completedAt).toBeNull();
     });
 
@@ -119,7 +121,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const first = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: 'First' }));
       const second = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: 'Second' }));
 
-      await fx.repo.deleteColumn(fx.actor, backlog.id, todo.id);
+      await fx.repo.deleteColumn(fx.actor, backlog.id, { expectedVersion: 1, moveToColumnId: todo.id });
 
       const after = (await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId))[0];
       expect(after.columns.map(c => c.id)).not.toContain(backlog.id);
@@ -132,16 +134,19 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
     it('refuses to move a column’s tasks into the same column', async () => {
       const board = await newBoard();
       const backlog = columnNamed(board, 'Backlog');
-      await expect(fx.repo.deleteColumn(fx.actor, backlog.id, backlog.id)).rejects.toBeInstanceOf(
-        KanbanValidationError,
-      );
+      await expect(
+        fx.repo.deleteColumn(fx.actor, backlog.id, { expectedVersion: 1, moveToColumnId: backlog.id }),
+      ).rejects.toBeInstanceOf(KanbanValidationError);
     });
 
     it('refuses a column of another board as the move target', async () => {
       const board = await newBoard('One');
       const other = await newBoard('Two');
       await expect(
-        fx.repo.deleteColumn(fx.actor, columnNamed(board, 'Backlog').id, columnNamed(other, 'To Do').id),
+        fx.repo.deleteColumn(fx.actor, columnNamed(board, 'Backlog').id, {
+          expectedVersion: 1,
+          moveToColumnId: columnNamed(other, 'To Do').id,
+        }),
       ).rejects.toBeInstanceOf(ColumnNotFoundError);
     });
 
@@ -280,7 +285,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       ).rejects.toBeInstanceOf(KanbanValidationError);
     });
 
-    it('deletes a task with its subtasks and comments, and keeps its activity lines with the title', async () => {
+    it('soft-deletes a task off the board, and its activity line keeps the task id and title', async () => {
       const board = await newBoard();
       const task = await fx.repo.createTask(
         fx.actor,
@@ -294,7 +299,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
 
       expect(await tasksOf(board)).toEqual([]);
       const lines = await fx.repo.listActivity(fx.actor.userId, fx.actor.orgId, board.id);
-      expect(lines[0]).toMatchObject({ verb: 'deleted', taskId: null, taskTitle: 'Gone soon' });
+      expect(lines[0]).toMatchObject({ verb: 'deleted', taskId: task.id, taskTitle: 'Gone soon' });
     });
 
     it('adds a comment to a task and logs that it was commented on', async () => {
@@ -413,6 +418,175 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       expect(moved).toMatchObject({ columnId: done.id, version: 3 });
     });
 
+    /* ---------- positions ---------- */
+
+    it('places two tasks dropped into the same gap one after the other, at distinct positions', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const backlog = columnNamed(board, 'Backlog');
+      const a = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'A' }));
+      const b = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'B' }));
+      const x = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: 'X' }));
+      const y = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: 'Y' }));
+
+      // Both moves go into the gap before B. The second one must land after the first, not on its position.
+      await fx.repo.updateTask(fx.actor, x.id, { expectedVersion: 1, columnId: todo.id, beforeTaskId: b.id });
+      await fx.repo.updateTask(fx.actor, y.id, { expectedVersion: 1, columnId: todo.id, beforeTaskId: b.id });
+
+      expect((await tasksOf(board)).filter(t => t.columnId === todo.id).map(t => t.id)).toEqual([
+        a.id,
+        x.id,
+        y.id,
+        b.id,
+      ]);
+    });
+
+    it('keeps the order when many tasks land in one gap, renumbering the column once the gap is too small', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const backlog = columnNamed(board, 'Backlog');
+      const first = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'First' }));
+      const last = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'Last' }));
+
+      // Each task lands just before `last`, halving the same gap. After about twenty halvings the gap is below the minimum, so the
+      // column is renumbered in place. The order must hold through that.
+      const landed: string[] = [];
+      for (let i = 0; i < 40; i++) {
+        const task = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: `T${i}` }));
+        await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, columnId: todo.id, beforeTaskId: last.id });
+        landed.push(task.id);
+      }
+
+      expect((await tasksOf(board)).filter(t => t.columnId === todo.id).map(t => t.id)).toEqual([
+        first.id,
+        ...landed,
+        last.id,
+      ]);
+    }, 30_000);
+
+    /* ---------- column and board versions ---------- */
+
+    it('refuses a stale column rename, move or delete with the stored column, and writes nothing', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const done = columnNamed(board, 'Done');
+      await fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'Next' });
+
+      const renameRefusal = await refusalOf(
+        fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'Stale' }),
+      );
+      expect(renameRefusal).toBeInstanceOf(ColumnVersionConflictError);
+      expect(renameRefusal).toMatchObject({ currentVersion: 2, column: { id: todo.id, name: 'Next', version: 2 } });
+
+      const moveRefusal = await refusalOf(
+        fx.repo.moveColumn(fx.actor, todo.id, { expectedVersion: 1, beforeColumnId: done.id }),
+      );
+      expect(moveRefusal).toBeInstanceOf(ColumnVersionConflictError);
+
+      const deleteRefusal = await refusalOf(
+        fx.repo.deleteColumn(fx.actor, todo.id, { expectedVersion: 1, moveToColumnId: done.id }),
+      );
+      expect(deleteRefusal).toBeInstanceOf(ColumnVersionConflictError);
+
+      const after = (await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId))[0];
+      expect(after.columns).toEqual(
+        board.columns.map(c => (c.id === todo.id ? { ...c, name: 'Next', version: 2 } : c)),
+      );
+    });
+
+    it('moves a column before another, renumbering the board, and leaves a move to where it is a no-op', async () => {
+      const board = await newBoard();
+      const backlog = columnNamed(board, 'Backlog');
+      const done = columnNamed(board, 'Done');
+
+      const moved = await fx.repo.moveColumn(fx.actor, done.id, { expectedVersion: 1, beforeColumnId: backlog.id });
+      expect(moved).toEqual({ ...done, version: 2 });
+      const after = (await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId))[0];
+      expect(after.columns.map(c => c.name)).toEqual(['Done', 'Backlog', 'To Do', 'In Progress', 'In Review']);
+      expect(after.columns.find(c => c.id === backlog.id)?.version).toBe(1);
+
+      const same = await fx.repo.moveColumn(fx.actor, done.id, { expectedVersion: 2, beforeColumnId: backlog.id });
+      expect(same.version).toBe(2);
+      await expect(
+        fx.repo.moveColumn(fx.actor, done.id, { expectedVersion: 2, beforeColumnId: done.id }),
+      ).rejects.toBeInstanceOf(KanbanValidationError);
+    });
+
+    it('renames a board and refuses a stale rename or delete, which writes nothing', async () => {
+      const board = await newBoard('Summer');
+      const renamed = await fx.repo.updateBoard(fx.actor, board.id, { expectedVersion: 1, name: 'Summer 2027' });
+      expect(renamed).toMatchObject({ name: 'Summer 2027', version: 2 });
+
+      const renameRefusal = await refusalOf(
+        fx.repo.updateBoard(fx.actor, board.id, { expectedVersion: 1, name: 'Stale' }),
+      );
+      expect(renameRefusal).toBeInstanceOf(BoardVersionConflictError);
+      expect(renameRefusal).toMatchObject({ currentVersion: 2, board: { name: 'Summer 2027', version: 2 } });
+
+      const deleteRefusal = await refusalOf(fx.repo.deleteBoard(fx.actor, board.id, { expectedVersion: 1 }));
+      expect(deleteRefusal).toBeInstanceOf(BoardVersionConflictError);
+      expect((await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId)).map(b => b.name)).toEqual(['Summer 2027']);
+
+      await fx.repo.deleteBoard(fx.actor, board.id, { expectedVersion: 2 });
+      expect(await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId)).toEqual([]);
+    });
+
+    /* ---------- soft delete and restore ---------- */
+
+    it('soft-deletes a task off the board, and restoring it puts it back at the end of its column', async () => {
+      const board = await newBoard();
+      const todo = columnNamed(board, 'To Do');
+      const a = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'A' }));
+      const b = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id, { title: 'B' }));
+      await fx.repo.addComment(fx.actor, a.id, { body: 'kept' });
+
+      await fx.repo.deleteTask(fx.actor, a.id);
+      expect((await tasksOf(board)).map(t => t.id)).toEqual([b.id]);
+      await expect(fx.repo.updateTask(fx.actor, a.id, { expectedVersion: 2, title: 'Edit' })).rejects.toBeInstanceOf(
+        TaskNotFoundError,
+      );
+      await expect(fx.repo.restoreTask(fx.actor, b.id)).rejects.toBeInstanceOf(TaskNotFoundError);
+
+      const restored = await fx.repo.restoreTask(fx.actor, a.id);
+      expect(restored).toMatchObject({ title: 'A', version: 3, comments: [expect.objectContaining({ body: 'kept' })] });
+      expect((await tasksOf(board)).map(t => t.id)).toEqual([b.id, a.id]);
+      expect(await activityVerbs(board)).toEqual(['created', 'created', 'commented on', 'deleted', 'restored task']);
+    });
+
+    it('soft-deletes a column, moving its tasks, and restores the column at the end of the board', async () => {
+      const board = await newBoard();
+      const backlog = columnNamed(board, 'Backlog');
+      const todo = columnNamed(board, 'To Do');
+      const a = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: 'A' }));
+      const b = await fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id, { title: 'B' }));
+      await fx.repo.deleteTask(fx.actor, b.id);
+
+      await fx.repo.deleteColumn(fx.actor, backlog.id, { expectedVersion: 1, moveToColumnId: todo.id });
+      const after = (await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId))[0];
+      expect(after.columns.map(c => c.id)).not.toContain(backlog.id);
+      expect((await tasksOf(after)).map(t => [t.id, t.columnId])).toEqual([[a.id, todo.id]]);
+      await expect(fx.repo.createTask(fx.actor, board.id, taskInput(backlog.id))).rejects.toBeInstanceOf(
+        ColumnNotFoundError,
+      );
+
+      const restored = await fx.repo.restoreColumn(fx.actor, backlog.id);
+      expect(restored).toMatchObject({ id: backlog.id, name: 'Backlog', version: 3 });
+      const back = (await fx.repo.listBoards(fx.actor.userId, fx.actor.orgId))[0];
+      expect(back.columns.at(-1)?.id).toBe(backlog.id);
+      await expect(fx.repo.restoreColumn(fx.actor, todo.id)).rejects.toBeInstanceOf(ColumnNotFoundError);
+
+      // The task deleted before the column was: it moved with the column, and it is restored into To Do.
+      expect((await fx.repo.restoreTask(fx.actor, b.id)).columnId).toBe(todo.id);
+      expect(await activityVerbs(board)).toEqual([
+        'created',
+        'created',
+        'deleted',
+        'deleted column',
+        'restored column',
+        'restored task',
+      ]);
+    });
+
     /* ---------- the board change marker ---------- */
 
     const markerOf = (board: Board) => fx.repo.boardChanges(fx.actor.userId, fx.actor.orgId, board.id);
@@ -440,7 +614,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const afterMove = await markerOf(board);
       expect(afterMove.revision).toBe(4);
 
-      await fx.repo.updateColumn(fx.actor, todo.id, { name: 'Next up' });
+      await fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'Next up' });
       const afterColumn = await markerOf(board);
       expect(afterColumn.revision).toBe(5);
       expect(isAtOrAfter(afterColumn.changedAt, afterMove.changedAt)).toBe(true);
@@ -453,7 +627,7 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       const before = await markerOf(board);
 
       await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, title: 'Book the bus' });
-      await fx.repo.updateColumn(fx.actor, todo.id, { name: 'To Do' });
+      await fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'To Do' });
       await refusalOf(fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 99, title: 'Stale' }));
       await tasksOf(board);
       await fx.repo.listActivity(fx.actor.userId, fx.actor.orgId, board.id);
