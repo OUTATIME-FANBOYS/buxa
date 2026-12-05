@@ -1,6 +1,6 @@
 import type { Series } from '@buxa/contracts';
 import { sessionPath } from '@/config/routes';
-import { priceSummary, seriesDaysLabel } from '@buxa/shared';
+import { seriesDaysLabel } from '@buxa/shared';
 import { Pill } from '@/components/elements';
 import { Button } from '@/components/atoms';
 import { seatFor, seatsLeft } from '@buxa/domain';
@@ -24,7 +24,7 @@ export function placesLabel(series: Pick<Series, 'capacity' | 'seatsTaken' | 'wa
 }
 
 /**
- * The class series of one session, one row each: name, ages, days, times, location, instructors, camp size, price, enrolled,
+ * The class series of one session, one row each: name, ages, days, times, location, instructors, camp size, enrolled,
  * waitlisted and places. The times are the first day's clock times in camp time. Days opens the series' own days (cancel and restore
  * one day at a time); Enrolments opens the series' enrolments on the same page. Staff also get Edit and Delete for the series.
  */
@@ -32,7 +32,6 @@ export function ClassesTable({
   sessionId,
   sessionName,
   series,
-  timeZone,
   selectedId,
   daysId,
   canManage,
@@ -42,7 +41,6 @@ export function ClassesTable({
   sessionId: string;
   sessionName: string;
   series: readonly Series[];
-  timeZone: string;
   /** The anchor occurrence of the series whose enrolments are open, if any. */
   selectedId: string | null;
   /** The series whose days are open, if any. */
@@ -65,7 +63,6 @@ export function ClassesTable({
             <th scope="col">Location</th>
             <th scope="col">Instructors</th>
             <th scope="col">Camp Size</th>
-            <th scope="col">Price</th>
             <th scope="col">Enrolled</th>
             <th scope="col">Waitlisted</th>
             <th scope="col">Places</th>
@@ -93,7 +90,6 @@ export function ClassesTable({
                 <td>{s.location}</td>
                 <td>{instructorNames(s)}</td>
                 <td>{s.capacity}</td>
-                <td>{priceSummary(s.price, timeZone)}</td>
                 <td>{s.seatsTaken}</td>
                 <td>{s.waitlisted}</td>
                 <td>

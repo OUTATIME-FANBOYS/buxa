@@ -74,6 +74,9 @@ export const REFUSAL_MESSAGES: Record<RegistrationRefusal, string> = {
   class_refused: 'One of the places cannot be taken.',
   payment_note_required: 'Add a note saying how it was paid, such as the date and the method.',
   form_has_registrations: FORM_HAS_REGISTRATIONS_MESSAGE,
+  already_purchased: 'This child has already bought this session. The session price is paid once per child.',
+  one_class_per_session: 'Choose one class per session for each child. A child takes one enrolment in a session.',
+  discount_invalid: 'The session discount cannot be applied. Check the session price and its discount.',
 };
 
 /**

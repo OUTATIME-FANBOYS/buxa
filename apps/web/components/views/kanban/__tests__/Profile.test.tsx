@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { fixturePeople, makeState } from '@buxa/shared';
 import { Profile } from '@/components/views/kanban';
 
 const saveName = vi.hoisted(() =>
@@ -38,7 +38,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/account',
 }));
 
-const seed = buildSeed();
 const USER = {
   id: 'u-1',
   email: 'rosa@example.com',
@@ -52,30 +51,17 @@ const TILES = ['Display name', 'Email', 'Time format', 'Appearance'];
 
 describe('the profile page', () => {
   let root: Root;
-  let updateProfile: ReturnType<typeof vi.fn>;
   let setTheme: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    updateProfile = vi.fn();
     setTheme = vi.fn();
     appearance.theme = 'system';
     appearance.choose.mockClear();
     h.store = {
-      s: { ...seed, ui: { ...seed.ui, agentsEnabled: false, theme: 'system' } },
-      agents: [],
-      actions: { updateProfile, exportData: () => '{}', setTheme, setAgentsEnabled() {} },
+      s: makeState({ boards: [], people: fixturePeople }),
+      actions: { setTheme },
       me: { id: 'u-1', name: 'Rosa Delgado', title: 'Coordinator', email: 'rosa@example.com' },
-      workspace: null,
-      project: null,
-      projects: [],
-      wsTasks: [],
-      kindOf: () => 'open',
-      members: [],
-      myRole: 'owner',
       readOnly: false,
-      userById: () => undefined,
-      saveStatus: 'saved',
-      sync: 'local',
     };
     root = createRoot(document.body.appendChild(document.createElement('div')));
   });
@@ -150,7 +136,7 @@ describe('the profile page', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('saves the name from the Update button beside the inputs, then the board', async () => {
+  it('saves the name from the Update button beside the inputs, on the server', async () => {
     render();
     const card = tile('Display name');
     expect(card.querySelector<HTMLInputElement>('input[autocomplete="given-name"]')?.value).toBe('Rosa');
@@ -160,10 +146,9 @@ describe('the profile page', () => {
       return Promise.resolve();
     });
     expect(saveName).toHaveBeenCalledWith({ firstName: 'Rosa', lastName: 'Delgado' });
-    expect(updateProfile).toHaveBeenCalledWith({ name: 'Rosa Delgado', title: 'Coordinator' });
   });
 
-  it('does not change the board when the account refuses the first name', async () => {
+  it('shows the refusal beside the first name when the account refuses it', async () => {
     saveName.mockResolvedValueOnce({
       status: 'error',
       message: 'Check the highlighted fields.',
@@ -175,7 +160,6 @@ describe('the profile page', () => {
 
       return Promise.resolve();
     });
-    expect(updateProfile).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('Enter your first name.');
   });
 

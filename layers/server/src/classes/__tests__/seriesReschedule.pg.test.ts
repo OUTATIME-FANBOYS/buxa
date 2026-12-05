@@ -20,7 +20,6 @@ function threeDaySeries(name: string): SeriesRecord {
     capacity: 5,
     location: 'Studio 2',
     instructorIds: [],
-    price: null,
     weekdays: [1, 2, 3],
     seriesStartsAt: '2027-07-05T09:00:00+10:00',
     seriesEndsAt: '2027-07-07T12:00:00+10:00',
@@ -35,7 +34,6 @@ const fieldsOf = (series: SeriesRecord) => ({
   capacity: series.capacity,
   location: series.location,
   instructorIds: series.instructorIds,
-  price: series.price,
 });
 
 /** The schedule an edit writes: the weekdays and allowed times, the days to add, and the active days to remove. */

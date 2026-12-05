@@ -98,7 +98,6 @@ describe('seriesNameForm: a teacher edits the name of a series, and the rest is 
     capacity: 20,
     location: 'Pool',
     instructorIds: [],
-    price: null,
     weekdays: [1, 3],
     startsAt: '2027-07-05T09:00',
     endsAt: '2027-07-30T10:30',

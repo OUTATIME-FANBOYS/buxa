@@ -60,7 +60,7 @@ describe('registrationSubmissionFromForm', () => {
         selections: [`${CAMPER}|${SESSION}`],
       }),
     );
-    expect(raw.selections).toEqual([{ camperId: CAMPER, classId: SESSION }]);
+    expect(raw.selections).toEqual([{ camperId: CAMPER, sessionId: SESSION }]);
     expect(raw.standard.camperFirstName).toBe('Ada');
     // The emergency contact is not a registration answer: it is kept on the person's page only.
     expect(raw.standard).not.toHaveProperty('emergencyContactName');

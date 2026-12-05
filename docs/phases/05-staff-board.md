@@ -12,10 +12,14 @@ Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 5, not in 
 
 ## Decisions
 
-1. **Tasks move to the database**, scoped per camp with row-level security, the same pattern as phase 1. The browser-only store is retired once the migration is done.
+1. **Tasks move to the database**, scoped per camp with row-level security, the same pattern as phase 1. The browser-only store is retired. Its boards were test data, so nothing is imported: boards restart in the database.
 2. **Existing behaviour is kept**: columns, drag and drop, filters, subtasks, comments, activity, the timeline and calendar views.
 3. **Agents propose, people approve.** Agent proposals are recorded with the approving person and kept in the audit log.
 4. **No real personal data in tasks** until the privacy review is complete. Tasks must not hold children's names or medical notes (guidance shown in the task form).
+5. **Projects work like Trello boards.** A project is private by default. The person who creates it picks the people who can see it, and they can add or remove members later.
+6. **Who sees what.** Owners see the projects they have the board permission for. Admins see every project in the camp. Staff and viewers see only the projects they are members of.
+7. **Outside people can be members.** A member may be someone who is not yet in the camp. Adding them creates a login for them. The flow for outside people (for example a participant flow) is decided later, but the project model must allow it.
+8. **Concurrent edits are refused, not merged.** Each task has a version. A save from a stale version is refused, and the person reloads. The board refreshes in the background when something changes.
 
 ## Acceptance criteria
 

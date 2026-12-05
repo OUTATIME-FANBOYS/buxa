@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RegistrationSeries } from '@buxa/contracts';
 import { failure, type CamperRecord } from '@buxa/shared';
-import { submitRegistrationAction } from '@/actions/registration';
+import { previewPlacementAction, submitRegistrationAction } from '@/actions/registration';
 import { ROUTES } from '@/config/routes';
 import { CHILD_RESULT_LIMIT } from '../ChildPicker';
 import { RegisterForm, type RegisterSession } from '../RegisterForm';
@@ -12,6 +12,7 @@ import { camper } from './camperFixture';
 
 vi.mock('@/actions/registration', () => ({
   submitRegistrationAction: vi.fn(),
+  previewPlacementAction: vi.fn(),
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,7 +39,6 @@ const SERIES: RegistrationSeries = {
   anchorClassId: 'cls-1',
   instructorIds: [],
   instructors: [],
-  price: null,
   seatsTaken: 0,
   waitlisted: 0,
   occurrences: DAYS.map(day => ({ startsAt: `${day}T09:00:00Z`, endsAt: `${day}T11:00:00Z` })),
@@ -70,6 +70,8 @@ describe('RegisterForm: children as tags and search', () => {
 
   beforeEach(() => {
     vi.mocked(submitRegistrationAction).mockReset();
+    vi.mocked(previewPlacementAction).mockReset();
+    vi.mocked(previewPlacementAction).mockResolvedValue({ ok: true, lines: [] });
     host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
     renderWith(CAMPERS);
@@ -156,24 +158,22 @@ describe('RegisterForm: children as tags and search', () => {
     expect(classesSection().querySelector('fieldset')?.getAttribute('aria-label')).toBe('Ada Lovelace');
   });
 
-  it('shows neither the child name nor the session name as visible text in the Classes section', () => {
+  it('shows the child’s name only in the visually hidden legend, and one tick per session', () => {
     chooseChild('Ada Lovelace');
     const section = classesSection();
 
-    // The name is only in the visually hidden legend, so screen readers still hear which child the choices belong to.
+    // The name is only in the visually hidden legend, so screen readers still hear which child the ticks belong to.
     const named = Array.from(section.querySelectorAll('*')).filter(el => el.textContent === 'Ada Lovelace');
     expect(named.map(el => el.className)).toEqual(['sr-only']);
-    // The session's name line is gone: the choices sit straight under the child, with no muted paragraph in between.
-    expect(section.querySelector('fieldset')?.querySelector('p')).toBeNull();
-    expect(section.textContent).not.toContain('Art');
-    // The series choices and their checkboxes stay.
+    // One session, one tick: the session's name is the tick's label.
     expect(section.querySelectorAll('fieldset input[type="checkbox"]')).toHaveLength(1);
+    expect(section.querySelector('fieldset')?.textContent).toContain('Art');
   });
 
-  it('removes a child with its x, and the classes chosen for that child leave the submission', () => {
+  it('removes a child with its x, and the sessions chosen for that child leave the submission', () => {
     chooseChild('Ada Lovelace');
     act(() => classBox().click());
-    expect(submitted()).toEqual(['c-ada|cls-1']);
+    expect(submitted()).toEqual(['c-ada|s-1']);
 
     removeChildTag('Ada Lovelace');
 
@@ -243,44 +243,45 @@ describe('RegisterForm: children as tags and search', () => {
     expect(host.textContent).toContain('Choose at least one class.');
   });
 
-  it('submits the chosen child and class unchanged, one selection per class', () => {
+  it('submits the chosen child and session unchanged, one selection per tick', () => {
     chooseChild('Ada Lovelace');
     chooseChild('Ben Carter');
     act(() => classBox().click());
 
     expect(childTagNames()).toEqual(['Remove Ada Lovelace', 'Remove Ben Carter']);
-    expect(submitted()).toEqual(['c-ada|cls-1']);
+    expect(submitted()).toEqual(['c-ada|s-1']);
   });
 
-  it('lists a series once, not once per day: five days show as one choice with its days, times and places', () => {
+  it('lists a session with its classes: the days, times and places of each class in it', () => {
     chooseChild('Ada Lovelace');
 
     const boxes = host.querySelectorAll('fieldset input[type="checkbox"]');
     expect(boxes).toHaveLength(1);
     const label = host.querySelector('fieldset')?.textContent ?? '';
+    expect(label).toContain('Art');
     expect(label).toContain('Pottery');
     expect(label).toContain('Mon to Fri');
     expect(label).toContain('09:00 to 11:00');
     expect(label).toContain('10 places left');
   });
 
-  it('says Full: waitlist on a series with no place left', () => {
+  it('says Full: waitlist on a class with no place left', () => {
     renderWith(CAMPERS, [{ id: 's-1', name: 'Art', series: [{ ...SERIES, seatsTaken: 10 }] }]);
     chooseChild('Ada Lovelace');
 
     expect(host.querySelector('fieldset')?.textContent).toContain('Full: waitlist');
   });
 
-  it('enrols a child in a series once: the choice submits the series anchor, one per child', () => {
+  it('takes each child once per session: the ticks submit the child and session, one per child', () => {
     chooseChild('Ada Lovelace');
     chooseChild('Ben Carter');
     const boxes = host.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]');
     act(() => boxes.forEach(box => box.click()));
 
-    expect(submitted()).toEqual(['c-ada|cls-1', 'c-ben|cls-1']);
+    expect(submitted()).toEqual(['c-ada|s-1', 'c-ben|s-1']);
   });
 
-  it('refuses two series with a day that overlaps for one child, even when their first days do not clash', () => {
+  it('lets one child take two sessions: each is a tick of its own, even when their days overlap', () => {
     const swimming: RegistrationSeries = {
       ...SERIES,
       id: 'ser-2',
@@ -288,30 +289,42 @@ describe('RegisterForm: children as tags and search', () => {
       anchorClassId: 'cls-2',
       occurrences: [{ startsAt: '2026-07-08T10:30:00Z', endsAt: '2026-07-08T12:00:00Z' }],
     };
-    renderWith(CAMPERS, [{ id: 's-1', name: 'Art', series: [SERIES, swimming] }]);
+    renderWith(CAMPERS, [
+      { id: 's-1', name: 'Art', series: [SERIES] },
+      { id: 's-2', name: 'Swimming', series: [swimming] },
+    ]);
     chooseChild('Ada Lovelace');
     const boxes = host.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]');
     act(() => boxes[0]?.click());
     act(() => boxes[1]?.click());
 
-    expect(host.textContent).toContain('This clashes with Pottery');
-    expect(submitted()).toEqual(['c-ada|cls-1']);
+    // Which class of each session the child lands in is the server's decision, from the preview; the form does not refuse the tick.
+    expect(submitted()).toEqual(['c-ada|s-1', 'c-ada|s-2']);
   });
 
-  it('lets one child take two series whose days never overlap', () => {
-    const swimming: RegistrationSeries = {
-      ...SERIES,
-      id: 'ser-2',
-      name: 'Swimming',
-      anchorClassId: 'cls-2',
-      occurrences: DAYS.map(day => ({ startsAt: `${day}T13:00:00Z`, endsAt: `${day}T14:00:00Z` })),
-    };
-    renderWith(CAMPERS, [{ id: 's-1', name: 'Art', series: [SERIES, swimming] }]);
+  it('shows where a ticked child would be placed, from the server preview', async () => {
+    vi.mocked(previewPlacementAction).mockResolvedValue({
+      ok: true,
+      lines: [
+        {
+          camperId: 'c-ada',
+          sessionId: 's-1',
+          childName: 'Ada Lovelace',
+          sessionName: 'Art',
+          kind: 'placed',
+          className: 'Pottery',
+          message: null,
+        },
+      ],
+    });
     chooseChild('Ada Lovelace');
-    const boxes = host.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]');
-    act(() => boxes[0]?.click());
-    act(() => boxes[1]?.click());
+    act(() => classBox().click());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
 
-    expect(submitted()).toEqual(['c-ada|cls-1', 'c-ada|cls-2']);
+    expect(previewPlacementAction).toHaveBeenLastCalledWith('form-1', [{ camperId: 'c-ada', sessionId: 's-1' }]);
+    expect(host.textContent).toContain('Ada Lovelace will be placed in Pottery (Art).');
   });
 });

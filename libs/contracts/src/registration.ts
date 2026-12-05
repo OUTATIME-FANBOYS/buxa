@@ -186,13 +186,30 @@ const blankAsMissing = (value: unknown): unknown =>
   value === null || (typeof value === 'string' && value.trim() === '') ? undefined : value;
 
 /** One child and one class of the family's request. The session is taken from the class, so the family picks no session. */
-export const ClassSelectionSchema = z.object({
+/**
+ * One child and one session the family chooses. The family never picks a class: the server places the child in one class of the
+ * session (or waitlists them), with the same rule the form preview shows (libs/domain registration/placement).
+ */
+export const SessionSelectionSchema = z.object({
   camperId: z.string().uuid(),
-  classId: z.string().uuid(),
+  sessionId: z.string().uuid(),
 });
-export type ClassSelectionInput = z.infer<typeof ClassSelectionSchema>;
+export type SessionSelectionInput = z.infer<typeof SessionSelectionSchema>;
 
-export const MAX_CLASS_SELECTIONS = 200;
+export const MAX_SESSION_SELECTIONS = 200;
+
+/** What the family sees for one child and one session before (preview) and after (confirmation) submitting. */
+export const PlacementLineSchema = z.object({
+  camperId: z.string(),
+  sessionId: z.string(),
+  childName: z.string(),
+  sessionName: z.string(),
+  /** placed: a seat in `className`; waitlisted: no seat, on the waitlist for `className`; refused: `message` says why. */
+  kind: z.enum(['placed', 'waitlisted', 'refused']),
+  className: z.string().nullable(),
+  message: z.string().nullable(),
+});
+export type PlacementLine = z.infer<typeof PlacementLineSchema>;
 
 const YesNo = z.union([z.boolean(), z.enum(['yes', 'no'])]).transform(v => (typeof v === 'boolean' ? v : v === 'yes'));
 
@@ -255,9 +272,9 @@ export function buildSubmissionSchema(fields: readonly CustomField[]) {
   return z.object({
     formId: z.string().uuid(),
     selections: z
-      .array(ClassSelectionSchema)
-      .min(1, 'Choose at least one class.')
-      .max(MAX_CLASS_SELECTIONS, 'Choose fewer classes.'),
+      .array(SessionSelectionSchema)
+      .min(1, 'Choose at least one session.')
+      .max(MAX_SESSION_SELECTIONS, 'Choose fewer sessions.'),
     standard: z.object(standardShape),
     custom: z.object(customShape),
   });
@@ -287,8 +304,6 @@ export const RegistrationClassSchema = z.object({
   status: z.enum(REGISTRATION_CLASS_STATUSES),
   paymentStatus: z.enum(['unpaid', 'paid']),
   paymentNote: z.string().nullable(),
-  /** The price the family saw at submission (the early-bird amount when it applied), or null for an old place or a class with no price. */
-  price: z.object({ amountMinor: z.number().int(), currency: z.string(), earlyBird: z.boolean() }).nullable(),
 });
 export type RegistrationClass = z.infer<typeof RegistrationClassSchema>;
 

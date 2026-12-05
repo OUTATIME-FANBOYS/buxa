@@ -98,6 +98,11 @@ export async function withdrawRegistrationInTx(
     `UPDATE registrations SET status = 'withdrawn', withdrawn_at = now(), withdrawn_by = $2 WHERE id = $1`,
     [registrationId, actor.userId],
   );
+  // The purchases are cancelled, so the child may buy the session again on a new registration (issue #459).
+  await db.query(
+    'UPDATE session_purchases SET cancelled_at = now() WHERE registration_id = $1 AND cancelled_at IS NULL',
+    [registrationId],
+  );
   await recordAudit(db, {
     actor,
     action: 'registration.withdraw',

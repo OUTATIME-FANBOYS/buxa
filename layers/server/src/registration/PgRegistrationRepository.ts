@@ -26,7 +26,7 @@ import {
   publishFormRow,
   updateFormRow,
 } from './PgRegistrationWrites';
-import { classLookupsInTx, recordPaymentInTx } from './PgRegistrationPlaces';
+import { classLookupsInSessionsTx, placementStockTx, recordPaymentInTx } from './PgRegistrationPlaces';
 import {
   eraseRegistrationInTx,
   setRegistrationArchivedInTx,
@@ -40,11 +40,14 @@ import type {
   FileDownload,
   FormDeletionRule,
   NewRegistration,
+  PlacementRule,
+  PlacementStock,
   StoredFileInput,
   PublishedVersion,
   RegistrationRepository,
   RegistrationFormWrite,
   RegistrationRule,
+  SubmittedRegistration,
   WithdrawalRule,
 } from './RegistrationRepository';
 
@@ -122,8 +125,17 @@ export class PgRegistrationRepository implements RegistrationRepository {
     return withOrg(this.pool, userId, orgId, db => listSubmissionRows(db, formId));
   }
 
-  classesFor(userId: string, orgId: string, classIds: readonly string[]): Promise<ClassLookup[]> {
-    return withOrg(this.pool, userId, orgId, db => classLookupsInTx(db, classIds));
+  classesInSessions(userId: string, orgId: string, sessionIds: readonly string[]): Promise<ClassLookup[]> {
+    return withOrg(this.pool, userId, orgId, db => classLookupsInSessionsTx(db, orgId, sessionIds));
+  }
+
+  placementStock(
+    userId: string,
+    orgId: string,
+    sessionIds: readonly string[],
+    camperIds: readonly string[],
+  ): Promise<PlacementStock> {
+    return withOrg(this.pool, userId, orgId, db => placementStockTx(db, orgId, sessionIds, camperIds));
   }
 
   recordPayment(
@@ -136,8 +148,15 @@ export class PgRegistrationRepository implements RegistrationRepository {
     );
   }
 
-  submit(actor: Actor, registration: NewRegistration, rule: RegistrationRule): Promise<string> {
-    return withOrg(this.pool, actor.userId, actor.orgId, db => insertRegistrationInTx(db, actor, registration, rule));
+  submit(
+    actor: Actor,
+    registration: NewRegistration,
+    rule: RegistrationRule,
+    place: PlacementRule,
+  ): Promise<SubmittedRegistration> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db =>
+      insertRegistrationInTx(db, actor, registration, rule, place),
+    );
   }
 
   confirm<T>(actor: Actor, registrationId: string, rule: ConfirmationRule, work: ConfirmationWork<T>): Promise<T> {

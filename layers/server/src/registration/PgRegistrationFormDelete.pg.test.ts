@@ -101,12 +101,14 @@ describe.skipIf(!url)('deleting a registration form in Postgres', () => {
 
   it('refuses a form that a registration names, in any status, and deletes nothing and writes no delete audit', async () => {
     const { fx, formId, admin, staff } = await publishedForm();
-    const id = await registration.submit(staff, formId, {
-      formId,
-      selections: [{ camperId: fx.children.ada, classId: fx.classes.archery }],
-      standard,
-      custom: {},
-    });
+    const id = (
+      await registration.submit(staff, formId, {
+        formId,
+        selections: [{ camperId: fx.children.ada, sessionId: fx.sessionId }],
+        standard,
+        custom: {},
+      })
+    ).registrationId;
     await registration.archive(staff, id);
 
     await expect(registration.deleteForm(admin, formId)).rejects.toMatchObject({
@@ -123,7 +125,7 @@ describe.skipIf(!url)('deleting a registration form in Postgres', () => {
     const { fx, formId, admin, staff } = await publishedForm();
     await registration.submit(staff, formId, {
       formId,
-      selections: [{ camperId: fx.children.ada, classId: fx.classes.archery }],
+      selections: [{ camperId: fx.children.ada, sessionId: fx.sessionId }],
       standard,
       custom: {},
     });

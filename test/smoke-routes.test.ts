@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { discoverRoutes } from '../scripts/smoke-routes';
 
 describe('smoke-routes route discovery', () => {
-  it('discovers all 41 pages and 15 API routes (56 total)', () => {
+  it('discovers all 40 pages and 16 API routes (56 total)', () => {
     const routes = discoverRoutes();
     const pages = routes.filter(r => r.type === 'PAGE');
     const apis = routes.filter(r => r.type === 'API');
 
-    // 15 API routes: the attendance CSV export (/camp/attendance/export) was added with the check-in tabs.
-    expect(pages).toHaveLength(41);
-    expect(apis).toHaveLength(15);
+    // 16 API routes: the attendance CSV export (/camp/attendance/export) was added with the check-in tabs; the agents page is gone.
+    expect(pages).toHaveLength(40);
+    expect(apis).toHaveLength(16);
     expect(routes).toHaveLength(56);
   });
 

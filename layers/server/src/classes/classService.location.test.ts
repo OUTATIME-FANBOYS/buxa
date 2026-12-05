@@ -21,7 +21,6 @@ const series = (overrides: Partial<NewSeriesInput> = {}): NewSeriesInput => ({
   capacity: 5,
   location: 'Studio',
   instructorIds: [],
-  price: null,
   weekdays: [1],
   startsAt: '2027-07-05T09:00',
   endsAt: '2027-07-19T12:00',

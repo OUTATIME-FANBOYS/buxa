@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '../../providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard, makeTask } from '@buxa/shared';
 import { useBoardDnd } from '../useBoardDnd';
 import { requirePresent } from '@buxa/domain';
 
@@ -15,14 +15,11 @@ vi.mock('../../providers/store', () => ({ useStore: () => h.store }));
 
 type Api = ReturnType<typeof useBoardDnd>;
 let api: Api | undefined;
-const seed = buildSeed();
+const board = makeBoard();
+const tasks = [makeTask({ id: 't-1' }), makeTask({ id: 't-2', title: 'Second' })];
 
 function Probe() {
-  api = useBoardDnd(
-    seed.projects[0],
-    seed.tasks.filter(t => t.projectId === seed.projects[0].id),
-    true,
-  );
+  api = useBoardDnd(board, tasks, true);
 
   return null;
 }

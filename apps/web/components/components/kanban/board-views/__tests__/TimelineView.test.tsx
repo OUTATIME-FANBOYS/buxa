@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard, makeTask } from '@buxa/shared';
 import { TimelineView } from '@/components/components/kanban/board-views';
 
 const h = vi.hoisted(() => ({ store: {} }));
@@ -9,7 +9,8 @@ vi.mock('@buxa/middleware/providers/TaskDrawerContext', () => ({
   useTaskDrawer: () => ({ openTask: () => undefined }),
 }));
 
-const seed = buildSeed();
+// A base task for the cases below: each test changes the fields it cares about.
+const seed = { projects: [makeBoard()], tasks: [makeTask({ id: 't-base', boardId: 'b-main', title: 'Base task' })] };
 
 describe('TimelineView', () => {
   beforeEach(() => {

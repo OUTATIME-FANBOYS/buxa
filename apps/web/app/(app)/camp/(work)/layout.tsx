@@ -10,9 +10,9 @@ import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
 /**
- * The shell for the work pages: home, tasks, projects, boards, calendar, agents and reports.
+ * The shell for the work pages: home, tasks, projects, boards, calendar and reports.
  * It needs a session: the board acts as the signed-in person, and anyone else is sent to sign-in.
- * The task data itself stays in the browser; the camp switcher and account menu come from the session.
+ * The task data is read from the database by the work area; the camp switcher and account menu come from the session.
  */
 export default async function WorkLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
@@ -25,7 +25,8 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   const notifications = await loadNotifications();
 
   return (
-    <WorkArea user={user} campRole={camp?.role ?? null} archived={archived}>
+    // Keyed by camp: a camp switch keeps this layout mounted, so without a new key the board store would keep the old camp's boards.
+    <WorkArea key={camp?.orgId ?? 'no-camp'} user={user} campRole={camp?.role ?? null} archived={archived}>
       <WorkFrame
         role={camp?.role ?? null}
         teaching={teaching}

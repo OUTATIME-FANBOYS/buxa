@@ -1,4 +1,3 @@
-export * from './AttachmentList';
 export * from './CommentComposer';
 export * from './Discussion';
 export * from './SubtaskList';
