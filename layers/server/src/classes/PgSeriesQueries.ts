@@ -1,22 +1,14 @@
 import { isUuid } from '@buxa/domain';
 import type { Class, Series } from '@buxa/contracts';
 import { type Db } from '../people/pgRows';
-import {
-  CLASS_COLUMNS,
-  CLASS_FROM,
-  toAgeRange,
-  toClass,
-  toPrice,
-  type ClassRow,
-  type PriceRow,
-} from './PgClassQueries';
+import { CLASS_COLUMNS, CLASS_FROM, toAgeRange, toClass, type ClassRow } from './PgClassQueries';
 
 /**
  * One row per series. The clock times are read from its first day in camp time, the days from its first and last day, and the
  * counts from its days. The instructors are the first day's (a series' days share one instructor set, see updateSeries). Seats and
  * the waitlist are counted per series (migration 0061), so they are read in the same statement as the rest.
  */
-interface SeriesRow extends PriceRow {
+interface SeriesRow {
   series_id: string;
   session_id: string;
   session_name: string;
@@ -43,8 +35,6 @@ interface SeriesRow extends PriceRow {
 const SERIES_SELECT = `
   SELECT cs.id AS series_id, p.id AS session_id, p.name AS session_name, cs.name, cs.age_min, cs.age_max,
          cs.capacity, cs.location, cs.weekdays,
-         cs.price_minor, cs.price_currency, cs.early_bird_minor,
-         to_char(cs.early_bird_until, 'YYYY-MM-DD') AS early_bird_until,
          to_char(first_day.starts_at AT TIME ZONE o.timezone, 'YYYY-MM-DD') AS first_day,
          to_char(last_day.starts_at AT TIME ZONE o.timezone, 'YYYY-MM-DD') AS last_day,
          to_char(cs.series_starts_at AT TIME ZONE o.timezone, 'YYYY-MM-DD"T"HH24:MI') AS starts_local,
@@ -93,7 +83,6 @@ function toSeries(row: SeriesRow): Series {
     anchorClassId: row.anchor_id,
     instructorIds: row.instructors.map(i => i.id),
     instructors: row.instructors.map(i => ({ id: i.id, name: i.name })),
-    price: toPrice(row),
     seatsTaken: row.seats_taken,
     waitlisted: row.waitlisted,
   };

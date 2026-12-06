@@ -21,6 +21,13 @@ const session = (over: Partial<Session> = {}): Session => ({
   status: 'live',
   archivedAt: null,
   createdAt: '2027-07-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  discountType: null,
+  discountValue: null,
+  discountUntil: null,
+  ageMin: null,
+  ageMax: null,
   ...over,
 });
 

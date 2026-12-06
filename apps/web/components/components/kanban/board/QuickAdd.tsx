@@ -9,7 +9,7 @@ export function QuickAdd({ project, column, onDone }: { project: Project; column
   const { actions, me } = useStore();
   const [v, setV] = useState('');
   const [err, setErr] = useState('');
-  const submit = () => {
+  const submit = async () => {
     const t = v.trim();
     if (!t) {
       return setErr('Add a title first.');
@@ -17,9 +17,15 @@ export function QuickAdd({ project, column, onDone }: { project: Project; column
     if (t.length > 140) {
       return setErr('Keep titles under 140 characters.');
     }
-    actions.createTask({ projectId: project.id, columnId: column.id, title: t, assigneeId: me?.id });
-    setV('');
-    setErr('');
+    const saved = await actions.createTask(project.id, {
+      columnId: column.id,
+      title: t,
+      assigneeId: me?.id ?? null,
+    });
+    if (saved.kind === 'saved') {
+      setV('');
+      setErr('');
+    }
   };
 
   return (
@@ -38,7 +44,7 @@ export function QuickAdd({ project, column, onDone }: { project: Project; column
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            submit();
+            void submit();
           }
           if (e.key === 'Escape') {
             e.stopPropagation();
@@ -52,7 +58,7 @@ export function QuickAdd({ project, column, onDone }: { project: Project; column
         </span>
       )}
       <div className="row">
-        <Button variant="primary" size="sm" icon="plus" onClick={submit}>
+        <Button variant="primary" size="sm" icon="plus" onClick={() => void submit()}>
           Add
         </Button>
         <Button variant="ghost" size="sm" icon="check" onClick={onDone}>

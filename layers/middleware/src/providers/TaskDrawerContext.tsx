@@ -9,8 +9,8 @@ export interface TaskDrawerState {
   defaults?: {
     columnId?: string;
     due?: string;
-    projectId?: string;
-    /** A new task whose project the person picks in the drawer (the Calendar). Without it, the task goes to `projectId`. */
+    boardId?: string;
+    /** A new task whose project the person picks in the drawer (the Calendar). Without it, the task goes to `boardId`. */
     chooseProject?: boolean;
   };
 }

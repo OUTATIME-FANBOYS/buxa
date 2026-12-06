@@ -2,7 +2,7 @@ import { ConfirmDialog } from '@/components/components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard, makeTask } from '@buxa/shared';
 import { BoardView } from '@/components/components/kanban/board';
 
 const h = vi.hoisted(() => ({ store: {} }));
@@ -28,9 +28,8 @@ vi.mock('@buxa/middleware/hooks/useBoardDnd', () => ({
   }),
 }));
 
-const seed = buildSeed();
-const project = seed.projects[0];
-const tasks = seed.tasks.filter(t => t.projectId === project.id);
+const project = makeBoard();
+const tasks = [makeTask({ id: 't-1', boardId: project.id, columnId: 'c-todo' })];
 
 describe('BoardView', () => {
   beforeEach(() => {

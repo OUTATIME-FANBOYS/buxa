@@ -32,6 +32,7 @@ import { type InviteService } from '../invites/InviteService';
 import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
+import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
 
 export interface Runtime {
   config: Config;
@@ -69,6 +70,8 @@ export interface Services {
   invites: InviteService;
   /** Check-in with a family's email: the gate, the desk and the camp's link (layers/server/src/gate). */
   gate: GateService;
+  /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
+  kanban: KanbanService;
 }
 
 export interface RuntimeOptions {
@@ -190,6 +193,7 @@ export function createServices(
           cipher: badgeCipher,
         }),
       peopleService,
+      clock,
     ),
     calendar: createCalendarService({ repo: repositories.calendar }),
     publicSessions: createPublicSessionService({ repo: repositories.publicSessions }),
@@ -202,6 +206,7 @@ export function createServices(
       limiter: gateDeps.limiter,
       clock,
     }),
+    kanban: createKanbanService({ repo: repositories.kanban }),
   };
 }
 

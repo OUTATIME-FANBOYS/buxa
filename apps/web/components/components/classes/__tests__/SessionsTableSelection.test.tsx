@@ -41,6 +41,13 @@ const session = (id: string, name: string): Session => ({
   status: 'live',
   archivedAt: null,
   createdAt: '2027-07-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  discountType: null,
+  discountValue: null,
+  discountUntil: null,
+  ageMin: null,
+  ageMax: null,
 });
 const SESSIONS = [session(ART, 'Art'), session(MUSIC, 'Music')];
 

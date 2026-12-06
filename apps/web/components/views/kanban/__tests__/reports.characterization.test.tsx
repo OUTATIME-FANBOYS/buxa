@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { ConfirmDialog } from '@/components/components';
-import { buildSeed, fmt } from '@buxa/shared';
+import { fixturePeople, fmt, makeBoard, makeState } from '@buxa/shared';
 import type { ColumnKind, Task } from '@buxa/shared';
 import { Reports } from '@/components/views/kanban';
 import { requirePresent } from '@buxa/domain';
@@ -26,16 +26,8 @@ const DONE_COLUMN = 'col-done';
 const kindOf = (t: Task): ColumnKind => (t.columnId === DONE_COLUMN ? 'done' : 'open');
 const ago = (days: number, hour = 12) => new Date(2026, 10, 20 - days, hour).toISOString();
 
-const seed = buildSeed();
-const project = requirePresent(seed.projects[0], 'seed.projects[0]');
-const members = seed.workspaces[0].members.map(m => ({
-  userId: m.userId,
-  role: m.role,
-  user: requirePresent(
-    seed.users.find(u => u.id === m.userId),
-    'seed.users.find((u) => u.id === m.userId)',
-  ),
-}));
+const project = makeBoard({ id: 'b-main' });
+const members = fixturePeople.slice(0, 2).map(user => ({ userId: user.id, role: 'member' as const, user }));
 const [alice, bob] = members;
 const firstName = (index: number) => requirePresent(members[index], `members[${index}]`).user.name.split(' ')[0];
 
@@ -43,18 +35,21 @@ const firstName = (index: number) => requirePresent(members[index], `members[${i
 function task(id: string, over: Partial<Task>): Task {
   return {
     id,
-    projectId: project.id,
+    boardId: project.id,
     columnId: 'col-open',
     title: `Task ${id}`,
     description: '',
     priority: 'medium',
     subtasks: [],
     comments: [],
-    attachments: [],
-    history: [],
     archived: false,
     createdAt: ago(10),
     createdBy: alice.userId,
+    version: 1,
+    start: null,
+    assigneeId: null,
+    due: null,
+    completedAt: null,
     ...over,
   };
 }
@@ -89,27 +84,17 @@ const tasks: Task[] = [
 
 function store(over: Record<string, unknown> = {}) {
   return {
-    s: seed,
-    actions: {
-      setTheme() {},
-      setView() {},
-      selectProject() {},
-      setAgentsEnabled() {},
-      updateUser() {},
-      exportData: () => '{}',
-      importData: () => null,
-      simulateRun: () => 0,
-    },
+    s: makeState({ boards: [project], tasks, people: fixturePeople }),
+    actions: {},
     me: members[0].user,
-    workspace: seed.workspaces[0],
     project,
-    projects: seed.projects,
+    projects: [project],
     wsTasks: tasks,
     kindOf,
     members,
     myRole: 'owner',
     readOnly: false,
-    userById: (id?: string) => seed.users.find(u => u.id === id),
+    userById: (id?: string | null) => fixturePeople.find(u => u.id === id),
     saveStatus: 'saved',
     sync: 'local',
     ...over,

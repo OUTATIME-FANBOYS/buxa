@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { DateTimeField, NumberField, TextField, Button } from '@/components/atoms';
 import { sessionPath } from '@/config/routes';
 import { fieldError, idle, NO_WEEKDAY } from '@buxa/shared';
@@ -9,7 +9,6 @@ import type { Series } from '@buxa/contracts';
 import { addSeriesAction, updateSeriesAction } from '@/actions/classes';
 import { ActionMessage } from './ActionMessage';
 import { InstructorPicker } from './InstructorPicker';
-import { PriceFields } from './PriceFields';
 import { WeekdayField } from './WeekdayField';
 
 export interface InstructorChoice {
@@ -19,7 +18,7 @@ export interface InstructorChoice {
 
 /**
  * The class form. With no `series` it is a new class series: its name, ages, camp size, the days ticked (at least one), the Starts and
- * Ends date-times, location, instructors and price. The server writes the series and one day per ticked weekday in one transaction.
+ * Ends date-times, location and instructors. The server writes the series and one day per ticked weekday in one transaction.
  * With `series` it is the edit of that series: the same form, prefilled from the series. Saving it changes the series' fields, and
  * adds or removes days when the days or the Starts and Ends change (see ClassService.updateSeries). A teacher on the series
  * (`detailsOnly`) sees the name only; the server keeps every other field as saved.
@@ -68,13 +67,6 @@ export function ClassForm({
   };
   const formRef = useRef<HTMLFormElement>(null);
   const inDialog = variant === 'dialog';
-  const [discountProblem, setDiscountProblem] = useState(false);
-  // A discount that leaves no price is refused here, with its message on the field, before anything is sent.
-  const refuseIfDiscountInvalid = (event: FormEvent<HTMLFormElement>) => {
-    if (discountProblem) {
-      event.preventDefault();
-    }
-  };
 
   useEffect(() => {
     if (state.status === 'error' && state.fieldErrors) {
@@ -99,7 +91,6 @@ export function ClassForm({
       ref={formRef}
       action={submit}
       noValidate
-      onSubmit={refuseIfDiscountInvalid}
       className={`${inDialog ? '' : 'panel '}class-form class-form-time`}
       aria-describedby="class-form-help"
     >
@@ -180,7 +171,6 @@ export function ClassForm({
             autoComplete="off"
           />
           <InstructorPicker instructors={instructors} defaultIds={series?.instructorIds} />
-          <PriceFields price={series?.price ?? null} error={err} onDiscountProblem={setDiscountProblem} />
         </>
       )}
       <ActionMessage state={state} />
@@ -194,7 +184,7 @@ export function ClassForm({
             variant="primary"
             icon={series ? 'save' : 'plus'}
             className="classes-target"
-            disabled={pending || discountProblem}
+            disabled={pending}
           >
             {pending ? 'Saving...' : saveLabel}
           </Button>

@@ -66,6 +66,13 @@ const summer: Session = {
   status: 'live',
   archivedAt: null,
   createdAt: '2027-07-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  discountType: null,
+  discountValue: null,
+  discountUntil: null,
+  ageMin: null,
+  ageMax: null,
 };
 const autumn: Session = { ...summer, id: AUTUMN, name: 'Autumn camp', description: 'Autumn weeks.' };
 
@@ -87,7 +94,6 @@ const robotics: Class = {
   seriesId: 'series-1',
   occurrenceStatus: 'active',
   cancelReason: null,
-  price: null,
 };
 
 const submission = (id: string, first: string, last: string, sessionId: string, sessionName: string) => ({

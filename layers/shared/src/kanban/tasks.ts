@@ -24,7 +24,7 @@ export const isFilterActive = (f: Filter) =>
 
 export type DueTone = 'overdue' | 'soon' | 'normal' | 'done';
 export function dueInfo(
-  due: string | undefined,
+  due: string | null | undefined,
   kind: ColumnKind,
 ): { label: string; shortLabel: string; tone: DueTone; overdue: boolean } | null {
   if (!due) {

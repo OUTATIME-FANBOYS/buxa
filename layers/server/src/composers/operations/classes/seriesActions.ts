@@ -17,7 +17,6 @@ function seriesAsInput(series: Series): NewSeriesInput {
     capacity: series.capacity,
     location: series.location,
     instructorIds: series.instructorIds,
-    price: series.price,
     weekdays: series.weekdays,
     startsAt: series.startsLocal,
     endsAt: series.endsLocal,

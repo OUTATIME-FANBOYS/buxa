@@ -67,7 +67,6 @@ export function seriesView(
     anchorClassId: active?.id ?? '',
     instructorIds: [...source.instructorIds],
     instructors: source.instructorIds.map(id => ({ id, name: places.instructorName(id) })),
-    price: source.price ? { ...source.price } : null,
     seatsTaken: first ? places.seatsTaken(first.id) : 0,
     waitlisted: first ? places.waitlisted(first.id) : 0,
   };

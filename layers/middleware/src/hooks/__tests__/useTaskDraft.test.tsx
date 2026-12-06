@@ -4,39 +4,51 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '../../providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { fixturePeople, makeBoard, makeColumn, makeTask, type Task } from '@buxa/shared';
 import { useTaskDraft, type TaskDraft } from '../useTaskDraft';
 import { requirePresent } from '@buxa/domain';
 
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Kept: the compiler needs this assertion to type the value; removing it fails typecheck.
-const h = vi.hoisted(() => ({ store: {} as Record<string, unknown>, openTask: vi.fn() }));
+const h = vi.hoisted(() => ({ store: {}, openTask: vi.fn() }));
 vi.mock('../../providers/store', () => ({ useStore: () => h.store }));
 vi.mock('../../providers/TaskDrawerContext', () => ({ useTaskDrawer: () => ({ openTask: h.openTask }) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const seed = buildSeed();
-const project = seed.projects[0];
+const board = makeBoard({ id: 'b-a' });
+const other = makeBoard({
+  id: 'b-b',
+  name: 'Other',
+  columns: [makeColumn('c-b1', 'Start', 'open'), makeColumn('c-b2', 'End', 'done')],
+});
 let d: TaskDraft | undefined;
 
-function Probe({ task }: { task: (typeof seed.tasks)[number] | null }) {
-  d = useTaskDraft(task, [project], { columnId: project.columns[1].id });
+function Probe({ task }: { task: Task | null }) {
+  d = useTaskDraft(task, [board], { columnId: board.columns[1].id });
 
   return null;
 }
 
-/** A new task that may go to any of the workspace's projects, as the Calendar opens it. */
+/** A new task that may go to any of the camp's boards, as the Calendar opens it. */
 function PickerProbe() {
-  d = useTaskDraft(null, seed.projects);
+  d = useTaskDraft(null, [board, other]);
 
   return null;
 }
+
+const actionsMock = () => (h.store as { actions: Record<string, ReturnType<typeof vi.fn>> }).actions;
 
 describe('useTaskDraft', () => {
   let root: Root;
   beforeEach(() => {
     d = undefined;
-    h.store = { me: seed.users[0], actions: { createTask: vi.fn(() => 't-new'), updateTask: vi.fn() } };
+    vi.clearAllMocks();
+    h.store = {
+      me: fixturePeople[0],
+      actions: {
+        createTask: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeTask({ id: 't-new' }) })),
+        updateTask: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeTask() })),
+      },
+    };
     root = createRoot(document.body.appendChild(document.createElement('div')));
   });
   afterEach(() => {
@@ -44,111 +56,89 @@ describe('useTaskDraft', () => {
     document.body.innerHTML = '';
   });
 
+  const renderProbe = (el: React.ReactElement) =>
+    act(() => {
+      root.render(<UiProvider Dialog={StubDialog}>{el}</UiProvider>);
+    });
+
   it('starts a new task in the column it was opened from, assigned to the signed-in person', () => {
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <Probe task={null} />
-        </UiProvider>,
-      ),
-    );
+    renderProbe(<Probe task={null} />);
     expect(requirePresent(d, 'd').isNew).toBe(true);
-    expect(requirePresent(d, 'd').columnId).toBe(project.columns[1].id);
-    expect(requirePresent(d, 'd').assignee).toBe(seed.users[0].id);
+    expect(requirePresent(d, 'd').columnId).toBe(board.columns[1].id);
+    expect(requirePresent(d, 'd').assignee).toBe(fixturePeople[0].id);
   });
-  it('will not create a task without a title, and says why', () => {
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <Probe task={null} />
-        </UiProvider>,
-      ),
-    );
-    act(() => requirePresent(d, 'd').create());
+
+  it('will not create a task without a title, and says why', async () => {
+    renderProbe(<Probe task={null} />);
+    await act(async () => {
+      await requirePresent(d, 'd').create();
+    });
     expect(requirePresent(d, 'd').errs.title).toBeTruthy();
-    expect((h.store.actions as { createTask: ReturnType<typeof vi.fn> }).createTask).not.toHaveBeenCalled();
+    expect(actionsMock().createTask).not.toHaveBeenCalled();
   });
-  it('creates a task with the entered title and opens it', () => {
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <Probe task={null} />
-        </UiProvider>,
-      ),
-    );
+
+  it('creates a task on the board with the entered title, then opens the saved task', async () => {
+    renderProbe(<Probe task={null} />);
     act(() => requirePresent(d, 'd').setTitle('Pack the first-aid kit'));
-    act(() => requirePresent(d, 'd').create());
-    expect((h.store.actions as { createTask: ReturnType<typeof vi.fn> }).createTask).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Pack the first-aid kit', projectId: project.id }),
+    await act(async () => {
+      await requirePresent(d, 'd').create();
+    });
+    expect(actionsMock().createTask).toHaveBeenCalledWith(
+      'b-a',
+      expect.objectContaining({ title: 'Pack the first-aid kit', columnId: board.columns[1].id }),
     );
     expect(h.openTask).toHaveBeenCalledWith('t-new');
   });
-  it('writes a saved task’s title through to the store when it is left', () => {
-    const task = seed.tasks[0];
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <Probe task={task} />
-        </UiProvider>,
-      ),
-    );
+
+  it('keeps the typed title and does not open anything when the create is refused', async () => {
+    actionsMock().createTask.mockResolvedValueOnce({ kind: 'refused', message: 'Nope.' });
+    renderProbe(<Probe task={null} />);
+    act(() => requirePresent(d, 'd').setTitle('Keep me'));
+    await act(async () => {
+      await requirePresent(d, 'd').create();
+    });
+    expect(requirePresent(d, 'd').title).toBe('Keep me');
+    expect(h.openTask).not.toHaveBeenCalled();
+  });
+
+  it('writes a saved task’s title through to the server when it is left', () => {
+    const task = makeTask({ id: 't-1', title: 'Old' });
+    renderProbe(<Probe task={task} />);
     act(() => requirePresent(d, 'd').setTitle('A new title'));
     act(() => requirePresent(d, 'd').commitTitle());
-    expect((h.store.actions as { updateTask: ReturnType<typeof vi.fn> }).updateTask).toHaveBeenCalledWith(task.id, {
-      title: 'A new title',
-    });
+    expect(actionsMock().updateTask).toHaveBeenCalledWith(task, { title: 'A new title' });
   });
-  it('has no project until one is chosen, when the workspace has more than one', () => {
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <PickerProbe />
-        </UiProvider>,
-      ),
-    );
+
+  it('has no board until one is chosen, when the camp has more than one', () => {
+    renderProbe(<PickerProbe />);
     expect(requirePresent(d, 'd').project).toBeNull();
     expect(requirePresent(d, 'd').columnId).toBe('');
   });
-  it('resets the status to the first column of the chosen project', () => {
-    const other = seed.projects[1];
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <PickerProbe />
-        </UiProvider>,
-      ),
-    );
+
+  it('resets the status to the first column of the chosen board', () => {
+    renderProbe(<PickerProbe />);
     act(() => requirePresent(d, 'd').chooseProject(other.id));
     expect(requirePresent(d, 'd').project?.id).toBe(other.id);
-    expect(requirePresent(d, 'd').columnId).toBe(other.columns[0].id);
+    expect(requirePresent(d, 'd').columnId).toBe('c-b1');
   });
-  it('will not create a task until a project is chosen, and says so', () => {
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <PickerProbe />
-        </UiProvider>,
-      ),
-    );
+
+  it('will not create a task until a board is chosen, and says so', async () => {
+    renderProbe(<PickerProbe />);
     act(() => requirePresent(d, 'd').setTitle('Book the minibus'));
-    act(() => requirePresent(d, 'd').create());
+    await act(async () => {
+      await requirePresent(d, 'd').create();
+    });
     expect(requirePresent(d, 'd').errs.project).toBeTruthy();
-    expect((h.store.actions as { createTask: ReturnType<typeof vi.fn> }).createTask).not.toHaveBeenCalled();
+    expect(actionsMock().createTask).not.toHaveBeenCalled();
   });
-  it('creates the task in the chosen project', () => {
-    const other = seed.projects[1];
-    act(() =>
-      root.render(
-        <UiProvider Dialog={StubDialog}>
-          <PickerProbe />
-        </UiProvider>,
-      ),
-    );
+
+  it('creates the task on the chosen board', async () => {
+    renderProbe(<PickerProbe />);
     act(() => requirePresent(d, 'd').chooseProject(other.id));
     act(() => requirePresent(d, 'd').setTitle('Book the minibus'));
-    act(() => requirePresent(d, 'd').create());
-    expect((h.store.actions as { createTask: ReturnType<typeof vi.fn> }).createTask).toHaveBeenCalledWith(
-      expect.objectContaining({ projectId: other.id, columnId: other.columns[0].id }),
-    );
+    await act(async () => {
+      await requirePresent(d, 'd').create();
+    });
+    expect(actionsMock().createTask).toHaveBeenCalledWith('b-b', expect.objectContaining({ columnId: 'c-b1' }));
   });
 });

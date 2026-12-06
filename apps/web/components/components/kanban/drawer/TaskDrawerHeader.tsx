@@ -1,7 +1,6 @@
 import type { Project, Task } from '@buxa/shared';
 import { Icon, Button } from '@/components/atoms';
 import { Menu } from '@/components/components';
-import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { useTaskCommands } from '@buxa/middleware/hooks/hooks';
 
 export function TaskDrawerHeader({
@@ -17,7 +16,6 @@ export function TaskDrawerHeader({
   onClose: () => void;
   onDelete: () => void;
 }) {
-  const { openTask } = useTaskDrawer();
   const cmd = useTaskCommands();
   const col = project?.columns.find(c => c.id === task?.columnId);
 
@@ -40,8 +38,12 @@ export function TaskDrawerHeader({
           label="Task actions"
           trigger={<Icon name="more" />}
           items={[
-            { label: 'Duplicate', icon: 'copy', onSelect: () => openTask(cmd.duplicate(task)) },
-            { label: task.archived ? 'Restore' : 'Archive', icon: 'archive', onSelect: () => cmd.toggleArchive(task) },
+            { label: 'Duplicate', icon: 'copy', onSelect: () => void cmd.duplicate(task) },
+            {
+              label: task.archived ? 'Restore' : 'Archive',
+              icon: 'archive',
+              onSelect: () => void cmd.toggleArchive(task),
+            },
             { label: '', divider: true, onSelect() {} },
             { label: 'Delete', icon: 'trash', danger: true, onSelect: onDelete },
           ]}

@@ -35,18 +35,21 @@ const camp: CampHome = {
 };
 const task = (id: string, title: string): Task => ({
   id,
-  projectId: 'p1',
+  boardId: 'p1',
   columnId: 'c1',
   title,
   description: '',
   priority: 'medium',
   subtasks: [],
   comments: [],
-  attachments: [],
-  history: [],
   archived: false,
   createdAt: '2026-11-01T00:00:00Z',
   createdBy: 'u1',
+  version: 1,
+  completedAt: null,
+  start: null,
+  assigneeId: null,
+  due: null,
 });
 
 describe('OnSiteAgePanel', () => {

@@ -24,6 +24,13 @@ const sessionRow = (over: Partial<SessionRow> = {}): SessionRow => ({
   status: 'live',
   archived_at: null,
   created_at: created,
+  price_minor: null,
+  price_currency: null,
+  session_age_min: null,
+  session_age_max: null,
+  discount_type: null,
+  discount_value: null,
+  discount_until: null,
   ...over,
 });
 
@@ -48,10 +55,6 @@ const classRow = (over: Partial<ClassRow> = {}): ClassRow => ({
     { id: 'i1', name: 'Ada Test' },
     { id: 'i2', name: 'Ben Test' },
   ],
-  price_minor: null,
-  price_currency: null,
-  early_bird_minor: null,
-  early_bird_until: null,
   ...over,
 });
 
@@ -80,7 +83,28 @@ describe('toSession', () => {
       status: 'live',
       archivedAt: null,
       createdAt: '2027-07-01T00:00:00.000Z',
+      priceMinor: null,
+      priceCurrency: null,
+      ageMin: null,
+      ageMax: null,
+      discountType: null,
+      discountValue: null,
+      discountUntil: null,
     });
+  });
+
+  it('carries the session price per child, when one is set (issue #459)', () => {
+    expect(toSession(sessionRow({ price_minor: 45000, price_currency: 'USD' }))).toMatchObject({
+      priceMinor: 45000,
+      priceCurrency: 'USD',
+    });
+  });
+
+  it('carries the session discount with its type, value and until day, and none when there is none (issue #459)', () => {
+    expect(
+      toSession(sessionRow({ discount_type: 'percentage', discount_value: 10, discount_until: '2027-07-01' })),
+    ).toMatchObject({ discountType: 'percentage', discountValue: 10, discountUntil: '2027-07-01' });
+    expect(toSession(sessionRow())).toMatchObject({ discountType: null, discountValue: null, discountUntil: null });
   });
 
   it('carries the archive time when the session is archived, and null while it is live', () => {
@@ -108,7 +132,6 @@ describe('toClass', () => {
       endsAt: '2027-07-05T02:00:00.000Z',
       location: 'Lab 1',
       instructorIds: ['i1', 'i2'],
-      price: null,
       instructors: [
         { id: 'i1', name: 'Ada Test' },
         { id: 'i2', name: 'Ben Test' },

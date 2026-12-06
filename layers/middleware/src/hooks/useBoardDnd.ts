@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Column, Project, Task } from '@buxa/shared';
-import { useStore } from '../providers/providers';
+import { useStore } from '../providers/store';
 import { boardDndReducer, idleDnd } from '@buxa/shared';
 import { createDrag } from '@buxa/shared';
 import { useUi } from '../providers/UiProvider';
@@ -20,9 +20,16 @@ export function useBoardDnd(project: Project, tasks: Task[], manual: boolean) {
 
   // The drag reads the latest values when the pointer moves. A layout effect refreshes them before the browser paints,
   // and never during render, so an abandoned render cannot leave a stale value behind.
-  const latest = useRef({ moveTask: actions.moveTask, tasks, manual, columns: project.columns, toast });
+  // A drop saves the move on the server: the task (as the screen read it) and its target column. The drag only knows the id.
+  const moveById = (id: string, columnId: string, beforeId: string | null) => {
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      void actions.moveTask(task, columnId, beforeId);
+    }
+  };
+  const latest = useRef({ moveTask: moveById, tasks, manual, columns: project.columns, toast });
   useLayoutEffect(() => {
-    latest.current = { moveTask: actions.moveTask, tasks, manual, columns: project.columns, toast };
+    latest.current = { moveTask: moveById, tasks, manual, columns: project.columns, toast };
   });
   const [dragger] = useState(() =>
     createDrag({
@@ -70,7 +77,11 @@ export function useBoardDnd(project: Project, tasks: Task[], manual: boolean) {
       }
       e.preventDefault();
       const i = project.columns.findIndex(c => c.id === col.id);
-      actions.moveColumn(project.id, dnd.id, dnd.over.side === 'l' ? col.id : (project.columns[i + 1]?.id ?? null));
+      const column = project.columns.find(c => c.id === dnd.id);
+      const before = dnd.over.side === 'l' ? col.id : (project.columns[i + 1]?.id ?? null);
+      if (column) {
+        void actions.moveColumn(project.id, column, before);
+      }
       dispatch({ type: 'cleared' });
     },
     leave(e: React.DragEvent<HTMLElement>, col: Column) {

@@ -4,9 +4,7 @@ import { type Db } from '../people/pgRows';
 import type { ClassRecord, SeriesFields, SeriesRecord, SeriesSchedule } from './ClassRepository';
 import { ClassNotFoundError, SessionNotFoundError } from './errors';
 import { insertClass, requireInstructors } from './PgClassWrites';
-import { priceChangeAudit } from './priceAudit';
 import { lockLocationAndCheck } from './PgLocationRule';
-import { toPrice, type PriceRow } from './PgClassQueries';
 
 /**
  * Writes a series: its row, then one occurrence (a row of sessions) per day, each linked to the series. The caller runs this in
@@ -16,11 +14,10 @@ import { toPrice, type PriceRow } from './PgClassQueries';
 export async function insertSeries(db: Db, actor: Actor, sessionId: string, input: SeriesRecord): Promise<string> {
   await requireInstructors(db, input.instructorIds);
   await lockLocationAndCheck(db, actor.orgId, { name: input.name, location: input.location }, input.occurrences, null);
-  const price = input.price;
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO class_series (org_id, class_id, name, age_min, age_max, capacity, location, weekdays,
-                               series_starts_at, series_ends_at, price_minor, price_currency, early_bird_minor, early_bird_until)
-     SELECT $1, p.id, $3, $4, $5, $6, $7, $8::smallint[], $9::timestamptz, $10::timestamptz, $11, $12, $13, $14::date
+                               series_starts_at, series_ends_at)
+     SELECT $1, p.id, $3, $4, $5, $6, $7, $8::smallint[], $9::timestamptz, $10::timestamptz
        FROM classes p WHERE p.id = $2
      RETURNING id`,
     [
@@ -34,10 +31,6 @@ export async function insertSeries(db: Db, actor: Actor, sessionId: string, inpu
       input.weekdays,
       input.seriesStartsAt,
       input.seriesEndsAt,
-      price?.regularMinor ?? null,
-      price?.currency ?? null,
-      price?.earlyBirdMinor ?? null,
-      price?.earlyBirdUntil ?? null,
     ],
   );
   if (rows.length === 0) {
@@ -68,7 +61,6 @@ function dayRecord(fields: SeriesFields, day: { startsAt: string; endsAt: string
     endsAt: day.endsAt,
     location: fields.location,
     instructorIds: fields.instructorIds,
-    price: fields.price,
   };
 }
 
@@ -84,16 +76,13 @@ export async function updateSeriesRow(
   input: SeriesFields,
   schedule: SeriesSchedule | null,
 ): Promise<void> {
-  const { rows: current } = await db.query<PriceRow & { id: string }>(
-    `SELECT id, price_minor, price_currency, early_bird_minor, to_char(early_bird_until, 'YYYY-MM-DD') AS early_bird_until
-       FROM class_series WHERE id = $1 AND org_id = $2 FOR UPDATE`,
+  const { rows: current } = await db.query<{ id: string }>(
+    'SELECT id FROM class_series WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [seriesId, actor.orgId],
   );
   if (current.length === 0) {
     throw new ClassNotFoundError();
   }
-  const before = toPrice(current[0]);
-  const price = input.price;
   const instructors = await requireInstructors(db, input.instructorIds);
   // The days the series keeps, and the days a reschedule adds, must not overlap a class in the new location. Removed days take no place.
   const { rows: active } = await db.query<{ id: string; starts_at: Date; ends_at: Date }>(
@@ -110,41 +99,15 @@ export async function updateSeriesRow(
   await lockLocationAndCheck(db, actor.orgId, { name: input.name, location: input.location }, placed, seriesId);
   await db.query(
     `UPDATE class_series
-        SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7,
-            price_minor = $8, price_currency = $9, early_bird_minor = $10, early_bird_until = $11::date
+        SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7
       WHERE id = $1 AND org_id = $2`,
-    [
-      seriesId,
-      actor.orgId,
-      input.name,
-      input.ageRange.minAge,
-      input.ageRange.maxAge,
-      input.capacity,
-      input.location,
-      price?.regularMinor ?? null,
-      price?.currency ?? null,
-      price?.earlyBirdMinor ?? null,
-      price?.earlyBirdUntil ?? null,
-    ],
+    [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
   await db.query(
     `UPDATE sessions
-        SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7,
-            price_minor = $8, price_currency = $9, early_bird_minor = $10, early_bird_until = $11::date
+        SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7
       WHERE series_id = $1 AND org_id = $2`,
-    [
-      seriesId,
-      actor.orgId,
-      input.name,
-      input.ageRange.minAge,
-      input.ageRange.maxAge,
-      input.capacity,
-      input.location,
-      price?.regularMinor ?? null,
-      price?.currency ?? null,
-      price?.earlyBirdMinor ?? null,
-      price?.earlyBirdUntil ?? null,
-    ],
+    [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
   if (schedule) {
     await applySchedule(db, actor, seriesId, input, schedule);
@@ -166,7 +129,6 @@ export async function updateSeriesRow(
       capacity: input.capacity,
       instructorIds: instructors,
       days: days.length,
-      ...priceChangeAudit(before, price),
     },
   });
 }

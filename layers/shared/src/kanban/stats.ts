@@ -46,7 +46,7 @@ export const HEALTH_TONE: Record<Health, 'ok' | 'crit' | 'warn' | 'brand'> = {
   risk: 'warn',
   track: 'brand',
 };
-export function healthOf(p: Progress, deadline?: string, on = today()): Health {
+export function healthOf(p: Progress, deadline?: string | null, on = today()): Health {
   if (p.total > 0 && p.done === p.total) {
     return 'done';
   }

@@ -3,29 +3,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
-import { emptyFilter } from '@buxa/shared';
+import { emptyFilter, makeBoard, makeState } from '@buxa/shared';
 import { type Filter } from '@buxa/shared';
 import { FilterBar } from '@/components/components/kanban';
 
 const h = vi.hoisted(() => ({ store: {} }));
 vi.mock('@buxa/middleware/providers/store', () => ({ useStore: () => h.store }));
 
-const seed = buildSeed();
-const project = seed.projects[0];
+const project = makeBoard();
 const setFilter = () => undefined;
 
 describe('FilterBar', () => {
   beforeEach(() => {
     h.store = {
-      s: seed,
-      actions: { deleteSavedFilter: () => undefined, saveFilter: () => undefined },
+      s: makeState({ boards: [project] }),
+      actions: {},
       members: [],
       me: null,
     };
   });
 
-  it('offers the search and the filter chips, with the sort and saved views', () => {
+  it('offers the search and the filter chips, with the sort', () => {
     const html = renderToStaticMarkup(
       <UiProvider Dialog={ConfirmDialog}>
         <FilterBar filter={emptyFilter} setFilter={setFilter} project={project} />
@@ -36,7 +34,7 @@ describe('FilterBar', () => {
       expect(html).toContain(`>${label}`);
     }
     expect(html).toContain('Manual order');
-    expect(html).toContain('>Saved');
+    expect(html).not.toContain('>Saved');
   });
   it('shows a count on a chip that is in use and offers Clear once a filter is active', () => {
     const filter: Filter = { ...emptyFilter, priorities: ['high', 'low'], q: 'form' };
@@ -57,7 +55,7 @@ describe('FilterBar', () => {
     expect(html).not.toContain('>Status');
   });
 
-  it('the filter row wraps and has a gap, so its controls never overlap; the sort and saved triggers size to their labels', () => {
+  it('the filter row wraps and has a gap, so its controls never overlap; the sort trigger sizes to its label', () => {
     // Prettier breaks rules over several lines and uses single quotes, so the text is flattened before matching.
     const flat = (css: string) => css.replace(/\s+/g, ' ').replace(/['"]/g, '');
     const filters = flat(

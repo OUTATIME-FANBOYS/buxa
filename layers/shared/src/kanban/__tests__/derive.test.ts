@@ -1,97 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { buildSeed } from '../seed/buildSeed';
-import { USER } from '../seed/ids';
 import { deriveView } from '../derive';
+import { fixturePeople, makeBoard, makeMember, makeState, makeTask } from '../fixtures';
 
 describe('deriveView', () => {
-  it('has no user, workspace or project when nobody is signed in', () => {
-    const view = deriveView({ ...buildSeed(), session: { userId: null } });
+  it('has no user and no board when nobody is signed in and no board was returned', () => {
+    const view = deriveView(makeState({ boards: [] }), 'staff', null);
     expect(view.me).toBeNull();
-    expect(view.workspace).toBeNull();
+    expect(view.project).toBeNull();
     expect(view.projects).toEqual([]);
-    expect(view.myRole).toBe('viewer');
-    expect(view.readOnly).toBe(true);
+    expect(view.myRole).toBe('member');
+    expect(view.readOnly).toBe(false);
   });
-  it('resolves the signed-in user, their workspace and the selected project', () => {
-    const seed = buildSeed();
-    const userId = seed.workspaces[0].members[0].userId;
-    const view = deriveView({ ...seed, session: { userId } });
-    expect(view.me?.id).toBe(userId);
-    expect(view.workspace?.id).toBe(seed.ui.workspaceId);
-    expect(view.project?.id).toBe(seed.ui.projectId);
-    expect(view.projects.every(p => p.workspaceId === view.workspace?.id)).toBe(true);
-    expect(view.members.every(m => m.user)).toBe(true);
+
+  it('resolves the signed-in person and the open board from the server data', () => {
+    const board = makeBoard();
+    const s = makeState({
+      boards: [board],
+      members: { [board.id]: [makeMember('p-ava', 'Ava Brooks', 'creator'), makeMember('p-ben', 'Ben Carter')] },
+    });
+    const view = deriveView(s, 'staff', 'p-ava');
+    expect(view.me?.id).toBe('p-ava');
+    expect(view.project?.id).toBe(board.id);
+    expect(view.members.map(m => m.userId)).toEqual(['p-ava', 'p-ben']);
+    expect(view.members[1].user.name).toBe('Ben Carter');
     expect(view.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
-  describe('camp role', () => {
-    // A camp member who has no kanban membership in the camp's workspace.
-    const outsider = () => {
-      const seed = buildSeed();
-      const id = 'user-not-on-board';
-      const state = {
-        ...seed,
-        users: [...seed.users, { id, name: 'Outside Person', email: 'outside@example.com' }],
-        session: { userId: id },
-      };
 
-      return { seed, state };
-    };
-    const campProjects = (seed: ReturnType<typeof buildSeed>) =>
-      seed.projects.filter(p => p.workspaceId === seed.ui.workspaceId);
-
-    it('gives an owner who is not a kanban member every project in the camp, with full rights', () => {
-      const { seed, state } = outsider();
-      const view = deriveView(state, 'owner');
-      expect(view.workspace?.id).toBe(seed.ui.workspaceId);
-      expect(view.projects.map(p => p.id)).toEqual(campProjects(seed).map(p => p.id));
-      expect(view.projects.length).toBeGreaterThan(0);
-      expect(view.myRole).toBe('owner');
-      expect(view.readOnly).toBe(false);
-    });
-    it('gives an admin the same full rights, as the kanban admin role', () => {
-      const { seed, state } = outsider();
-      const view = deriveView(state, 'admin');
-      expect(view.projects.length).toBe(campProjects(seed).length);
-      expect(view.myRole).toBe('admin');
-      expect(view.readOnly).toBe(false);
-    });
-    it('lets staff work on tasks (kanban member) but not as viewers', () => {
-      const { state } = outsider();
-      const view = deriveView(state, 'staff');
-      expect(view.myRole).toBe('member');
-      expect(view.readOnly).toBe(false);
-    });
-    it('keeps a viewer read-only while they can still see the camp projects', () => {
-      const { seed, state } = outsider();
-      const view = deriveView(state, 'viewer');
-      expect(view.myRole).toBe('viewer');
-      expect(view.readOnly).toBe(true);
-      expect(view.projects.length).toBe(campProjects(seed).length);
-    });
-    it('lets the camp role replace a weaker kanban membership role', () => {
-      const seed = buildSeed();
-      const workspaces = seed.workspaces.map(w => ({
-        ...w,
-        members: w.members.map(m => (m.userId === USER.rosa ? { ...m, role: 'viewer' as const } : m)),
-      }));
-      const state = { ...seed, workspaces, session: { userId: USER.rosa } };
-      expect(deriveView(state, 'owner').readOnly).toBe(false);
-      expect(deriveView(state, 'owner').myRole).toBe('owner');
-    });
-    it('falls back to the kanban membership when there is no camp role', () => {
-      const seed = buildSeed();
-      const view = deriveView({ ...seed, session: { userId: USER.rosa } });
-      expect(view.myRole).toBe('owner');
-      expect(deriveView(outsider().state).workspace).toBeNull();
-    });
+  it('maps the camp role to the kanban role, and a viewer reads only', () => {
+    const s = makeState();
+    expect(deriveView(s, 'owner', 'p-ava').myRole).toBe('owner');
+    expect(deriveView(s, 'admin', 'p-ava').myRole).toBe('admin');
+    expect(deriveView(s, 'staff', 'p-ava').myRole).toBe('member');
+    expect(deriveView(s, 'viewer', 'p-ava')).toMatchObject({ myRole: 'viewer', readOnly: true });
+    expect(deriveView(s, null, 'p-ava')).toMatchObject({ myRole: 'viewer', readOnly: true });
   });
-  it('maps every column to its kind, defaulting to open', () => {
-    const seed = buildSeed();
-    const view = deriveView({ ...seed, session: { userId: seed.workspaces[0].members[0].userId } });
-    const task = view.wsTasks[0];
-    expect(view.kindOf(task)).toBe(
-      seed.projects.find(p => p.id === task.projectId)?.columns.find(c => c.id === task.columnId)?.kind,
-    );
-    expect(view.kindOf({ ...task, columnId: 'missing' })).toBe('open');
+
+  it('gives each task its column kind, and counts only tasks on boards the server returned', () => {
+    const board = makeBoard();
+    const tasks = [makeTask({ id: 't-1', columnId: 'c-done' }), makeTask({ id: 't-2', boardId: 'gone' })];
+    const view = deriveView(makeState({ boards: [board], tasks }), 'staff', 'p-ava');
+    expect(view.kindOf(tasks[0])).toBe('done');
+    expect(view.wsTasks.map(t => t.id)).toEqual(['t-1']);
+  });
+
+  it('looks up a person by id, and returns nothing for an unknown id', () => {
+    const view = deriveView(makeState(), 'staff', 'p-ava');
+    expect(view.userById('p-cia')).toEqual(fixturePeople[2]);
+    expect(view.userById(null)).toBeUndefined();
   });
 });

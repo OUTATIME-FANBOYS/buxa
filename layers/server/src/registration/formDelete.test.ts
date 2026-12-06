@@ -26,6 +26,14 @@ const CLASSES = {
       endsAt: '2027-07-10T14:00:00.000Z',
       seriesId: CLASS_A3,
       occurrences: [{ startsAt: '2027-07-10T13:00:00.000Z', endsAt: '2027-07-10T14:00:00.000Z' }],
+      sessionName: 'Winter Camp',
+      sessionPrice: null,
+      sessionDiscount: null,
+      campTimeZone: 'UTC',
+      sessionAgeRange: null,
+      capacity: 2,
+      ageRange: { minAge: 0, maxAge: 120 },
+      sessionDay: '2027-07-10',
     },
   ],
 };
@@ -73,12 +81,14 @@ async function formWithRegistration(service: ReturnType<typeof setup>['service']
   const admin = as('admin');
   const form = await service.createForm(admin, formInput);
   await service.publishForm(admin, form.id);
-  const registrationId = await service.submit(as('staff'), form.id, {
-    formId: form.id,
-    selections: [{ camperId: CAMPER_ADA, classId: CLASS_A3 }],
-    standard,
-    custom: { photos: 'yes' },
-  });
+  const registrationId = (
+    await service.submit(as('staff'), form.id, {
+      formId: form.id,
+      selections: [{ camperId: CAMPER_ADA, sessionId: SESSION_A }],
+      standard,
+      custom: { photos: 'yes' },
+    })
+  ).registrationId;
 
   return { formId: form.id, registrationId };
 }

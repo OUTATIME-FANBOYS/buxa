@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard, makeTask } from '@buxa/shared';
 import { TaskDrawerHeader } from '@/components/components/kanban/drawer';
 import { requirePresent } from '@buxa/domain';
 
@@ -11,8 +11,8 @@ vi.mock('@buxa/middleware/hooks/useTaskCommands', () => ({
   useTaskCommands: () => ({ duplicate: () => 'x', toggleArchive() {} }),
 }));
 
-const seed = buildSeed();
-const project = seed.projects[0];
+const project = makeBoard();
+const boardTask = makeTask({ id: 't-1', boardId: project.id, columnId: 'c-doing' });
 
 describe('TaskDrawerHeader', () => {
   it('names the project for a new task, with a close button and no task menu', () => {
@@ -44,10 +44,7 @@ describe('TaskDrawerHeader', () => {
     expect(html).not.toContain(project.name);
   });
   it('shows the task’s column and the actions menu to editors, but not to read-only members', () => {
-    const task = requirePresent(
-      seed.tasks.find(t => t.projectId === project.id),
-      'seed.tasks.find((t) => t.projectId === project.id)',
-    );
+    const task = boardTask;
     const editor = renderToStaticMarkup(
       <TaskDrawerHeader
         task={task}

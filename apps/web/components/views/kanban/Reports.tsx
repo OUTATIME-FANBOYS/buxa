@@ -27,10 +27,9 @@ import {
   summarize,
   unassignedCount,
 } from '@buxa/shared';
-import { AgentSummary } from '@/components/components/kanban';
 
 export function Reports() {
-  const { wsTasks, projects, kindOf, members, workspace } = useStore();
+  const { wsTasks, projects, kindOf, members } = useStore();
   const [range, setRange] = useState<'14' | '30' | '90'>('30');
   const { live, done, open, overdue, progress } = summarize(wsTasks, kindOf);
   const rate = progress.pct;
@@ -54,7 +53,7 @@ export function Reports() {
       <header className="page-head">
         <div className="page-title">
           <h1>Reports</h1>
-          <p className="muted">{workspace ? `${workspace.name} · all projects` : 'All projects'}</p>
+          <p className="muted">All projects</p>
         </div>
         <div className="page-actions">
           <Segmented
@@ -131,7 +130,7 @@ export function Reports() {
             <ul className="proj-bars big">
               {projects.map(p => {
                 const pr = progressOf(
-                  live.filter(x => x.projectId === p.id),
+                  live.filter(x => x.boardId === p.id),
                   kindOf,
                 );
                 const h = healthOf(pr, p.deadline);
@@ -227,7 +226,6 @@ export function Reports() {
           )}
         </section>
       </div>
-      <AgentSummary detailed />
     </div>
   );
 }

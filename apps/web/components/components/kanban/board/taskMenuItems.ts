@@ -10,11 +10,11 @@ export function taskMenuItems(t: Task, project: Project, readOnly: boolean, cmd:
 
   return [
     { label: 'Open', icon: 'edit', onSelect: () => cmd.open(t) },
-    { label: 'Duplicate', icon: 'copy', onSelect: () => cmd.duplicate(t) },
+    { label: 'Duplicate', icon: 'copy', onSelect: () => void cmd.duplicate(t) },
     ...project.columns
       .filter(c => c.id !== t.columnId)
-      .map(c => ({ label: `Move to ${c.name}`, icon: 'arrowRight', onSelect: () => cmd.moveTo(t, c) })),
-    { label: t.archived ? 'Restore' : 'Archive', icon: 'archive', onSelect: () => cmd.toggleArchive(t) },
-    { label: 'Delete', icon: 'trash', danger: true, onSelect: () => cmd.remove(t) },
+      .map(c => ({ label: `Move to ${c.name}`, icon: 'arrowRight', onSelect: () => void cmd.moveTo(t, c) })),
+    { label: t.archived ? 'Restore' : 'Archive', icon: 'archive', onSelect: () => void cmd.toggleArchive(t) },
+    { label: 'Delete', icon: 'trash', danger: true, onSelect: () => void cmd.remove(t) },
   ];
 }

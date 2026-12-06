@@ -24,7 +24,6 @@ function seriesOn(name: string, location: string, fromHour = 9, toHour = 12): Se
     capacity: 5,
     location,
     instructorIds: [],
-    price: null,
     weekdays: [1],
     seriesStartsAt: at(fromHour),
     seriesEndsAt: at(toHour),

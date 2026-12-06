@@ -49,7 +49,7 @@ export function TaskProperties({ task, project, d }: { task: Task | null; projec
               return;
             }
             if (task) {
-              actions.moveTask(task.id, value, null);
+              void actions.moveTask(task, value, null);
             } else {
               d.setColumnId(value);
             }
@@ -72,7 +72,7 @@ export function TaskProperties({ task, project, d }: { task: Task | null; projec
             }
             const priority = value as Priority;
             if (task) {
-              actions.updateTask(task.id, { priority });
+              void actions.updateTask(task, { priority });
             } else {
               d.setPriority(priority);
             }
@@ -85,7 +85,7 @@ export function TaskProperties({ task, project, d }: { task: Task | null; projec
           onChange={value => {
             const assignee = value ?? '';
             if (task) {
-              actions.updateTask(task.id, { assigneeId: assignee || undefined });
+              void actions.updateTask(task, { assigneeId: assignee || null });
             } else {
               d.setAssignee(assignee);
             }

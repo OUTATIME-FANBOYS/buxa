@@ -7,10 +7,9 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import { Menu } from '@/components/components';
 import { Popover } from '@/components/components';
 import { Avatar } from '@/components/elements';
-import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { PRIORITIES, emptyFilter, isFilterActive } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
-import { Checkbox, RadioGroup, SearchField, TextField, Button, Icon } from '@/components/atoms';
+import { Checkbox, RadioGroup, SearchField, Button, Icon } from '@/components/atoms';
 
 function Chip({
   label,
@@ -91,12 +90,8 @@ export function FilterBar({
   project: Project;
   showStatus?: boolean;
 }) {
-  const { s, actions, members } = useStore();
-  const { toast } = useUi();
+  const { members } = useStore();
   const set = (p: Partial<Filter>) => setFilter({ ...filter, ...p });
-  const saved = s.savedFilters.filter(f => f.projectId === project.id);
-  const [naming, setNaming] = useState(false);
-  const [name, setName] = useState('');
   const active = isFilterActive(filter);
 
   return (
@@ -186,76 +181,6 @@ export function FilterBar({
         <Button variant="ghost" size="sm" onClick={() => setFilter({ ...emptyFilter, sort: filter.sort })}>
           Clear
         </Button>
-      )}
-      <Menu
-        label="Saved filters"
-        className="chip buxa-chip-menu"
-        align="end"
-        trigger={
-          <>
-            <Icon name="bookmark" size={13} />
-            Saved{saved.length > 0 && <span className="chip-count">{saved.length}</span>}
-          </>
-        }
-        items={[
-          ...saved.map(f => ({
-            label: f.name,
-            icon: 'filter',
-            onSelect: () => {
-              setFilter(f.filter);
-              toast(`Applied “${f.name}”`);
-            },
-          })),
-          saved.length ? { label: '', divider: true, onSelect() {} } : null,
-          {
-            label: 'Save current filters…',
-            icon: 'plus',
-            disabled: !active && filter.sort === 'manual',
-            onSelect: () => setNaming(true),
-          },
-          ...saved.map(f => ({
-            label: `Delete “${f.name}”`,
-            icon: 'trash',
-            danger: true,
-            onSelect: () => actions.deleteSavedFilter(f.id),
-          })),
-        ]}
-      />
-      {naming && (
-        <form
-          className="save-filter"
-          onSubmit={e => {
-            e.preventDefault();
-            if (!name.trim()) {
-              return;
-            }
-            actions.saveFilter(name.trim(), project.id, filter);
-            setNaming(false);
-            setName('');
-            toast('Filter saved');
-          }}
-        >
-          <TextField
-            label="Saved filter name"
-            hideLabel
-            autoFocus
-            value={name}
-            onChange={setName}
-            placeholder="Name this view"
-            maxLength={40}
-            onKeyDown={e => {
-              if (e.key === 'Escape') {
-                setNaming(false);
-              }
-            }}
-          />
-          <Button variant="primary" size="sm" icon="save" disabled={!name.trim()}>
-            Save
-          </Button>
-          <Button size="sm" type="button" onClick={() => setNaming(false)}>
-            Cancel
-          </Button>
-        </form>
       )}
     </div>
   );

@@ -5,17 +5,20 @@
  */
 import { z } from 'zod';
 import {
+  MAX_MINOR_AMOUNT,
   isValidAgeRange,
   isValidSpan,
   MAX_AGE_LIMIT,
   MAX_CAMP_SIZE,
   MAX_CLASS_AGE,
-  MAX_MINOR_AMOUNT,
   MIN_CAMP_SIZE,
   MIN_CLASS_AGE,
   MAX_CANCEL_REASON_LENGTH,
   normaliseName,
   OCCURRENCE_STATUSES,
+  DISCOUNT_TYPES,
+  refuseDiscount,
+  type DiscountRefusal,
 } from '@buxa/domain';
 
 /** Ages as stored and read back: 0 to 120, so an open-ended class (stored as NULL) reads as its full range. */
@@ -55,28 +58,6 @@ const SessionNameSchema = z.string().transform(normaliseName).pipe(z.string().mi
 const InstantSchema = z.iso.datetime({ offset: true, message: 'Use a date and time with a time zone offset.' });
 const LocalDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-07-05.');
 
-/**
- * A class's price, in minor units (cents, yen) with an ISO currency code. Shown for information only: nothing is charged. Each
- * class carries its own price, so a family pays per class. The early-bird amount and its end date are given together, and the
- * early-bird amount is not above the regular price.
- */
-export const ClassPriceSchema = z
-  .object({
-    currency: z.string().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code, for example USD.'),
-    regularMinor: z.number().int().min(0).max(MAX_MINOR_AMOUNT),
-    earlyBirdMinor: z.number().int().min(0).max(MAX_MINOR_AMOUNT).nullable(),
-    earlyBirdUntil: LocalDateSchema.nullable(),
-  })
-  .refine(v => (v.earlyBirdMinor === null) === (v.earlyBirdUntil === null), {
-    message: 'Give the early-bird price and its last day together, or neither.',
-    path: ['earlyBirdUntil'],
-  })
-  .refine(v => v.earlyBirdMinor === null || v.earlyBirdMinor <= v.regularMinor, {
-    message: 'The early-bird price cannot be above the regular price.',
-    path: ['earlyBirdMinor'],
-  });
-export type ClassPriceInput = z.infer<typeof ClassPriceSchema>;
-
 /** A class's instructor as the screens show them: the person's id and name. Names are trimmed and bounded like a person's name. */
 export const ClassInstructorSchema = z.object({
   id: z.string(),
@@ -107,8 +88,97 @@ export const SessionSchema = z.object({
   /** When the session was archived (hidden from registration and its public page), or null while it is not archived. */
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
+  /** The session's price per child, in minor units, or null when none is set (issue #459). */
+  priceMinor: z.number().int().nullable(),
+  priceCurrency: z.string().nullable(),
+  /** The session's age range (issue #459): a child may buy it only if they fit it on the day it starts. Null when not set. */
+  ageMin: z.number().int().nullable(),
+  ageMax: z.number().int().nullable(),
+  /** The session's discount (issue #459): its type, its value (a percentage, or minor units), and the last day it applies. Null when none. */
+  discountType: z.enum(DISCOUNT_TYPES).nullable(),
+  discountValue: z.number().int().nullable(),
+  discountUntil: z.string().nullable(),
 });
 export type Session = z.infer<typeof SessionSchema>;
+
+/**
+ * A session's price per child (issue #459): minor units and an ISO 4217 currency, both or neither. A child pays it once per session.
+ * Refused when the amount is not a whole number of minor units inside the money range.
+ */
+const SessionPriceShape = {
+  priceMinor: z.number().int().min(0).max(MAX_MINOR_AMOUNT).nullable().optional(),
+  priceCurrency: z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'Use a three-letter currency code, for example USD.')
+    .nullable()
+    .optional(),
+};
+/** The session's age range (issue #459), both ends optional like a class's range. The ends are whole years, and the youngest is not above the oldest. */
+const SessionAgeShape = {
+  ageMin: z.number().int().min(0).max(MAX_AGE_LIMIT).nullable().optional(),
+  ageMax: z.number().int().min(0).max(MAX_AGE_LIMIT).nullable().optional(),
+};
+const agesInOrder = (v: { ageMin?: number | null; ageMax?: number | null }): boolean =>
+  (v.ageMin ?? null) === null || (v.ageMax ?? null) === null || (v.ageMin ?? 0) <= (v.ageMax ?? 0);
+const AGES_IN_ORDER = { message: 'The youngest age cannot be above the oldest.', path: ['ageMax'] };
+
+/**
+ * A session's discount as the form sends it (issue #459). A discount is all three parts or none: its type, its value, and the last day
+ * it applies (camp-local, inclusive). The value is a whole percentage, or minor units in the session's currency.
+ */
+const SessionDiscountShape = {
+  discountType: z.enum(DISCOUNT_TYPES).nullable().optional(),
+  discountValue: z.number().int().nullable().optional(),
+  discountUntil: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-07-05.')
+    .nullable()
+    .optional(),
+};
+const DISCOUNT_INCOMPLETE =
+  'Choose the discount type, its value and the day it applies until, or leave all three blank.';
+const DISCOUNT_MESSAGES: Record<DiscountRefusal, string> = {
+  discount_without_price: 'Give the session a price before you add a discount.',
+  percentage_out_of_range: 'A percentage discount is a whole number from 1 to 99.',
+  amount_not_positive: 'The discount amount must be more than zero.',
+  amount_not_below_price: 'The discount must be less than the price.',
+};
+const DISCOUNT_AFTER_START = 'The discount must end on or before the session starts, when registration closes.';
+
+/** The first problem with a session's discount, named by its field, or null. Refuses in plain words; the rule itself is in @buxa/domain. */
+function discountProblem(v: {
+  priceMinor?: number | null;
+  startsOn: string;
+  discountType?: 'percentage' | 'amount' | null;
+  discountValue?: number | null;
+  discountUntil?: string | null;
+}): { path: string; message: string } | null {
+  const parts = [v.discountType ?? null, v.discountValue ?? null, v.discountUntil ?? null];
+  const filled = parts.filter(p => p !== null).length;
+  if (filled === 0) {
+    return null;
+  }
+  if (filled < 3) {
+    return { path: 'discountType', message: DISCOUNT_INCOMPLETE };
+  }
+  const price = v.priceMinor === undefined || v.priceMinor === null ? null : { priceMinor: v.priceMinor };
+  const refusal = refuseDiscount(price, { type: v.discountType ?? null, value: v.discountValue ?? null });
+  if (refusal !== null) {
+    return { path: 'discountValue', message: DISCOUNT_MESSAGES[refusal] };
+  }
+  // Owner decision: the until date (inclusive) may not be later than the session's start, the first class.
+  if ((v.discountUntil ?? '') > v.startsOn) {
+    return { path: 'discountUntil', message: DISCOUNT_AFTER_START };
+  }
+
+  return null;
+}
+
+const hasPrice = (v: { priceMinor?: number | null }): boolean => (v.priceMinor ?? null) !== null;
+const hasCurrency = (v: { priceCurrency?: string | null }): boolean => (v.priceCurrency ?? null) !== null;
+const priceTogether = (v: { priceMinor?: number | null; priceCurrency?: string | null }): boolean =>
+  hasPrice(v) === hasCurrency(v);
+const PRICE_TOGETHER = { message: 'Give the price and its currency together, or neither.', path: ['priceCurrency'] };
 
 export const NewSessionInputSchema = z
   .object({
@@ -118,12 +188,21 @@ export const NewSessionInputSchema = z
     endsOn: LocalDateSchema,
     /** Left out means not public. */
     isPublic: z.boolean().optional(),
+    ...SessionPriceShape,
+    ...SessionAgeShape,
+    ...SessionDiscountShape,
   })
-  // Strict: a session has no price, so a price sent with a session is refused rather than silently dropped.
-  .strict()
   .refine(v => v.endsOn >= v.startsOn, {
     message: 'The session must end on or after its first day.',
     path: ['endsOn'],
+  })
+  .refine(priceTogether, PRICE_TOGETHER)
+  .refine(agesInOrder, AGES_IN_ORDER)
+  .superRefine((v, ctx) => {
+    const problem = discountProblem({ ...v, startsOn: v.startsOn });
+    if (problem) {
+      ctx.addIssue({ code: 'custom', message: problem.message, path: [problem.path] });
+    }
   });
 export type NewSessionInput = z.infer<typeof NewSessionInputSchema>;
 /** A session's details as edited: the same fields as a new session. */
@@ -157,8 +236,6 @@ export const ClassSchema = z.object({
   instructors: z.array(ClassInstructorSchema).max(MAX_CLASS_INSTRUCTORS),
   seatsTaken: z.number().int(),
   waitlisted: z.number().int(),
-  /** This class's own price, or null when none is set. */
-  price: ClassPriceSchema.nullable(),
   /** True when the class falls outside its session's dates. It takes no places, and is not listed publicly, until its dates are fixed (migration 0059). */
   datesOutsideSession: z.boolean(),
   /** The series this day belongs to (migration 0060). Enrolments, holds and places are counted per series. */
@@ -180,8 +257,6 @@ export const ClassInputSchema = z
     endsAt: InstantSchema,
     location: z.string().trim().min(1, 'Location missing.').max(200),
     instructorIds: z.array(z.string().uuid()).max(MAX_CLASS_INSTRUCTORS).default([]),
-    /** The class's own price. Left out or null means no price. */
-    price: ClassPriceSchema.nullable().default(null),
   })
   .refine(v => isValidSpan({ startsAt: v.startsAt, endsAt: v.endsAt }), {
     message: 'The class must end after it starts.',
@@ -265,7 +340,6 @@ export const NewSeriesInputSchema = z.object({
   capacity: CampSizeSchema,
   location: z.string().trim().min(1, 'Location missing.').max(200),
   instructorIds: z.array(z.string().uuid()).max(MAX_CLASS_INSTRUCTORS).default([]),
-  price: ClassPriceSchema.nullable().default(null),
   weekdays: SeriesWeekdaysSchema,
   startsAt: LocalDateTimeSchema,
   endsAt: LocalDateTimeSchema,
@@ -306,7 +380,6 @@ export const SeriesSchema = z.object({
   anchorClassId: z.string(),
   instructorIds: z.array(z.string()),
   instructors: z.array(ClassInstructorSchema).max(MAX_CLASS_INSTRUCTORS),
-  price: ClassPriceSchema.nullable(),
   seatsTaken: z.number().int(),
   waitlisted: z.number().int(),
 });

@@ -34,7 +34,7 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
   const move = (to: number) => {
     const c = project.columns[to];
     if (c && !readOnly) {
-      cmd.moveTo(task, c);
+      void cmd.moveTo(task, c);
     }
   };
 
@@ -100,15 +100,6 @@ export const TaskCard = memo(function TaskCard({ task, project, readOnly, draggi
           >
             <Icon name="message" size={12} />
             {task.comments.length}
-          </span>
-        )}
-        {task.attachments.length > 0 && (
-          <span
-            className="meta buxa:inline-flex buxa:items-center buxa:gap-[3px] buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)]"
-            title="Attachments"
-          >
-            <Icon name="clip" size={12} />
-            {task.attachments.length}
           </span>
         )}
         <span className="grow" />

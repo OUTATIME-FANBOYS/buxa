@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { makeState } from '@buxa/shared';
 import { settle } from '@buxa/domain';
 import type { ProfileBadgeRow } from '@buxa/shared';
 
@@ -52,18 +52,14 @@ vi.mock('@/components/components/camp/useAppearance', () => ({
 
 const { default: AccountPage } = await import('./page');
 
-const seed = buildSeed();
-
 describe('the account page, for a signed-in person with no camp', () => {
   let root: Root;
 
   beforeEach(() => {
     h.store = {
-      s: { ...seed, ui: { ...seed.ui, agentsEnabled: false, theme: 'system' } },
-      agents: [],
-      actions: { updateProfile: () => undefined, exportData: () => '{}' },
+      s: makeState({ boards: [] }),
+      actions: {},
       me: null,
-      workspace: null,
       project: null,
       projects: [],
       wsTasks: [],
@@ -72,8 +68,7 @@ describe('the account page, for a signed-in person with no camp', () => {
       myRole: 'viewer',
       readOnly: false,
       userById: () => undefined,
-      saveStatus: 'saved',
-      sync: 'local',
+      status: 'ready',
     };
     root = createRoot(document.body.appendChild(document.createElement('div')));
   });

@@ -138,9 +138,7 @@ export function CalendarView({
                     onClick={() =>
                       openTask(
                         'new',
-                        newTaskProjectId
-                          ? { due: day, projectId: newTaskProjectId }
-                          : { due: day, chooseProject: true },
+                        newTaskProjectId ? { due: day, boardId: newTaskProjectId } : { due: day, chooseProject: true },
                       )
                     }
                   />

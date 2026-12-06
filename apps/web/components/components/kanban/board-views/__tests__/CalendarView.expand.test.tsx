@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildSeed } from '@buxa/shared';
+import { makeBoard, makeTask } from '@buxa/shared';
 import { CalendarView } from '@/components/components/kanban/board-views';
 
 const h = vi.hoisted(() => ({ store: {} }));
@@ -13,7 +13,8 @@ vi.mock('@buxa/middleware/providers/TaskDrawerContext', () => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const seed = buildSeed();
+// A base task for the cases below: each test changes the fields it cares about.
+const seed = { projects: [makeBoard()], tasks: [makeTask({ id: 't-base', boardId: 'b-main', title: 'Base task' })] };
 const DUE = '2027-07-10';
 
 function tasks(count: number) {

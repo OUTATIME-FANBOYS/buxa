@@ -38,7 +38,6 @@ const series = (id: string, name: string) =>
     anchorClassId: `${id}-day-1`,
     instructorIds: [],
     instructors: [],
-    price: null,
     seatsTaken: 0,
     waitlisted: 0,
   }) as never;

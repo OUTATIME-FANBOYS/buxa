@@ -42,7 +42,7 @@ export async function seedMock(pool: pg.Pool, options: SeedOptions, now: Date = 
   const services = createServices(repos, () => new Date(at.getTime()));
   if (existing !== null && !options.reset && (await peopleCount(pool, existing)) > 0) {
     const actors = await actorsFor(pool, existing);
-    const classes = await seedClasses(pool, repos, services, actors.owner, options.developerEmail);
+    const classes = await seedClasses(pool, repos, services, actors.owner, options.developerEmail, now);
 
     return { status: 'already-seeded', classes };
   }
@@ -55,7 +55,7 @@ export async function seedMock(pool: pg.Pool, options: SeedOptions, now: Date = 
     const checkIns = await seedVisits(services, actors.staff, ids, now, time => {
       at = time;
     });
-    const classes = await seedClasses(pool, repos, services, actors.owner, options.developerEmail);
+    const classes = await seedClasses(pool, repos, services, actors.owner, options.developerEmail, now);
 
     return { status: 'seeded', counts: { ...counts, checkIns }, classes };
   } catch (error) {

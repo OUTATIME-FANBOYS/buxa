@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildSeed } from '@buxa/shared';
+import { fixturePeople, makeBoard, makeTask } from '@buxa/shared';
 import { TaskProperties } from '@/components/components/kanban/drawer';
 
 const h = vi.hoisted(() => ({ store: {} }));
 vi.mock('@buxa/middleware/providers/store', () => ({ useStore: () => h.store }));
 
-const seed = buildSeed();
-const project = seed.projects[0];
+const project = makeBoard();
+const task0 = makeTask({ id: 't-1' });
 const draft = {
   columnId: project.columns[0].id,
   priority: 'medium',
@@ -23,11 +23,8 @@ describe('TaskProperties', () => {
   beforeEach(() => {
     h.store = {
       actions: {},
-      members: seed.workspaces[0].members.map(m => ({
-        userId: m.userId,
-        user: seed.users.find(u => u.id === m.userId),
-      })),
-      wsTasks: seed.tasks,
+      members: fixturePeople.map(p => ({ userId: p.id, role: 'member', user: p })),
+      wsTasks: [],
     };
   });
 
@@ -40,7 +37,7 @@ describe('TaskProperties', () => {
     expect(html).toContain('>Unassigned</option>');
   });
   it('shows a saved task’s own values, and the due-date error when there is one', () => {
-    const task = { ...seed.tasks[0], priority: 'critical' } as never;
+    const task = { ...task0, priority: 'critical' } as never;
     const html = renderToStaticMarkup(
       <TaskProperties
         task={task}
@@ -53,16 +50,16 @@ describe('TaskProperties', () => {
   });
   it('colours the status field by its status, and lists each status by its plain name', () => {
     const col = project.columns[2];
-    const task = { ...seed.tasks[0], columnId: col.id } as never;
+    const task = { ...task0, columnId: col.id } as never;
     const html = renderToStaticMarkup(<TaskProperties task={task} project={project} d={draft as never} />);
-    expect(html).toContain('border-[var(--status-orange)]!');
-    expect(html).toContain('text-[var(--status-orange-ink)]!');
+    expect(html).toContain('border-[var(--status-green)]!');
+    expect(html).toContain('text-[var(--status-green-ink)]!');
     expect(html).toContain(`<option value="${col.id}" selected="">${col.name}</option>`);
-    expect(html).toContain('>To Do</option>');
+    expect(html).toContain('>To do</option>');
   });
   it('shows no emoji in the status field, on the chosen value or on any option', () => {
     const col = project.columns[2];
-    const task = { ...seed.tasks[0], columnId: col.id } as never;
+    const task = { ...task0, columnId: col.id } as never;
     const html = renderToStaticMarkup(<TaskProperties task={task} project={project} d={draft as never} />);
     const field = html.slice(html.indexOf('>Status</label>'), html.indexOf('</select>') + '</select>'.length);
     expect(field.match(/\p{Extended_Pictographic}/gu)).toBeNull();
@@ -84,7 +81,7 @@ describe('TaskProperties', () => {
     expect(html).not.toContain('Tags');
   });
   it('colours the priority field with the chosen priority token and draws its signal inside the field', () => {
-    const task = { ...seed.tasks[0], priority: 'critical' } as never;
+    const task = { ...task0, priority: 'critical' } as never;
     const html = renderToStaticMarkup(<TaskProperties task={task} project={project} d={draft as never} />);
     expect(html).toContain('border-[var(--p-critical)]!');
     expect(html).toContain('text-[var(--p-critical)]!');
