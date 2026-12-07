@@ -78,7 +78,7 @@ describe('ProjectDialog', () => {
     expect((h.store.actions as { createBoard: ReturnType<typeof vi.fn> }).createBoard).not.toHaveBeenCalled();
   });
 
-  it('creates a project with only its creator: people are added from the Share panel', () => {
+  it('will not create a project without a deadline: the name and the deadline are required', () => {
     const createBoard = (h.store.actions as { createBoard: ReturnType<typeof vi.fn> }).createBoard;
     act(() =>
       root.render(
@@ -94,6 +94,7 @@ describe('ProjectDialog', () => {
     if (!name) {
       throw new Error('no name field');
     }
+    expect(name.required).toBe(true);
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'Lake week');
       name.dispatchEvent(new Event('input', { bubbles: true }));
@@ -105,8 +106,8 @@ describe('ProjectDialog', () => {
       );
     });
 
-    // The server adds the creator. The dialog sends only the name, description and deadline.
-    expect(createBoard).toHaveBeenCalledWith({ name: 'Lake week', description: '', deadline: null });
+    expect(createBoard).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Choose a deadline for the project.');
   });
 
   it('has no invite or member section: those live in the Share panel on the board', () => {

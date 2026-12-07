@@ -97,6 +97,14 @@ export function BoardPage({ boardId }: { boardId?: string }) {
           <div className="page-title-row">
             <h1>{target.name}</h1>
             <ProjectSwitcher projects={projects} current={target} />
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="edit"
+              aria-label="Edit project"
+              onClick={() => setEdit(true)}
+            />
           </div>
           {target.description && <p className="muted clamp">{target.description}</p>}
           <div className="proj-meta">
@@ -123,9 +131,6 @@ export function BoardPage({ boardId }: { boardId?: string }) {
             </span>
             <Button variant="ghost" size="sm" icon="users" onClick={() => setSharing(true)}>
               Share
-            </Button>
-            <Button variant="ghost" size="sm" icon="edit" onClick={() => setEdit(true)}>
-              Edit
             </Button>
           </div>
         </div>

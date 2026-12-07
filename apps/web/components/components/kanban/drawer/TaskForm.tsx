@@ -14,6 +14,7 @@ const TITLE_INPUT =
   'buxa:text-[length:var(--fs-h)]! buxa:font-semibold! buxa:tracking-[-0.01em] buxa:border-transparent! buxa:[padding:var(--s2)]! buxa:[margin:0_calc(var(--s2)*-1)] buxa:w-[calc(100%+var(--s4))]! buxa:resize-none! buxa:[field-sizing:content] buxa:min-h-[44px] buxa:bg-transparent! buxa:enabled:hover:bg-[var(--hover)]! buxa:enabled:hover:border-transparent!';
 import { TaskProperties } from './TaskProperties';
 import { TaskSections } from './TaskSections';
+import { AttachmentsPlaceholder } from './AttachmentsPlaceholder';
 
 interface TaskFormProps {
   task: Task | null;
@@ -120,6 +121,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 }}
               />
             </Field>
+            {!task && <AttachmentsPlaceholder />}
           </fieldset>
           {task ? (
             <TaskSections task={task} ro={ro} members={members.map(m => m.user)} userById={userById} />
