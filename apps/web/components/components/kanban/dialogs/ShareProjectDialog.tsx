@@ -1,16 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Dialog } from '@/components/components';
-import { Button, Icon, Select } from '@/components/atoms';
+import { Popover } from '@/components/components';
+import { Button, Select } from '@/components/atoms';
 import { useStore } from '@buxa/middleware/providers/providers';
 import type { Project } from '@buxa/shared';
-import { ProjectMemberPicker, type PickerPerson } from './ProjectMemberPicker';
 
 /*
- * Who is on a project, and what each one can do with it. Opened from the board page. Only an admin or owner of the camp may add or
- * remove people or change access: everyone else sees the list. Each change saves straight away and the list shows what was saved.
- * The creator is always on the project and always edits it, so their row cannot be changed or removed.
+ * Who is on a project, and what each one can do with it. A small dropdown from the board's Share button, in the style of a
+ * document's share menu: each person appears once, with their access on the same row. Admins and owners add people by
+ * searching the camp; everyone else sees the list. Each change saves straight away. The creator is always on the project and
+ * always edits it, so their row cannot be changed or removed.
  */
 
 const ACCESS_OPTIONS = [
@@ -18,85 +18,90 @@ const ACCESS_OPTIONS = [
   { value: 'view', label: 'Can view' },
 ];
 
+type Outcome = { kind: string; message?: string };
+
 export function ShareProjectDialog({
   project,
   canManage,
+  anchor,
   onClose,
 }: {
   project: Project;
   /** True for a camp admin or owner. Anyone else sees the people and their access, read-only. */
   canManage: boolean;
+  /** The Share button. The dropdown opens under it. */
+  anchor: HTMLElement | null;
   onClose: () => void;
 }) {
   const { actions, s } = useStore();
+  const [query, setQuery] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const people: PickerPerson[] = s.people.map(p => ({ id: p.id, name: p.name }));
   const members = s.members[project.id] ?? [];
-  const creatorId = members.find(m => m.role === 'creator')?.personId ?? '';
-  const memberIds = members.map(m => m.personId);
+  const onProject = new Set(members.map(m => m.personId));
+  const needle = query.trim().toLowerCase();
+  const matches =
+    canManage && needle !== ''
+      ? s.people.filter(p => !onProject.has(p.id) && p.name.toLowerCase().includes(needle)).slice(0, 6)
+      : [];
 
-  /** Adds the people newly picked and removes the ones unpicked. The creator is never removed. */
-  const onPick = async (ids: string[]) => {
+  /** Runs one save and shows the server's reason when it refuses. */
+  const save = async (pending: Promise<Outcome>) => {
     setErr(null);
-    const before = new Set(memberIds);
-    const after = new Set(ids);
-    for (const id of people.map(p => p.id)) {
-      if (before.has(id) === after.has(id) || id === creatorId) {
-        continue;
-      }
-      const saved = after.has(id)
-        ? await actions.addMember(project.id, id)
-        : await actions.removeMember(project.id, id);
-      if (saved.kind === 'refused') {
-        setErr(saved.message);
-      }
-    }
-  };
-
-  const onAccess = async (personId: string, access: string | null) => {
-    if (access !== 'edit' && access !== 'view') {
-      return;
-    }
-    setErr(null);
-    const saved = await actions.setMemberAccess(project.id, personId, access);
+    const saved = await pending;
     if (saved.kind === 'refused') {
-      setErr(saved.message);
-    }
-  };
-
-  const onRemove = async (personId: string) => {
-    setErr(null);
-    const saved = await actions.removeMember(project.id, personId);
-    if (saved.kind === 'refused') {
-      setErr(saved.message);
+      setErr(saved.message ?? 'That did not save.');
     }
   };
 
   return (
-    <Dialog title={`Share “${project.name}”`} onClose={onClose}>
-      <div className="stack">
-        {canManage && creatorId !== '' && (
-          <ProjectMemberPicker
-            people={people}
-            creatorId={creatorId}
-            selectedIds={memberIds}
-            onChange={ids => void onPick(ids)}
-          />
-        )}
+    anchor && (
+      <Popover anchor={anchor} onClose={onClose} align="end" width={320} label={`Share “${project.name}”`}>
+        <div className="buxa:grid buxa:gap-[var(--s3)] buxa:p-[var(--s3)]">
+          {canManage && (
+            <input
+              type="search"
+              aria-label="Add people from the camp"
+              placeholder="Add people"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              className="buxa:h-[32px] buxa:px-[var(--s3)] buxa:rounded-[var(--r-1)] buxa:border buxa:border-[var(--line-strong)] buxa:bg-[var(--surface)] buxa:text-[length:var(--fs-s)]"
+            />
+          )}
 
-        <div className="stack" aria-label="People with access">
-          <span className="field-label">People with access</span>
-          {members.map(m => {
-            const isCreator = m.role === 'creator';
+          {matches.length > 0 && (
+            <ul aria-label="Matching people" className="buxa:grid buxa:gap-[2px] buxa:list-none buxa:m-0 buxa:p-0">
+              {matches.map(p => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className="buxa:w-full buxa:text-left buxa:px-[var(--s2)] buxa:py-[5px] buxa:rounded-[var(--r-1)] buxa:hover:bg-[var(--hover)]"
+                    onClick={() => {
+                      setQuery('');
+                      void save(actions.addMember(project.id, p.id));
+                    }}
+                  >
+                    {p.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
-            return (
-              <div key={m.personId} className="row-between">
-                <span>
-                  {m.name}
-                  {isCreator && <span className="field-hint"> · Owner</span>}
-                </span>
-                <span className="row">
-                  {isCreator || !canManage ? (
+          <ul
+            aria-label="People with access"
+            className="buxa:grid buxa:gap-[var(--s2)] buxa:list-none buxa:m-0 buxa:p-0"
+          >
+            {members.map(m => {
+              const isCreator = m.role === 'creator';
+              const readOnly = isCreator || !canManage;
+
+              return (
+                <li key={m.personId} className="buxa:flex buxa:items-center buxa:gap-[var(--s2)]">
+                  <span className="buxa:flex-1 buxa:min-w-0 buxa:truncate">
+                    {m.name}
+                    {isCreator && <span className="field-hint"> · Owner</span>}
+                  </span>
+                  {readOnly ? (
                     <span className="field-hint">
                       {isCreator ? 'Always edits' : m.access === 'edit' ? 'Can edit' : 'Can view'}
                     </span>
@@ -107,37 +112,38 @@ export function ShareProjectDialog({
                         hideLabel
                         options={ACCESS_OPTIONS}
                         value={m.access}
-                        onChange={value => void onAccess(m.personId, value)}
+                        onChange={value => {
+                          if (value === 'edit' || value === 'view') {
+                            void save(actions.setMemberAccess(project.id, m.personId, value));
+                          }
+                        }}
                       />
                       <Button
                         variant="ghost"
                         size="sm"
+                        iconOnly
+                        icon="trash"
                         aria-label={`Remove ${m.name}`}
-                        onClick={() => void onRemove(m.personId)}
-                      >
-                        <Icon name="trash" size={15} />
-                      </Button>
+                        onClick={() => void save(actions.removeMember(project.id, m.personId))}
+                      />
                     </>
                   )}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+                </li>
+              );
+            })}
+          </ul>
 
-        <div className="stack">
-          <span className="field-label">General access</span>
-          <span className="field-hint">
-            Only the people on this project can see it. Admins and owners can always see it.
-          </span>
-        </div>
-
-        {err && (
-          <p className="field-error" role="status">
-            {err}
+          <p className="field-hint buxa:m-0">
+            Only the people here can see this project. Admins and owners always can.
           </p>
-        )}
-      </div>
-    </Dialog>
+
+          {err && (
+            <p className="field-error" role="status">
+              {err}
+            </p>
+          )}
+        </div>
+      </Popover>
+    )
   );
 }
