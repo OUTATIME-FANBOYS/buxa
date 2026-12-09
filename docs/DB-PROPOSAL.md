@@ -11,13 +11,13 @@ function needs a translation in the reader's head.
 
 Proposed map:
 
-| Today | Proposed |
-|---|---|
-| `orgs` | `camps` |
-| `org_id` (column) | `camp_id` |
-| `org_members` | `camp_members` |
-| `current_org()` | `current_camp()` |
-| `withOrg` (code) | `withCamp` |
+| Today             | Proposed         |
+| ----------------- | ---------------- |
+| `orgs`            | `camps`          |
+| `org_id` (column) | `camp_id`        |
+| `org_members`     | `camp_members`   |
+| `current_org()`   | `current_camp()` |
+| `withOrg` (code)  | `withCamp`       |
 
 Rules:
 
@@ -82,18 +82,18 @@ Two concepts that the database currently mixes must be separate tables:
 
 Lifecycle, with the table each step writes to:
 
-| Step | Writes to | Notes |
-|---|---|---|
-| 1. Parent registers | `registrations` | The application form. Exists today (333 rows). |
-| 2. Seat reserved at checkout | `seat_holds` | Temporary, expires. Exists today (396 rows). |
-| 3. Payment | `purchases` (renamed from `session_purchases`) | One per camper per session. Price and discount snapshot. Payment status moves here from `registration_classes`, since money is per session at launch. |
-| 4. Camper assigned to classes | `enrolment_lines` (renamed from `registration_classes`) | One line per class the purchase covers. At launch, every class in the session is added automatically. The line holds no money. |
-| 5. Schedule generated | `class_meetings` (renamed from `sessions`) | One row per class per date, from the class's weekday pattern. |
-| 6. Participation derived | `meeting_participants` (new) | One row per camper per meeting, created from the camper's enrolment lines. A trigger rejects a row whose time overlaps another meeting the camper already has. |
-| 7. Attendance | `meeting_attendance` (new) | Did the camper attend this meeting. Separate from the gate. |
-| 8. Check-in and out | `check_ins` (exists, 16 rows) | Arrival and departure at the gate, per day. Not the same as class attendance. |
-| 9. Notifications | `notifications` (exists) | Driven by events from steps 3 to 8, not written by hand. |
-| 10. Reporting | views over the tables above | Read-only. Reports never read the purchase to answer a schedule question, or the schedule to answer a money question. |
+| Step                          | Writes to                                               | Notes                                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Parent registers           | `registrations`                                         | The application form. Exists today (333 rows).                                                                                                                 |
+| 2. Seat reserved at checkout  | `seat_holds`                                            | Temporary, expires. Exists today (396 rows).                                                                                                                   |
+| 3. Payment                    | `purchases` (renamed from `session_purchases`)          | One per camper per session. Price and discount snapshot. Payment status moves here from `registration_classes`, since money is per session at launch.          |
+| 4. Camper assigned to classes | `enrolment_lines` (renamed from `registration_classes`) | One line per class the purchase covers. At launch, every class in the session is added automatically. The line holds no money.                                 |
+| 5. Schedule generated         | `class_meetings` (renamed from `sessions`)              | One row per class per date, from the class's weekday pattern.                                                                                                  |
+| 6. Participation derived      | `meeting_participants` (new)                            | One row per camper per meeting, created from the camper's enrolment lines. A trigger rejects a row whose time overlaps another meeting the camper already has. |
+| 7. Attendance                 | `meeting_attendance` (new)                              | Did the camper attend this meeting. Separate from the gate.                                                                                                    |
+| 8. Check-in and out           | `check_ins` (exists, 16 rows)                           | Arrival and departure at the gate, per day. Not the same as class attendance.                                                                                  |
+| 9. Notifications              | `notifications` (exists)                                | Driven by events from steps 3 to 8, not written by hand.                                                                                                       |
+| 10. Reporting                 | views over the tables above                             | Read-only. Reports never read the purchase to answer a schedule question, or the schedule to answer a money question.                                          |
 
 Rules this gives us:
 
