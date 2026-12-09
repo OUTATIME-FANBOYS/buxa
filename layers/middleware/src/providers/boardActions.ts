@@ -1,4 +1,14 @@
-import type { ActivityItem, Board, CampPerson, Column, Comment, ProjectMember, Subtask, Task } from '@buxa/contracts';
+import type {
+  ActivityItem,
+  Board,
+  BoardChanges,
+  CampPerson,
+  Column,
+  Comment,
+  ProjectMember,
+  Subtask,
+  Task,
+} from '@buxa/contracts';
 import type { ActionOutcome } from '@buxa/shared';
 import {
   withActivity,
@@ -48,6 +58,8 @@ export interface BoardApi {
   loadCampPeople(): Promise<Loaded<CampPerson[]>>;
   loadBoard(boardId: string): Promise<Loaded<{ board: Board; tasks: Task[] }>>;
   loadActivity(boardId: string): Promise<Loaded<ActivityItem[]>>;
+  /** The board's change marker, polled by the store to decide whether to reload the board. */
+  loadBoardChanges(boardId: string): Promise<Loaded<BoardChanges>>;
   loadProjectMembers(boardId: string): Promise<Loaded<ProjectMember[]>>;
   createBoardAction(input: unknown): Promise<ActionOutcome<Board>>;
   updateBoardAction(boardId: string, input: unknown): Promise<ActionOutcome<Board> | BoardConflict>;
@@ -83,6 +95,8 @@ export interface ActionHost {
   /** The latest state (the ref, so a callback sees changes made a moment ago). */
   get(): BoardState;
   notify(text: string, opts?: { tone?: 'error'; action?: { label: string; run: () => void } }): void;
+  /** Records the change revision a board was loaded at, so the next poll reloads only when it moves on. */
+  markSeen(boardId: string, revision: number): void;
 }
 
 /** What a write hands back to the screen that made it. A conflict is not an error: the screen keeps its edit. */
@@ -113,6 +127,8 @@ function conflict(h: ActionHost, boardId: string, text: string): { kind: 'confli
 
 /** Loads one board's columns, tasks, members and activity, and puts them in the state. A board that is no longer visible leaves it. */
 export async function openBoard(h: ActionHost, boardId: string): Promise<boolean> {
+  // The marker is read before the board, so a change made while the board loads is seen by the next poll rather than missed.
+  const marker = await h.api.loadBoardChanges(boardId);
   const [detail, members, activity] = await Promise.all([
     h.api.loadBoard(boardId),
     h.api.loadProjectMembers(boardId),
@@ -133,6 +149,9 @@ export async function openBoard(h: ActionHost, boardId: string): Promise<boolean
     h.notify(LOAD_FAILED, { tone: 'error' });
 
     return false;
+  }
+  if (marker.ok) {
+    h.markSeen(boardId, marker.value.revision);
   }
   h.set(s =>
     withBoardDetail(s, {

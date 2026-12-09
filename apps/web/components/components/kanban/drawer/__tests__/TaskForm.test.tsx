@@ -28,6 +28,7 @@ describe('TaskForm', () => {
   beforeEach(() => {
     h.store = {
       actions: { createTask: vi.fn(() => 't-new'), updateTask: vi.fn() },
+      holdRefresh: () => () => {},
       readOnly: false,
       members: [],
       userById: () => undefined,

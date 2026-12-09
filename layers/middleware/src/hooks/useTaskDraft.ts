@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Priority, Project, Task } from '@buxa/shared';
 import { useStore } from '../providers/store';
 import { useTaskDrawer } from '../providers/TaskDrawerContext';
@@ -10,7 +10,8 @@ import { useUi } from '../providers/UiProvider';
 /**
  * The drawer's form. A new task is held locally until "Create", which saves it on the server. An existing task is saved on each
  * change. A save that the server refuses shows a notice and keeps the field as typed; a stale save (a conflict) keeps the typed value
- * too, and the notice offers a reload. The field values are the person's own state, never replaced by the store.
+ * too, and the notice offers a reload. The field values are the person's own state, never replaced by the store. While the form is
+ * open the store does not reload the board in the background, so a save never goes out against a task the store has replaced.
  * `projects` is the list the task may go to: one project for a board or a saved task, several when the person picks one.
  * With exactly one project it is preselected; otherwise no project is chosen until the person picks one (`project` is null).
  * Choosing a project resets the status to that project's first column.
@@ -20,9 +21,10 @@ export function useTaskDraft(
   projects: readonly Project[],
   defaults?: { columnId?: string; due?: string },
 ) {
-  const { actions, me } = useStore();
+  const { actions, me, holdRefresh } = useStore();
   const { toast } = useUi();
   const { openTask } = useTaskDrawer();
+  useEffect(() => holdRefresh(), [holdRefresh]);
   const isNew = !task;
   const [title, setTitle] = useState(task?.title ?? '');
   const [desc, setDesc] = useState(task?.description ?? '');
