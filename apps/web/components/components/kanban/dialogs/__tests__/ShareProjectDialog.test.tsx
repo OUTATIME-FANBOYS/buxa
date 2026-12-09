@@ -43,7 +43,11 @@ describe('ShareProjectDialog', () => {
         setMemberAccess: vi.fn(() => Promise.resolve({ kind: 'saved', value: null })),
       },
       me: creator,
-      s: makeState({ boards: [board], people: [...fixturePeople, { ...creator, id: 'person-carl', name: 'Carl Outside' }], members: { [board.id]: members } }),
+      s: makeState({
+        boards: [board],
+        people: [...fixturePeople, { ...creator, id: 'person-carl', name: 'Carl Outside' }],
+        members: { [board.id]: members },
+      }),
     };
     anchor = document.body.appendChild(document.createElement('button'));
     root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -54,53 +58,57 @@ describe('ShareProjectDialog', () => {
     document.body.innerHTML = '';
   });
 
-  it('lists each person once, with their access on the same row, and the creator as Owner', () => {
+  it('lists each person once, with their access, and the creator as Owner', () => {
     render(true);
     const rows = [...(list()?.querySelectorAll('li') ?? [])];
     expect(rows).toHaveLength(3);
     expect(rows.map(r => r.querySelector('span')?.textContent?.trim())).toEqual([
-      `${creator.name} · Owner`,
+      `${creator.name} (You)`,
       ana.name,
       bo.name,
     ]);
-    expect(document.querySelectorAll('[aria-label="Matching people"]')).toHaveLength(0);
+    expect(list()?.textContent).toContain('Owner');
   });
-  it('lets an admin change a member to view-only, and saves it', () => {
+
+  it('gives the creator no access menu, and gives each other member one', () => {
     render(true);
-    const select = list()?.querySelector<HTMLSelectElement>('select');
-    expect(select?.value).toBe('edit');
-    act(() => {
-      if (select) {
-        select.value = 'view';
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    });
+    expect(document.querySelectorAll('[aria-label^="Access for"]')).toHaveLength(2);
+    expect(document.querySelector(`[aria-label="Access for ${creator.name}"]`)).toBeNull();
+  });
+
+  it('lets an admin change a member to view-only from the access menu, and saves it', () => {
+    render(true);
+    act(() => document.querySelector<HTMLButtonElement>(`[aria-label="Access for ${ana.name}"]`)?.click());
+    const view = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(el =>
+      el.textContent?.includes('Can view'),
+    );
+    act(() => view?.click());
     expect(actions().setMemberAccess).toHaveBeenCalledWith(board.id, ana.id, 'view');
   });
 
-  it('never offers to change or remove the creator: only the other two rows have a dropdown and a remove button', () => {
+  it('removes a member from the access menu', () => {
     render(true);
-    expect(list()?.querySelectorAll('select')).toHaveLength(2);
-    expect(list()?.querySelectorAll('button')).toHaveLength(2);
+    act(() => document.querySelector<HTMLButtonElement>(`[aria-label="Access for ${bo.name}"]`)?.click());
+    const remove = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(el =>
+      el.textContent?.includes('Remove'),
+    );
+    act(() => remove?.click());
+    expect(actions().removeMember).toHaveBeenCalledWith(board.id, bo.id);
   });
 
   it('adds a camp member found by search', () => {
     const outsider = { ...creator, id: 'person-carl', name: 'Carl Outside' };
     render(true);
     const search = document.querySelector<HTMLInputElement>('input[type="search"]');
-    expect(search).not.toBeNull();
-    if (!search || !outsider) {
-      throw new Error('missing search field or outsider');
+    if (!search) {
+      throw new Error('missing search field');
     }
     act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
-        search,
-        'Carl',
-      );
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, 'Carl');
       search.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const match = document.querySelector<HTMLButtonElement>('[aria-label="Matching people"] button');
-    act(() => match?.click());
+    const add = document.querySelector<HTMLButtonElement>('[aria-label="Matching people"] button');
+    act(() => add?.click());
     expect(actions().addMember).toHaveBeenCalledWith(board.id, outsider.id);
   });
 
@@ -108,7 +116,7 @@ describe('ShareProjectDialog', () => {
     render(false);
     expect(document.querySelector('select')).toBeNull();
     expect(document.querySelector('input')).toBeNull();
-    expect(list()?.querySelectorAll('button')).toHaveLength(0);
+    expect(document.querySelector('[aria-label^="Access for"]')).toBeNull();
     expect(list()?.textContent).toContain(ana.name);
   });
 });
