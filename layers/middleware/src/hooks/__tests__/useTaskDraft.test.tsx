@@ -35,6 +35,15 @@ function PickerProbe() {
   return null;
 }
 
+/** Lets a save that the hook started settle, inside React's act. */
+const settle = () =>
+  act(
+    () =>
+      new Promise<void>(resolve => {
+        setTimeout(resolve, 0);
+      }),
+  );
+
 const actionsMock = () => (h.store as { actions: Record<string, ReturnType<typeof vi.fn>> }).actions;
 
 describe('useTaskDraft', () => {
@@ -48,6 +57,7 @@ describe('useTaskDraft', () => {
       actions: {
         createTask: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeTask({ id: 't-new' }) })),
         updateTask: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeTask() })),
+        openBoard: vi.fn(() => Promise.resolve(true)),
       },
     };
     root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -141,5 +151,75 @@ describe('useTaskDraft', () => {
       await requirePresent(d, 'd').create();
     });
     expect(actionsMock().createTask).toHaveBeenCalledWith('b-b', expect.objectContaining({ columnId: 'c-b1' }));
+  });
+
+  describe('a save that conflicts', () => {
+    const conflict = {
+      kind: 'conflict',
+      currentVersion: 4,
+      task: makeTask({ id: 't-1', version: 4, title: 'Theirs' }),
+    };
+
+    it('keeps the typed title and marks the form as in conflict', async () => {
+      const task = makeTask({ id: 't-1', version: 1, title: 'Old' });
+      actionsMock().updateTask.mockResolvedValueOnce(conflict);
+      renderProbe(<Probe task={task} />);
+      act(() => requirePresent(d, 'd').setTitle('My edit'));
+      act(() => requirePresent(d, 'd').commitTitle());
+      await settle();
+      expect(requirePresent(d, 'd').title).toBe('My edit');
+      expect(requirePresent(d, 'd').save).toEqual({ kind: 'conflict' });
+    });
+
+    it('keeps the typed description and marks the form as in conflict', async () => {
+      const task = makeTask({ id: 't-1', version: 1, description: 'Old' });
+      actionsMock().updateTask.mockResolvedValueOnce(conflict);
+      renderProbe(<Probe task={task} />);
+      act(() => requirePresent(d, 'd').setDesc('My notes'));
+      act(() => requirePresent(d, 'd').commitDesc());
+      await settle();
+      expect(actionsMock().updateTask).toHaveBeenCalledWith(task, { description: 'My notes' });
+      expect(requirePresent(d, 'd').desc).toBe('My notes');
+      expect(requirePresent(d, 'd').save.kind).toBe('conflict');
+    });
+
+    it('clears the conflict once a later save goes through', async () => {
+      const task = makeTask({ id: 't-1', version: 1, title: 'Old' });
+      actionsMock().updateTask.mockResolvedValueOnce(conflict);
+      renderProbe(<Probe task={task} />);
+      act(() => requirePresent(d, 'd').setTitle('Again'));
+      act(() => requirePresent(d, 'd').commitTitle());
+      await settle();
+      act(() => requirePresent(d, 'd').setDesc('Fine'));
+      act(() => requirePresent(d, 'd').commitDesc());
+      await settle();
+      expect(requirePresent(d, 'd').save.kind).toBe('idle');
+    });
+
+    it('a refused save is not a conflict and leaves the form idle', async () => {
+      const task = makeTask({ id: 't-1', version: 1, title: 'Old' });
+      actionsMock().updateTask.mockResolvedValueOnce({ kind: 'refused', message: 'Nope.' });
+      renderProbe(<Probe task={task} />);
+      act(() => requirePresent(d, 'd').setTitle('Typed'));
+      act(() => requirePresent(d, 'd').commitTitle());
+      await settle();
+      expect(requirePresent(d, 'd').save.kind).toBe('idle');
+      expect(requirePresent(d, 'd').title).toBe('Typed');
+    });
+
+    it('reload reloads the task’s board, keeps the typed values, and clears the notice', async () => {
+      const task = makeTask({ id: 't-1', boardId: 'b-a', version: 1, title: 'Old' });
+      actionsMock().updateTask.mockResolvedValueOnce(conflict);
+      renderProbe(<Probe task={task} />);
+      act(() => requirePresent(d, 'd').setTitle('Typed'));
+      act(() => requirePresent(d, 'd').commitTitle());
+      await settle();
+      await act(async () => {
+        await requirePresent(d, 'd').reload();
+      });
+      expect(actionsMock().openBoard).toHaveBeenCalledWith('b-a');
+      expect(requirePresent(d, 'd').save.kind).toBe('idle');
+      expect(requirePresent(d, 'd').title).toBe('Typed');
+    });
   });
 });
