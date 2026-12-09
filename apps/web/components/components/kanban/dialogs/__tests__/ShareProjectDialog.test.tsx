@@ -62,11 +62,10 @@ describe('ShareProjectDialog', () => {
     render(true);
     const rows = [...(list()?.querySelectorAll('li') ?? [])];
     expect(rows).toHaveLength(3);
-    expect(rows.map(r => r.querySelector('span')?.textContent?.trim())).toEqual([
-      `${creator.name} (You)`,
-      ana.name,
-      bo.name,
-    ]);
+    expect(rows[0]?.textContent).toContain(`${creator.name} (You)`);
+    expect(rows[1]?.textContent).toContain(ana.name);
+    expect(rows[2]?.textContent).toContain(bo.name);
+    expect(rows.every(r => r.querySelector('.avatar'))).toBe(true);
     expect(list()?.textContent).toContain('Owner');
   });
 

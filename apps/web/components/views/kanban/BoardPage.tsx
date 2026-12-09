@@ -30,13 +30,8 @@ export function BoardPage({ boardId }: { boardId?: string }) {
   const [filter, setFilter] = useState<Filter>(emptyFilter);
   const [edit, setEdit] = useState(false);
   const [sharing, setSharing] = useState(false);
-  /** The element the share panel opens from: the Share button or the member circles. */
-  const [shareFrom, setShareFrom] = useState<HTMLElement | null>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
-  const openShare = (from: HTMLElement) => {
-    setShareFrom(from);
-    setSharing(true);
-  };
+  const openShare = () => setSharing(true);
   // Only a camp admin or owner manages who is on a project, and only while the camp is open (readOnly covers archived camps too).
   const canManageMembers = !readOnly && (myRole === 'owner' || myRole === 'admin');
   const target = boardId ? s.projects.find(p => p.id === boardId) : project;
@@ -135,19 +130,14 @@ export function BoardPage({ boardId }: { boardId?: string }) {
               type="button"
               className="avatars"
               aria-label={`${members.length} members. Open sharing`}
-              onClick={e => openShare(e.currentTarget)}
+              onClick={openShare}
             >
               {members.slice(0, 5).map(m => (
                 <Avatar key={m.userId} user={m.user} size={24} />
               ))}
+              {members.length > 5 && <span className="avatar avatar-more">+{members.length - 5}</span>}
             </button>
-            <Button
-              ref={shareButton}
-              variant="ghost"
-              size="sm"
-              icon="users"
-              onClick={() => openShare(shareButton.current ?? document.body)}
-            >
+            <Button ref={shareButton} variant="ghost" size="sm" icon="users" onClick={() => openShare()}>
               Share
             </Button>
           </div>
@@ -175,7 +165,7 @@ export function BoardPage({ boardId }: { boardId?: string }) {
         <ShareProjectDialog
           project={target}
           canManage={canManageMembers}
-          anchor={shareFrom}
+          anchor={shareButton.current}
           onClose={() => setSharing(false)}
         />
       )}
