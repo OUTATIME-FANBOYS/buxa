@@ -103,14 +103,16 @@ Rules this gives us:
   their own. That is a decision for then, not now.
 - **Overlap is a database rule**, enforced in `meeting_participants`, so no code path can break it.
 
-Tables to read before deciding:
+What the code shows (step 2, read from the server and web code):
 
-- **`enrolments`** (125 rows, with `series_id`) looks like placement, so it overlaps with `meeting_participants`. Read the code that
-  writes it before choosing whether it folds in or goes.
-- **`memberships`** (41 rows, with a `session_id` and a plan) may be purchase-like, or a separate camp membership. Read before deciding
-  (see the `member` decision in section 1).
-- **`assignments`** (0 rows) is staff on a class (teacher, room, group). It keys on the class, not the session, once classes sit inside
-  sessions.
+- **`enrolments`** (125 rows: 86 enrolled, 3 waitlisted, 36 cancelled) is the seat table. Registration, seat holds, class capacity,
+  waitlists and attendance all read it, and it carries `series_id`. It is not a small placement table, so folding it into
+  participation is a large change touching most of the registration and class code. Plan: keep it as the seat record for a purchase
+  at launch, and retire it only once `meeting_participants` covers every read. Do not rename it in the same step.
+- **`memberships`** (41 rows) is a camp season pass: 40 rows are the "Season pass" plan with no session attached. It is not a session
+  purchase. It stays a membership, which settles the `camp_memberships` name (section 1).
+- **`assignments`** (0 rows) is keyed on `session_id` in the attendance and group code, and the class-deletion code counts it by
+  session. Moving it to the class touches those reads as well.
 
 ## 7. Order of work
 
@@ -126,12 +128,16 @@ Tables to read before deciding:
 6. **Camp-first keys and time-ordered IDs** for new tables. Needs step 5 first.
 7. **Partitioning** (section 5) once production sizes are known.
 
-## Decisions needed
+## Decisions
 
-1. Is `member` split into `camp_staff` and `camp_memberships` (section 1)?
-2. Is the "session" a camp sells the same thing as the "session" the code calls a dated run of a class? The code's `sessions` table
-   becomes `class_meetings`, and the top level is `session`. Confirm the vocabulary before renaming (section 6).
-3. Is `class_series` removed, with its weekday pattern moved onto the class (section 4)?
-4. Is `assignments` the one table for teacher links (section 4)?
-5. Launch with whole-session purchases only, with custom choice to follow (section 6)?
-6. Go ahead with the camp rename as its own branch after steps 3 and 4 (section 7)?
+Decided:
+
+1. `member` splits into `camp_staff` and `camp_memberships`. `memberships` is the season pass, and `camp_memberships` is accurate.
+2. **Recommended, for you to confirm:** `session` is the top-level thing a camp sells, with its price, dates and seats. The current
+   `sessions` table (a dated run of a class) becomes `class_meetings`. This matches the UI you built, and camp language.
+3. `class_series` is removed, and its weekday pattern moves onto the class.
+4. **Recommended, for you to confirm:** `assignments` is the one table for people placed on a class (teacher, room, group), keyed on
+   `class_id`. Its one row in `session_instructors` moves into it, and `session_instructors` is dropped. This touches the attendance
+   and group reads that use `session_id` today, so it is part of the lifecycle step.
+5. Launch with whole-session purchases only, with custom choice to follow.
+6. The camp rename is its own branch, after the lifecycle step and the duplicates step.
