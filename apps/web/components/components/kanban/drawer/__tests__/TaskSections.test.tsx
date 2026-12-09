@@ -17,6 +17,9 @@ describe('TaskSections', () => {
     const order = ['>Subtasks</h3>', 'role="tablist"'].map(s => html.indexOf(s));
     expect(order.every(i => i >= 0)).toBe(true);
     expect(order[0]).toBeLessThan(order[1]);
-    expect(html).not.toContain('Attachments');
+    // Attachments are not built yet: the section shows, with its control disabled and marked not yet implemented.
+    expect(html).toContain('Attachments');
+    expect(html).toContain('Not yet implemented');
+    expect(html).toMatch(/<button[^>]*disabled[\s\S]*?Add file<\/button>/);
   });
 });

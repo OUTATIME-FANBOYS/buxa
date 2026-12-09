@@ -1,4 +1,5 @@
 import type { Task } from '@buxa/shared';
+import { AttachmentsPlaceholder } from './AttachmentsPlaceholder';
 import { Discussion } from './Discussion';
 import { SubtaskList } from './SubtaskList';
 
@@ -15,6 +16,7 @@ export function TaskSections({ task, ro, members, userById }: TaskSectionsProps)
     <>
       <SubtaskList task={task} ro={ro} />
       <Discussion task={task} ro={ro} members={members} userById={userById} />
+      <AttachmentsPlaceholder />
     </>
   );
 }
