@@ -166,18 +166,22 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
 }
 
 /**
- * The board's change marker, in one query. Every change writes an activity line in its own transaction, so the newest line gives the
- * time of the last change and the number of lines counts the changes. A board with no lines (or one not visible) reads as no changes.
+ * The board's change marker, in one query. The board row carries it: a revision that goes up on every write to the board or anything on
+ * it (migration 0014 keeps it with triggers), and the time of the last write. A board not visible to the reader has no row here, so it
+ * reads as no changes.
  */
 export async function readBoardChanges(db: PoolClient, boardId: string): Promise<BoardChanges> {
   const row = (
-    await db.query<{ changed_at: Date | null; revision: number }>(
-      `SELECT max(at) AS changed_at, count(*)::int AS revision FROM board_activity WHERE board_id = $1`,
+    await db.query<{ changed_at: Date | null; revision: string }>(
+      `SELECT changed_at, revision::text AS revision FROM boards WHERE id = $1`,
       [boardId],
     )
   ).rows[0];
+  if (!row) {
+    return { changedAt: null, revision: 0 };
+  }
 
-  return { changedAt: row.changed_at ? iso(row.changed_at) : null, revision: row.revision };
+  return { changedAt: row.changed_at ? iso(row.changed_at) : null, revision: Number(row.revision) };
 }
 
 /** The board a task is on, or throws TaskNotFoundError. Used to check a task before a write. */

@@ -44,6 +44,7 @@ describe('useTaskDraft', () => {
     vi.clearAllMocks();
     h.store = {
       me: fixturePeople[0],
+      holdRefresh: () => () => {},
       actions: {
         createTask: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeTask({ id: 't-new' }) })),
         updateTask: vi.fn(() => Promise.resolve({ kind: 'saved', value: makeTask() })),

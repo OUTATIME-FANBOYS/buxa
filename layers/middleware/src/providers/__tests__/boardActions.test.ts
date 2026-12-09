@@ -16,6 +16,7 @@ function harness(initial: BoardState, api = fakeBoardApi({ boards: initial.proje
     },
     get: () => state,
     notify,
+    markSeen: vi.fn(),
   };
 
   return { actions: createBoardActions(host), api, notify, read: () => state };
