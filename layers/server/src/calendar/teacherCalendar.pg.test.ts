@@ -191,13 +191,13 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
 
   it('a teacher cannot read or write another teacher’s link, even in the same camp', async () => {
     await withOrg(pool, teacherA.userId, fx.orgA, async db => {
-      const own = await db.query<{ user_id: string }>('SELECT user_id FROM member_calendar_tokens');
+      const own = await db.query<{ user_id: string }>('SELECT user_id FROM calendar_tokens WHERE user_id IS NOT NULL');
       expect(own.rows.map(r => r.user_id)).toEqual([teacherA.userId]);
     });
 
     await expect(
       withOrg(pool, teacherA.userId, fx.orgA, db =>
-        db.query(`INSERT INTO member_calendar_tokens (org_id, user_id, token_hash) VALUES ($1, $2, $3)`, [
+        db.query(`INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, $2, $3)`, [
           fx.orgA,
           teacherA2.userId,
           tokenHash(),
@@ -206,7 +206,7 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
     ).rejects.toThrow(/row-level security/);
     await expect(
       withOrg(pool, teacherA.userId, fx.orgA, db =>
-        db.query(`UPDATE member_calendar_tokens SET token_hash = $1 WHERE user_id = $2`, [
+        db.query(`UPDATE calendar_tokens SET token_hash = $1 WHERE user_id = $2`, [
           tokenHash(),
           teacherA2.userId,
         ]),
