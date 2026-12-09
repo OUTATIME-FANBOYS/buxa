@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Menu, Popover } from '@/components/components';
 import { Button, Icon } from '@/components/atoms';
+import { PersonAvatar } from '@/components/elements';
 import { useStore } from '@buxa/middleware/providers/providers';
 import type { Project } from '@buxa/shared';
 
@@ -87,7 +88,10 @@ export function ShareProjectDialog({
                     key={p.id}
                     className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-[var(--s2)] buxa:px-[var(--s2)] buxa:py-[4px]"
                   >
-                    <span className="buxa:truncate">{p.name}</span>
+                    <span className="buxa:flex buxa:items-center buxa:gap-[var(--s2)] buxa:min-w-0">
+                      <PersonAvatar size={24} />
+                      <span className="buxa:truncate">{p.name}</span>
+                    </span>
                     {added ? (
                       <span className="buxa:inline-flex buxa:items-center buxa:gap-[4px] buxa:text-[length:var(--fs-s)] buxa:text-[var(--status-green)]">
                         <Icon name="check" size={14} />
@@ -141,9 +145,12 @@ export function ShareProjectDialog({
 
                 return (
                   <li key={m.personId} className="buxa:flex buxa:items-center buxa:gap-[var(--s2)]">
-                    <span className="buxa:flex-1 buxa:min-w-0 buxa:truncate">
-                      {m.name}
-                      {isMe && <span className="field-hint"> (You)</span>}
+                    <span className="buxa:flex buxa:flex-1 buxa:items-center buxa:gap-[var(--s2)] buxa:min-w-0">
+                      <PersonAvatar size={24} />
+                      <span className="buxa:truncate">
+                        {m.name}
+                        {isMe && <span className="field-hint"> (You)</span>}
+                      </span>
                     </span>
                     {isCreator || !canManage ? (
                       <span className="field-hint">{isCreator ? 'Owner' : current}</span>
