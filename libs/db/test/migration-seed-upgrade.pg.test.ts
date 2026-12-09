@@ -128,6 +128,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0013_owner_sees_all_projects.sql',
       '0014_board_revision.sql',
       '0015_foreign_key_indexes.sql',
+      '0016_meeting_participation.sql',
     ]);
   });
 
@@ -486,6 +487,89 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
        SELECT $1::uuid, $2::uuid, series_id, $3::uuid, 'enrolled' FROM sessions WHERE id = $2::uuid`,
       [orgId, session.rows[0].id, childC],
     );
+  });
+
+  it('refuses a meeting for a child that overlaps one they are already scheduled in, unless the enrolment is overridden', async () => {
+    if (!handle) {
+      return;
+    }
+    const pool = handle.pool;
+    const pottery = await pool.query<{ id: string }>(
+      `INSERT INTO classes (org_id, name) VALUES ($1, 'Pottery participants') RETURNING id`,
+      [orgId],
+    );
+    const potteryMeeting = await pool.query<{ id: string }>(
+      `INSERT INTO sessions (org_id, class_id, name, capacity, location, starts_at, ends_at)
+       VALUES ($1, $2, 'Pottery participants', 10, 'Wheel room', '2027-04-05 10:30+00', '2027-04-05 11:30+00') RETURNING id`,
+      [orgId, pottery.rows[0].id],
+    );
+    // A meeting of the seeded series that overlaps the pottery meeting: the child is scheduled there through enrolmentA.
+    const seriesMeeting = await pool.query<{ id: string }>(
+      `SELECT id FROM sessions
+        WHERE org_id = $1 AND series_id = $2 AND status = 'active'
+          AND tstzrange(starts_at, ends_at) && tstzrange('2027-04-05 10:30+00', '2027-04-05 11:30+00')
+        LIMIT 1`,
+      [orgId, seriesId],
+    );
+    const enrolment = await pool.query<{ id: string }>(
+      `SELECT id FROM enrolments WHERE org_id = $1 AND person_id = $2 AND status = 'enrolled'`,
+      [orgId, childA],
+    );
+    expect(seriesMeeting.rows).toHaveLength(1);
+    await pool.query(
+      `INSERT INTO meeting_participants (org_id, meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4)`,
+      [orgId, seriesMeeting.rows[0].id, childA, enrolment.rows[0].id],
+    );
+
+    await expect(
+      pool.query(
+        `INSERT INTO meeting_participants (org_id, meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4)`,
+        [orgId, potteryMeeting.rows[0].id, childA, enrolment.rows[0].id],
+      ),
+    ).rejects.toMatchObject({ code: '23514', constraint: 'meeting_participants_overlap' });
+
+    await pool.query(
+      `UPDATE enrolments SET overridden = true, override_reason = 'Parent asked for both' WHERE id = $1`,
+      [enrolment.rows[0].id],
+    );
+    try {
+      await pool.query(
+        `INSERT INTO meeting_participants (org_id, meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4)`,
+        [orgId, potteryMeeting.rows[0].id, childA, enrolment.rows[0].id],
+      );
+    } finally {
+      await pool.query(`DELETE FROM meeting_participants WHERE org_id = $1 AND meeting_id = $2 AND person_id = $3`, [
+        orgId,
+        potteryMeeting.rows[0].id,
+        childA,
+      ]);
+      await pool.query(`UPDATE enrolments SET overridden = false, override_reason = NULL WHERE id = $1`, [
+        enrolment.rows[0].id,
+      ]);
+    }
+  });
+
+  it('records attendance only for a child who is scheduled in that meeting', async () => {
+    if (!handle) {
+      return;
+    }
+    const pool = handle.pool;
+    const scheduled = await pool.query<{ id: string }>(
+      `SELECT meeting_id AS id FROM meeting_participants WHERE org_id = $1 AND person_id = $2 LIMIT 1`,
+      [orgId, childA],
+    );
+    expect(scheduled.rows).toHaveLength(1);
+    await pool.query(
+      `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status) VALUES ($1, $2, $3, 'present')`,
+      [orgId, scheduled.rows[0].id, childA],
+    );
+
+    await expect(
+      pool.query(
+        `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status) VALUES ($1, $2, $3, 'present')`,
+        [orgId, laterOccurrence, childB],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
   });
 });
 
