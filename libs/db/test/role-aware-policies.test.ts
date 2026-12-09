@@ -262,7 +262,9 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
         randomBytes(32),
       ]);
       for (const [label, id] of everyone()) {
-        expect(await attempt(id, `SELECT 1 FROM calendar_tokens WHERE user_id IS NULL`), label).toBe(isWriter(label) ? 1 : 0);
+        expect(await attempt(id, `SELECT 1 FROM calendar_tokens WHERE user_id IS NULL`), label).toBe(
+          isWriter(label) ? 1 : 0,
+        );
         expect(
           await attempt(id, `UPDATE calendar_tokens SET token_hash = $1 WHERE org_id = $2 AND user_id IS NULL`, [
             randomBytes(32),
@@ -273,10 +275,11 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
       }
       await pool.query(`DELETE FROM calendar_tokens WHERE org_id = $1 AND user_id IS NULL`, [camp]);
       for (const [label, id] of everyone()) {
-        const insert = await attempt(id, `INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)`, [
-          camp,
-          randomBytes(32),
-        ]);
+        const insert = await attempt(
+          id,
+          `INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)`,
+          [camp, randomBytes(32)],
+        );
         if (isWriter(label)) {
           expect(insert, label).toBe(1);
           await pool.query(`DELETE FROM calendar_tokens WHERE org_id = $1 AND user_id IS NULL`, [camp]);

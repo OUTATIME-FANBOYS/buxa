@@ -99,7 +99,10 @@ describe.skipIf(!url)('cancelled days are left out of the class lists and feeds 
       user,
       teacherToken,
     ]);
-    await pool.query(`INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)`, [org, campToken]);
+    await pool.query(`INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)`, [
+      org,
+      campToken,
+    ]);
 
     await pool.query(
       `UPDATE sessions SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Rain' WHERE id = $1`,

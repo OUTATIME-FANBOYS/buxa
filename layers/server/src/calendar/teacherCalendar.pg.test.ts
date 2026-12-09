@@ -206,10 +206,7 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
     ).rejects.toThrow(/row-level security/);
     await expect(
       withOrg(pool, teacherA.userId, fx.orgA, db =>
-        db.query(`UPDATE calendar_tokens SET token_hash = $1 WHERE user_id = $2`, [
-          tokenHash(),
-          teacherA2.userId,
-        ]),
+        db.query(`UPDATE calendar_tokens SET token_hash = $1 WHERE user_id = $2`, [tokenHash(), teacherA2.userId]),
       ),
     ).resolves.toMatchObject({ rowCount: 0 });
     expect(await names(hashA2)).toEqual(['Painting', 'Pottery']);
