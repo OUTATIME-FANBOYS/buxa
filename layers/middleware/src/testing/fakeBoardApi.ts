@@ -38,6 +38,7 @@ export function fakeBoardApi(data: FakeData = {}) {
     loadActivity: vi.fn((boardId: string) =>
       Promise.resolve({ ok: true as const, value: activity.filter(a => a.boardId === boardId) }),
     ),
+    loadBoardChanges: vi.fn(() => Promise.resolve({ ok: true as const, value: { changedAt: null, revision: 0 } })),
     loadProjectMembers: vi.fn((boardId: string) =>
       Promise.resolve({ ok: true as const, value: members[boardId] ?? [] }),
     ),

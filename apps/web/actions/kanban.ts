@@ -28,6 +28,7 @@ import { loadBoards as loadBoardsImpl } from '@buxa/server/composers/operations/
 import { loadCampPeople as loadCampPeopleImpl } from '@buxa/server/composers/operations/kanban/loadCampPeople';
 import { loadBoard as loadBoardImpl } from '@buxa/server/composers/operations/kanban/loadBoard';
 import { loadActivity as loadActivityImpl } from '@buxa/server/composers/operations/kanban/loadActivity';
+import { loadBoardChanges as loadBoardChangesImpl } from '@buxa/server/composers/operations/kanban/loadBoardChanges';
 import {
   loadProjectMembers as loadProjectMembersImpl,
   addProjectMemberAction as addProjectMemberActionImpl,
@@ -52,6 +53,10 @@ export async function loadBoard(...args: Parameters<typeof loadBoardImpl>) {
 
 export async function loadActivity(...args: Parameters<typeof loadActivityImpl>) {
   return loadActivityImpl(...args);
+}
+
+export async function loadBoardChanges(...args: Parameters<typeof loadBoardChangesImpl>) {
+  return loadBoardChangesImpl(...args);
 }
 
 export async function createBoardAction(...args: Parameters<typeof createBoardActionImpl>) {

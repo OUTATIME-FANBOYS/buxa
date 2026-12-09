@@ -13,10 +13,13 @@ import { useUi } from '../providers/UiProvider';
  * and every column also has Move left/right in its menu. The drag state is one reducer (state/boardDnd).
  */
 export function useBoardDnd(project: Project, tasks: Task[], manual: boolean) {
-  const { actions } = useStore();
+  const { actions, holdRefresh } = useStore();
   const { toast } = useUi();
   const [dnd, dispatch] = useReducer(boardDndReducer, idleDnd);
   const scroller = useRef<HTMLDivElement>(null);
+  // A drag holds the board still: a background reload would move the cards out from under the pointer.
+  const dragging = dnd.mode !== 'idle';
+  useEffect(() => (dragging ? holdRefresh() : undefined), [dragging, holdRefresh]);
 
   // The drag reads the latest values when the pointer moves. A layout effect refreshes them before the browser paints,
   // and never during render, so an abandoned render cannot leave a stale value behind.

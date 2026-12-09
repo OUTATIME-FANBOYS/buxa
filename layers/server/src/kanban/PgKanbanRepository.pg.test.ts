@@ -300,7 +300,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
       }
     });
 
-    it('reads the change marker from the activity log: the newest line time and the count of lines', async () => {
+    it('reads the change marker from the board row: a revision that goes up on every write, and the time of the last one', async () => {
       const fx = await createFixture(pool);
       try {
         const board = await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
@@ -317,18 +317,53 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         await fx.repo.addComment(fx.actor, task.id, { body: 'One more change' });
 
         const marker = await fx.repo.boardChanges(fx.actor.userId, fx.actor.orgId, board.id);
-        const direct = (
+        const row = (
           await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
-            db.query<{ changed_at: Date; revision: number }>(
-              `SELECT max(at) AS changed_at, count(*)::int AS revision FROM board_activity WHERE board_id = $1`,
+            db.query<{ changed_at: Date; revision: string }>(
+              `SELECT changed_at, revision::text AS revision FROM boards WHERE id = $1`,
               [board.id],
             ),
           )
         ).rows[0];
 
-        expect(marker.revision).toBe(3);
-        expect(marker.revision).toBe(direct.revision);
-        expect(marker.changedAt).toBe(direct.changed_at.toISOString());
+        expect(marker.revision).toBe(Number(row?.revision));
+        expect(marker.revision).toBeGreaterThan(0);
+        expect(marker.changedAt).toBe(row?.changed_at.toISOString());
+      } finally {
+        await fx.close();
+      }
+    });
+
+    it('moves the marker for a subtask change that writes no activity line, and not for a save that changes nothing', async () => {
+      const fx = await createFixture(pool);
+      try {
+        const board = await fx.repo.createBoard(fx.actor, { name: 'Camp B', description: '', deadline: null });
+        const todo = board.columns.find(c => c.name === 'To Do')?.id ?? '';
+        const task = await fx.repo.createTask(fx.actor, board.id, {
+          columnId: todo,
+          title: 'Quiet',
+          description: '',
+          priority: 'medium',
+          assigneeId: null,
+          start: null,
+          due: null,
+        });
+        const revisionOf = async () => (await fx.repo.boardChanges(fx.actor.userId, fx.actor.orgId, board.id)).revision;
+
+        const before = await revisionOf();
+        await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
+          db.query(`INSERT INTO subtasks (org_id, task_id, title) VALUES ($1, $2, 'Check the fence')`, [
+            fx.actor.orgId,
+            task.id,
+          ]),
+        );
+        const afterSubtask = await revisionOf();
+        expect(afterSubtask).toBeGreaterThan(before);
+
+        await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
+          db.query(`UPDATE tasks SET title = title WHERE id = $1`, [task.id]),
+        );
+        expect(await revisionOf()).toBe(afterSubtask);
       } finally {
         await fx.close();
       }

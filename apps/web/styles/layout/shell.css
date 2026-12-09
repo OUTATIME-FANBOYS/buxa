@@ -330,6 +330,28 @@
 }
 .avatars {
   display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.avatars:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Each circle gets a ring in the page colour, so overlapping members read as separate round avatars. */
+.avatars .avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+/* The overflow count: members past the five shown. */
+.avatars .avatar-more {
+  background: var(--line);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 600;
 }
 .avatars .avatar {
   margin-left: -4px;

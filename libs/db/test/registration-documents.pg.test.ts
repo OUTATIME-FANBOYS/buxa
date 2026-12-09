@@ -84,6 +84,10 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0011_project_access.sql',
       '0012_project_access_update.sql',
       '0013_owner_sees_all_projects.sql',
+      '0014_board_revision.sql',
+      '0015_foreign_key_indexes.sql',
+      '0016_meeting_participation.sql',
+      '0017_calendar_tokens.sql',
     ]);
   });
 

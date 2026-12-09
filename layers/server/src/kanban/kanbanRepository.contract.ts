@@ -614,26 +614,25 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
     it('moves the board marker after a comment, a task move and a column change', async () => {
       const board = await newBoard();
       const start = await markerOf(board);
-      expect(start.revision).toBe(1);
       expect(start.changedAt).not.toBeNull();
 
       const todo = columnNamed(board, 'To Do');
       const task = await fx.repo.createTask(fx.actor, board.id, taskInput(todo.id));
       const afterTask = await markerOf(board);
-      expect(afterTask.revision).toBe(2);
+      expect(afterTask.revision).toBeGreaterThan(start.revision);
 
       await fx.repo.addComment(fx.actor, task.id, { body: 'Confirmed' });
       const afterComment = await markerOf(board);
-      expect(afterComment.revision).toBe(3);
+      expect(afterComment.revision).toBeGreaterThan(afterTask.revision);
       expect(isAtOrAfter(afterComment.changedAt, afterTask.changedAt)).toBe(true);
 
       await fx.repo.updateTask(fx.actor, task.id, { expectedVersion: 1, columnId: columnNamed(board, 'Done').id });
       const afterMove = await markerOf(board);
-      expect(afterMove.revision).toBe(4);
+      expect(afterMove.revision).toBeGreaterThan(afterComment.revision);
 
       await fx.repo.updateColumn(fx.actor, todo.id, { expectedVersion: 1, name: 'Next up' });
       const afterColumn = await markerOf(board);
-      expect(afterColumn.revision).toBe(5);
+      expect(afterColumn.revision).toBeGreaterThan(afterMove.revision);
       expect(isAtOrAfter(afterColumn.changedAt, afterMove.changedAt)).toBe(true);
     });
 

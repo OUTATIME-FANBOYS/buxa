@@ -23,6 +23,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
   const [desc, setDesc] = useState(project?.description ?? '');
   const [deadline, setDeadline] = useState(project?.deadline ?? '');
   const [err, setErr] = useState<string | null>(null);
+  const [deadlineErr, setDeadlineErr] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,11 +33,14 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
     if (name.length > 120) {
       return setErr('Keep the name to 120 characters or fewer.');
     }
+    if (!deadline) {
+      return setDeadlineErr('Choose a deadline for the project.');
+    }
     if (project) {
       const saved = await actions.updateBoard(project, {
         name: name.trim(),
         description: desc.trim(),
-        deadline: deadline || null,
+        deadline,
       });
       if (saved.kind === 'saved') {
         toast('Project updated');
@@ -48,7 +52,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
     const saved = await actions.createBoard({
       name: name.trim(),
       description: desc.trim(),
-      deadline: deadline || null,
+      deadline,
     });
     if (saved.kind === 'saved') {
       router.push(boardPath(saved.value.id));
@@ -62,6 +66,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
       <form onSubmit={e => void submit(e)} className="stack" noValidate>
         <TextField
           label="Name"
+          isRequired
           error={err}
           value={name}
           onChange={value => {
@@ -80,7 +85,16 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
             placeholder="What is this project for?"
           />
         </Field>
-        <DatePicker label="Deadline" value={deadline} onChange={value => setDeadline(value ?? '')} />
+        <DatePicker
+          label="Deadline"
+          isRequired
+          value={deadline}
+          error={deadlineErr}
+          onChange={value => {
+            setDeadline(value ?? '');
+            setDeadlineErr(null);
+          }}
+        />
         <div className="row-end">
           <Button type="button" onClick={onClose}>
             Cancel
