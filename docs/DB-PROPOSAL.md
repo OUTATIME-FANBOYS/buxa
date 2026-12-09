@@ -57,9 +57,9 @@ applied are never edited. The rename ships with its tests in one branch.
   only by owner. Proposal: one table with an owner column. Both are nearly empty today, so the merge is cheap now.
 - **Age, capacity and ratio fields** repeat on `classes`, `class_series` and `groups`. `class_series` has 1,596 rows for 623 classes.
   Proposal: decide whether a series is needed at all, or whether its dates belong on the class. **Decision needed.**
-- **`assignments` and `session_instructors`** both link a person to a session. `assignments` already has a role column, so teacher
-  links probably belong there. `session_instructors` has one row and `assignments` has none, so check which one the code reads before
-  choosing. **Decision needed.**
+- **`assignments` and `session_instructors`** both link a person to a session, but they mean different things. `assignments` is a
+  camper placement in a group and room; `session_instructors` is staff on a class. Teacher links stay in `session_instructors` (see
+  decision 4).
 
 ## 5. Scale and latency
 
