@@ -40,8 +40,8 @@ export class PgCalendarRepository implements CalendarRepository {
   saveTokenHash(actor: Actor, hash: Buffer): Promise<void> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       await db.query(
-        `INSERT INTO camp_calendar_tokens (org_id, token_hash) VALUES ($1, $2)
-         ON CONFLICT (org_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, created_at = now()`,
+        `INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)
+         ON CONFLICT (org_id) WHERE user_id IS NULL DO UPDATE SET token_hash = EXCLUDED.token_hash, created_at = now()`,
         [actor.orgId, hash],
       );
       // The audit entry records that the token changed, never the token or its hash.
@@ -84,8 +84,8 @@ export class PgCalendarRepository implements CalendarRepository {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       // The row is the signed-in person's own (row-level security checks user_id), so one teacher cannot replace another's link.
       await db.query(
-        `INSERT INTO member_calendar_tokens (org_id, user_id, token_hash) VALUES ($1, $2, $3)
-         ON CONFLICT (org_id, user_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, created_at = now()`,
+        `INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, $2, $3)
+         ON CONFLICT (org_id, user_id) WHERE user_id IS NOT NULL DO UPDATE SET token_hash = EXCLUDED.token_hash, created_at = now()`,
         [actor.orgId, actor.userId, hash],
       );
       // The audit entry records that the person's link changed, never the token or its hash.
