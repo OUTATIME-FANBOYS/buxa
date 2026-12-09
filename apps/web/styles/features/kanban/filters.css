@@ -108,6 +108,14 @@
   border-radius: 50%;
   flex: none;
 }
+/* The share dropdown's access menu is a compact control, not a form field: about the height of a row. */
+.share-pop .select-field__input {
+  height: 30px;
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 13px;
+}
 .filter-soon {
   display: inline-flex;
   align-items: center;

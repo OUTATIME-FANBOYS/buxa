@@ -55,7 +55,14 @@ export function ShareProjectDialog({
 
   return (
     anchor && (
-      <Popover anchor={anchor} onClose={onClose} align="end" width={320} label={`Share “${project.name}”`}>
+      <Popover
+        anchor={anchor}
+        onClose={onClose}
+        align="end"
+        width={320}
+        label={`Share “${project.name}”`}
+        className="share-pop"
+      >
         <div className="buxa:grid buxa:gap-[var(--s3)] buxa:p-[var(--s3)]">
           {canManage && (
             <input
@@ -69,71 +76,80 @@ export function ShareProjectDialog({
           )}
 
           {matches.length > 0 && (
-            <ul aria-label="Matching people" className="buxa:grid buxa:gap-[2px] buxa:list-none buxa:m-0 buxa:p-0">
-              {matches.map(p => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    className="buxa:w-full buxa:text-left buxa:px-[var(--s2)] buxa:py-[5px] buxa:rounded-[var(--r-1)] buxa:hover:bg-[var(--hover)]"
-                    onClick={() => {
-                      setQuery('');
-                      void save(actions.addMember(project.id, p.id));
-                    }}
-                  >
-                    {p.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="buxa:grid buxa:gap-[var(--s1)]">
+              <span className="field-label">Add to project</span>
+              <ul aria-label="Matching people" className="buxa:grid buxa:gap-[2px] buxa:list-none buxa:m-0 buxa:p-0">
+                {matches.map(p => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      className="buxa:flex buxa:w-full buxa:items-center buxa:justify-between buxa:text-left buxa:px-[var(--s2)] buxa:py-[5px] buxa:rounded-[var(--r-1)] buxa:hover:bg-[var(--hover)]"
+                      onClick={() => {
+                        setQuery('');
+                        void save(actions.addMember(project.id, p.id));
+                      }}
+                    >
+                      <span>{p.name}</span>
+                      <span className="buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--accent)]">
+                        Add
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
-          <ul
-            aria-label="People with access"
-            className="buxa:grid buxa:gap-[var(--s2)] buxa:list-none buxa:m-0 buxa:p-0"
-          >
-            {members.map(m => {
-              const isCreator = m.role === 'creator';
-              const readOnly = isCreator || !canManage;
+          <div className="buxa:grid buxa:gap-[var(--s1)]">
+            <span className="field-label">On this project</span>
+            <ul
+              aria-label="People with access"
+              className="buxa:grid buxa:gap-[var(--s2)] buxa:list-none buxa:m-0 buxa:p-0"
+            >
+              {members.map(m => {
+                const isCreator = m.role === 'creator';
+                const readOnly = isCreator || !canManage;
 
-              return (
-                <li key={m.personId} className="buxa:flex buxa:items-center buxa:gap-[var(--s2)]">
-                  <span className="buxa:flex-1 buxa:min-w-0 buxa:truncate">
-                    {m.name}
-                    {isCreator && <span className="field-hint"> · Owner</span>}
-                  </span>
-                  {readOnly ? (
-                    <span className="field-hint">
-                      {isCreator ? 'Always edits' : m.access === 'edit' ? 'Can edit' : 'Can view'}
+                return (
+                  <li key={m.personId} className="buxa:flex buxa:items-center buxa:gap-[var(--s2)]">
+                    <span className="buxa:flex-1 buxa:min-w-0 buxa:truncate">
+                      {m.name}
+                      {isCreator && <span className="field-hint"> · Owner</span>}
                     </span>
-                  ) : (
-                    <>
-                      <Select
-                        label={`Access for ${m.name}`}
-                        hideLabel
-                        options={ACCESS_OPTIONS}
-                        value={m.access}
-                        onChange={value => {
-                          if (value === 'edit' || value === 'view') {
-                            void save(actions.setMemberAccess(project.id, m.personId, value));
-                          }
-                        }}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        iconOnly
-                        icon="trash"
-                        aria-label={`Remove ${m.name}`}
-                        onClick={() => void save(actions.removeMember(project.id, m.personId))}
-                      />
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                    {readOnly ? (
+                      <span className="field-hint">
+                        {isCreator ? 'Always edits' : m.access === 'edit' ? 'Can edit' : 'Can view'}
+                      </span>
+                    ) : (
+                      <>
+                        <Select
+                          label={`Access for ${m.name}`}
+                          hideLabel
+                          options={ACCESS_OPTIONS}
+                          value={m.access}
+                          onChange={value => {
+                            if (value === 'edit' || value === 'view') {
+                              void save(actions.setMemberAccess(project.id, m.personId, value));
+                            }
+                          }}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon="trash"
+                          aria-label={`Remove ${m.name}`}
+                          onClick={() => void save(actions.removeMember(project.id, m.personId))}
+                        />
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
 
-          <p className="field-hint buxa:m-0">
+          <p className="buxa:m-0 buxa:text-[length:var(--fs-xs,12px)] buxa:text-[var(--text-3)]">
             Only the people here can see this project. Admins and owners always can.
           </p>
 
