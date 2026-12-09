@@ -71,17 +71,67 @@ applied are never edited. The rename ships with its tests in one branch.
 - **Sharding: not yet.** Camp-first keys and indexes are what make sharding by camp possible later. Sharding now adds cost with no
   measured need.
 
-## 6. Order of work
+## 6. Enrolment lifecycle: purchase is not participation
 
-1. **Foreign-key indexes** (migration `0015`, test). Low risk, no behaviour change. In progress.
-2. **Duplicates and overlaps** (section 4). Needs the three decisions above.
-3. **Camp naming** (section 1). Large: touches migrations, functions, policies, code and tests. Own branch, own review.
-4. **Camp-first keys and time-ordered IDs** for new tables. Needs step 3 first.
-5. **Partitioning** (section 5) once production sizes are known.
+Two concepts that the database currently mixes must be separate tables:
+
+- **Purchase:** what the camper paid for. One per camper per session. Holds the price, discount and payment status. It never changes
+  when the schedule changes.
+- **Participation:** where the camper actually is. One row per camper per class meeting. It is derived from the camper's enrolment
+  lines, and it is what attendance and check-in refer to.
+
+Lifecycle, with the table each step writes to:
+
+| Step | Writes to | Notes |
+|---|---|---|
+| 1. Parent registers | `registrations` | The application form. Exists today (333 rows). |
+| 2. Seat reserved at checkout | `seat_holds` | Temporary, expires. Exists today (396 rows). |
+| 3. Payment | `purchases` (renamed from `session_purchases`) | One per camper per session. Price and discount snapshot. Payment status moves here from `registration_classes`, since money is per session at launch. |
+| 4. Camper assigned to classes | `enrolment_lines` (renamed from `registration_classes`) | One line per class the purchase covers. At launch, every class in the session is added automatically. The line holds no money. |
+| 5. Schedule generated | `class_meetings` (renamed from `sessions`) | One row per class per date, from the class's weekday pattern. |
+| 6. Participation derived | `meeting_participants` (new) | One row per camper per meeting, created from the camper's enrolment lines. A trigger rejects a row whose time overlaps another meeting the camper already has. |
+| 7. Attendance | `meeting_attendance` (new) | Did the camper attend this meeting. Separate from the gate. |
+| 8. Check-in and out | `check_ins` (exists, 16 rows) | Arrival and departure at the gate, per day. Not the same as class attendance. |
+| 9. Notifications | `notifications` (exists) | Driven by events from steps 3 to 8, not written by hand. |
+| 10. Reporting | views over the tables above | Read-only. Reports never read the purchase to answer a schedule question, or the schedule to answer a money question. |
+
+Rules this gives us:
+
+- **Launch sells whole sessions**, so the purchase creates all its enrolment lines at once. **Custom choice later** adds lines one by
+  one, with the same overlap check. The structure supports it now, and no table changes when it ships.
+- **Seats are counted on the purchase** at launch. When custom choice ships, seats move to the line for classes that have a limit of
+  their own. That is a decision for then, not now.
+- **Overlap is a database rule**, enforced in `meeting_participants`, so no code path can break it.
+
+Tables to read before deciding:
+
+- **`enrolments`** (125 rows, with `series_id`) looks like placement, so it overlaps with `meeting_participants`. Read the code that
+  writes it before choosing whether it folds in or goes.
+- **`memberships`** (41 rows, with a `session_id` and a plan) may be purchase-like, or a separate camp membership. Read before deciding
+  (see the `member` decision in section 1).
+- **`assignments`** (0 rows) is staff on a class (teacher, room, group). It keys on the class, not the session, once classes sit inside
+  sessions.
+
+## 7. Order of work
+
+1. **Foreign-key indexes** (migration `0015`, test). Low risk, no behaviour change. Done in `7bf0e0fd`, not yet applied to the shared
+   database.
+2. **Read the overlapping tables** (`enrolments`, `memberships`, `registration_classes`, `session_purchases`) to confirm what each one
+   does in the code. No schema change until this is done.
+3. **Lifecycle tables** (section 6): split purchase from participation, add `meeting_participants` with the overlap trigger, and add
+   `meeting_attendance`. Needs the decisions below.
+4. **Duplicates and overlaps** (section 4): calendar tokens, `class_series`, `assignments` versus `session_instructors`.
+5. **Camp naming** (section 1). Large: touches migrations, functions, policies, code and tests. Own branch, own review. Done after
+   steps 3 and 4, so the tables are not renamed twice.
+6. **Camp-first keys and time-ordered IDs** for new tables. Needs step 5 first.
+7. **Partitioning** (section 5) once production sizes are known.
 
 ## Decisions needed
 
 1. Is `member` split into `camp_staff` and `camp_memberships` (section 1)?
-2. Is `class_series` needed, or do its dates belong on `classes` (section 4)?
-3. Is `assignments` or `session_instructors` the one to keep (section 4)?
-4. Go ahead with the camp rename as its own branch after step 1 (section 6)?
+2. Is the "session" a camp sells the same thing as the "session" the code calls a dated run of a class? The code's `sessions` table
+   becomes `class_meetings`, and the top level is `session`. Confirm the vocabulary before renaming (section 6).
+3. Is `class_series` removed, with its weekday pattern moved onto the class (section 4)?
+4. Is `assignments` the one table for teacher links (section 4)?
+5. Launch with whole-session purchases only, with custom choice to follow (section 6)?
+6. Go ahead with the camp rename as its own branch after steps 3 and 4 (section 7)?
