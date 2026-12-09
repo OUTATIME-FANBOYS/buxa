@@ -136,8 +136,8 @@ Decided:
 2. **Recommended, for you to confirm:** `session` is the top-level thing a camp sells, with its price, dates and seats. The current
    `sessions` table (a dated run of a class) becomes `class_meetings`. This matches the UI you built, and camp language.
 3. `class_series` is removed, and its weekday pattern moves onto the class.
-4. **Recommended, for you to confirm:** `assignments` is the one table for people placed on a class (teacher, room, group), keyed on
-   `class_id`. Its one row in `session_instructors` moves into it, and `session_instructors` is dropped. This touches the attendance
-   and group reads that use `session_id` today, so it is part of the lifecycle step.
+4. **Revised:** teacher links stay in `session_instructors`, and `assignments` stays the camper placement table. The earlier
+   recommendation to merge them was wrong. Attendance and the group rosters read `assignments` as camper placements, so a teacher
+   there would appear on rosters and in the check-in flags. `session_instructors` is the right table for staff on a class.
 5. Launch with whole-session purchases only, with custom choice to follow.
 6. The camp rename is its own branch, after the lifecycle step and the duplicates step.
