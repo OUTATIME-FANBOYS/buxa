@@ -112,6 +112,36 @@ describe('ShareProjectDialog', () => {
     expect(actions().addMember).toHaveBeenCalledWith(board.id, outsider.id);
   });
 
+  const typeInto = (value: string) => {
+    const search = document.querySelector<HTMLInputElement>('input[type="search"]');
+    if (!search) {
+      throw new Error('missing search field');
+    }
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(search, value);
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('hides the people list while searching, and marks someone already on the project as Added', () => {
+    render(true);
+    typeInto(ana.name.slice(0, 3));
+    expect(list()).toBeNull();
+    const row = document.querySelector<HTMLElement>('[aria-label="Matching people"] li');
+    expect(row?.textContent).toContain('Added');
+    expect(row?.querySelector('button')).toBeNull();
+  });
+
+  it('offers a disabled invite for an email that matches nobody', () => {
+    render(true);
+    typeInto('new.person@example.com');
+    const invite = [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Matching people"] button')].find(
+      b => b.textContent === 'Invite',
+    );
+    expect(document.body.textContent).toContain('Invite new.person@example.com');
+    expect(invite?.disabled).toBe(true);
+  });
+
   it('shows a viewer the list with no controls and no search', () => {
     render(false);
     expect(document.querySelector('select')).toBeNull();

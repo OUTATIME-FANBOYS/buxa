@@ -7,10 +7,11 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import type { Project } from '@buxa/shared';
 
 /*
- * Who is on a project, and what each one can do with it: a dropdown from the board's Share button. Each person is one row, with
- * their access on the right; the access menu marks the current choice and offers Remove. Admins and owners add people by
- * searching the camp. Everyone else sees the list. Each change saves straight away. The creator is always on the project and
- * always edits it, so their row is read-only.
+ * Who is on a project, and what each one can do with it: a dropdown from the board's Share button. Typing in the search field
+ * finds camp people to add (a green check marks someone already on the project) and, for an email that matches nobody, offers
+ * an invite. Without a search, each person on the project is one row with their access on the right. Admins and owners manage
+ * people; everyone else sees the list. Each change saves straight away. The creator is always on the project and always edits
+ * it, so their row is read-only.
  */
 
 type Outcome = { kind: string; message?: string };
@@ -19,6 +20,8 @@ const ACCESS: { value: 'edit' | 'view'; label: string }[] = [
   { value: 'edit', label: 'Can edit' },
   { value: 'view', label: 'Can view' },
 ];
+
+const EMAIL = /^\S+@\S+\.\S+$/;
 
 export function ShareProjectDialog({
   project,
@@ -38,11 +41,10 @@ export function ShareProjectDialog({
   const [err, setErr] = useState<string | null>(null);
   const members = s.members[project.id] ?? [];
   const onProject = new Set(members.map(m => m.personId));
-  const needle = query.trim().toLowerCase();
-  const matches =
-    canManage && needle !== ''
-      ? s.people.filter(p => !onProject.has(p.id) && p.name.toLowerCase().includes(needle)).slice(0, 6)
-      : [];
+  const typed = query.trim();
+  const searching = canManage && typed !== '';
+  const matches = searching ? s.people.filter(p => p.name.toLowerCase().includes(typed.toLowerCase())).slice(0, 6) : [];
+  const inviteEmail = searching && matches.length === 0 && EMAIL.test(typed) ? typed : null;
 
   /** Runs one save and shows the server's reason when it refuses. */
   const save = async (pending: Promise<Outcome>) => {
@@ -65,89 +67,118 @@ export function ShareProjectDialog({
       >
         <div className="buxa:grid buxa:gap-[var(--s3)] buxa:p-[var(--s3)]">
           {canManage && (
-            <div className="buxa:flex buxa:gap-[var(--s2)]">
-              <input
-                type="search"
-                aria-label="Add people from the camp"
-                placeholder="Add people by name"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                className="buxa:flex-1 buxa:min-w-0 buxa:h-[32px] buxa:px-[var(--s3)] buxa:rounded-[var(--r-1)] buxa:border buxa:border-[var(--line-strong)] buxa:bg-[var(--surface)] buxa:text-[length:var(--fs-s)]"
-              />
-            </div>
+            <input
+              type="search"
+              aria-label="Search people, or type an email to invite"
+              placeholder="Add people or invite by email"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              className="share-search buxa:w-full buxa:h-[28px] buxa:px-[var(--s2)] buxa:rounded-[var(--r-1)] buxa:border buxa:border-[var(--line-strong)] buxa:bg-[var(--surface)] buxa:text-[length:var(--fs-s)]"
+            />
           )}
 
-          {matches.length > 0 && (
+          {searching && (
             <ul aria-label="Matching people" className="buxa:grid buxa:gap-[2px] buxa:list-none buxa:m-0 buxa:p-0">
-              {matches.map(p => (
-                <li
-                  key={p.id}
-                  className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-[var(--s2)] buxa:px-[var(--s2)] buxa:py-[5px]"
-                >
-                  <span className="buxa:truncate">{p.name}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setQuery('');
-                      void save(actions.addMember(project.id, p.id));
-                    }}
+              {matches.map(p => {
+                const added = onProject.has(p.id);
+
+                return (
+                  <li
+                    key={p.id}
+                    className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-[var(--s2)] buxa:px-[var(--s2)] buxa:py-[4px]"
                   >
-                    Add
-                  </Button>
+                    <span className="buxa:truncate">{p.name}</span>
+                    {added ? (
+                      <span className="buxa:inline-flex buxa:items-center buxa:gap-[4px] buxa:text-[length:var(--fs-s)] buxa:text-[var(--status-green)]">
+                        <Icon name="check" size={14} />
+                        Added
+                      </span>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setQuery('');
+                          void save(actions.addMember(project.id, p.id));
+                        }}
+                      >
+                        Add
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+              {inviteEmail && (
+                <li className="buxa:grid buxa:gap-[var(--s1)] buxa:px-[var(--s2)] buxa:py-[4px]">
+                  <div className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-[var(--s2)]">
+                    <span className="buxa:truncate">Invite {inviteEmail}</span>
+                    <Button variant="ghost" size="sm" disabled>
+                      Invite
+                    </Button>
+                  </div>
+                  <span className="buxa:text-[length:var(--fs-xs,12px)] buxa:text-[var(--text-3)]">
+                    Not yet implemented: inviting people from outside the camp is not built.
+                  </span>
                 </li>
-              ))}
+              )}
+              {matches.length === 0 && !inviteEmail && (
+                <li className="buxa:px-[var(--s2)] buxa:py-[4px] buxa:text-[var(--text-3)]">
+                  No one matches “{typed}”.
+                </li>
+              )}
             </ul>
           )}
 
-          <ul
-            aria-label="People with access"
-            className="buxa:grid buxa:gap-[var(--s2)] buxa:list-none buxa:m-0 buxa:p-0"
-          >
-            {members.map(m => {
-              const isCreator = m.role === 'creator';
-              const isMe = m.personId === me?.id;
-              const current = ACCESS.find(a => a.value === m.access)?.label ?? 'Can view';
+          {!searching && (
+            <ul
+              aria-label="People with access"
+              className="buxa:grid buxa:gap-[var(--s2)] buxa:list-none buxa:m-0 buxa:p-0"
+            >
+              {members.map(m => {
+                const isCreator = m.role === 'creator';
+                const isMe = m.personId === me?.id;
+                const current = ACCESS.find(a => a.value === m.access)?.label ?? 'Can view';
 
-              return (
-                <li key={m.personId} className="buxa:flex buxa:items-center buxa:gap-[var(--s2)]">
-                  <span className="buxa:flex-1 buxa:min-w-0 buxa:truncate">
-                    {m.name}
-                    {isMe && <span className="field-hint"> (You)</span>}
-                  </span>
-                  {isCreator || !canManage ? (
-                    <span className="field-hint">{isCreator ? 'Owner' : current}</span>
-                  ) : (
-                    <Menu
-                      label={`Access for ${m.name}`}
-                      align="end"
-                      className="share-access"
-                      trigger={
-                        <>
-                          {current}
-                          <Icon name="down" size={13} />
-                        </>
-                      }
-                      items={[
-                        ...ACCESS.map(a => ({
-                          label: a.label,
-                          checked: m.access === a.value,
-                          onSelect: () => void save(actions.setMemberAccess(project.id, m.personId, a.value)),
-                        })),
-                        { label: '', divider: true, onSelect() {} },
-                        {
-                          label: 'Remove',
-                          icon: 'trash',
-                          danger: true,
-                          onSelect: () => void save(actions.removeMember(project.id, m.personId)),
-                        },
-                      ]}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                return (
+                  <li key={m.personId} className="buxa:flex buxa:items-center buxa:gap-[var(--s2)]">
+                    <span className="buxa:flex-1 buxa:min-w-0 buxa:truncate">
+                      {m.name}
+                      {isMe && <span className="field-hint"> (You)</span>}
+                    </span>
+                    {isCreator || !canManage ? (
+                      <span className="field-hint">{isCreator ? 'Owner' : current}</span>
+                    ) : (
+                      <Menu
+                        label={`Access for ${m.name}`}
+                        align="end"
+                        className="share-access"
+                        trigger={
+                          <>
+                            {current}
+                            <Icon name="down" size={13} />
+                          </>
+                        }
+                        items={[
+                          ...ACCESS.map(a => ({
+                            label: a.label,
+                            checked: m.access === a.value,
+                            onSelect: () => void save(actions.setMemberAccess(project.id, m.personId, a.value)),
+                          })),
+                          { label: '', divider: true, onSelect() {} },
+                          {
+                            label: 'Remove',
+                            icon: 'trash',
+                            danger: true,
+                            onSelect: () => void save(actions.removeMember(project.id, m.personId)),
+                          },
+                        ]}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
           <div className="buxa:flex buxa:items-start buxa:gap-[var(--s2)] buxa:border-t buxa:border-[var(--line)] buxa:pt-[var(--s3)]">
             <Icon name="users" size={15} />
