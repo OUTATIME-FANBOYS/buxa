@@ -44,7 +44,7 @@ export function SessionSummary({ session, series }: { session: Session; series: 
             size={52}
             stroke={6}
             label=""
-            tone={full ? 'warn' : 'info'}
+            tone={full ? 'ok' : 'info'}
             summary={`${Math.round(totals.filledPercent)}% of places filled`}
           />
           <div>
