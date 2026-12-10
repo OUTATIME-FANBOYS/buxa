@@ -78,15 +78,20 @@ export async function ClassPage({
       <PageHeader
         title={session.name}
         subtitle={session.description || 'No description yet.'}
+        titleAction={
+          canManage && (
+            <EditSessionButton
+              session={session}
+              canUnarchive={can(actor, 'org:update')}
+              canPublish={can(actor, 'classes:publish')}
+              ariaLabel="Edit session"
+              triggerVariant="ghost"
+            />
+          )
+        }
         actions={
           canManage && (
             <>
-              <EditSessionButton
-                session={session}
-                canUnarchive={can(actor, 'org:update')}
-                canPublish={can(actor, 'classes:publish')}
-                ariaLabel="Edit session"
-              />
               <Button variant="glass" size="sm" href={groupsPath(session.id)} icon="users">
                 Groups and rooms
               </Button>
@@ -99,9 +104,7 @@ export async function ClassPage({
         }
       />
 
-      {tabs.length > 1 && (
-        <SessionTabs sessionId={session.id} tabs={tabs} active={tab} counts={{ classes: series.length }} />
-      )}
+      {tabs.length > 1 && <SessionTabs sessionId={session.id} tabs={tabs} active={tab} />}
 
       {body}
     </div>

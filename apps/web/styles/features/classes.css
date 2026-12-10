@@ -677,30 +677,6 @@ form.class-form {
   gap: 12px;
 }
 
-/* Underline tabs: the segmented control, restyled. Semantics (radio group) are unchanged. */
-.segmented.session-tabs {
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
-  gap: 20px;
-}
-.segmented.session-tabs > button {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 8px 0;
-  color: var(--text-3);
-}
-.segmented.session-tabs > button.on {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
 /* Classes table: six columns, lines on cells only, selected row in accent-subtle with an accent edge. */
 .classes-table tbody tr td {
   border-bottom: 1px solid var(--line);
@@ -744,10 +720,6 @@ form.class-form {
 }
 .instructor-cell .pill {
   margin-right: 6px;
-}
-.row-above {
-  position: relative;
-  z-index: 1;
 }
 .capacity-cell {
   display: flex;
@@ -824,4 +796,15 @@ form.class-form {
 .day-action a {
   min-height: 32px;
   color: var(--crit-ink);
+}
+
+/* The session title with its pencil: the pencil sits beside the title, as on the registration page. */
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The summary ring's figure is smaller than the default so it sits inside a 52px ring. */
+.summary-card .ring-text .stat-num {
+  font-size: 12px;
 }

@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Button, Icon } from '../../atoms';
 
 export function Segmented<T extends string>({
@@ -12,12 +11,7 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: {
-    value: T;
-    label: string;
-    icon?: string;
-    /** A small count shown after the label, for example a tab's number of items. */ badge?: ReactNode;
-  }[];
+  options: { value: T; label: string; icon?: string }[];
   label: string;
   /** Extra classes for the group, for a screen that sizes it (the settings cards). */
   className?: string;
@@ -38,7 +32,6 @@ export function Segmented<T extends string>({
         >
           {o.icon && <Icon name={o.icon} size={15} />}
           <span className={o.icon ? 'seg-label' : ''}>{o.label}</span>
-          {o.badge}
         </Button>
       ))}
     </div>

@@ -106,11 +106,6 @@ export function ClassesTable({
                       <Pill tone="warn" size="sm">
                         No instructor
                       </Pill>
-                      <span className="row-above">
-                        <Link className="link" href={assignPath(sessionId)}>
-                          Assign
-                        </Link>
-                      </span>
                     </>
                   ) : (
                     instructorNames(s)
@@ -123,6 +118,7 @@ export function ClassesTable({
                       size={36}
                       stroke={5}
                       label=""
+                      showPercent={false}
                       tone={full ? 'warn' : 'info'}
                       summary={`${Math.round(percent)}% full`}
                     />
@@ -141,6 +137,8 @@ export function ClassesTable({
                     <Menu
                       label={`More actions for ${s.name}`}
                       align="end"
+                      triggerVariant="glass"
+                      triggerSize="sm"
                       trigger={<Icon name="more" size={16} />}
                       items={[
                         { label: 'View days', icon: 'calendar-days', href: daysHref },
