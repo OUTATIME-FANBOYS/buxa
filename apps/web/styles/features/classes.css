@@ -831,3 +831,8 @@ form.class-form {
   align-items: center;
   gap: 8px;
 }
+
+/* The enrolments filter sits on the panel's inset, with room before the table. */
+.enrol-filter {
+  padding: 0 16px 12px;
+}
