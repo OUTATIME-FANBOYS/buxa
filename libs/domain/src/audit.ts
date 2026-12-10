@@ -85,5 +85,9 @@ export const AUDIT_ACTIONS = [
   'gate.verify',
   'gate.device_issue',
   'gate.device_revoke',
+  'project.invite',
+  'project.invite_resend',
+  'project.invite_cancel',
+  'project.invite_accept',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
