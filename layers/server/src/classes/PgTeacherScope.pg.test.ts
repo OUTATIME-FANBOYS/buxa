@@ -45,13 +45,13 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
     ]);
     const parentA = (
       await pool.query<{ id: string }>(
-        `INSERT INTO classes (org_id, name, default_capacity) VALUES ($1, $2, 5) RETURNING id`,
+        `INSERT INTO sessions (org_id, name, default_capacity) VALUES ($1, $2, 5) RETURNING id`,
         [orgA, `A ${tag}`],
       )
     ).rows[0].id;
     sessionA = (
       await pool.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, now(), now() + interval '1 hour', 'Lake', 10, 8, 1) RETURNING id`,
         [orgA, parentA],
       )
@@ -73,16 +73,15 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         [orgA],
       )
     ).rows[0].id;
-    await pool.query(`INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
       orgA,
       sessionA,
       teacherPersonA,
     ]);
-    await pool.query(`INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
-      orgA,
-      sessionA,
-      personA,
-    ]);
+    await pool.query(
+      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      [orgA, sessionA, personA],
+    );
   });
 
   afterAll(async () => {

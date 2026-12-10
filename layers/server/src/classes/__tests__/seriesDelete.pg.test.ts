@@ -48,15 +48,14 @@ describe.skipIf(!url)('deleting a class series on Postgres', () => {
   });
 
   const countDays = async (seriesId: string): Promise<number> =>
-    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM sessions WHERE series_id = $1', [seriesId]))
+    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM class_meetings WHERE class_id = $1', [seriesId]))
       .rows[0].n;
 
   const countSeries = async (seriesId: string): Promise<number> =>
-    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM class_series WHERE id = $1', [seriesId])).rows[0]
-      .n;
+    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM classes WHERE id = $1', [seriesId])).rows[0].n;
 
   const countEnrolments = async (seriesId: string): Promise<number> =>
-    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM enrolments WHERE series_id = $1', [seriesId]))
+    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM enrolments WHERE class_id = $1', [seriesId]))
       .rows[0].n;
 
   it('deletes an empty series with all its days, and audits the delete', async () => {

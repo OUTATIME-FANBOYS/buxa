@@ -64,15 +64,15 @@ async function refuseSeriesPlaceInTx(
   className: string,
   timeZone: string,
 ): Promise<void> {
-  const { rows: anchor } = await db.query<{ series_id: string }>('SELECT series_id FROM sessions WHERE id = $1', [
+  const { rows: anchor } = await db.query<{ class_id: string }>('SELECT class_id FROM class_meetings WHERE id = $1', [
     anchorId,
   ]);
-  const seriesId = anchor[0]?.series_id;
+  const seriesId = anchor[0]?.class_id;
   if (seriesId === undefined) {
     throw new RegistrationClassNotFoundError();
   }
   const { rows: flags } = await db.query<{ flagged: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM sessions WHERE series_id = $1 AND status = 'active' AND dates_outside_session) AS flagged`,
+    `SELECT EXISTS (SELECT 1 FROM class_meetings WHERE class_id = $1 AND status = 'active' AND dates_outside_session) AS flagged`,
     [seriesId],
   );
   const flagged = classDatesRefusal(flags[0]?.flagged ?? false);
@@ -80,8 +80,8 @@ async function refuseSeriesPlaceInTx(
     throw new RegistrationRefusedError('class_refused', flagged);
   }
   const { rows: placed } = await db.query<{ enrolled: boolean; held: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM enrolments WHERE series_id = $1 AND person_id = $2 AND status IN ('enrolled', 'waitlisted')) AS enrolled,
-            EXISTS (SELECT 1 FROM seat_holds WHERE series_id = $1 AND person_id = $2 AND released_at IS NULL AND expires_at > now()) AS held`,
+    `SELECT EXISTS (SELECT 1 FROM enrolments WHERE class_id = $1 AND person_id = $2 AND status IN ('enrolled', 'waitlisted')) AS enrolled,
+            EXISTS (SELECT 1 FROM seat_holds WHERE class_id = $1 AND person_id = $2 AND released_at IS NULL AND expires_at > now()) AS held`,
     [seriesId, camperId],
   );
   if (placed[0]?.held) {
@@ -102,16 +102,16 @@ async function refuseSeriesPlaceInTx(
   }
   const { rows: clashes } = await db.query<{ id: string; class_name: string; starts_at: Date; ends_at: Date }>(
     `WITH other AS (
-       SELECT e.series_id FROM enrolments e
-        WHERE e.person_id = $2 AND e.series_id <> $1 AND e.status IN ('enrolled', 'waitlisted')
+       SELECT e.class_id FROM enrolments e
+        WHERE e.person_id = $2 AND e.class_id <> $1 AND e.status IN ('enrolled', 'waitlisted')
        UNION
-       SELECT h.series_id FROM seat_holds h
-        WHERE h.person_id = $2 AND h.series_id <> $1 AND h.released_at IS NULL AND h.expires_at > now()
+       SELECT h.class_id FROM seat_holds h
+        WHERE h.person_id = $2 AND h.class_id <> $1 AND h.released_at IS NULL AND h.expires_at > now()
      )
      SELECT o.id, o.name AS class_name, o.starts_at, o.ends_at
        FROM other
-       JOIN sessions o ON o.series_id = other.series_id AND o.status = 'active'
-       JOIN sessions m ON m.series_id = $1 AND m.status = 'active'
+       JOIN class_meetings o ON o.class_id = other.class_id AND o.status = 'active'
+       JOIN class_meetings m ON m.class_id = $1 AND m.status = 'active'
       WHERE tstzrange(m.starts_at, m.ends_at) && tstzrange(o.starts_at, o.ends_at)
       ORDER BY o.starts_at, o.id
       LIMIT 1`,
@@ -211,7 +211,7 @@ export async function takeClassPlaceInTx(
 
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO registration_classes
-       (org_id, registration_id, class_id, person_id, hold_id, enrolment_id)
+       (org_id, registration_id, class_meeting_id, person_id, hold_id, enrolment_id)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
     [actor.orgId, registrationId, selection.classId, selection.camperId, holdId, enrolmentId],
   );
@@ -228,13 +228,13 @@ export async function settleClassesInTx(db: Db, actor: Actor, registrationId: st
   const timeZone = await timeZoneInTx(db, actor.orgId);
   const { rows } = await db.query<{
     id: string;
-    class_id: string;
+    class_meeting_id: string;
     person_id: string;
     hold_id: string | null;
     enrolment_id: string | null;
     hold_active: boolean | null;
   }>(
-    `SELECT rc.id, rc.class_id, rc.person_id, rc.hold_id, rc.enrolment_id,
+    `SELECT rc.id, rc.class_meeting_id, rc.person_id, rc.hold_id, rc.enrolment_id,
             (h.released_at IS NULL AND h.expires_at > now()) AS hold_active
        FROM registration_classes rc
        LEFT JOIN seat_holds h ON h.org_id = rc.org_id AND h.id = rc.hold_id
@@ -258,10 +258,10 @@ export async function settleClassesInTx(db: Db, actor: Actor, registrationId: st
         action: 'hold.release',
         entity: 'seat_hold',
         entityId: row.hold_id,
-        data: { sessionId: row.class_id, reason: 'completed' },
+        data: { sessionId: row.class_meeting_id, reason: 'completed' },
       });
     }
-    const enrolment = await enrolAtConfirmation(db, actor, row.class_id, row.person_id, timeZone);
+    const enrolment = await enrolAtConfirmation(db, actor, row.class_meeting_id, row.person_id, timeZone);
     await db.query('UPDATE registration_classes SET enrolment_id = $2 WHERE id = $1', [row.id, enrolment]);
   }
 }
@@ -306,9 +306,9 @@ export async function classLookupsInSessionsTx(
     return [];
   }
   const { rows } = await db.query<{
-    class_id: string;
+    class_meeting_id: string;
     session_id: string;
-    series_id: string;
+    class_id: string;
     class_name: string;
     starts_at: Date;
     ends_at: Date;
@@ -327,36 +327,36 @@ export async function classLookupsInSessionsTx(
     session_day: string;
     flagged: boolean;
   }>(
-    `SELECT anchor.id AS class_id, cs.class_id AS session_id, cs.id AS series_id, anchor.name AS class_name,
+    `SELECT anchor.id AS class_meeting_id, cs.session_id AS session_id, cs.id AS class_id, anchor.name AS class_name,
             anchor.starts_at, anchor.ends_at, anchor.capacity, anchor.age_min AS class_age_min, anchor.age_max AS class_age_max,
             p.name AS session_name, p.price_minor, p.price_currency, p.age_min, p.age_max,
             p.discount_type, p.discount_value, to_char(p.discount_until, 'YYYY-MM-DD') AS discount_until, o.timezone AS camp_time_zone,
             COALESCE(p.starts_on::text, (anchor.starts_at AT TIME ZONE o.timezone)::date::text) AS session_day,
-            EXISTS (SELECT 1 FROM sessions d WHERE d.series_id = cs.id AND d.status = 'active' AND d.dates_outside_session) AS flagged
-       FROM class_series cs
-       JOIN classes p ON p.id = cs.class_id AND p.org_id = cs.org_id
+            EXISTS (SELECT 1 FROM class_meetings d WHERE d.class_id = cs.id AND d.status = 'active' AND d.dates_outside_session) AS flagged
+       FROM classes cs
+       JOIN sessions p ON p.id = cs.session_id AND p.org_id = cs.org_id
        JOIN orgs o ON o.id = cs.org_id
        JOIN LATERAL (SELECT s.id, s.name, s.starts_at, s.ends_at, s.capacity, s.age_min, s.age_max
-                       FROM sessions s WHERE s.series_id = cs.id
+                       FROM class_meetings s WHERE s.class_id = cs.id
                       ORDER BY (s.status = 'active') DESC, s.starts_at, s.id LIMIT 1) anchor ON true
-      WHERE cs.org_id = $1 AND cs.class_id = ANY($2::uuid[])
-        AND EXISTS (SELECT 1 FROM sessions d WHERE d.series_id = cs.id AND d.status = 'active')
+      WHERE cs.org_id = $1 AND cs.session_id = ANY($2::uuid[])
+        AND EXISTS (SELECT 1 FROM class_meetings d WHERE d.class_id = cs.id AND d.status = 'active')
       ORDER BY p.id, anchor.starts_at, anchor.id`,
     [orgId, valid],
   );
   const days = await activeDaysInTx(
     db,
-    rows.map(r => r.series_id),
+    rows.map(r => r.class_id),
   );
 
   return rows.map(r => ({
-    classId: r.class_id,
+    classId: r.class_meeting_id,
     sessionId: r.session_id,
     className: r.class_name ?? '',
     startsAt: r.starts_at.toISOString(),
     endsAt: r.ends_at.toISOString(),
-    seriesId: r.series_id,
-    occurrences: days.get(r.series_id) ?? [],
+    seriesId: r.class_id,
+    occurrences: days.get(r.class_id) ?? [],
     capacity: r.capacity,
     ageRange: { minAge: r.class_age_min ?? 0, maxAge: r.class_age_max ?? MAX_AGE_LIMIT },
     sessionName: r.session_name,
@@ -391,7 +391,7 @@ export async function placementFactsInTx(
   await db.query('SELECT id FROM people WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [campers]);
   const lookups = await classLookupsInSessionsTx(db, actor.orgId, sessionIds);
   const classIds = [...new Set(lookups.map(l => l.classId))].sort();
-  await db.query('SELECT id FROM sessions WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [classIds]);
+  await db.query('SELECT id FROM class_meetings WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [classIds]);
   for (const classId of classIds) {
     await releaseExpiredHoldsInSession(db, classId, actor);
   }
@@ -422,12 +422,12 @@ async function placementStockOf(db: Db, lookups: ClassLookup[], campers: readonl
     const { rows } = await db.query<{ person_id: string; starts_at: Date; ends_at: Date }>(
       `SELECT e.person_id, s.starts_at, s.ends_at
          FROM enrolments e
-         JOIN sessions s ON s.series_id = e.series_id AND s.status = 'active'
+         JOIN class_meetings s ON s.class_id = e.class_id AND s.status = 'active'
         WHERE e.person_id = ANY($1::uuid[]) AND e.status IN ('enrolled', 'waitlisted')
        UNION ALL
        SELECT h.person_id, s.starts_at, s.ends_at
          FROM seat_holds h
-         JOIN sessions s ON s.series_id = h.series_id AND s.status = 'active'
+         JOIN class_meetings s ON s.class_id = h.class_id AND s.status = 'active'
         WHERE h.person_id = ANY($1::uuid[]) AND h.released_at IS NULL AND h.expires_at > now()`,
       [campers],
     );
@@ -449,16 +449,16 @@ async function activeDaysInTx(
   if (unique.length === 0) {
     return days;
   }
-  const { rows } = await db.query<{ series_id: string; starts_at: Date; ends_at: Date }>(
-    `SELECT series_id, starts_at, ends_at FROM sessions
-      WHERE series_id = ANY($1::uuid[]) AND status = 'active'
+  const { rows } = await db.query<{ class_id: string; starts_at: Date; ends_at: Date }>(
+    `SELECT class_id, starts_at, ends_at FROM class_meetings
+      WHERE class_id = ANY($1::uuid[]) AND status = 'active'
       ORDER BY starts_at, id`,
     [unique],
   );
   for (const row of rows) {
-    const list = days.get(row.series_id) ?? [];
+    const list = days.get(row.class_id) ?? [];
     list.push({ startsAt: row.starts_at.toISOString(), endsAt: row.ends_at.toISOString() });
-    days.set(row.series_id, list);
+    days.set(row.class_id, list);
   }
 
   return days;
@@ -474,14 +474,14 @@ export async function recordPaymentInTx(
   if (!isUuid(registrationClassId)) {
     throw new RegistrationClassNotFoundError();
   }
-  const { rows } = await db.query<{ registration_id: string; class_id: string }>(
+  const { rows } = await db.query<{ registration_id: string; class_meeting_id: string }>(
     `UPDATE registration_classes
         SET payment_status = $2,
             payment_note = $3,
             paid_at = CASE WHEN $2 = 'paid' THEN now() ELSE NULL END,
             paid_by = CASE WHEN $2 = 'paid' THEN $4::uuid ELSE NULL END
       WHERE id = $1
-      RETURNING registration_id, class_id`,
+      RETURNING registration_id, class_meeting_id`,
     [registrationClassId, input.paid ? 'paid' : 'unpaid', input.note, actor.userId],
   );
   const row = rows[0];
@@ -495,7 +495,7 @@ export async function recordPaymentInTx(
     entityId: registrationClassId,
     data: {
       registrationId: row.registration_id,
-      sessionId: row.class_id,
+      sessionId: row.class_meeting_id,
       paymentStatus: input.paid ? 'paid' : 'unpaid',
       hasNote: input.note !== null,
     },

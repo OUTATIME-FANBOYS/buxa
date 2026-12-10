@@ -31,13 +31,13 @@ describe.skipIf(!url)('groups, rooms and assignments: isolation and constraints'
     await withOrg(pool, ownerA, orgA, async db => {
       const classId = (
         await db.query<{ id: string }>(
-          `INSERT INTO classes (org_id, name, starts_on, ends_on) VALUES ($1, 'Summer 1', '2027-07-05', '2027-07-17') RETURNING id`,
+          `INSERT INTO sessions (org_id, name, starts_on, ends_on) VALUES ($1, 'Summer 1', '2027-07-05', '2027-07-17') RETURNING id`,
           [orgA],
         )
       ).rows[0].id;
       const otherClassId = (
         await db.query<{ id: string }>(
-          `INSERT INTO classes (org_id, name, starts_on, ends_on) VALUES ($1, 'Summer 2', '2027-07-18', '2027-07-30') RETURNING id`,
+          `INSERT INTO sessions (org_id, name, starts_on, ends_on) VALUES ($1, 'Summer 2', '2027-07-18', '2027-07-30') RETURNING id`,
           [orgA],
         )
       ).rows[0].id;

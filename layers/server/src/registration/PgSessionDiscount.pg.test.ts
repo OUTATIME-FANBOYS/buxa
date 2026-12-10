@@ -63,7 +63,7 @@ describe.skipIf(!url)('session discount in Postgres', () => {
     camps.push(camp);
     // 450.00 USD with 10% off until and including 9 July 2027.
     await pool.query(
-      `UPDATE classes SET price_minor = $2, price_currency = $3, discount_type = $4, discount_value = $5,
+      `UPDATE sessions SET price_minor = $2, price_currency = $3, discount_type = $4, discount_value = $5,
               discount_until = $6 WHERE id = $1`,
       [camp.sessionId, 45000, 'USD', 'percentage', 10, '2027-07-09'],
     );
@@ -132,17 +132,17 @@ describe.skipIf(!url)('session discount in Postgres', () => {
 
   it('the database refuses a discount that is out of range, with nothing to fall back on', async () => {
     await expect(
-      pool.query('UPDATE classes SET discount_value = $2 WHERE id = $1', [camp.sessionId, 100]),
+      pool.query('UPDATE sessions SET discount_value = $2 WHERE id = $1', [camp.sessionId, 100]),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      pool.query('UPDATE classes SET discount_value = $2, discount_type = $3 WHERE id = $1', [
+      pool.query('UPDATE sessions SET discount_value = $2, discount_type = $3 WHERE id = $1', [
         camp.sessionId,
         45000,
         'amount',
       ]),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      pool.query('UPDATE classes SET discount_until = $2 WHERE id = $1', [camp.sessionId, '2027-07-11']),
+      pool.query('UPDATE sessions SET discount_until = $2 WHERE id = $1', [camp.sessionId, '2027-07-11']),
     ).rejects.toMatchObject({ code: '23514' });
   });
 });

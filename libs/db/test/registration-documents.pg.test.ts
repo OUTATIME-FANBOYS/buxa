@@ -89,6 +89,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0016_meeting_participation.sql',
       '0017_calendar_tokens.sql',
       '0018_camp_name_aliases.sql',
+      '0019_rename_class_tables.sql',
     ]);
   });
 

@@ -79,7 +79,7 @@ async function lockGroup(db: Db, groupId: string, sessionId: string): Promise<Gr
   }>(
     `SELECT g.capacity, g.ratio_campers, g.age_min, g.age_max,
             to_char(c.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(c.ends_on, 'YYYY-MM-DD') AS ends_on
-       FROM groups g JOIN classes c ON c.id = g.session_id AND c.org_id = g.org_id
+       FROM groups g JOIN sessions c ON c.id = g.session_id AND c.org_id = g.org_id
       WHERE g.id = $1 AND g.session_id = $2 FOR UPDATE OF g`,
     [groupId, sessionId],
   );
@@ -208,7 +208,7 @@ async function gatherFacts(
     `SELECT a.session_id, c.name AS label, to_char(c.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(c.ends_on, 'YYYY-MM-DD') AS ends_on
        FROM assignments a
        JOIN rooms r ON r.id = a.room_id AND r.org_id = a.org_id
-       JOIN classes c ON c.id = a.session_id AND c.org_id = a.org_id
+       JOIN sessions c ON c.id = a.session_id AND c.org_id = a.org_id
       WHERE a.active AND a.session_id <> $1
         AND lower(r.name) = lower($2) AND lower(r.location) = lower($3)
         AND c.starts_on <= $5::date AND c.ends_on >= $4::date`,

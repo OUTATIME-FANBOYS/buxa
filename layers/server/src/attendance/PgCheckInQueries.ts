@@ -32,12 +32,12 @@ const SELECT_CHECK_INS = `
            ci.collected_by_person_id, ci.override_reason, ci.note, ci.session_id, ci.session_unassigned,
            s.name AS session_name, cs.id AS class_id, cs.name AS class_name
       FROM check_ins ci
-      LEFT JOIN classes s ON s.org_id = ci.org_id AND s.id = ci.session_id
+      LEFT JOIN sessions s ON s.org_id = ci.org_id AND s.id = ci.session_id
       LEFT JOIN LATERAL (
         SELECT ser.id, ser.name
           FROM enrolments e
-          JOIN class_series ser ON ser.org_id = e.org_id AND ser.id = e.series_id
-         WHERE e.org_id = ci.org_id AND e.person_id = ci.person_id AND e.status = 'enrolled' AND ser.class_id = ci.session_id
+          JOIN classes ser ON ser.org_id = e.org_id AND ser.id = e.class_id
+         WHERE e.org_id = ci.org_id AND e.person_id = ci.person_id AND e.status = 'enrolled' AND ser.session_id = ci.session_id
          ORDER BY ser.series_starts_at, ser.id
          LIMIT 1
       ) cs ON true

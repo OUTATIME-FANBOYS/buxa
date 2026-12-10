@@ -82,7 +82,7 @@ const assignmentFromRow = (row: AssignmentRow): Assignment => ({
 
 /** Throws SessionNotFoundError when the session is not in this camp. */
 export async function requireSessionRow(db: Db, sessionId: string): Promise<void> {
-  const { rows } = await db.query<{ id: string }>(`SELECT id FROM classes WHERE id = $1`, [sessionId]);
+  const { rows } = await db.query<{ id: string }>(`SELECT id FROM sessions WHERE id = $1`, [sessionId]);
   if (rows.length === 0) {
     throw new SessionNotFoundError();
   }
