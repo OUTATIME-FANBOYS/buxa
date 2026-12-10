@@ -78,9 +78,9 @@ export function SessionSummary({ session, series }: { session: Session; series: 
             </Pill>
           </h3>
           <p className="summary-value">
-            {missing} {missing === 1 ? 'class has' : 'classes have'}
+            {missing} {missing === 1 ? 'class' : 'classes'}
           </p>
-          <p className="muted small">no instructor yet</p>
+          <p className="muted small">{missing === 1 ? 'has' : 'have'} no instructor yet</p>
         </section>
       )}
     </div>
