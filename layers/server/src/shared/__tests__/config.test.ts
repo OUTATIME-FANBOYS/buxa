@@ -22,6 +22,12 @@ describe('server config', () => {
     expect(loadConfig({ ...ok, ASSISTANT_CHILD_DATA: '1' }).assistantChildData).toBe(true);
     expect(() => loadConfig({ ...ok, ASSISTANT_CHILD_DATA: 'yes' })).toThrow(/ASSISTANT_CHILD_DATA/);
   });
+  it('reads the assistant cursor key only when it is long enough to sign with', () => {
+    expect(loadConfig(ok).assistantCursorKey).toBeUndefined();
+    const key = 'x'.repeat(32);
+    expect(loadConfig({ ...ok, ASSISTANT_CURSOR_KEY: key }).assistantCursorKey).toBe(key);
+    expect(() => loadConfig({ ...ok, ASSISTANT_CURSOR_KEY: 'short' })).toThrow(/ASSISTANT_CURSOR_KEY/);
+  });
   it('turns the dev outbox on only for ENABLE_DEV_OUTBOX=1', () => {
     expect(loadConfig({ ...ok, ENABLE_DEV_OUTBOX: '1' }).devOutboxEnabled).toBe(true);
     expect(loadConfig({ ...ok, ENABLE_DEV_OUTBOX: '0' }).devOutboxEnabled).toBe(false);

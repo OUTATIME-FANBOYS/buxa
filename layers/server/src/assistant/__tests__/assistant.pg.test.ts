@@ -138,4 +138,36 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
       data: { via: 'camp_assistant', request: 'create a class', decision: 'refused', reason: 'forbidden' },
     });
   });
+
+  it('an assistant.read row keeps its ids, counts and cursor, and only the camp admin or owner can read it', async () => {
+    const cursorAfter = randomUUID();
+    await audit.record({
+      actor: staffA(),
+      action: 'assistant.read',
+      entityId: 'sessions.list',
+      data: {
+        via: 'camp_assistant',
+        tool: 'sessions.list',
+        recordIds: [randomUUID(), randomUUID()],
+        returned: 2,
+        total: 30,
+        truncated: true,
+        cursorAfter,
+        fieldsDropped: ['contact'],
+      },
+    });
+    const readRows = (userId: string) =>
+      withOrg(pool, userId, fx.orgA, db =>
+        db.query<{ cursor: string | null; returned: string }>(
+          `SELECT data->>'cursorAfter' AS cursor, data->>'returned' AS returned
+             FROM audit_log WHERE org_id = $1 AND action = 'assistant.read' AND entity = 'sessions.list'`,
+          [fx.orgA],
+        ),
+      );
+
+    const asAdmin = await readRows(adminId);
+    expect(asAdmin.rows).toEqual([{ cursor: cursorAfter, returned: '2' }]);
+    const asStaff = await readRows(staffId);
+    expect(asStaff.rows).toHaveLength(0);
+  });
 });

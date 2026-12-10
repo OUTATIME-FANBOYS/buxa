@@ -150,7 +150,7 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
         sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
         limiter: rateLimiter,
       },
-      { childData: config.assistantChildData },
+      { childData: config.assistantChildData, cursorKey: config.assistantCursorKey },
     ),
     startupCheck,
   };
@@ -161,7 +161,7 @@ export function createServices(
   repositories: Repositories,
   clock: Clock,
   gateDeps: GateDeps = defaultGateDeps(),
-  assistantOptions: { childData: boolean } = { childData: false },
+  assistantOptions: { childData: boolean; cursorKey?: string } = { childData: false },
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -228,6 +228,7 @@ export function createServices(
       killSwitch: repositories.assistant.killSwitch,
       audit: repositories.assistant.audit,
       childData: assistantOptions.childData,
+      cursorKey: assistantOptions.cursorKey,
     }),
   };
 }

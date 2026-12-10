@@ -1,4 +1,3 @@
-import { encodeCursor } from '../paging';
 import { describe, expect, it, vi } from 'vitest';
 import { isHttpError } from '../../shared/http/errors';
 import {
@@ -464,38 +463,70 @@ describe('camp assistant: reads, audit and tenant isolation', () => {
 });
 
 describe('reads: cursor pages', () => {
-  it('walks thirty sessions in two pages with a cursor, with no repeats, and refuses a cursor it did not issue', async () => {
+  async function thirtySessions() {
     const w = world();
     await turnOn(w);
     for (let i = 0; i < 30; i++) {
       await sessionAndClass(w, `Camp ${String(i).padStart(2, '0')}`);
     }
+
+    return w;
+  }
+
+  it('walks thirty sessions in two pages with a signed cursor, with no repeats', async () => {
+    const w = await thirtySessions();
     const owner = w.actorFor('owner');
 
     const first = await w.assistant.ask(owner, 'list sessions');
-    expect(first.kind).toBe('answer');
     const firstResult = first.kind === 'answer' ? first.results[0] : undefined;
     expect(firstResult?.data).toHaveLength(25);
+    expect(firstResult?.nextCursor).toEqual(expect.stringMatching(/\./));
+    expect(w.store.auditRows.find(row => row.action === 'assistant.read')?.data).toMatchObject({
+      returned: 25,
+      total: 30,
+      truncated: true,
+      cursorAfter: null,
+    });
 
-    const nextCursor = w.store.auditRows.find(row => row.action === 'assistant.read')?.data;
-    expect(nextCursor).toMatchObject({ returned: 25, total: 30, truncated: true, cursorAfter: null });
-
-    const cursorFromModel = await w.assistant.ask(
-      owner,
-      ask('sessions.list', { cursor: encodeCursor(lastIdOf(firstResult?.data)) }),
-    );
-    expect(cursorFromModel.kind).toBe('answer');
-    if (cursorFromModel.kind === 'answer') {
-      expect(cursorFromModel.results[0]?.data).toHaveLength(5);
+    const second = await w.assistant.ask(owner, ask('sessions.list', { cursor: firstResult?.nextCursor ?? '' }));
+    expect(second.kind).toBe('answer');
+    if (second.kind === 'answer') {
+      const secondRows = second.results[0]?.data ?? [];
+      const ids = [...(firstResult?.data ?? []), ...secondRows].map(row => (row as { id: string }).id);
+      expect(secondRows).toHaveLength(5);
+      expect(new Set(ids).size).toBe(30);
     }
+  });
 
-    const bad = await w.assistant.ask(owner, ask('sessions.list', { cursor: 'forged' }));
-    expect(bad).toEqual({ kind: 'refused', message: 'That page link is not valid.' });
+  it('refuses a cursor used by another person, in the same camp', async () => {
+    const w = await thirtySessions();
+    const owner = w.actorFor('owner');
+    const admin = w.actorFor('admin', 'someone-else');
+    const first = await w.assistant.ask(owner, 'list sessions');
+    const cursor = first.kind === 'answer' ? first.results[0]?.nextCursor : undefined;
+
+    const outcome = await w.assistant.ask(admin, ask('sessions.list', { cursor: cursor ?? '' }));
+
+    expect(outcome).toEqual({ kind: 'refused', message: 'That page link is not valid.' });
+  });
+
+  it('refuses a cursor used for a different tool', async () => {
+    const w = await thirtySessions();
+    const owner = w.actorFor('owner');
+    const first = await w.assistant.ask(owner, 'list sessions');
+    const cursor = first.kind === 'answer' ? first.results[0]?.nextCursor : undefined;
+
+    const outcome = await w.assistant.ask(owner, ask('classes.list', { cursor: cursor ?? '' }));
+
+    expect(outcome).toEqual({ kind: 'refused', message: 'That page link is not valid.' });
+  });
+
+  it('refuses a cursor it did not sign', async () => {
+    const w = await thirtySessions();
+    const owner = w.actorFor('owner');
+
+    const outcome = await w.assistant.ask(owner, ask('sessions.list', { cursor: 'forged' }));
+
+    expect(outcome).toEqual({ kind: 'refused', message: 'That page link is not valid.' });
   });
 });
-
-function lastIdOf(data: unknown): string {
-  const rows = data as Array<{ id: string }>;
-
-  return rows[rows.length - 1]?.id ?? '';
-}

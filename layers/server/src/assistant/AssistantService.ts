@@ -7,7 +7,7 @@ import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
-import { pageOf, parseCursor, type PageInfo } from './paging';
+import { filtersOf, pageOf, signCursor, verifyCursor, type CursorBinding, type PageInfo } from './paging';
 import {
   ASSISTANT_DISABLED_MESSAGE,
   ASSISTANT_DRAFT_TTL_MS,
@@ -37,7 +37,11 @@ export type AssistantOutcome =
   | { kind: 'refused'; message: string }
   | { kind: 'unsupported'; message: string }
   | { kind: 'draft'; draft: DraftView }
-  | { kind: 'answer'; text: string; results: Array<{ tool: string; data: unknown[] }> };
+  | {
+      kind: 'answer';
+      text: string;
+      results: Array<{ tool: string; data: unknown[]; note?: string; nextCursor?: string | null }>;
+    };
 
 export type ConfirmOutcome =
   | { kind: 'confirmed'; resultId: string | null }
@@ -70,8 +74,10 @@ export interface CampAssistantDeps {
   drafts: DraftStore;
   killSwitch: KillSwitchStore;
   audit: AssistantAudit;
-  /** ASSISTANT_CHILD_DATA. Off by default; the child-linked task text rule reads it (see the child-data work in docs/specs). */
+  /** ASSISTANT_CHILD_DATA. Off by default; the child-linked task text rule reads it. */
   childData?: boolean;
+  /** ASSISTANT_CURSOR_KEY. Signs page cursors. Unset, no next-page cursor is issued and any cursor is refused. */
+  cursorKey?: string;
   now?: () => Date;
   newId?: () => string;
 }
@@ -98,8 +104,6 @@ function isRefusal(error: unknown): boolean {
 export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
   const now = deps.now ?? (() => new Date());
   const newId = deps.newId ?? randomUUID;
-
-  /** The most rows one read tool call returns to the model. A bigger answer is cut here and the audit row says so. */
 
   function idOf(row: unknown): string | null {
     const id = typeof row === 'object' && row !== null ? (row as { id?: unknown }).id : undefined;
@@ -240,7 +244,14 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       for (const entry of calls.filter(item => item.tool?.kind === 'read')) {
         const tool = entry.tool as ReadTool;
         const { cursor, ...toolArgs } = entry.call.args;
-        const cursorPage = parseCursor(cursor);
+        // A cursor is bound to this person, this camp, this tool and these filters; any other use is refused.
+        const binding: CursorBinding = {
+          userId: actor.userId,
+          orgId: actor.orgId,
+          tool: tool.name,
+          filters: filtersOf(toolArgs),
+        };
+        const cursorPage = verifyCursor(deps.cursorKey, cursor, binding);
         if (!cursorPage.ok) {
           return {
             kind: 'refused',
@@ -254,9 +265,11 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
             message: await refuseRequest(actor, text, tool.name, 'invalid_args', messageOf(parsed.error)),
           };
         }
+        const key = deps.cursorKey;
+        const issue = key ? (lastId: string) => signCursor(key, binding, lastId) : null;
         try {
           const rows = await tool.run(ctx, parsed.data);
-          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after);
+          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after, issue);
           await auditRead(actor, tool.name, rows.length, paged.rows, paged.page);
           results.push({ tool: tool.name, raw: paged.rows, page: paged.page });
         } catch (error) {

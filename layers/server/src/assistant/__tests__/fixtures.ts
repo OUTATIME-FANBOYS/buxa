@@ -27,6 +27,9 @@ export function ask(tool: string, args: Record<string, unknown>, prefix = 'Pleas
   return `${prefix}\n\`\`\`json\n${JSON.stringify({ tool, args })}\n\`\`\``;
 }
 
+/** A test-only signing key for page cursors. Real keys come from ASSISTANT_CURSOR_KEY and are never written in code. */
+export const TEST_CURSOR_KEY = 'test-only-cursor-key-0123456789abcdefghijkl';
+
 export function world() {
   const classStore = setup();
   const kanbanRepo = new InMemoryKanbanRepository();
@@ -43,6 +46,7 @@ export function world() {
     audit: store,
     now: () => clock.at,
     newId: () => randomUUID(),
+    cursorKey: TEST_CURSOR_KEY,
   });
 
   /** An actor in the camp, registered with the kanban repository under the same role the screen would see. */
