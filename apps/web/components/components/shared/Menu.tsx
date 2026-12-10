@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Button, Icon } from '@/components/atoms';
+import { Button, Icon, type ButtonSize, type ButtonVariant } from '@/components/atoms';
 import { Popover } from './Popover';
 
 /**
@@ -122,9 +122,14 @@ export function Menu({
   header,
   search,
   footer = [],
+  triggerVariant = 'secondary',
+  triggerSize = 'md',
 }: {
   label: string;
   trigger: ReactNode;
+  /** The trigger's button style: a table row's ⋯ uses the glass variant to match the buttons beside it. */
+  triggerVariant?: ButtonVariant;
+  triggerSize?: ButtonSize;
   items: (MenuItem | false | null)[];
   align?: 'start' | 'end';
   /** Extra classes for the round trigger button. */
@@ -248,6 +253,8 @@ export function Menu({
       <Button
         ref={btn}
         iconOnly
+        variant={triggerVariant}
+        size={triggerSize}
         className={className}
         aria-label={label}
         aria-haspopup="menu"
