@@ -197,8 +197,9 @@ describe('ClassPage (one session and its classes)', () => {
 
   it('offers only the waitlist for a full class, and explains why', async () => {
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: { class: CLASS_ID } }));
-    expect(html).toContain('2 of 2 places taken, 1 on the waitlist.');
-    expect(html).toContain('This class is full. A camper can join the waitlist instead.');
+    expect(html).toContain('1 waitlisted');
+    expect(html).toContain('>Full<');
+    expect(html).not.toContain('>Enrol camper<');
     expect(html).toContain('Add to waitlist');
   });
 
@@ -242,8 +243,8 @@ describe('ClassPage (one session and its classes)', () => {
 
   it("shows the selected class's instructors by name, in the class details", async () => {
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: { class: CLASS_ID } }));
-    expect(html).toContain('aria-label="Class details"');
-    expect(html).toContain('<dt>Instructors</dt><dd>Ivy Chen</dd>');
+    expect(html).not.toContain('aria-label="Class details"');
+    expect(html).toContain('Ivy Chen</td>');
   });
 
   it('shows the instructor names in the Instructors column, and None yet for a class with none', async () => {

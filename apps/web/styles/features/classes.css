@@ -808,3 +808,51 @@ form.class-form {
 .summary-card .ring-text .stat-num {
   font-size: 12px;
 }
+
+/* Enrolments panel: header actions, the waitlist banner (success tint, as the places are free), and the filter as a segmented
+ * control. The filter's items are links, so they take the same look as the segmented buttons. */
+.panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.waitlist-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 16px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+}
+.waitlist-banner p {
+  margin: 0;
+}
+.waitlist-banner-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.segmented.enrol-filter {
+  margin: 0 16px 12px;
+}
+.segmented.enrol-filter a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.segmented.enrol-filter a.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
