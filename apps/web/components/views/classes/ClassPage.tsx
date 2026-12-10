@@ -5,7 +5,7 @@ import { ROUTES, assignPath, groupsPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
 import { currentActor, loadPeopleWithRole, loadSessionPage } from '@buxa/server/composers/index.server';
 import { FORBIDDEN_READ, resolveSessionTab, visibleSessionTabs } from '@buxa/shared';
-import { SessionTabs } from '@/components/components/classes';
+import { SessionTabs, parseEnrolmentFilter } from '@/components/components/classes';
 import { EditSessionButton, NewClassButton } from '@/components/components/classes/forms';
 import { Button } from '@/components/atoms';
 import { ClassesTab } from './ClassesTab';
@@ -65,6 +65,7 @@ export async function ClassPage({
             instructorChoices,
             selectedId: pick(searchParams.class),
             daysId: pick(searchParams.days),
+            filter: parseEnrolmentFilter(searchParams.filter),
           });
 
   return (
@@ -78,14 +79,20 @@ export async function ClassPage({
       <PageHeader
         title={session.name}
         subtitle={session.description || 'No description yet.'}
+        titleAction={
+          canManage && (
+            <EditSessionButton
+              session={session}
+              canUnarchive={can(actor, 'org:update')}
+              canPublish={can(actor, 'classes:publish')}
+              ariaLabel="Edit session"
+              triggerVariant="ghost"
+            />
+          )
+        }
         actions={
           canManage && (
             <>
-              <EditSessionButton
-                session={session}
-                canUnarchive={can(actor, 'org:update')}
-                canPublish={can(actor, 'classes:publish')}
-              />
               <Button variant="glass" size="sm" href={groupsPath(session.id)} icon="users">
                 Groups and rooms
               </Button>

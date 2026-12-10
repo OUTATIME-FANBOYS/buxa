@@ -23,8 +23,14 @@ export function EditSessionButton({
   session,
   canUnarchive = false,
   canPublish = false,
+  ariaLabel,
+  triggerVariant = 'glass',
 }: {
   session: Session;
+  /** The accessible name. The session page says "Edit session"; the sessions list names the session. */
+  ariaLabel?: string;
+  /** The trigger's style: the page title's pencil is a plain icon (ghost); the sessions list keeps the glass button. */
+  triggerVariant?: 'glass' | 'ghost';
   canUnarchive?: boolean;
   /** Admin and owner (classes:publish) see Go live on a draft session. */
   canPublish?: boolean;
@@ -71,11 +77,11 @@ export function EditSessionButton({
     <>
       <Button
         type="button"
-        variant="glass"
+        variant={triggerVariant}
         size="sm"
         iconOnly
         icon="edit"
-        aria-label={`Edit ${session.name}`}
+        aria-label={ariaLabel ?? `Edit ${session.name}`}
         title="Edit session"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}

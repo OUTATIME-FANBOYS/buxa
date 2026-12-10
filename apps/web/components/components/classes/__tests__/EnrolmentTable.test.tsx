@@ -1,79 +1,70 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { Enrolment } from '@buxa/contracts';
-import { EnrolmentTable } from '@/components/components/classes';
+import { EnrolmentTable } from '@/components/components/classes/EnrolmentTable';
+import { buildPanelRows } from '@/components/components/classes/enrolmentRows';
 
-vi.mock('@buxa/server/composers/index', () => ({ cancelEnrolmentAction: vi.fn() }));
+vi.mock('@/actions/classes', () => ({ cancelEnrolmentAction: vi.fn() }));
 
-const CLASS_ID = '11111111-1111-4111-8111-111111111111';
+const rows = buildPanelRows(
+  [
+    {
+      id: 'e1',
+      classId: 'c1',
+      className: 'Swim',
+      camperId: 'cp1',
+      camperName: 'Ada Lovelace',
+      status: 'enrolled',
+      enrolledAt: '2027-07-01T10:00:00.000Z',
+    } as never,
+    {
+      id: 'e2',
+      classId: 'c1',
+      className: 'Swim',
+      camperId: 'cp2',
+      camperName: 'Grace Hopper',
+      status: 'waitlisted',
+      enrolledAt: '2027-07-02T10:00:00.000Z',
+    } as never,
+  ],
+  [{ id: 'h1', householdName: 'Lovelace household', expiresAt: '2027-07-10T09:15:00.000Z' }],
+);
 
-const enrolment = (over: Partial<Enrolment> = {}): Enrolment => ({
-  id: '33333333-3333-4333-8333-333333333333',
-  classId: CLASS_ID,
-  className: 'Robotics',
-  camperId: '44444444-4444-4444-8444-444444444444',
-  camperName: 'Ada Lovelace',
-  status: 'enrolled',
-  enrolledAt: '2027-07-01T00:00:00.000Z',
-  overrideReason: null,
-  ...over,
-});
+const render = (canManage: boolean, list = rows, emptyLabel = 'Nobody is enrolled yet.') =>
+  renderToStaticMarkup(
+    <EnrolmentTable
+      classId="c1"
+      rows={list}
+      canManage={canManage}
+      timeZone="UTC"
+      clockFormat="24h"
+      emptyLabel={emptyLabel}
+    />,
+  );
 
 describe('EnrolmentTable', () => {
-  it('lists each camper by name and status, with no contact details', () => {
-    const html = renderToStaticMarkup(
-      <EnrolmentTable
-        classId={CLASS_ID}
-        enrolments={[enrolment()]}
-        canManage
-        timeZone="Australia/Sydney"
-        clockFormat="24h"
-      />,
-    );
+  it('lists each camper with a status tag, and no contact details', () => {
+    const html = render(false);
     expect(html).toContain('Ada Lovelace');
     expect(html).toContain('Enrolled');
+    expect(html).toContain('#1 Waitlisted');
+    expect(html).toContain('Lovelace household');
+    expect(html).toContain('Held · until');
     expect(html).not.toMatch(/@|phone|email/i);
   });
 
-  it('offers cancel to staff, naming the camper on the button', () => {
-    const html = renderToStaticMarkup(
-      <EnrolmentTable
-        classId={CLASS_ID}
-        enrolments={[enrolment()]}
-        canManage
-        timeZone="Australia/Sydney"
-        clockFormat="24h"
-      />,
-    );
-    expect(html).toContain('Withdraw');
+  it('offers withdraw to staff on enrolled and waitlisted campers only, never on a held place', () => {
+    const html = render(true);
     expect(html).toContain('aria-label="Withdraw Ada Lovelace"');
+    expect(html).toContain('aria-label="Withdraw Grace Hopper"');
+    expect(html).not.toContain('aria-label="Withdraw Lovelace household"');
   });
 
-  it('shows no cancel button and no actions column to a viewer', () => {
-    const html = renderToStaticMarkup(
-      <EnrolmentTable
-        classId={CLASS_ID}
-        enrolments={[enrolment()]}
-        canManage={false}
-        timeZone="Australia/Sydney"
-        clockFormat="24h"
-      />,
-    );
-    expect(html).not.toContain('Withdraw');
-    expect(html).not.toContain('Actions');
+  it('has no withdraw controls for a viewer', () => {
+    expect(render(false)).not.toContain('Withdraw');
   });
 
-  it('does not offer to cancel an enrolment that is already cancelled', () => {
-    const html = renderToStaticMarkup(
-      <EnrolmentTable
-        classId={CLASS_ID}
-        enrolments={[enrolment({ status: 'cancelled' })]}
-        canManage
-        timeZone="Australia/Sydney"
-        clockFormat="24h"
-      />,
-    );
-    expect(html).toContain('Cancelled');
-    expect(html).not.toContain('Withdraw');
+  it('says why the list is empty, in one row', () => {
+    const html = render(false, [], 'No campers on the waitlist.');
+    expect(html).toContain('No campers on the waitlist.');
   });
 });

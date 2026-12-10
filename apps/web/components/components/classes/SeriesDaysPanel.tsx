@@ -1,13 +1,17 @@
+import Link from 'next/link';
 import type { Class } from '@buxa/contracts';
-import { formatCampDateTime } from '@buxa/shared';
+import { sessionPath } from '@/config/routes';
 import type { ClockFormat } from '@buxa/domain';
 import { Pill } from '@/components/elements';
+import { Icon } from '@/components/atoms';
 import { RestoreDayButton } from './forms';
 import { ServerActionButton } from '@/components/components/shared';
+import { dayCounts, formatDayLabel, formatTimeRange } from './sessionMetrics';
 
 /**
- * The days of one series, in order: each day's date and time, and whether it is active or cancelled. A cancelled day shows its
- * reason. Staff cancel an active day (with a reason) and restore a cancelled one; everyone else reads the list.
+ * The days of one class, under its table in an attached card. Each day shows its date and times; a cancelled day carries a
+ * `danger` tag and its reason. Staff cancel a running day on hover or keyboard focus, and restore a cancelled one; everyone else reads
+ * the list. The × closes the card by returning to the session without `?days=`.
  */
 export function SeriesDaysPanel({
   sessionId,
@@ -24,24 +28,35 @@ export function SeriesDaysPanel({
   clockFormat: ClockFormat;
   canManage: boolean;
 }) {
-  const cancelled = days.filter(d => d.occurrenceStatus === 'cancelled').length;
+  const { running, cancelled } = dayCounts(days);
 
   return (
-    <section id="days" aria-labelledby="days-heading" className="stack classes-enrolments">
-      <h2 id="days-heading" className="people-subheading">
-        Days of {seriesName}
-      </h2>
-      <p aria-live="polite" className="muted">
-        {days.length - cancelled} of {days.length} {days.length === 1 ? 'day' : 'days'} active
-        {cancelled > 0 ? `, ${cancelled} cancelled` : ''}.
-      </p>
+    <section id="days" aria-labelledby="days-heading" className="days-panel">
+      <header className="days-panel-head">
+        <div className="stack">
+          <h2 id="days-heading" className="people-subheading">
+            {seriesName} · Days
+          </h2>
+          <div className="summary-tags">
+            <Pill tone="ok" size="sm">
+              {running} running
+            </Pill>
+            <Pill tone="neutral" size="sm" dot={false}>
+              {cancelled} cancelled
+            </Pill>
+          </div>
+        </div>
+        <Link className="icon-close" href={sessionPath(sessionId)} aria-label="Close days" title="Close days">
+          <Icon name="x" size={16} />
+        </Link>
+      </header>
       <div className="table-wrap">
-        <table className="table">
+        <table className="table days-table">
           <caption className="sr-only">Each day of {seriesName}, in camp time</caption>
           <thead>
             <tr>
-              <th scope="col">Starts</th>
-              <th scope="col">Ends</th>
+              <th scope="col">Day</th>
+              <th scope="col">Time</th>
               <th scope="col">Status</th>
               <th scope="col">
                 <span className="sr-only">Actions</span>
@@ -51,33 +66,39 @@ export function SeriesDaysPanel({
           <tbody>
             {days.map(day => {
               const isCancelled = day.occurrenceStatus === 'cancelled';
-              const label = formatCampDateTime(day.startsAt, timeZone, clockFormat);
+              const dayLabel = formatDayLabel(day.startsAt, timeZone);
 
               return (
                 <tr key={day.id}>
-                  <td>{label}</td>
-                  <td>{formatCampDateTime(day.endsAt, timeZone, clockFormat)}</td>
+                  <td>{dayLabel}</td>
+                  <td>{formatTimeRange(day.startsAt, day.endsAt, timeZone, clockFormat)}</td>
                   <td>
                     {isCancelled ? (
                       <>
-                        <Pill tone="warn">Cancelled</Pill>
-                        {day.cancelReason && <span className="muted"> {day.cancelReason}</span>}
+                        <Pill tone="crit" size="sm">
+                          Cancelled
+                        </Pill>
+                        {day.cancelReason && <span className="muted small"> {day.cancelReason}</span>}
                       </>
-                    ) : (
-                      <Pill tone="ok">Active</Pill>
-                    )}
+                    ) : null}
                   </td>
-                  <td>
+                  <td className="day-action-cell">
                     {canManage &&
                       (isCancelled ? (
-                        <RestoreDayButton occurrenceId={day.id} sessionId={sessionId} dayLabel={label} />
-                      ) : (
-                        <ServerActionButton
-                          variant="cancelDay"
+                        <RestoreDayButton
                           occurrenceId={day.id}
                           sessionId={sessionId}
-                          dayLabel={label}
+                          dayLabel={`${dayLabel}, ${formatTimeRange(day.startsAt, day.endsAt, timeZone, clockFormat)}`}
                         />
+                      ) : (
+                        <span className="day-action">
+                          <ServerActionButton
+                            variant="cancelDay"
+                            occurrenceId={day.id}
+                            sessionId={sessionId}
+                            dayLabel={`${dayLabel}, ${formatTimeRange(day.startsAt, day.endsAt, timeZone, clockFormat)}`}
+                          />
+                        </span>
                       ))}
                   </td>
                 </tr>
