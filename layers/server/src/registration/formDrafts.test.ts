@@ -56,6 +56,14 @@ function setup() {
           endsAt: '2027-07-10T11:00:00.000Z',
           seriesId: CLASS_LIVE,
           occurrences: [{ startsAt: '2027-07-10T10:00:00.000Z', endsAt: '2027-07-10T11:00:00.000Z' }],
+          sessionName: 'Winter Camp',
+          sessionPrice: null,
+          sessionDiscount: null,
+          campTimeZone: 'UTC',
+          sessionAgeRange: null,
+          capacity: 2,
+          ageRange: { minAge: 0, maxAge: 120 },
+          sessionDay: '2027-07-10',
         },
         {
           classId: CLASS_NEW,
@@ -65,6 +73,14 @@ function setup() {
           endsAt: '2027-07-11T11:00:00.000Z',
           seriesId: CLASS_NEW,
           occurrences: [{ startsAt: '2027-07-11T10:00:00.000Z', endsAt: '2027-07-11T11:00:00.000Z' }],
+          sessionName: 'Winter Camp',
+          sessionPrice: null,
+          sessionDiscount: null,
+          campTimeZone: 'UTC',
+          sessionAgeRange: null,
+          capacity: 2,
+          ageRange: { minAge: 0, maxAge: 120 },
+          sessionDay: '2027-07-10',
         },
       ],
     },
@@ -154,7 +170,7 @@ describe('registration form drafts: save and publish', () => {
 
     const submission = {
       formId: form.id,
-      selections: [{ camperId: CAMPER, classId: CLASS_NEW }],
+      selections: [{ camperId: CAMPER, sessionId: SESSION_NEW }],
       standard,
       custom: { photos: 'yes' },
     };
@@ -178,11 +194,14 @@ describe('registration form drafts: save and publish', () => {
 
     const submission = {
       formId: form.id,
-      selections: [{ camperId: CAMPER, classId: CLASS_NEW }],
+      selections: [{ camperId: CAMPER, sessionId: SESSION_NEW }],
       standard,
       custom: { photos: 'yes' },
     };
-    await expect(service.submit(as('staff'), form.id, submission)).resolves.toEqual(expect.any(String));
+    await expect(service.submit(as('staff'), form.id, submission)).resolves.toHaveProperty(
+      'registrationId',
+      expect.any(String),
+    );
   });
 
   it('publishing a form whose draft has no sessions is refused, and no version is written', async () => {

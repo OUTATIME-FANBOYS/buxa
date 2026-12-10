@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buxa: AI agents mockup (projects, triage, sessions and classes)</title>
+    <!--
+  Static mockup. Nothing here calls a model or saves data. Names and numbers are mock data (Camp Birchwood, from the seed).
+  No children's names, contact details or medical notes appear, per docs/agents/AI-AGENTS.md.
+  Colours are the app's tokens from apps/web/styles/tokens.css, light and dark.
+-->
+    <style>
+      :root {
+        --bg: #e7ecef;
+        --surface: #ffffff;
+        --surface-2: #f3f6f8;
+        --text: #272932;
+        --text-2: #4d5361;
+        --text-3: #6b7280;
+        --border: #cfd6dc;
+        --accent: #0f7173;
+        --accent-ink: #ffffff;
+        --accent-soft: #d3eaea;
+        --green: #047857;
+        --green-soft: #d1fae5;
+        --orange: #c2410c;
+        --orange-soft: #ffedd5;
+        --blue: #1d4ed8;
+        --blue-soft: #dbeafe;
+        --purple: #7e22ce;
+        --purple-soft: #f3e8ff;
+        --red: #b91c1c;
+        --red-soft: #fee2e2;
+        --radius: 12px;
+        --gap: 16px;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e2026;
+          --surface: #272932;
+          --surface-2: #2e313b;
+          --text: #e7ecef;
+          --text-2: #c4cbd3;
+          --text-3: #9aa3ad;
+          --border: #3c414d;
+          --accent: #ff8a5c;
+          --accent-ink: #1e2026;
+          --accent-soft: #4a2820;
+          --green: #6ee7b7;
+          --green-soft: #064e3b;
+          --orange: #fdba74;
+          --orange-soft: #7c2d12;
+          --blue: #93c5fd;
+          --blue-soft: #1e3a8a;
+          --purple: #d8b4fe;
+          --purple-soft: #581c87;
+          --red: #fca5a5;
+          --red-soft: #7f1d1d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+      }
+      header.top {
+        padding: 24px 32px 8px;
+      }
+      header.top h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+        font-weight: 650;
+      }
+      header.top p {
+        margin: 0;
+        color: var(--text-2);
+        max-width: 70ch;
+      }
+      nav.tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 16px 32px;
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        z-index: 2;
+      }
+      nav.tabs a {
+        text-decoration: none;
+        color: var(--text-2);
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        font-size: 14px;
+      }
+      nav.tabs a:focus-visible,
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      main {
+        padding: 0 32px 64px;
+        display: grid;
+        gap: 40px;
+      }
+      section {
+        scroll-margin-top: 72px;
+      }
+      section > h2 {
+        font-size: 17px;
+        margin: 0 0 4px;
+        font-weight: 650;
+      }
+      section > .note {
+        color: var(--text-2);
+        margin: 0 0 16px;
+        font-size: 14px;
+        max-width: 75ch;
+      }
+      .frame {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        color: var(--text-2);
+      }
+      .bar strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+      }
+      @media (max-width: 960px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .p-proposed {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+      .p-approved {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+      .p-applied {
+        background: var(--purple-soft);
+        color: var(--purple);
+      }
+      .p-refused {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+      .p-warn {
+        background: var(--orange-soft);
+        color: var(--orange);
+      }
+      .p-scope {
+        background: var(--surface-2);
+        color: var(--text-2);
+        border: 1px solid var(--border);
+      }
+      button {
+        font: inherit;
+        border-radius: 9px;
+        padding: 8px 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--text-2);
+      }
+      .muted {
+        color: var(--text-3);
+        font-size: 13px;
+      }
+      .small {
+        font-size: 13px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        font-size: 12px;
+        color: var(--text-3);
+        font-weight: 600;
+        text-transform: none;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .body {
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .field {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: var(--surface-2);
+        font-size: 14px;
+        color: var(--text-2);
+      }
+      .field.empty {
+        color: var(--text-3);
+        border-style: dashed;
+        background: transparent;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        padding: 16px;
+      }
+      .col {
+        background: var(--surface-2);
+        border-radius: 10px;
+        padding: 10px;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+      }
+      .col h3 {
+        font-size: 13px;
+        margin: 2px 4px 4px;
+        color: var(--text-2);
+        font-weight: 650;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 13px;
+      }
+      .card.proposed {
+        border: 2px dashed var(--accent);
+      }
+      .drawer {
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        min-height: 520px;
+      }
+      .drawer .head {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: grid;
+        gap: 8px;
+      }
+      .drawer .head h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      .prop {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        display: grid;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .prop .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+      }
+      .chg {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 10px;
+        font-size: 13px;
+        color: var(--text-2);
+      }
+      .chg b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .from {
+        text-decoration: line-through;
+        color: var(--text-3);
+      }
+      .input {
+        display: flex;
+        gap: 8px;
+        padding: 12px;
+        border-top: 1px solid var(--border);
+        margin-top: auto;
+      }
+      .input input {
+        flex: 1;
+        font: inherit;
+        padding: 9px 11px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      .lifecycle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 14px;
+      }
+      .lifecycle .step {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .lifecycle .arrow {
+        color: var(--text-3);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--gap);
+      }
+      @media (max-width: 960px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+      }
+      .log {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12.5px;
+        color: var(--text-2);
+        padding: 14px 16px;
+        display: grid;
+        gap: 10px;
+        line-height: 1.45;
+      }
+      .log div {
+        border-left: 3px solid var(--border);
+        padding-left: 10px;
+      }
+      .log .refused {
+        border-color: var(--red);
+      }
+      .log .ok {
+        border-color: var(--green);
+      }
+      .limits {
+        list-style: none;
+        padding: 16px;
+        margin: 0;
+        display: grid;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .limits li::before {
+        content: '\2715  ';
+        color: var(--red);
+      }
+      .limits li.yes::before {
+        content: '\2713  ';
+        color: var(--green);
+      }
+      .price-note {
+        color: var(--orange);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <h1>AI agents in Buxa: mockup</h1>
+      <p>
+        Four screens for the MVP: working with a project, triaging a board, drafting a session, and what the audit shows
+        afterwards. Every agent proposal waits for a person. Mock data from Camp Birchwood.
+      </p>
+    </header>
+
+    <nav class="tabs" aria-label="Screens">
+      <a href="#project">1 · Project with agent</a>
+      <a href="#triage">2 · Board triage</a>
+      <a href="#session">3 · Session and classes</a>
+      <a href="#audit">4 · Lifecycle and audit</a>
+      <a href="#limits">Limits</a>
+    </nav>
+
+    <main>
+      <!-- 1 -->
+      <section id="project" aria-labelledby="h-project">
+        <h2 id="h-project">1 · Working with a project</h2>
+        <p class="note">
+          The agent panel opens beside the board. Its scope is set by the person who turns it on for this project. The
+          agent drafts; the person decides.
+        </p>
+        <div class="frame">
+          <div class="bar">
+            <strong>Summer 2027 Registration</strong><span class="pill p-scope">Agent sees: this project only</span
+            ><span class="muted">Shared with 3 members</span
+            ><span style="margin-left: auto" class="muted">Signed in as Olive Owner</span>
+          </div>
+          <div class="grid2">
+            <div>
+              <div class="board" aria-label="Board preview">
+                <div class="col">
+                  <h3>To do · 4</h3>
+                  <div class="card proposed">Book the bus<br /><span class="muted">Proposed: Doing · High</span></div>
+                  <div class="card">Confirm lifeguard hours</div>
+                  <div class="card">Print registration forms</div>
+                </div>
+                <div class="col">
+                  <h3>Doing · 2</h3>
+                  <div class="card">Update the waiver wording</div>
+                  <div class="card proposed">
+                    Bus company quote<br /><span class="muted">Proposed: possible duplicate of “Book the bus”</span>
+                  </div>
+                </div>
+                <div class="col">
+                  <h3>Done · 5</h3>
+                  <div class="card">Send the spring newsletter</div>
+                </div>
+              </div>
+            </div>
+            <aside class="drawer" aria-label="Agent panel">
+              <div class="head">
+                <h3>Triage agent</h3>
+                <div class="small muted">
+                  Acts for Olive Owner. Reads task titles, descriptions, columns, priorities and labels in this project.
+                  Never reads comments, families or check-in records.
+                </div>
+              </div>
+              <div class="body" style="padding: 14px 16px">
+                <div class="field">Triage the new tasks in this project.</div>
+                <div class="prop">
+                  <div class="row"><strong>Book the bus</strong><span class="pill p-proposed">Proposed</span></div>
+                  <div class="chg">
+                    <span>Column</span><span><span class="from">To do</span> → <b>Doing</b></span
+                    ><span>Priority</span><span><b>High</b></span
+                    ><span>Assignee</span><span><b>Sunny Staff</b></span
+                    ><span>Why</span><span>Due in 3 days; mentions a bus booking deadline.</span>
+                  </div>
+                  <div class="actions">
+                    <button class="primary">Accept</button><button>Edit</button><button class="ghost">Reject</button>
+                  </div>
+                </div>
+                <div class="prop">
+                  <div class="row">
+                    <strong>Bus company quote</strong><span class="pill p-warn">Possible duplicate</span>
+                  </div>
+                  <div class="chg">
+                    <span>Duplicate of</span><span><b>Book the bus</b></span
+                    ><span>Suggestion</span><span>Link as related, or close.</span>
+                  </div>
+                  <div class="actions"><button>Link</button><button class="ghost">Ignore</button></div>
+                </div>
+              </div>
+              <div class="input">
+                <input
+                  aria-label="Ask the agent"
+                  placeholder="Ask for triage, a summary, or a session draft…"
+                  disabled
+                /><button class="primary" disabled>Send</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section id="triage" aria-labelledby="h-triage">
+        <h2 id="h-triage">2 · Board triage: review many proposals at once</h2>
+        <p class="note">
+          A person reviews proposals in one list. Accepting applies the change through the normal board rules, and the
+          audit names both the person and the agent.
+        </p>
+        <div class="frame">
+          <div class="bar">
+            <strong>Triage proposals</strong
+            ><span class="pill p-scope">Summer 2027 Registration, Facilities and Safety</span>
+            <span style="margin-left: auto" class="muted">4 open · expires in 14 days</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 36px"><input type="checkbox" aria-label="Select all" /></th>
+                <th>Task</th>
+                <th>Now</th>
+                <th>Proposed</th>
+                <th>Why</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="checkbox" aria-label="Select Book the bus" checked /></td>
+                <td>Book the bus</td>
+                <td>To do · Normal</td>
+                <td><b>Doing · High · Sunny Staff</b></td>
+                <td class="small">Due in 3 days. Mentions a booking deadline.</td>
+                <td class="actions">
+                  <button class="primary">Accept</button><button>Edit</button><button class="ghost">Reject</button>
+                </td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" aria-label="Select Check the first aid kits" checked /></td>
+                <td>Check the first aid kits</td>
+                <td>To do · Normal</td>
+                <td><b>To do · High · Adam Admin</b></td>
+                <td class="small">Due before the first session. Facilities and safety owner.</td>
+                <td class="actions">
+                  <button class="primary">Accept</button><button>Edit</button><button class="ghost">Reject</button>
+                </td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" aria-label="Select Bus company quote" /></td>
+                <td>Bus company quote</td>
+                <td>Doing</td>
+                <td><b>Link to “Book the bus”</b></td>
+                <td class="small">Same supplier and date as the other task.</td>
+                <td class="actions"><button>Link</button><button class="ghost">Ignore</button></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" aria-label="Select Update the waiver wording" /></td>
+                <td>Update the waiver wording</td>
+                <td>Doing</td>
+                <td><span class="pill p-warn">Needs a person</span> No clear owner</td>
+                <td class="small">The agent cannot choose an owner for this task. Assign one by hand.</td>
+                <td class="actions"><button>Open</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="bar" style="border-top: 1px solid var(--border); border-bottom: 0">
+            <span class="small">2 selected</span>
+            <div class="actions" style="margin-left: auto">
+              <button>Reject selected</button><button class="primary">Accept 2 selected</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section id="session" aria-labelledby="h-session">
+        <h2 id="h-session">3 · Session and classes: draft from a brief</h2>
+        <p class="note">
+          The session drafter turns a short brief into a draft. The clash checker flags problems on the draft. Nothing
+          is published, and the price is entered by a person.
+        </p>
+        <div class="two">
+          <div class="frame">
+            <div class="bar"><strong>Brief</strong><span class="pill p-scope">Sessions and classes</span></div>
+            <div class="body">
+              <div class="field">
+                Winter camp for 5 to 12 year olds, the first week of January. Watercolour for 5 to 8 and acrylic for 9
+                to 12. 10 seats each. Studio 2 for watercolour, Studio 1 for acrylic.
+              </div>
+              <div class="small muted">
+                The drafter reads existing session names, rooms and instructor names and times. It does not read
+                registrations, waitlists or families.
+              </div>
+              <div class="actions"><button class="primary">Draft session</button><button>Start again</button></div>
+            </div>
+          </div>
+          <div class="frame">
+            <div class="bar">
+              <strong>Draft: Winter Camp</strong><span class="pill p-proposed">Draft · not published</span>
+            </div>
+            <div class="body">
+              <div class="small"><b>Dates</b> · 3 January to 9 January 2027 (camp time zone)</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Class</th>
+                    <th>Ages</th>
+                    <th>Seats</th>
+                    <th>Room</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Watercolour basics</td>
+                    <td>5 to 8</td>
+                    <td>10</td>
+                    <td>Studio 2</td>
+                    <td>10:00 to 11:30</td>
+                  </tr>
+                  <tr>
+                    <td>Acrylic painting</td>
+                    <td>9 to 12</td>
+                    <td>10</td>
+                    <td>Studio 2</td>
+                    <td>10:00 to 11:30</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="field" role="status">
+                <span class="pill p-warn">Clash</span> Studio 2 is booked for both classes at 10:00. Move one class, or
+                pick Studio 1 for acrylic.<br /><button style="margin-top: 8px">Change room for acrylic</button>
+              </div>
+              <div class="field empty">
+                Price · <span class="price-note">The drafter cannot set a price. Enter it here.</span>
+              </div>
+              <div class="actions">
+                <button class="primary" disabled>Publish session</button>
+                <button>Save as draft</button>
+                <span class="small muted" style="align-self: center"
+                  >Publishing is a person’s action, and it waits until the clash and price are settled.</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section id="audit" aria-labelledby="h-audit">
+        <h2 id="h-audit">4 · Lifecycle and audit</h2>
+        <p class="note">
+          Every proposal moves through the same steps. A refused request is recorded too, so the audit shows what was
+          tried.
+        </p>
+        <div class="frame" style="margin-bottom: 16px">
+          <div class="body">
+            <div class="lifecycle" aria-label="Proposal lifecycle">
+              <div class="step"><span class="pill p-proposed">Proposed</span> by Triage agent</div>
+              <span class="arrow">→</span>
+              <div class="step"><span class="pill p-approved">Approved</span> by Olive Owner</div>
+              <span class="arrow">→</span>
+              <div class="step"><span class="pill p-applied">Applied</span> through the board rules</div>
+            </div>
+            <div class="small muted">
+              A rejected or expired proposal stops at its step. Nothing is applied without the middle step.
+            </div>
+          </div>
+        </div>
+        <div class="frame">
+          <div class="bar"><strong>Audit log</strong><span class="muted">Camp Birchwood · today</span></div>
+          <div class="log">
+            <div class="ok">
+              09:14 · proposed · Triage agent (for Olive Owner) · task “Book the bus”: Doing, High, Sunny Staff
+            </div>
+            <div class="ok">09:16 · approved · Olive Owner · proposal of 09:14 · accepted as drafted</div>
+            <div class="ok">09:16 · applied · Olive Owner (via Triage agent) · task “Book the bus” moved to Doing</div>
+            <div class="refused">
+              10:02 · refused · Triage agent (for Vic Viewer) · request to move “Book the bus”. Viewers may not change
+              tasks. No change made.
+            </div>
+            <div class="refused">
+              10:40 · refused · Session drafter (for Tess Harrow, teacher) · request to publish a session. Publishing
+              needs admin or owner. No change made.
+            </div>
+            <div class="ok">
+              11:05 · drafted · Session drafter (for Olive Owner) · draft “Winter Camp”, not published. Clash noted for
+              Studio 2.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- limits -->
+      <section id="limits" aria-labelledby="h-limits">
+        <h2 id="h-limits">What the agents may and may not do</h2>
+        <p class="note">
+          From <code>docs/agents/AI-AGENTS.md</code>. The app enforces these rules; the agent is not trusted to keep
+          them.
+        </p>
+        <div class="frame">
+          <ul class="limits">
+            <li class="yes">Propose a column, priority, assignee, duplicate link, or a session draft with classes.</li>
+            <li class="yes">
+              Read task titles, descriptions, columns, priorities, labels, and session names, times and rooms.
+            </li>
+            <li class="yes">Flag clashes and missing age bands on a draft.</li>
+            <li>Move, delete or comment on a task without an approval.</li>
+            <li>Publish a session, open sales, enrol a child, or change capacity.</li>
+            <li>Set or change a price or discount. A person enters every amount.</li>
+            <li>
+              Read comments, registrations, waitlists, families, contact details, medical notes or check-in records.
+            </li>
+            <li>Approve its own proposal, or act beyond the signed-in person’s permissions.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

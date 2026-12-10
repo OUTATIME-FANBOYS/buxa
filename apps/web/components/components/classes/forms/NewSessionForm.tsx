@@ -7,10 +7,11 @@ import { ROUTES } from '@/config/routes';
 import { fieldError, idle } from '@buxa/shared';
 import { createSessionAction } from '@/actions/classes';
 import { ActionMessage } from './ActionMessage';
+import { SessionPriceFields } from './SessionPriceFields';
 
 /**
  * A new session: its name, description, first and last day (calendar dates; the session holds the classes that run in it). A session
- * has no price; its classes carry their own. `variant` says where it renders: on its own page (a panel, with its own Cancel link and Create button) or in the Sessions
+ * `variant` says where it renders: on its own page (a panel, with its own Cancel link and Create button) or in the Sessions
  * page's dialog. In the dialog the Cancel and Create buttons belong to the dialog's pinned footer, so the form is tied to them by
  * `formId` and reports `pending` through `onPendingChange`. The fields, validation and action are the same.
  */
@@ -78,6 +79,28 @@ export function NewSessionForm({
         <DatePicker label="Start" name="startsOn" error={err('startsOn')} isRequired />
         <DatePicker label="End" name="endsOn" error={err('endsOn')} isRequired />
       </div>
+      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+        <TextField
+          label="Youngest age"
+          name="ageMin"
+          error={err('ageMin')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={undefined}
+        />
+        <TextField
+          label="Oldest age"
+          name="ageMax"
+          error={err('ageMax')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={undefined}
+        />
+      </div>
+      {/* The price each child pays once for the session, with an optional discount (issue #459). Information only: nothing is charged. */}
+      <SessionPriceFields error={err} />
       <Checkbox name="isPublic" value="on">
         Show this session on the public pages
       </Checkbox>

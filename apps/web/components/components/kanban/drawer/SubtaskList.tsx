@@ -12,6 +12,17 @@ export function SubtaskList({ task, ro }: { task: Task; ro: boolean }) {
   const [sub, setSub] = useState('');
   const sp = subtaskProgress(task);
 
+  const addSub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = sub.trim();
+    if (t) {
+      const saved = await actions.addSubtask(task, t);
+      if (saved.kind === 'saved') {
+        setSub('');
+      }
+    }
+  };
+
   return (
     <section className="section buxa:grid buxa:gap-[var(--s3)]">
       <div className="section-head buxa:flex buxa:justify-between buxa:items-center">
@@ -29,32 +40,14 @@ export function SubtaskList({ task, ro }: { task: Task; ro: boolean }) {
             key={st.id}
             className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-[var(--s2)] buxa:rounded-[var(--r-1)] buxa:[padding:2px_var(--s1)] buxa:hover:bg-[var(--hover)]"
           >
-            <Checkbox isSelected={st.done} isDisabled={ro} onChange={() => actions.toggleSubtask(task.id, st.id)}>
+            <Checkbox isSelected={st.done} isDisabled={ro} onChange={() => void actions.toggleSubtask(task, st.id)}>
               <span className={st.done ? 'done buxa:line-through buxa:text-[var(--text-3)]' : ''}>{st.title}</span>
             </Checkbox>
-            {!ro && (
-              <Button
-                iconOnly
-                icon="x"
-                aria-label={`Remove subtask ${st.title}`}
-                onClick={() => actions.removeSubtask(task.id, st.id)}
-              />
-            )}
           </li>
         ))}
       </ul>
       {!ro && (
-        <form
-          className="inline-form buxa:flex buxa:items-center buxa:gap-[var(--s2)]"
-          onSubmit={e => {
-            e.preventDefault();
-            const t = sub.trim();
-            if (t) {
-              actions.addSubtask(task.id, t);
-              setSub('');
-            }
-          }}
-        >
+        <form className="inline-form buxa:flex buxa:items-center buxa:gap-[var(--s2)]" onSubmit={e => void addSub(e)}>
           <TextField
             label="New subtask"
             hideLabel

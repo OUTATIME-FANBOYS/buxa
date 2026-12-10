@@ -71,6 +71,13 @@ const parent: Session = {
   status: 'live',
   archivedAt: null,
   createdAt: '2027-07-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  discountType: null,
+  discountValue: null,
+  discountUntil: null,
+  ageMin: null,
+  ageMax: null,
 };
 const painting: Class = {
   id: PAINTING_CLASS,
@@ -90,7 +97,6 @@ const painting: Class = {
   seriesId: 'series-1',
   occurrenceStatus: 'active',
   cancelReason: null,
-  price: null,
 };
 
 const render = (node: ReactNode) => renderToStaticMarkup(<UiProvider Dialog={ConfirmDialog}>{node}</UiProvider>);

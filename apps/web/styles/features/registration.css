@@ -14,7 +14,7 @@
   gap: var(--s2);
 }
 
-/* Places: each place is its line (the camper and class, the status and paid pills, the price) with its payment row under it. */
+/* Places: each place is its line (the camper and class, the status and paid pills) with its payment row under it. */
 .registration-places {
   display: grid;
   gap: var(--s3);

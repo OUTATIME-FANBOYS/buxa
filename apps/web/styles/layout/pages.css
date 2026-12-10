@@ -49,6 +49,16 @@
   border-color: transparent;
   box-shadow: none;
   flex: none;
+  /* The same square as the small icon button beside it (Edit project), so the two line up. */
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+@media (pointer: coarse) {
+  .button.project-switch {
+    width: var(--control-touch);
+    height: var(--control-touch);
+  }
 }
 .button.project-switch:hover {
   background: var(--hover);

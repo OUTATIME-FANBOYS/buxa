@@ -10,7 +10,6 @@
 import { expandClassRule, type Occurrence } from './recurrence';
 import { overlaps, type Span } from './interval';
 import { parseCampLocal } from './import/campTime';
-import type { ClassPrice } from '../prices';
 
 export const OCCURRENCE_STATUSES = ['active', 'cancelled'] as const;
 export type OccurrenceStatus = (typeof OCCURRENCE_STATUSES)[number];
@@ -261,20 +260,11 @@ export interface SeriesDetails {
   capacity: number;
   location: string;
   instructorIds: readonly string[];
-  price: ClassPrice | null;
   weekdays: readonly number[];
   /** The first and last allowed times, camp-local, as YYYY-MM-DDTHH:MM. */
   startsLocal: string;
   endsLocal: string;
 }
-
-const samePriceFields = (a: ClassPrice | null, b: ClassPrice | null): boolean =>
-  a === null || b === null
-    ? a === b
-    : a.currency === b.currency &&
-      a.regularMinor === b.regularMinor &&
-      a.earlyBirdMinor === b.earlyBirdMinor &&
-      a.earlyBirdUntil === b.earlyBirdUntil;
 
 /**
  * The locked fields that differ between the saved series and the change. Empty when only the name (or nothing) would change: a
@@ -293,9 +283,6 @@ export function seriesFieldsOutsideDetails(before: SeriesDetails, after: SeriesD
   }
   if ([...before.instructorIds].sort().join() !== [...after.instructorIds].sort().join()) {
     changed.push('instructorIds');
-  }
-  if (!samePriceFields(before.price, after.price)) {
-    changed.push('price');
   }
   if ([...before.weekdays].sort().join() !== [...after.weekdays].sort().join()) {
     changed.push('weekdays');

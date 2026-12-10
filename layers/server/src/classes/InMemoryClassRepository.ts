@@ -7,7 +7,14 @@ import type {
   LocalDate,
   SessionDatesPlan,
 } from '@buxa/domain';
-import { capacityCovers, classDatesRefusal, planSessionDates, seatsLeft, sessionNameKey } from '@buxa/domain';
+import {
+  capacityCovers,
+  classDatesRefusal,
+  planSessionDates,
+  seatsLeft,
+  sessionNameKey,
+  type DiscountType,
+} from '@buxa/domain';
 import type {
   Class,
   Enrolment,
@@ -22,7 +29,6 @@ import type {
 import { decideCancel, decideRestore, type OccurrenceCommand, type OccurrenceStatus } from '@buxa/domain';
 import { OccurrenceRefusedError } from './errors';
 import { seriesView } from './seriesView';
-import { priceChangeAudit, samePrice } from './priceAudit';
 import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './sessionEditAudit';
 import { systemClock, type Clock } from '../shared/clock';
 import type { AuditRecord } from '../people/InMemoryDatabase';
@@ -71,6 +77,13 @@ interface StoredSession {
   status: SessionStatus;
   archivedAt: string | null;
   createdAt: string;
+  priceMinor: number | null;
+  priceCurrency: string | null;
+  ageMin: number | null;
+  ageMax: number | null;
+  discountType: DiscountType | null;
+  discountValue: number | null;
+  discountUntil: string | null;
 }
 
 /** A class: a time range under a session, with its own name, ages, camp size and location. */
@@ -234,6 +247,13 @@ export class InMemoryClassRepository implements ClassRepository {
         status: 'draft',
         archivedAt: null,
         createdAt: this.now().toISOString(),
+        priceMinor: input.priceMinor ?? null,
+        priceCurrency: input.priceCurrency ?? null,
+        ageMin: input.ageMin ?? null,
+        ageMax: input.ageMax ?? null,
+        discountType: input.discountType ?? null,
+        discountValue: input.discountValue ?? null,
+        discountUntil: input.discountUntil ?? null,
       };
       this.sessions.set(row.id, row);
       this.record(actor, 'session.create', 'session', row.id, { name: row.name });
@@ -254,6 +274,13 @@ export class InMemoryClassRepository implements ClassRepository {
         startsOn: row.startsOn,
         endsOn: row.endsOn,
         isPublic: row.isPublic,
+        priceMinor: row.priceMinor,
+        priceCurrency: row.priceCurrency,
+        ageMin: row.ageMin,
+        ageMax: row.ageMax,
+        discountType: row.discountType,
+        discountValue: row.discountValue,
+        discountUntil: row.discountUntil,
       };
       const after: SessionDetails = {
         name: input.name,
@@ -261,6 +288,13 @@ export class InMemoryClassRepository implements ClassRepository {
         startsOn: input.startsOn,
         endsOn: input.endsOn,
         isPublic: input.isPublic ?? false,
+        priceMinor: input.priceMinor ?? null,
+        priceCurrency: input.priceCurrency ?? null,
+        ageMin: input.ageMin ?? null,
+        ageMax: input.ageMax ?? null,
+        discountType: input.discountType ?? null,
+        discountValue: input.discountValue ?? null,
+        discountUntil: input.discountUntil ?? null,
       };
       if (!sameSessionDetails(before, after)) {
         const datesChanged = before.startsOn !== after.startsOn || before.endsOn !== after.endsOn;
@@ -474,7 +508,6 @@ export class InMemoryClassRepository implements ClassRepository {
         capacity: input.capacity,
         location: input.location,
         instructorIds: [...new Set(input.instructorIds)],
-        price: input.price,
         weekdays: [...input.weekdays],
         seriesStartsAt: input.seriesStartsAt,
         seriesEndsAt: input.seriesEndsAt,
@@ -542,7 +575,6 @@ export class InMemoryClassRepository implements ClassRepository {
       if (schedule && schedule.removeIds.length > 0 && this.activePlaceNames(actor.orgId, seriesId).length > 0) {
         throw new ClassHasEnrolmentsError();
       }
-      const priceBefore = row.price;
       const instructorIds = [...new Set(input.instructorIds)];
       Object.assign(row, input, { instructorIds });
       for (const day of days) {
@@ -554,9 +586,6 @@ export class InMemoryClassRepository implements ClassRepository {
         instructorIds,
         days: days.length,
       });
-      if (!samePrice(priceBefore, input.price)) {
-        this.record(actor, 'series.update', 'series', seriesId, priceChangeAudit(priceBefore, input.price));
-      }
       if (schedule) {
         row.weekdays = [...schedule.weekdays];
         row.seriesStartsAt = schedule.seriesStartsAt;
@@ -718,7 +747,6 @@ export class InMemoryClassRepository implements ClassRepository {
       if (!capacityCovers(input.capacity, this.takenPlaces(classId))) {
         throw new CapacityBelowEnrolledError();
       }
-      const priceBefore = row.price;
       Object.assign(row, input, { instructorIds: [...new Set(input.instructorIds)] });
       // The service refused a class outside its session's dates, so a saved class is inside them: its flag is cleared (migration 0059).
       row.datesOutsideSession = false;
@@ -728,9 +756,6 @@ export class InMemoryClassRepository implements ClassRepository {
         capacity: row.capacity,
         instructorIds: row.instructorIds,
       });
-      if (!samePrice(priceBefore, input.price)) {
-        this.record(actor, 'class.price_change', 'class', classId, priceChangeAudit(priceBefore, input.price));
-      }
 
       return this.toClass(row);
     });
@@ -1143,6 +1168,13 @@ export class InMemoryClassRepository implements ClassRepository {
       status: s.status,
       archivedAt: s.archivedAt,
       createdAt: s.createdAt,
+      priceMinor: s.priceMinor,
+      priceCurrency: s.priceCurrency,
+      ageMin: s.ageMin,
+      ageMax: s.ageMax,
+      discountType: s.discountType,
+      discountValue: s.discountValue,
+      discountUntil: s.discountUntil,
     };
   }
 
@@ -1163,7 +1195,6 @@ export class InMemoryClassRepository implements ClassRepository {
       instructors: c.instructorIds.map(id => ({ id, name: this.campers.get(id)?.name ?? '' })),
       seatsTaken: this.takenPlaces(c.id),
       waitlisted: this.countWhere(c.id, 'waitlisted'),
-      price: c.price ? { ...c.price } : null,
       datesOutsideSession: c.datesOutsideSession,
       seriesId: c.seriesId,
       occurrenceStatus: c.status,
@@ -1196,7 +1227,7 @@ export class InMemoryClassRepository implements ClassRepository {
     return found && found.orgId === orgId ? found : undefined;
   }
 
-  /** Audits a new class, and `class.price_change` when it is created with a price (as Postgres does). */
+  /** Audits a new class. */
   private recordCreate(actor: Actor, row: StoredClass, input: ClassRecord): void {
     this.record(actor, 'class.create', 'class', row.id, {
       sessionId: row.sessionId,
@@ -1204,9 +1235,6 @@ export class InMemoryClassRepository implements ClassRepository {
       endsAt: row.endsAt,
       instructorIds: [...new Set(input.instructorIds)],
     });
-    if (input.price) {
-      this.record(actor, 'class.price_change', 'class', row.id, priceChangeAudit(null, input.price));
-    }
   }
 
   private toEnrolment(e: StoredEnrolment): Enrolment {

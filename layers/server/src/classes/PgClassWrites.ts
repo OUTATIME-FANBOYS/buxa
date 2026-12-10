@@ -1,4 +1,4 @@
-import { isUuid, type Actor } from '@buxa/domain';
+import { isUuid, type Actor, type DiscountType } from '@buxa/domain';
 import { decideCancel, decideRestore, type OccurrenceCommand, type OccurrenceStatus } from '@buxa/domain';
 import type { NewSessionInput, SessionDeleteImpact, SessionEditInput, SessionStatus } from '@buxa/contracts';
 import { recordAudit } from '../shared/audit/recordAudit';
@@ -14,8 +14,6 @@ import {
   OccurrenceRefusedError,
 } from './errors';
 import { applyDatesPlan, flaggedClassNames, planDatesChange } from './PgSessionDates';
-import { toPrice, type PriceRow } from './PgClassQueries';
-import { priceChangeAudit, samePrice } from './priceAudit';
 import { lockLocationAndCheck } from './PgLocationRule';
 import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './sessionEditAudit';
 
@@ -24,12 +22,27 @@ import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './ses
  * Table names follow migration 0022: a session is a row of `classes`, a class is a row of `sessions`.
  */
 
-/** Inserts a session (a date range that holds classes) and audits it. Returns its id. A session has no price; its classes do. */
+/** Inserts a session (a date range that holds classes) and audits it. Returns its id. */
 export async function insertSession(db: Db, actor: Actor, input: NewSessionInput): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO classes (org_id, name, description, starts_on, ends_on, is_public, status)
-     VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft') RETURNING id`,
-    [actor.orgId, input.name, input.description, input.startsOn, input.endsOn, input.isPublic ?? false],
+    `INSERT INTO classes (org_id, name, description, starts_on, ends_on, is_public, status, price_minor, price_currency,
+                          age_min, age_max, discount_type, discount_value, discount_until)
+     VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft', $7, $8, $9, $10, $11, $12, $13::date) RETURNING id`,
+    [
+      actor.orgId,
+      input.name,
+      input.description,
+      input.startsOn,
+      input.endsOn,
+      input.isPublic ?? false,
+      input.priceMinor ?? null,
+      input.priceCurrency ?? null,
+      input.ageMin ?? null,
+      input.ageMax ?? null,
+      input.discountType ?? null,
+      input.discountValue ?? null,
+      input.discountUntil ?? null,
+    ],
   );
   const id = rows[0].id;
   await recordAudit(db, {
@@ -44,7 +57,7 @@ export async function insertSession(db: Db, actor: Actor, input: NewSessionInput
 }
 
 /**
- * Saves a session's details (not its price). Locks the row first, so the audit entry records the values that were really replaced.
+ * Saves a session's details. Locks the row first, so the audit entry records the values that were really replaced.
  * Nothing is written when no value changed. Throws SessionNotFoundError when the session is not in the camp.
  */
 export async function updateSessionRow(
@@ -59,8 +72,17 @@ export async function updateSessionRow(
     starts_on: string | null;
     ends_on: string | null;
     is_public: boolean;
+    price_minor: number | null;
+    price_currency: string | null;
+    age_min: number | null;
+    age_max: number | null;
+    discount_type: DiscountType | null;
+    discount_value: number | null;
+    discount_until: string | null;
   }>(
-    `SELECT name, description, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, is_public
+    `SELECT name, description, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, is_public,
+            price_minor, price_currency, age_min, age_max, discount_type, discount_value,
+            to_char(discount_until, 'YYYY-MM-DD') AS discount_until
        FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE`,
     [sessionId, actor.orgId],
   );
@@ -73,6 +95,13 @@ export async function updateSessionRow(
     startsOn: rows[0].starts_on,
     endsOn: rows[0].ends_on,
     isPublic: rows[0].is_public,
+    priceMinor: rows[0].price_minor,
+    priceCurrency: rows[0].price_currency,
+    ageMin: rows[0].age_min,
+    ageMax: rows[0].age_max,
+    discountType: rows[0].discount_type,
+    discountValue: rows[0].discount_value,
+    discountUntil: rows[0].discount_until,
   };
   const after: SessionDetails = {
     name: input.name,
@@ -80,6 +109,13 @@ export async function updateSessionRow(
     startsOn: input.startsOn,
     endsOn: input.endsOn,
     isPublic: input.isPublic ?? false,
+    priceMinor: input.priceMinor ?? null,
+    priceCurrency: input.priceCurrency ?? null,
+    ageMin: input.ageMin ?? null,
+    ageMax: input.ageMax ?? null,
+    discountType: input.discountType ?? null,
+    discountValue: input.discountValue ?? null,
+    discountUntil: input.discountUntil ?? null,
   };
   if (sameSessionDetails(before, after)) {
     return;
@@ -94,9 +130,26 @@ export async function updateSessionRow(
   }
   await db.query(
     `UPDATE classes
-        SET name = $3, description = $4, starts_on = $5::date, ends_on = $6::date, is_public = $7
+        SET name = $3, description = $4, starts_on = $5::date, ends_on = $6::date, is_public = $7,
+            price_minor = $8, price_currency = $9, age_min = $10, age_max = $11,
+            discount_type = $12, discount_value = $13, discount_until = $14::date
       WHERE id = $1 AND org_id = $2`,
-    [sessionId, actor.orgId, after.name, after.description, after.startsOn, after.endsOn, after.isPublic],
+    [
+      sessionId,
+      actor.orgId,
+      after.name,
+      after.description,
+      after.startsOn,
+      after.endsOn,
+      after.isPublic,
+      after.priceMinor,
+      after.priceCurrency,
+      after.ageMin,
+      after.ageMax,
+      after.discountType,
+      after.discountValue,
+      after.discountUntil,
+    ],
   );
   if (plan) {
     await applyDatesPlan(db, actor, sessionId, after.name, days, plan);
@@ -366,12 +419,10 @@ export async function insertClass(
   input: ClassRecord,
   seriesId: string | null = null,
 ): Promise<string> {
-  const price = input.price;
   // A day written with no series (seriesId null) gets its own one-day series from the trigger (migration 0060); a series write passes it.
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity,
-                           price_minor, price_currency, early_bird_minor, early_bird_until, series_id)
-     SELECT $1, p.id, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10, $11, $12, $13::date, $14::uuid
+    `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity, series_id)
+     SELECT $1, p.id, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10::uuid
        FROM classes p WHERE p.id = $2
      RETURNING id`,
     [
@@ -384,10 +435,6 @@ export async function insertClass(
       input.endsAt,
       input.location,
       input.capacity,
-      price?.regularMinor ?? null,
-      price?.currency ?? null,
-      price?.earlyBirdMinor ?? null,
-      price?.earlyBirdUntil ?? null,
       seriesId,
     ],
   );
@@ -410,15 +457,6 @@ export async function insertClass(
     entityId: id,
     data: { sessionId, startsAt: input.startsAt, endsAt: input.endsAt, instructorIds: instructors },
   });
-  if (price) {
-    await recordAudit(db, {
-      actor,
-      action: 'class.price_change',
-      entity: 'class',
-      entityId: id,
-      data: priceChangeAudit(null, price),
-    });
-  }
 
   return id;
 }
@@ -428,24 +466,20 @@ export async function insertClass(
  * that replaces instructors is in migration 0022. Throws ClassNotFoundError when the class is not in the camp.
  */
 export async function updateClassRow(db: Db, actor: Actor, classId: string, input: ClassRecord): Promise<void> {
-  // The row is locked first, so the price audit records the price that was really replaced.
-  const { rows: current } = await db.query<PriceRow & { id: string }>(
-    `SELECT id, price_minor, price_currency, early_bird_minor, to_char(early_bird_until, 'YYYY-MM-DD') AS early_bird_until
-       FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE`,
+  // The row is locked first, and a class outside the camp is refused before anything is written.
+  const { rows: current } = await db.query<{ id: string }>(
+    'SELECT id FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [classId, actor.orgId],
   );
   if (current.length === 0) {
     throw new ClassNotFoundError();
   }
-  const before = toPrice(current[0]);
-  const price = input.price;
   // The service refuses a class outside its session's dates before this runs, so a saved class is inside them and its flag is cleared
   // here, in the same statement (migration 0059).
   await db.query(
     `UPDATE sessions
         SET name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
-            location = $8, capacity = $9, price_minor = $10, price_currency = $11, early_bird_minor = $12,
-            early_bird_until = $13::date, dates_outside_session = false
+            location = $8, capacity = $9, dates_outside_session = false
       WHERE id = $1 AND org_id = $2`,
     [
       classId,
@@ -457,10 +491,6 @@ export async function updateClassRow(db: Db, actor: Actor, classId: string, inpu
       input.endsAt,
       input.location,
       input.capacity,
-      price?.regularMinor ?? null,
-      price?.currency ?? null,
-      price?.earlyBirdMinor ?? null,
-      price?.earlyBirdUntil ?? null,
     ],
   );
   const instructors = await requireInstructors(db, input.instructorIds);
@@ -472,15 +502,6 @@ export async function updateClassRow(db: Db, actor: Actor, classId: string, inpu
     entityId: classId,
     data: { startsAt: input.startsAt, endsAt: input.endsAt, capacity: input.capacity, instructorIds: instructors },
   });
-  if (!samePrice(before, price)) {
-    await recordAudit(db, {
-      actor,
-      action: 'class.price_change',
-      entity: 'class',
-      entityId: classId,
-      data: priceChangeAudit(before, price),
-    });
-  }
 }
 
 /** Deletes a class through buxa_delete_class (migration 0022), which refuses a class with enrolments. Audits `class.delete`. */

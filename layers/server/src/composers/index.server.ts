@@ -49,3 +49,7 @@ export * from './operations/gate/gateActions';
 export * from './admin/invites/loadOutbox';
 export * from './operations/groups/loadRoster';
 export * from './operations/groups/rosterResponse';
+export * from './operations/kanban/loadBoards';
+export * from './operations/kanban/loadBoard';
+export * from './operations/kanban/loadActivity';
+export * from './operations/kanban/loadBoardChanges';

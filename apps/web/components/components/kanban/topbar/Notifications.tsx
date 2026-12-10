@@ -6,18 +6,13 @@ import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import type { BellRow } from '@/components/components/camp/HeaderTools';
 import { diffDays, today } from '@buxa/shared';
 
-const NOTICE_ICON: Record<string, string> = { mention: 'at', comment: 'message', complete: 'check', invite: 'users' };
-
 /**
- * The workspace's own rows for the bell: task reminders (derived from the board: overdue, due today, due tomorrow, all of mine)
- * as "Needs attention", and the board's notices as "Recent". The server's rows are added by the bell itself.
+ * The task reminders for the bell, derived from the boards the server returned: overdue, due today and due tomorrow, for the tasks
+ * assigned to the signed-in person. Nothing is stored for them; they are read from the board each time. The camp's own notifications
+ * come from the server and are added by the bell itself.
  */
-export function useWorkspaceBellRows(): {
-  attention: BellRow[];
-  recent: BellRow[];
-  markAllLocal: () => void;
-} {
-  const { s, me, wsTasks, kindOf, actions } = useStore();
+export function useWorkspaceBellRows(): { attention: BellRow[] } {
+  const { wsTasks, kindOf, me } = useStore();
   const { openTask } = useTaskDrawer();
 
   const attention = useMemo<BellRow[]>(
@@ -52,28 +47,5 @@ export function useWorkspaceBellRows(): {
     [wsTasks, me, kindOf, openTask],
   );
 
-  const mine = s.notices.filter(n => n.userId === me?.id);
-  const recent = useMemo<BellRow[]>(
-    () =>
-      mine.map(n => ({
-        key: n.id,
-        text: n.text,
-        icon: NOTICE_ICON[n.kind] ?? 'tasks',
-        at: n.at,
-        unread: !n.read,
-        onOpen: () => {
-          actions.markNoticeRead(n.id);
-          if (n.taskId && s.tasks.some(t => t.id === n.taskId)) {
-            openTask(n.taskId);
-          }
-        },
-      })),
-    [mine, s.tasks, actions, openTask],
-  );
-
-  return {
-    attention,
-    recent,
-    markAllLocal: actions.markAllRead,
-  };
+  return { attention };
 }

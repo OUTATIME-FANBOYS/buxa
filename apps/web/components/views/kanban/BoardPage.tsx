@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTaskDrawer } from '@buxa/middleware/providers/providers';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { Avatar } from '@/components/elements';
@@ -14,7 +14,7 @@ import { CalendarView } from '@/components/components/kanban/board-views';
 import { ListView } from '@/components/components/kanban/board-views';
 import { TimelineView } from '@/components/components/kanban/board-views';
 import { FilterBar, ProjectSwitcher } from '@/components/components/kanban';
-import { ProjectDialog } from '@/components/components/kanban/dialogs';
+import { ProjectDialog, ShareProjectDialog } from '@/components/components/kanban/dialogs';
 import { emptyFilter, matchesFilter, sortTasks } from '@buxa/shared';
 import { diffDays, fmt, today } from '@buxa/shared';
 import type { Filter, ViewKind } from '@buxa/shared';
@@ -23,24 +23,29 @@ import { ROUTES } from '@/config/routes';
 import { HEALTH_LABEL, HEALTH_TONE, healthOf, progressOf } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
 
-export function BoardPage({ projectId }: { projectId?: string }) {
+export function BoardPage({ boardId }: { boardId?: string }) {
   const router = useRouter();
-  const { s, actions, project, projects, kindOf, readOnly, members } = useStore();
+  const { s, actions, project, projects, kindOf, readOnly, members, myRole } = useStore();
   const { openTask } = useTaskDrawer();
   const [filter, setFilter] = useState<Filter>(emptyFilter);
   const [edit, setEdit] = useState(false);
-  const target = projectId ? s.projects.find(p => p.id === projectId) : project;
+  const [sharing, setSharing] = useState(false);
+  const shareButton = useRef<HTMLButtonElement>(null);
+  const openShare = () => setSharing(true);
+  // Only a camp admin or owner manages who is on a project, and only while the camp is open (readOnly covers archived camps too).
+  const canManageMembers = !readOnly && (myRole === 'owner' || myRole === 'admin');
+  const target = boardId ? s.projects.find(p => p.id === boardId) : project;
 
   useEffect(() => {
-    if (target && target.id !== s.ui.projectId) {
-      actions.selectProject(target.id);
+    if (target && target.id !== s.ui.boardId) {
+      actions.selectBoard(target.id);
     }
   }, [target?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- select only when the project id changes; adding the store deps would re-select on every edit
   useEffect(() => {
     setFilter(emptyFilter);
   }, [target?.id]);
 
-  const all = useMemo(() => s.tasks.filter(t => t.projectId === target?.id), [s.tasks, target?.id]);
+  const all = useMemo(() => s.tasks.filter(t => t.boardId === target?.id), [s.tasks, target?.id]);
   const visible = useMemo(
     () =>
       sortTasks(
@@ -50,7 +55,7 @@ export function BoardPage({ projectId }: { projectId?: string }) {
     [all, filter, kindOf],
   );
 
-  if (projectId && !target) {
+  if (boardId && !target) {
     return (
       <Empty
         icon="alert"
@@ -94,6 +99,14 @@ export function BoardPage({ projectId }: { projectId?: string }) {
           <div className="page-title-row">
             <h1>{target.name}</h1>
             <ProjectSwitcher projects={projects} current={target} />
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="edit"
+              aria-label="Edit project"
+              onClick={() => setEdit(true)}
+            />
           </div>
           {target.description && <p className="muted clamp">{target.description}</p>}
           <div className="proj-meta">
@@ -113,25 +126,26 @@ export function BoardPage({ projectId }: { projectId?: string }) {
                     : `${left} days to ${fmt(requirePresent(target.deadline, 'target.deadline'))}`}
               </span>
             )}
-            <span className="avatars" aria-label={`${members.length} members`}>
+            <button
+              type="button"
+              className="avatars"
+              aria-label={`${members.length} members. Open sharing`}
+              onClick={openShare}
+            >
               {members.slice(0, 5).map(m => (
                 <Avatar key={m.userId} user={m.user} size={24} />
               ))}
-            </span>
-            <Button variant="ghost" size="sm" icon="edit" onClick={() => setEdit(true)}>
-              Edit
+              {members.length > 5 && <span className="avatar avatar-more">+{members.length - 5}</span>}
+            </button>
+            <Button ref={shareButton} variant="ghost" size="sm" icon="users" onClick={() => openShare()}>
+              Share
             </Button>
           </div>
         </div>
         <div className="page-actions">
           <Segmented<ViewKind> label="Board view" value={view} onChange={actions.setView} options={options} />
           {!readOnly && (
-            <Button
-              variant="primary"
-              size="header"
-              icon="plus"
-              onClick={() => openTask('new', { projectId: target.id })}
-            >
+            <Button variant="primary" size="header" icon="plus" onClick={() => openTask('new', { boardId: target.id })}>
               Add task
             </Button>
           )}
@@ -147,6 +161,14 @@ export function BoardPage({ projectId }: { projectId?: string }) {
         {view === 'timeline' && <TimelineView tasks={visible} />}
       </div>
       {edit && <ProjectDialog project={target} onClose={() => setEdit(false)} />}
+      {sharing && (
+        <ShareProjectDialog
+          project={target}
+          canManage={canManageMembers}
+          anchor={shareButton.current}
+          onClose={() => setSharing(false)}
+        />
+      )}
     </div>
   );
 }

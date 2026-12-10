@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
-import { buildSeed } from '@buxa/shared';
+import { fixturePeople, makeBoard, makeState, makeTask } from '@buxa/shared';
 import { TaskForm } from '@/components/components/kanban/drawer';
 import { requirePresent } from '@buxa/domain';
 
@@ -19,21 +19,23 @@ vi.mock('@buxa/middleware/hooks/useTaskCommands', () => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const seed = buildSeed();
-const project = seed.projects[0];
+const project = makeBoard();
+const second = makeBoard({ id: 'b-second', name: 'Second board' });
+const task0 = makeTask({ id: 't-1', boardId: project.id });
 
 describe('TaskForm', () => {
   let root: Root;
   beforeEach(() => {
     h.store = {
       actions: { createTask: vi.fn(() => 't-new'), updateTask: vi.fn() },
+      holdRefresh: () => () => {},
       readOnly: false,
       members: [],
       userById: () => undefined,
-      me: seed.users[0],
+      me: fixturePeople[0],
       kindOf: () => 'open',
-      wsTasks: seed.tasks,
-      s: seed,
+      wsTasks: [task0],
+      s: makeState({ boards: [project, second], tasks: [task0] }),
       project,
     };
     root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -65,7 +67,7 @@ describe('TaskForm', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <TaskForm task={seed.tasks[0]} projects={[project]} onClose={() => undefined} />
+          <TaskForm task={task0} projects={[project]} onClose={() => undefined} />
         </UiProvider>,
       ),
     );
@@ -76,7 +78,7 @@ describe('TaskForm', () => {
     act(() =>
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <TaskForm task={null} projects={seed.projects} chooseProject onClose={() => undefined} />
+          <TaskForm task={null} projects={[project, second]} chooseProject onClose={() => undefined} />
         </UiProvider>,
       ),
     );

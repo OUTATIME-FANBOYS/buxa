@@ -255,31 +255,34 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
     });
   });
 
-  describe('camp_calendar_tokens', () => {
+  describe('calendar_tokens (the camp row)', () => {
     it('SELECT, INSERT and UPDATE are for an admin and an owner only', async () => {
-      await pool.query(`INSERT INTO camp_calendar_tokens (org_id, token_hash) VALUES ($1, $2)`, [
+      await pool.query(`INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)`, [
         camp,
         randomBytes(32),
       ]);
       for (const [label, id] of everyone()) {
-        expect(await attempt(id, `SELECT 1 FROM camp_calendar_tokens`), label).toBe(isWriter(label) ? 1 : 0);
+        expect(await attempt(id, `SELECT 1 FROM calendar_tokens WHERE user_id IS NULL`), label).toBe(
+          isWriter(label) ? 1 : 0,
+        );
         expect(
-          await attempt(id, `UPDATE camp_calendar_tokens SET token_hash = $1 WHERE org_id = $2`, [
+          await attempt(id, `UPDATE calendar_tokens SET token_hash = $1 WHERE org_id = $2 AND user_id IS NULL`, [
             randomBytes(32),
             camp,
           ]),
           label,
         ).toBe(isWriter(label) ? 1 : 0);
       }
-      await pool.query(`DELETE FROM camp_calendar_tokens WHERE org_id = $1`, [camp]);
+      await pool.query(`DELETE FROM calendar_tokens WHERE org_id = $1 AND user_id IS NULL`, [camp]);
       for (const [label, id] of everyone()) {
-        const insert = await attempt(id, `INSERT INTO camp_calendar_tokens (org_id, token_hash) VALUES ($1, $2)`, [
-          camp,
-          randomBytes(32),
-        ]);
+        const insert = await attempt(
+          id,
+          `INSERT INTO calendar_tokens (org_id, user_id, token_hash) VALUES ($1, NULL, $2)`,
+          [camp, randomBytes(32)],
+        );
         if (isWriter(label)) {
           expect(insert, label).toBe(1);
-          await pool.query(`DELETE FROM camp_calendar_tokens WHERE org_id = $1`, [camp]);
+          await pool.query(`DELETE FROM calendar_tokens WHERE org_id = $1 AND user_id IS NULL`, [camp]);
         } else {
           expect(insert, label).toBe('denied');
         }

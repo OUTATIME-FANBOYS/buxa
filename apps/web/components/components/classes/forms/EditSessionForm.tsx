@@ -3,10 +3,12 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Field } from '@/components/elements';
 import { Checkbox, DatePicker, TextField, Button } from '@/components/atoms';
+import { minorToInput } from '@buxa/domain';
 import { fieldError, flaggedClassesSummary, idle } from '@buxa/shared';
 import type { Session } from '@buxa/contracts';
 import { previewSessionDatesAction, updateSessionAction } from '@/actions/classes';
 import { ActionMessage } from './ActionMessage';
+import { SessionPriceFields } from './SessionPriceFields';
 
 /**
  * The fields of the Edit session dialog: name, description, first and last day, and the public flag. The Save and Cancel buttons belong to the dialog's pinned footer, so the form is tied to them by
@@ -88,6 +90,18 @@ export function EditSessionForm({
   };
 
   const err = (name: string) => fieldError(state, name);
+  // The saved price as an editable amount ("450.00"), or blank when the session has none (issue #459).
+  const priceAmount =
+    session.priceMinor === null || session.priceCurrency === null
+      ? undefined
+      : minorToInput(session.priceMinor, session.priceCurrency);
+  // The saved discount value as the field shows it: an amount as money, a percentage as a whole number (issue #459).
+  const discountValueInput =
+    session.discountValue === null
+      ? undefined
+      : session.discountType === 'amount' && session.priceCurrency !== null
+        ? minorToInput(session.discountValue, session.priceCurrency)
+        : String(session.discountValue);
 
   return (
     <form
@@ -125,6 +139,37 @@ export function EditSessionForm({
         <DatePicker label="Start" name="startsOn" defaultValue={session.startsOn} error={err('startsOn')} isRequired />
         <DatePicker label="End" name="endsOn" defaultValue={session.endsOn} error={err('endsOn')} isRequired />
       </div>
+      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+        <TextField
+          label="Youngest age"
+          name="ageMin"
+          error={err('ageMin')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={session.ageMin === null ? undefined : String(session.ageMin)}
+        />
+        <TextField
+          label="Oldest age"
+          name="ageMax"
+          error={err('ageMax')}
+          errorRole="status"
+          maxLength={3}
+          autoComplete="off"
+          defaultValue={session.ageMax === null ? undefined : String(session.ageMax)}
+        />
+      </div>
+      {/* The price each child pays once for the session, with an optional discount (issue #459). Information only: nothing is charged. */}
+      <SessionPriceFields
+        error={err}
+        defaults={{
+          priceAmount,
+          currency: session.priceCurrency ?? 'USD',
+          discountType: session.discountType,
+          discountValue: discountValueInput,
+          discountUntil: session.discountUntil,
+        }}
+      />
       <Checkbox name="isPublic" value="on" defaultSelected={session.isPublic}>
         Show this session on the public pages
       </Checkbox>

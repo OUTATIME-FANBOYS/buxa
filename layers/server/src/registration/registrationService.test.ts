@@ -18,26 +18,34 @@ const CAMP_B = '22222222-2222-4222-8222-222222222222';
 const SESSION_A = 'aaaaaaaa-0000-4000-8000-000000000001';
 const SESSION_A2 = 'aaaaaaaa-0000-4000-8000-000000000002';
 const SESSION_B = 'bbbbbbbb-0000-4000-8000-000000000001';
-// Classes of the camp's sessions. CLASS_A1 and CLASS_A2 overlap in time; CLASS_A3 does not overlap CLASS_A1.
+const SESSION_C = 'aaaaaaaa-0000-4000-8000-000000000003';
+const SESSION_W = 'aaaaaaaa-0000-4000-8000-000000000004';
+// The classes of the camp's sessions (one row per class: its anchor day). The family chooses the session; placement picks the class.
+// Archery (one place) and Painting (two places) run in SESSION_A and do not overlap. Climbing is SESSION_A2's only class (two places).
+// Tiny Tots is for ages 3 to 5 only. Pottery (one place) overlaps Archery in SESSION_W.
 const CLASS_A1 = 'cccccccc-0000-4000-8000-00000000000a';
-const CLASS_A2 = 'cccccccc-0000-4000-8000-00000000000b';
 const CLASS_A3 = 'cccccccc-0000-4000-8000-00000000000c';
 const CLASS_A4 = 'cccccccc-0000-4000-8000-00000000000d';
+const CLASS_C = 'cccccccc-0000-4000-8000-00000000000f';
+const CLASS_W = 'cccccccc-0000-4000-8000-000000000010';
 const CLASS_B = 'cccccccc-0000-4000-8000-00000000000e';
 const CAMPER_ADA = '5e6f7a8b-1111-4a2b-8c3d-4e5f6a7b8c9d';
 const CAMPER_BEN = '5e6f7a8b-2222-4a2b-8c3d-4e5f6a7b8c9d';
 const GUARDIAN_ADA = '5e6f7a8b-3333-4a2b-8c3d-4e5f6a7b8c9d';
 const GUARDIAN_BEN = '5e6f7a8b-4444-4a2b-8c3d-4e5f6a7b8c9d';
-// Two series of days. Art has a day on each of two days (one choice for the family, one anchor per day); Swim starts after Art's
-// first day but overlaps Art's second day.
-const SERIES_ART = 'dddddddd-0000-4000-8000-00000000000a';
-const SERIES_SWIM = 'dddddddd-0000-4000-8000-00000000000b';
-const CLASS_ART_DAY1 = 'cccccccc-0000-4000-8000-0000000000a1';
-const CLASS_ART_DAY2 = 'cccccccc-0000-4000-8000-0000000000a2';
-const CLASS_SWIM_DAY1 = 'cccccccc-0000-4000-8000-0000000000b1';
 
-/** A one-day class: its own series, with its only day as the series' occurrence. */
-const lookup = (classId: string, sessionId: string, className: string, startsAt: string, endsAt: string) => ({
+const ALL_AGES = { minAge: 0, maxAge: 120 };
+
+/** One class of a session: its anchor day (its only day here), its camp size and its age range. */
+const lookup = (
+  classId: string,
+  sessionId: string,
+  className: string,
+  startsAt: string,
+  endsAt: string,
+  capacity = 2,
+  ageRange = ALL_AGES,
+) => ({
   classId,
   sessionId,
   className,
@@ -45,45 +53,26 @@ const lookup = (classId: string, sessionId: string, className: string, startsAt:
   endsAt,
   seriesId: classId,
   occurrences: [{ startsAt, endsAt }],
+  capacity,
+  ageRange,
+  sessionName: 'Winter Camp',
+  sessionPrice: null,
+  sessionDiscount: null,
+  campTimeZone: 'UTC',
+  sessionAgeRange: null,
+  sessionDay: '2027-07-10',
 });
-
-type Day = readonly [startsAt: string, endsAt: string];
-const ART_DAYS: readonly Day[] = [
-  ['2027-07-10T10:00:00.000Z', '2027-07-10T11:00:00.000Z'],
-  ['2027-07-11T10:00:00.000Z', '2027-07-11T11:00:00.000Z'],
-];
-const SWIM_DAYS: readonly Day[] = [
-  ['2027-07-10T13:00:00.000Z', '2027-07-10T14:00:00.000Z'],
-  ['2027-07-11T10:30:00.000Z', '2027-07-11T11:30:00.000Z'],
-];
-
-/**
- * The lookup of one day of a series: the day is the anchor the family's choice names (`anchorIndex` is the day it is made against),
- * and `occurrences` are all the series' days.
- */
-const seriesDay = (classId: string, seriesId: string, className: string, days: readonly Day[], anchorIndex: number) => {
-  const [startsAt, endsAt] = days[anchorIndex] ?? days[0];
-
-  return {
-    classId,
-    sessionId: SESSION_A,
-    className,
-    startsAt,
-    endsAt,
-    seriesId,
-    occurrences: days.map(([start, end]) => ({ startsAt: start, endsAt: end })),
-  };
-};
 
 const CLASSES = {
   [CAMP_A]: [
-    lookup(CLASS_A1, SESSION_A, 'Archery', '2027-07-10T10:00:00.000Z', '2027-07-10T11:00:00.000Z'),
-    lookup(CLASS_A2, SESSION_A, 'Swimming', '2027-07-10T10:30:00.000Z', '2027-07-10T11:30:00.000Z'),
-    lookup(CLASS_A3, SESSION_A, 'Painting', '2027-07-10T13:00:00.000Z', '2027-07-10T14:00:00.000Z'),
-    lookup(CLASS_A4, SESSION_A2, 'Climbing', '2027-07-11T10:00:00.000Z', '2027-07-11T11:00:00.000Z'),
-    seriesDay(CLASS_ART_DAY1, SERIES_ART, 'Art', ART_DAYS, 0),
-    seriesDay(CLASS_ART_DAY2, SERIES_ART, 'Art', ART_DAYS, 1),
-    seriesDay(CLASS_SWIM_DAY1, SERIES_SWIM, 'Swim', SWIM_DAYS, 0),
+    lookup(CLASS_A1, SESSION_A, 'Archery', '2027-07-10T10:00:00.000Z', '2027-07-10T11:00:00.000Z', 1),
+    lookup(CLASS_A3, SESSION_A, 'Painting', '2027-07-10T13:00:00.000Z', '2027-07-10T14:00:00.000Z', 2),
+    lookup(CLASS_A4, SESSION_A2, 'Climbing', '2027-07-11T10:00:00.000Z', '2027-07-11T11:00:00.000Z', 2),
+    lookup(CLASS_C, SESSION_C, 'Tiny Tots', '2027-07-10T09:00:00.000Z', '2027-07-10T10:00:00.000Z', 2, {
+      minAge: 3,
+      maxAge: 5,
+    }),
+    lookup(CLASS_W, SESSION_W, 'Pottery', '2027-07-10T10:00:00.000Z', '2027-07-10T11:00:00.000Z', 1),
   ],
   [CAMP_B]: [lookup(CLASS_B, SESSION_B, 'Kayaking', '2027-07-10T10:00:00.000Z', '2027-07-10T11:00:00.000Z')],
 };
@@ -122,7 +111,7 @@ function failNoBadges(): never {
 function setup() {
   const repo = new InMemoryRegistrationRepository(
     {
-      [CAMP_A]: [SESSION_A, SESSION_A2],
+      [CAMP_A]: [SESSION_A, SESSION_A2, SESSION_C, SESSION_W],
       [CAMP_B]: [SESSION_B],
     },
     undefined,
@@ -206,10 +195,10 @@ describe('registration service: submissions', () => {
     return { repo, service, formId: form.id };
   }
 
-  /** One child (Ada) for each class named. */
-  const submission = (formId: string, classIds: string[] = [CLASS_A3], camperId = CAMPER_ADA) => ({
+  /** One registration for the sessions named, all for one child (Ada by default). The family chooses sessions; the class is placed. */
+  const submission = (formId: string, sessionIds: string[] = [SESSION_A], camperId = CAMPER_ADA) => ({
     formId,
-    selections: classIds.map(classId => ({ camperId, classId })),
+    selections: sessionIds.map(sessionId => ({ camperId, sessionId })),
     standard,
     custom: { swim: 'Beginner', photos: 'yes', allergies: '  ' },
   });
@@ -223,50 +212,53 @@ describe('registration service: submissions', () => {
     await expect(service.listSubmissions(as('staff'), form.id)).resolves.toEqual([]);
   });
 
-  it('records a registration for a class, with the session taken from the class and blank optionals dropped', async () => {
+  it('places the child in the first class of the session with a free place, and reports the placement', async () => {
     const { service, formId } = await publishedForm();
-    const id = await service.submit(as('staff'), formId, submission(formId));
+    const outcome = await service.submit(as('staff'), formId, submission(formId));
 
+    expect(outcome.placements).toMatchObject([
+      { camperId: CAMPER_ADA, sessionId: SESSION_A, kind: 'placed', className: 'Archery', message: null },
+    ]);
     const [row] = await service.listSubmissions(as('staff'), formId);
-    expect(row.id).toBe(id);
+    expect(row.id).toBe(outcome.registrationId);
     expect(row.formVersion).toBe(1);
     expect(row.standard.camperFirstName).toBe('Ada');
     expect(row.custom).toEqual({ swim: 'Beginner', photos: true });
+    expect(row.classes.map(c => c.classId)).toEqual([CLASS_A1]);
   });
 
-  it('records classes of two sessions of one form under one registration', async () => {
+  it('records sessions of one form under one registration, one place per session', async () => {
     const { service, formId } = await publishedForm([SESSION_A, SESSION_A2]);
-    await service.submit(as('staff'), formId, submission(formId, [CLASS_A3, CLASS_A4]));
+    const outcome = await service.submit(as('staff'), formId, submission(formId, [SESSION_A, SESSION_A2]));
+
+    expect(outcome.placements.map(p => [p.sessionId, p.className])).toEqual([
+      [SESSION_A, 'Archery'],
+      [SESSION_A2, 'Climbing'],
+    ]);
     const [row] = await service.listSubmissions(as('staff'), formId);
     expect(row.sessions.map(s => s.sessionId).sort()).toEqual([SESSION_A, SESSION_A2].sort());
-    expect(row.classes.map(c => c.classId).sort()).toEqual([CLASS_A3, CLASS_A4].sort());
+    expect(row.classes.map(c => c.classId).sort()).toEqual([CLASS_A1, CLASS_A4].sort());
   });
 
-  it('refuses a class whose session is outside the form, and writes nothing', async () => {
+  it('refuses a session that is outside the form, and writes nothing', async () => {
     const { service, formId } = await publishedForm([SESSION_A]);
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_A4]))).rejects.toMatchObject({
+    await expect(service.submit(as('staff'), formId, submission(formId, [SESSION_A2]))).rejects.toMatchObject({
       reason: 'session_not_in_form',
     });
     await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
   });
 
-  it('lets one child take two classes whose times do not overlap', async () => {
-    const { service, formId } = await publishedForm();
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_A1, CLASS_A3]))).resolves.toEqual(
-      expect.any(String),
+  it('refuses a session that is not in this camp', async () => {
+    const { service, formId } = await publishedForm([SESSION_A]);
+    await expect(service.submit(as('staff'), formId, submission(formId, [SESSION_B]))).rejects.toBeInstanceOf(
+      RegistrationClassNotFoundError,
     );
   });
 
-  it('refuses one child two classes whose times overlap, names both, and writes nothing', async () => {
+  it('refuses the same session twice for one child as one choice, and records it once', async () => {
     const { service, formId } = await publishedForm();
-    const error = await service
-      .submit(as('staff'), formId, submission(formId, [CLASS_A1, CLASS_A2]))
-      .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(RegistrationRefusedError);
-    expect(error).toMatchObject({ reason: 'classes_overlap' });
-    expect((error as Error).message).toContain('Archery');
-    expect((error as Error).message).toContain('Swimming');
-    await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
+    const outcome = await service.submit(as('staff'), formId, submission(formId, [SESSION_A, SESSION_A]));
+    expect(outcome.placements).toHaveLength(1);
   });
 
   it('does not accept a changed camper name or date of birth: those come from the person record', async () => {
@@ -281,32 +273,6 @@ describe('registration service: submissions', () => {
       'standard.camperBirthDate',
       'standard.camperFirstName',
     ]);
-  });
-
-  it('allows two children to take overlapping classes, because each child is checked on their own', async () => {
-    const { service, formId } = await publishedForm();
-    const twoChildren = {
-      ...submission(formId, [CLASS_A1]),
-      selections: [
-        { camperId: CAMPER_ADA, classId: CLASS_A1 },
-        { camperId: CAMPER_BEN, classId: CLASS_A2 },
-      ],
-    };
-    await expect(service.submit(as('staff'), formId, twoChildren)).resolves.toEqual(expect.any(String));
-  });
-
-  it('refuses the same class twice for one child', async () => {
-    const { service, formId } = await publishedForm();
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_A3, CLASS_A3]))).rejects.toMatchObject({
-      reason: 'duplicate_selection',
-    });
-  });
-
-  it('refuses a class that is not in this camp', async () => {
-    const { service, formId } = await publishedForm();
-    await expect(service.submit(as('staff'), formId, submission(formId, [CLASS_B]))).rejects.toBeInstanceOf(
-      RegistrationClassNotFoundError,
-    );
   });
 
   it('re-validates the answers on the server and reports the field that is wrong', async () => {
@@ -338,9 +304,9 @@ describe('registration service: submissions', () => {
 
   it('ignores a form id in the body that differs from the route, because the route id is used', async () => {
     const { service, formId } = await publishedForm();
-    await expect(service.submit(as('staff'), formId, { ...submission(formId), formId: SESSION_B })).resolves.toEqual(
-      expect.any(String),
-    );
+    await expect(
+      service.submit(as('staff'), formId, { ...submission(formId), formId: SESSION_B }),
+    ).resolves.toHaveProperty('placements', expect.any(Array));
   });
 });
 
@@ -350,9 +316,9 @@ describe('registration service: confirmation', () => {
     const admin = as('admin');
     const form = await service.createForm(admin, formInput);
     await service.publishForm(admin, form.id);
-    const id = await service.submit(as('staff'), form.id, {
+    const { registrationId: id } = await service.submit(as('staff'), form.id, {
       formId: form.id,
-      selections: [{ camperId: CAMPER_ADA, classId: CLASS_A3 }],
+      selections: [{ camperId: CAMPER_ADA, sessionId: SESSION_A }],
       standard,
       custom: { swim: 'Beginner', photos: 'yes' },
     });
@@ -432,11 +398,11 @@ describe('registration service: lifecycle (withdraw, archive, delete)', () => {
     const submit = () =>
       service.submit(as('staff'), form.id, {
         formId: form.id,
-        selections: [{ camperId: CAMPER_ADA, classId: CLASS_A3 }],
+        selections: [{ camperId: CAMPER_ADA, sessionId: SESSION_A }],
         standard,
         custom: { swim: 'Beginner', photos: 'yes' },
       });
-    const id = await submit();
+    const id = (await submit()).registrationId;
 
     return { repo, service, formId: form.id, id, submit };
   }
@@ -448,7 +414,7 @@ describe('registration service: lifecycle (withdraw, archive, delete)', () => {
     await expect(
       service.submit(as('staff'), formId, {
         formId,
-        selections: [{ camperId: CAMPER_BEN, classId: CLASS_A3 }],
+        selections: [{ camperId: CAMPER_BEN, sessionId: SESSION_A }],
         standard: benStandard,
         custom: { swim: 'Beginner', photos: 'yes' },
       }),
@@ -459,11 +425,11 @@ describe('registration service: lifecycle (withdraw, archive, delete)', () => {
     await expect(
       service.submit(as('staff'), formId, {
         formId,
-        selections: [{ camperId: CAMPER_BEN, classId: CLASS_A3 }],
+        selections: [{ camperId: CAMPER_BEN, sessionId: SESSION_A }],
         standard: benStandard,
         custom: { swim: 'Beginner', photos: 'yes' },
       }),
-    ).resolves.toEqual(expect.any(String));
+    ).resolves.toHaveProperty('registrationId', expect.any(String));
   });
 
   it('withdraw keeps the record, cancels its places, and a second withdraw is refused', async () => {
@@ -500,7 +466,7 @@ describe('registration service: lifecycle (withdraw, archive, delete)', () => {
     await service.erase(as('admin'), id);
     await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
 
-    const second = await submit();
+    const second = (await submit()).registrationId;
     await service.erase(as('owner'), second);
     await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
   });
@@ -529,66 +495,115 @@ describe('registration service: lifecycle (withdraw, archive, delete)', () => {
   });
 });
 
-describe('registration service: a child takes one place per series', () => {
-  async function formWithSessionA() {
+describe('registration service: placement (the family chooses a session, the class is placed)', () => {
+  async function publishedForm(sessionIds = [SESSION_A]) {
     const { repo, service } = setup();
     const admin = as('admin');
-    const form = await service.createForm(admin, { ...formInput, sessionIds: [SESSION_A] });
+    const form = await service.createForm(admin, { ...formInput, sessionIds });
     await service.publishForm(admin, form.id);
 
     return { repo, service, formId: form.id };
   }
 
-  /** Each named series day is one selection; `camperId` defaults to Ada. */
-  const choose = (formId: string, classIds: string[], camperId = CAMPER_ADA) => ({
+  const picks = (...pairs: [string, string][]) => pairs.map(([camperId, sessionId]) => ({ camperId, sessionId }));
+
+  /** The registration for the picks: the first child is the lead (their details fill the form). */
+  const registration = (formId: string, selections: { camperId: string; sessionId: string }[]) => ({
     formId,
-    selections: classIds.map(classId => ({ camperId, classId })),
+    selections,
     standard,
     custom: { swim: 'Beginner', photos: 'yes' },
   });
 
-  it('records one place per child per series, on the series anchor day', async () => {
-    const { service, formId } = await formWithSessionA();
-    await service.submit(as('staff'), formId, choose(formId, [CLASS_ART_DAY1]));
+  it('waitlists a child when every class of the session is full, and says which class', async () => {
+    const { service, formId } = await publishedForm([SESSION_W]);
+    await service.submit(as('staff'), formId, registration(formId, picks([CAMPER_ADA, SESSION_W])));
 
-    const [row] = await service.listSubmissions(as('staff'), formId);
-    expect(row.classes.map(c => c.classId)).toEqual([CLASS_ART_DAY1]);
-  });
-
-  it('refuses one series twice for one child, even when the two selections name different days of it', async () => {
-    const { service, formId } = await formWithSessionA();
-    await expect(
-      service.submit(as('staff'), formId, choose(formId, [CLASS_ART_DAY1, CLASS_ART_DAY2])),
-    ).rejects.toMatchObject({
-      reason: 'duplicate_selection',
+    const outcome = await service.submit(as('staff'), formId, {
+      ...registration(formId, picks([CAMPER_BEN, SESSION_W])),
+      standard: benStandard,
     });
-    await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
+    expect(outcome.placements).toMatchObject([
+      { camperId: CAMPER_BEN, sessionId: SESSION_W, kind: 'waitlisted', className: 'Pottery', message: null },
+    ]);
   });
 
-  it('lets two children each take the same series once', async () => {
-    const { service, formId } = await formWithSessionA();
-    const both = {
-      ...choose(formId, [CLASS_ART_DAY1]),
-      selections: [
-        { camperId: CAMPER_ADA, classId: CLASS_ART_DAY1 },
-        { camperId: CAMPER_BEN, classId: CLASS_ART_DAY1 },
-      ],
-    };
-    await service.submit(as('staff'), formId, both);
+  it('places a child in the next eligible class when the preferred one is full', async () => {
+    const { service, formId } = await publishedForm();
+    // Ada is placed first (the lower camper id), so she takes Archery, the only place in the first class.
+    const outcome = await service.submit(
+      as('staff'),
+      formId,
+      registration(formId, picks([CAMPER_ADA, SESSION_A], [CAMPER_BEN, SESSION_A])),
+    );
+    expect(outcome.placements.map(p => [p.camperId, p.kind, p.className])).toEqual([
+      [CAMPER_ADA, 'placed', 'Archery'],
+      [CAMPER_BEN, 'placed', 'Painting'],
+    ]);
+  });
 
+  it('gives each child in one registration their own place in the same class', async () => {
+    const { service, formId } = await publishedForm([SESSION_A2]);
+    const outcome = await service.submit(
+      as('staff'),
+      formId,
+      registration(formId, picks([CAMPER_ADA, SESSION_A2], [CAMPER_BEN, SESSION_A2])),
+    );
+    expect(outcome.placements.map(p => [p.kind, p.className])).toEqual([
+      ['placed', 'Climbing'],
+      ['placed', 'Climbing'],
+    ]);
     const [row] = await service.listSubmissions(as('staff'), formId);
     expect(row.classes).toHaveLength(2);
   });
 
-  it('refuses two series whose days overlap on a later day, though their first days do not clash', async () => {
-    const { service, formId } = await formWithSessionA();
+  it('refuses a child no class of the session fits, with a sentence that names the child and the session, and writes nothing', async () => {
+    const { service, formId } = await publishedForm([SESSION_C]);
     const error = await service
-      .submit(as('staff'), formId, choose(formId, [CLASS_ART_DAY1, CLASS_SWIM_DAY1]))
+      .submit(as('staff'), formId, registration(formId, picks([CAMPER_ADA, SESSION_C])))
       .catch((e: unknown) => e);
 
-    expect(error).toMatchObject({ reason: 'classes_overlap' });
-    expect((error as Error).message).toContain('Art');
-    expect((error as Error).message).toContain('Swim');
+    expect(error).toBeInstanceOf(RegistrationRefusedError);
+    expect((error as Error).message).toBe("No class in Winter Camp fits Ada Lovelace's age.");
+    await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
+  });
+
+  it('refuses a registration whose two sessions clash for the child, and writes nothing', async () => {
+    const { service, formId } = await publishedForm([SESSION_A, SESSION_W]);
+    // Archery (SESSION_A) and Pottery (SESSION_W) run at the same time: Ada can take one, not both.
+    const error = await service
+      .submit(as('staff'), formId, registration(formId, picks([CAMPER_ADA, SESSION_A], [CAMPER_ADA, SESSION_W])))
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(RegistrationRefusedError);
+    expect((error as Error).message).toContain('clashes');
+    await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
+  });
+
+  it('keeps the one-purchase-per-session rule: a second registration for the same session is refused', async () => {
+    const { service, formId } = await publishedForm();
+    await service.submit(as('staff'), formId, registration(formId, picks([CAMPER_ADA, SESSION_A])));
+
+    await expect(
+      service.submit(as('staff'), formId, registration(formId, picks([CAMPER_ADA, SESSION_A]))),
+    ).rejects.toMatchObject({ reason: 'already_purchased' });
+  });
+
+  it('the preview gives the placement the submission then records, for the same choices', async () => {
+    const { service, formId } = await publishedForm([SESSION_A]);
+    const chosen = picks([CAMPER_ADA, SESSION_A], [CAMPER_BEN, SESSION_A]);
+    const preview = await service.previewPlacement(as('staff'), formId, chosen);
+    const outcome = await service.submit(as('staff'), formId, registration(formId, chosen));
+
+    expect(preview).toEqual(outcome.placements);
+    expect(preview.map(p => p.className)).toEqual(['Archery', 'Painting']);
+  });
+
+  it('a preview writes nothing and refuses a session outside the form', async () => {
+    const { service, formId } = await publishedForm([SESSION_A]);
+    await expect(service.previewPlacement(as('staff'), formId, picks([CAMPER_ADA, SESSION_A2]))).rejects.toMatchObject({
+      reason: 'session_not_in_form',
+    });
     await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
   });
 });

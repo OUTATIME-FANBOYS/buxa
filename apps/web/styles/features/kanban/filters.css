@@ -65,6 +65,11 @@
   border-radius: var(--r-1);
   flex: none;
 }
+/* The chip label is 13px. A button or checkbox label brings its own size (the form size, 15px), so pin the filter bar to the chip size. */
+.filters .chip,
+.filters .chip-check .check-field__label {
+  font-size: 13px;
+}
 .chip-count {
   background: var(--accent);
   color: var(--accent-ink);
@@ -83,8 +88,8 @@
 .check-row {
   display: flex;
   align-items: center;
-  gap: var(--s3);
-  padding: 7px var(--s3);
+  gap: var(--s2);
+  padding: 5px var(--s2);
   border-radius: var(--r-1);
   cursor: pointer;
 }
@@ -92,6 +97,36 @@
   background: var(--hover);
 }
 .check-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+/* The share dropdown's access menu is a compact control, not a form field: about the height of a row. */
+/* The access menu on a person's row: a text button that sizes to its label, not a round icon button. */
+.share-pop .share-access.button--icon-only {
+  width: auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-1);
+  gap: 4px;
+  font-size: 13px;
+}
+.share-pop .select-field__input {
+  height: 30px;
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 13px;
+}
+.filter-soon {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);

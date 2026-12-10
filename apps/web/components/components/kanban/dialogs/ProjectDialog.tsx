@@ -10,42 +10,63 @@ import { boardPath } from '@/config/routes';
 import { useStore } from '@buxa/middleware/providers/providers';
 import type { Project } from '@buxa/shared';
 
+/**
+ * Creates a project (a board) or edits one. Both save on the server. A save the server refuses or finds stale keeps the dialog open with
+ * what the person typed; the notice says why. People are added and removed from the project's Share panel, not here: a new project
+ * starts with its creator alone.
+ */
 export function ProjectDialog({ project, onClose }: { project?: Project; onClose: () => void }) {
   const router = useRouter();
-  const { actions, workspace } = useStore();
+  const { actions } = useStore();
   const { toast } = useUi();
   const [name, setName] = useState(project?.name ?? '');
   const [desc, setDesc] = useState(project?.description ?? '');
   const [deadline, setDeadline] = useState(project?.deadline ?? '');
   const [err, setErr] = useState<string | null>(null);
-  const submit = (e: React.FormEvent) => {
+  const [deadlineErr, setDeadlineErr] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       return setErr('Give the project a name.');
     }
-    if (name.length > 60) {
-      return setErr('Keep the name under 60 characters.');
+    if (name.length > 120) {
+      return setErr('Keep the name to 120 characters or fewer.');
+    }
+    if (!deadline) {
+      return setDeadlineErr('Choose a deadline for the project.');
     }
     if (project) {
-      actions.updateProject(project.id, {
+      const saved = await actions.updateBoard(project, {
         name: name.trim(),
         description: desc.trim(),
-        deadline: deadline || undefined,
+        deadline,
       });
-      toast('Project updated');
-    } else if (workspace) {
-      const id = actions.createProject(workspace.id, name.trim(), desc.trim(), deadline || undefined);
-      router.push(boardPath(id));
-      toast('Project created');
+      if (saved.kind === 'saved') {
+        toast('Project updated');
+        onClose();
+      }
+
+      return;
     }
-    onClose();
+    const saved = await actions.createBoard({
+      name: name.trim(),
+      description: desc.trim(),
+      deadline,
+    });
+    if (saved.kind === 'saved') {
+      router.push(boardPath(saved.value.id));
+      toast('Project created');
+      onClose();
+    }
   };
 
   return (
     <Dialog title={project ? 'Edit project' : 'New project'} onClose={onClose}>
-      <form onSubmit={submit} className="stack" noValidate>
+      <form onSubmit={e => void submit(e)} className="stack" noValidate>
         <TextField
           label="Name"
+          isRequired
           error={err}
           value={name}
           onChange={value => {
@@ -60,11 +81,20 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
             rows={3}
             value={desc}
             onChange={e => setDesc(e.target.value)}
-            maxLength={300}
+            maxLength={2000}
             placeholder="What is this project for?"
           />
         </Field>
-        <DatePicker label="Deadline" value={deadline} onChange={value => setDeadline(value ?? '')} />
+        <DatePicker
+          label="Deadline"
+          isRequired
+          value={deadline}
+          error={deadlineErr}
+          onChange={value => {
+            setDeadline(value ?? '');
+            setDeadlineErr(null);
+          }}
+        />
         <div className="row-end">
           <Button type="button" onClick={onClose}>
             Cancel

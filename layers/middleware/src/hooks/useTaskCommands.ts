@@ -1,10 +1,10 @@
 'use client';
 
-/** One place for what "duplicate / archive / delete / move" mean to the user, including the toast and the undo. */
+/** One place for what "move / archive / delete" mean to the person, including the toast and the undo. Each saves on the server. */
 import { useMemo } from 'react';
 import type { Column, Task } from '@buxa/shared';
-import { useStore } from '../providers/providers';
-import { useTaskDrawer } from '../providers/providers';
+import { useStore } from '../providers/store';
+import { useTaskDrawer } from '../providers/TaskDrawerContext';
 import { useUi } from '../providers/UiProvider';
 
 export function useTaskCommands() {
@@ -15,23 +15,39 @@ export function useTaskCommands() {
   return useMemo(
     () => ({
       open: (t: Task) => openTask(t.id),
-      moveTo(t: Task, c: Column) {
-        actions.moveTask(t.id, c.id, null);
-        toast(`Moved to ${c.name}`);
+      async moveTo(t: Task, c: Column) {
+        const saved = await actions.moveTask(t, c.id, null);
+        if (saved.kind === 'saved') {
+          toast(`Moved to ${c.name}`);
+        }
       },
-      duplicate(t: Task) {
-        const id = actions.duplicateTask(t.id);
-        toast('Task duplicated', { action: { label: 'Open', run: () => openTask(id) } });
+      async duplicate(t: Task) {
+        const saved = await actions.duplicateTask(t);
+        if (saved.kind === 'saved') {
+          const id = saved.value.id;
+          toast('Task duplicated', { action: { label: 'Open', run: () => openTask(id) } });
+        }
 
-        return id;
+        return saved;
       },
-      toggleArchive(t: Task) {
-        actions.archiveTask(t.id, !t.archived);
-        toast(t.archived ? 'Task restored' : 'Task archived');
+      async toggleArchive(t: Task) {
+        const saved = await actions.archiveTask(t, !t.archived);
+        if (saved.kind === 'saved') {
+          toast(t.archived ? 'Task restored' : 'Task archived');
+        }
       },
-      remove(t: Task) {
-        actions.deleteTask(t.id);
-        toast('Task deleted', { action: { label: 'Undo', run: () => actions.restoreTask(t) } });
+      async remove(t: Task) {
+        const saved = await actions.deleteTask(t);
+        if (saved.kind === 'saved') {
+          toast('Task deleted', {
+            action: {
+              label: 'Undo',
+              run: () => {
+                void actions.restoreTask(t);
+              },
+            },
+          });
+        }
       },
     }),
     [actions, toast, openTask],

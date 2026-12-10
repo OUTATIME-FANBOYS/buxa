@@ -158,7 +158,6 @@ export function sessionInput(
     endsAt: at(toHour),
     location: extra.location ?? 'Lab 1',
     instructorIds: extra.instructorIds ?? [],
-    price: null,
   };
 }
 

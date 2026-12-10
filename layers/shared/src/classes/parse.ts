@@ -10,7 +10,6 @@ import {
   type EnrolInput,
   type NewSeriesInput,
   type NewSessionInput,
-  type ClassPriceInput,
 } from '@buxa/contracts';
 import { failure, type FieldErrors } from '../actionState';
 import { field, fieldAll, parseWith, type PersonParsed } from '../people/parse';
@@ -105,7 +104,6 @@ export function classForm(form: FormData): PersonParsed<ClassInput> {
   const capacity = numberField(form, 'capacity', problems, 'Enter the camp size.');
   const startsAt = instantField(form, 'startsAt', problems);
   const endsAt = instantField(form, 'endsAt', problems);
-  const price = priceFromForm(form, problems);
 
   // The contract reports the age-range refinement under `ageRange`; the form shows it on the oldest-age field.
   return withProblems(
@@ -119,7 +117,6 @@ export function classForm(form: FormData): PersonParsed<ClassInput> {
         endsAt,
         location: field(form, 'location'),
         instructorIds: fieldAll(form, 'instructorIds'),
-        price: price ?? null,
       }),
     { ageRange: 'maxAge' },
   );
@@ -142,7 +139,6 @@ export function seriesForm(form: FormData): PersonParsed<NewSeriesInput> {
   }
   const starts = localDateTime(form, 'startsAt', problems);
   const ends = localDateTime(form, 'endsAt', problems);
-  const price = priceFromForm(form, problems);
 
   return withProblems(
     problems,
@@ -153,7 +149,6 @@ export function seriesForm(form: FormData): PersonParsed<NewSeriesInput> {
         capacity,
         location: field(form, 'location'),
         instructorIds: fieldAll(form, 'instructorIds'),
-        price: price ?? null,
         weekdays,
         startsAt: starts ? `${starts.date}T${starts.time}` : '',
         endsAt: ends ? `${ends.date}T${ends.time}` : '',
@@ -195,58 +190,8 @@ function localDateTime(
   return { date: match[1], time: match[2] };
 }
 
-const MONEY_MESSAGES = {
-  format: 'Type an amount like 45 or 45.50.',
-  precision: 'This currency has fewer decimal places. Remove the extra digits.',
-  range: 'That amount is too large.',
-} as const;
-
 /**
- * The price fields of a class form: `priceAmount`, `priceCurrency` (default USD), `earlyBirdAmount` and `earlyBirdUntil`.
- * A blank price means no price. Amounts become minor units with parseMoney, which refuses extra decimals rather than rounding.
- * Returns undefined when a problem was recorded in `problems`.
- */
-function priceFromForm(form: FormData, problems: FieldErrors): ClassPriceInput | null | undefined {
-  const currency = field(form, 'priceCurrency').trim().toUpperCase() || DEFAULT_CURRENCY;
-  const amount = field(form, 'priceAmount').trim();
-  const early = field(form, 'earlyBirdAmount').trim();
-  const until = field(form, 'earlyBirdUntil').trim();
-  if (amount === '') {
-    if (early !== '' || until !== '') {
-      problems.priceAmount = 'Enter the price, or clear the early-bird fields.';
-
-      return undefined;
-    }
-
-    return null;
-  }
-  const regular = parseMoney(amount, currency);
-  if (!regular.ok) {
-    problems.priceAmount = MONEY_MESSAGES[regular.reason];
-
-    return undefined;
-  }
-  if (early === '' && until === '') {
-    return { currency, regularMinor: regular.minor, earlyBirdMinor: null, earlyBirdUntil: null };
-  }
-  const earlyParsed = early === '' ? null : parseMoney(early, currency);
-  if (earlyParsed && !earlyParsed.ok) {
-    problems.earlyBirdAmount = MONEY_MESSAGES[earlyParsed.reason];
-
-    return undefined;
-  }
-
-  return {
-    currency,
-    regularMinor: regular.minor,
-    earlyBirdMinor: earlyParsed ? earlyParsed.minor : null,
-    earlyBirdUntil: until === '' ? null : until,
-  };
-}
-
-/**
- * A session (the parent): its name, description, first and last day (calendar dates) and whether it is public. A session has no
- * price; each of its classes carries its own.
+ * A session (the parent): its name, description, first and last day (calendar dates) and whether it is public.
  */
 export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
   const problems: FieldErrors = {};
@@ -258,6 +203,13 @@ export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
   if (endsOn === '') {
     problems.endsOn = 'Pick a last day.';
   }
+  // The price per child (issue #459): blank means no price. The currency defaults to USD and is read as minor units.
+  const price = sessionPriceFrom(form, problems);
+  // The discount (issue #459): blank means none. Its value is read against the type the person chose.
+  const discount = sessionDiscountFrom(form, problems);
+  // The age range a child must fit to buy the session (issue #459). Blank means no limit at that end.
+  const ageMin = wholeYearsFrom(form, 'ageMin', problems);
+  const ageMax = wholeYearsFrom(form, 'ageMax', problems);
 
   return withProblems(problems, () =>
     parseWith<NewSessionInput>(NewSessionInputSchema, {
@@ -267,8 +219,91 @@ export function sessionForm(form: FormData): PersonParsed<NewSessionInput> {
       endsOn,
       // A ticked "Show this session on the public pages" box posts `isPublic=on`; left unticked, the session is not public.
       isPublic: form.get('isPublic') === 'on',
+      ...price,
+      ...discount,
+      ageMin,
+      ageMax,
     }),
   );
+}
+
+/**
+ * The discount a session form posts (issue #459): a type (percentage or amount), its value, and the until date. Blank means no
+ * discount. A percentage is a whole number; an amount is read in the price's currency as minor units. Bad text names its field; the
+ * rules (range, the price, the start date) are checked by the contract.
+ */
+function sessionDiscountFrom(
+  form: FormData,
+  problems: FieldErrors,
+): { discountType: 'percentage' | 'amount' | null; discountValue: number | null; discountUntil: string | null } {
+  const typed = field(form, 'discountType').trim();
+  const rawValue = field(form, 'discountValue').trim();
+  const discountUntil = field(form, 'discountUntil').trim() || null;
+  if (typed !== '' && typed !== 'percentage' && typed !== 'amount') {
+    problems.discountType = 'Choose a percentage or an amount.';
+
+    return { discountType: null, discountValue: null, discountUntil };
+  }
+  const discountType = typed === 'percentage' || typed === 'amount' ? typed : null;
+  if (rawValue === '') {
+    return { discountType, discountValue: null, discountUntil };
+  }
+  if (discountType === 'amount') {
+    const currency = field(form, 'priceCurrency').trim().toUpperCase() || DEFAULT_CURRENCY;
+    const parsed = parseMoney(rawValue, currency);
+    if (!parsed.ok) {
+      problems.discountValue = 'Use an amount like 10 or 10.50, with no more decimal places than the currency has.';
+
+      return { discountType, discountValue: null, discountUntil };
+    }
+
+    return { discountType, discountValue: parsed.minor, discountUntil };
+  }
+  if (!/^\d+$/.test(rawValue)) {
+    problems.discountValue = 'Use a whole number, such as 10.';
+
+    return { discountType, discountValue: null, discountUntil };
+  }
+
+  return { discountType, discountValue: Number(rawValue), discountUntil };
+}
+
+/** A whole number of years from a session form. Blank is no limit; other text names its field. */
+function wholeYearsFrom(form: FormData, name: string, problems: FieldErrors): number | null {
+  const raw = field(form, name).trim();
+  if (raw === '') {
+    return null;
+  }
+  if (!/^\d{1,3}$/.test(raw)) {
+    problems[name] = 'Use a whole number of years, such as 5.';
+
+    return null;
+  }
+
+  return Number(raw);
+}
+
+/** The price a session form posts, as minor units and a currency. A blank amount is no price; a bad amount names its field. */
+function sessionPriceFrom(
+  form: FormData,
+  problems: FieldErrors,
+): { priceMinor: number | null; priceCurrency: string | null } {
+  const amount = field(form, 'priceAmount').trim();
+  const currency = field(form, 'priceCurrency').trim().toUpperCase() || DEFAULT_CURRENCY;
+  if (amount === '') {
+    return { priceMinor: null, priceCurrency: null };
+  }
+  const parsed = parseMoney(amount, currency);
+  if (!parsed.ok) {
+    problems.priceAmount =
+      parsed.reason === 'range'
+        ? 'That price is too large.'
+        : 'Use a price like 450 or 450.50, with no more decimal places than the currency has.';
+
+    return { priceMinor: null, priceCurrency: null };
+  }
+
+  return { priceMinor: parsed.minor, priceCurrency: currency };
 }
 
 /** A session's details as edited (the Edit session dialog): the same fields as a new session. */

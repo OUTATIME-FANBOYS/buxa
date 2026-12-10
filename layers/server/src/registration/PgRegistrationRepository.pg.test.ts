@@ -83,7 +83,7 @@ describe.skipIf(!url)('registration in Postgres: camps are isolated', () => {
     await service.publishForm(actorA, form.id);
     await service.submit(campA.actor('staff'), form.id, {
       formId: form.id,
-      selections: [{ camperId: campA.children.ada, classId: campA.classes.climbing }],
+      selections: [{ camperId: campA.children.ada, sessionId: campA.sessionId }],
       standard,
       custom: { photos: 'yes' },
     });
@@ -104,7 +104,7 @@ describe.skipIf(!url)('registration in Postgres: camps are isolated', () => {
     await expect(
       service.submit(actorB, form.id, {
         formId: form.id,
-        selections: [{ camperId: campB.children.ben, classId: campB.classes.climbing }],
+        selections: [{ camperId: campB.children.ben, sessionId: campB.sessionId }],
         standard,
         custom: { photos: 'no' },
       }),
@@ -119,7 +119,7 @@ describe.skipIf(!url)('registration in Postgres: camps are isolated', () => {
     await service.publishForm(actorB, form.id);
     await service.submit(actorB, form.id, {
       formId: form.id,
-      selections: [{ camperId: campB.children.ada, classId: campB.classes.climbing }],
+      selections: [{ camperId: campB.children.ada, sessionId: campB.sessionId }],
       standard,
       custom: { photos: 'yes' },
     });
@@ -140,7 +140,7 @@ describe.skipIf(!url)('registration in Postgres: camps are isolated', () => {
     await expect(
       service.submit(actorA, form.id, {
         formId: form.id,
-        selections: [{ camperId: campA.children.ada, classId: campA.classes.archery }],
+        selections: [{ camperId: campA.children.ada, sessionId: campA.sessionId }],
         standard,
         custom: { photos: 'yes' },
       }),
@@ -152,12 +152,14 @@ describe.skipIf(!url)('registration in Postgres: camps are isolated', () => {
     const staffA: Actor = { userId: campA.userId, orgId: campA.orgId, role: 'staff' };
     const form = await service.createForm(actorA, formInput(campA.sessionId));
     await service.publishForm(actorA, form.id);
-    const id = await service.submit(staffA, form.id, {
-      formId: form.id,
-      selections: [{ camperId: campA.children.ben, classId: campA.classes.climbing }],
-      standard,
-      custom: { photos: 'yes' },
-    });
+    const id = (
+      await service.submit(staffA, form.id, {
+        formId: form.id,
+        selections: [{ camperId: campA.children.ben, sessionId: campA.sessionId }],
+        standard,
+        custom: { photos: 'yes' },
+      })
+    ).registrationId;
     const [pending] = await repo.listSubmissions(campA.userId, campA.orgId, form.id);
     expect(pending).toMatchObject({ id, status: 'pending', confirmedAt: null });
 

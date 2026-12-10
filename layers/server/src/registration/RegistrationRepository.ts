@@ -1,11 +1,17 @@
 import type {
   Actor,
+  AgeRange,
   AttachmentContentType,
-  ClassSelection,
   DocumentReviewStatus,
+  LocalDate,
+  PlacementFacts,
+  PlannedPlace,
   RegistrationDecision,
   RegistrationFacts,
   RegistrationStatus,
+  SessionDiscount,
+  SessionPrice,
+  Span,
 } from '@buxa/domain';
 import type {
   DocumentAnswer,
@@ -48,8 +54,8 @@ export interface FileDownload {
 export type PublishedVersion = PublishedForm;
 
 /**
- * A class of the camp as a registration reads it: its parent session, its name and its times, and the series it is a day of, with
- * the series' active days (the ones a child's places are checked against).
+ * A class of a session as a registration reads it. A class is a series of days: `classId` is the series' anchor day (the row its
+ * places are made against, and whose capacity and age range apply). `occurrences` are the series' active days.
  */
 export interface ClassLookup {
   classId: string;
@@ -59,17 +65,79 @@ export interface ClassLookup {
   endsAt: string;
   seriesId: string;
   occurrences: { startsAt: string; endsAt: string }[];
+  /** The class's camp size and age range: a child is placed only in a class they fit. */
+  capacity: number;
+  ageRange: AgeRange;
+  /** True when a day of the class is outside its session's dates: it takes no place (the placement refuses it). */
+  datesOutsideSession?: boolean;
+  /** The session's name, for the messages that name it. */
+  sessionName: string;
+  /** The session's price (issue #459), or null when the session has none. */
+  sessionPrice: SessionPrice | null;
+  /** The session's discount (issue #459), or null when it has none. It applies to purchases made on or before its until day. */
+  sessionDiscount: SessionDiscount | null;
+  /** The camp's IANA time zone. The purchase day, and so the discount, is read in it. */
+  campTimeZone: string;
+  /** The session's age range, or null when it sets none. A child must fit it to buy the session. */
+  sessionAgeRange: AgeRange | null;
+  /** The camp-local day the session starts (YYYY-MM-DD). The age is taken on this day. */
+  sessionDay: string;
+}
+
+/** A child in a submission: the date of birth read from People (the age check and the placement both use it). */
+export interface SubmittedChild {
+  camperId: string;
+  dateOfBirth: LocalDate | null;
+}
+
+/** The facts a preview reads without locks: the classes of the chosen sessions with their seats, and each child's busy days. */
+export interface PlacementStock {
+  sessions: PlacementFacts['sessions'];
+  busy: Record<string, Span[]>;
+}
+
+/** The placement rule: given the facts gathered under the locks, the plan for every pick. The service refuses on a refusal. */
+export type PlacementRule = (facts: PlacementFacts) => PlannedPlace[];
+
+/** A registration as stored: its id, and where each child was placed (or waitlisted) in each session. */
+export interface SubmittedRegistration {
+  id: string;
+  placements: PlannedPlace[];
 }
 
 /**
- * A validated submission, ready to store. Answers were checked against `version` by the service. `selections` are the child and
- * class pairs, each with the class's facts; `sessionIds` are the parent sessions of those classes (derived, never typed).
+ * The price a purchase is charged as quoted when it is made (a snapshot): the amount charged, and the session's full price then. When a
+ * discount applied, `priceMinor` is the discounted amount and `discountApplied` is true. A later change to the session never changes it.
+ */
+export interface PurchasePrice {
+  priceMinor: number;
+  priceCurrency: string;
+  listPriceMinor: number;
+  discountApplied: boolean;
+}
+
+/**
+ * One child's purchase of a session in a registration: the price quoted at the time (null when the session has no price). A child
+ * buys a session once; a second purchase of it is refused (decideSessionPurchase).
+ */
+export interface NewPurchase {
+  camperId: string;
+  sessionId: string;
+  price: PurchasePrice | null;
+}
+
+/**
+ * A validated submission, ready to store. Answers were checked against `version` by the service. `picks` are the child and session
+ * pairs the family chose (the class is not chosen: placement picks it under the locks); `children` carry the dates of birth.
  */
 export interface NewRegistration {
   formId: string;
   version: number;
   sessionIds: string[];
-  selections: (ClassSelection & { camperId: string })[];
+  picks: { camperId: string; sessionId: string }[];
+  children: SubmittedChild[];
+  /** One purchase per child per session, in the same transaction as the places. */
+  purchases: NewPurchase[];
   answers: { standard: Record<string, string>; custom: Record<string, string | boolean | DocumentAnswer> };
   /** The files for the document questions, one per question given. Stored with the registration, in the same transaction. */
   documents: NewDocument[];
@@ -150,15 +218,35 @@ export interface RegistrationRepository {
   ): Promise<RegistrationForm>;
   /** Freezes the draft as the next version. Audits `registration_form.publish`. Throws RegistrationFormNotFoundError. */
   publishForm(actor: Actor, formId: string): Promise<RegistrationForm>;
-  /** The classes of the camp among `classIds`, with their parent session. A class outside the camp is simply absent. */
-  classesFor(userId: string, orgId: string, classIds: readonly string[]): Promise<ClassLookup[]>;
+  /**
+   * The classes (series) of the camp's sessions among `sessionIds`, each with its session. A session outside the camp is simply absent.
+   * Only a series with an active day and no flagged day is listed: the one a child may be placed in.
+   */
+  classesInSessions(userId: string, orgId: string, sessionIds: readonly string[]): Promise<ClassLookup[]>;
+  /**
+   * What a preview of placement reads, without locks: the classes of `sessionIds` with their seats taken, and the busy days of
+   * `camperIds` (their places in the camp). The submission reads the same facts under the row locks.
+   */
+  placementStock(
+    userId: string,
+    orgId: string,
+    sessionIds: readonly string[],
+    camperIds: readonly string[],
+  ): Promise<PlacementStock>;
   /** Throws RegistrationFormNotFoundError. */
   listSubmissions(userId: string, orgId: string, formId: string): Promise<RegistrationRow[]>;
   /**
-   * Checks the rule inside the transaction and, on allow, writes the registration, its session rows and `registration.submit`.
-   * On refuse it throws RegistrationRefusedError and writes nothing. Throws RegistrationFormNotFoundError.
+   * Checks the rule inside the transaction, purchases the sessions, locks the classes of the sessions and the children (in id order),
+   * gathers the facts and runs `place` on them, then writes each planned place (a seat hold or a waitlist place), the documents and
+   * `registration.submit`. A refusal (from either rule) throws RegistrationRefusedError and writes nothing.
+   * Throws RegistrationFormNotFoundError.
    */
-  submit(actor: Actor, registration: NewRegistration, rule: RegistrationRule): Promise<string>;
+  submit(
+    actor: Actor,
+    registration: NewRegistration,
+    rule: RegistrationRule,
+    place: PlacementRule,
+  ): Promise<SubmittedRegistration>;
   /**
    * Records a child-and-class place for a registration. Its payment is recorded by hand (unpaid, or paid with a note). Audits
    * `registration.payment`. Throws RegistrationClassNotFoundError when the place is not in this camp.

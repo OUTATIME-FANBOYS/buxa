@@ -80,6 +80,13 @@ const parent: Session = {
   status: 'live',
   archivedAt: null,
   createdAt: '2027-07-01T00:00:00.000Z',
+  priceMinor: null,
+  priceCurrency: null,
+  discountType: null,
+  discountValue: null,
+  discountUntil: null,
+  ageMin: null,
+  ageMax: null,
 };
 // Full: two places, both taken, and one on the waitlist. Monday 5 July 2027, 09:00 to 12:00 in Sydney.
 const full: Class = {
@@ -100,7 +107,6 @@ const full: Class = {
   seriesId: 'series-1',
   occurrenceStatus: 'active',
   cancelReason: null,
-  price: null,
 };
 const enrolment: Enrolment = {
   id: '44444444-4444-4444-8444-444444444444',

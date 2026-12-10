@@ -38,7 +38,7 @@ describe('document questions and uploads', () => {
     ]);
     const parsed = schema.safeParse({
       formId: FORM,
-      selections: [{ camperId: CAMPER, classId: CLASS }],
+      selections: [{ camperId: CAMPER, sessionId: CLASS }],
       standard,
       custom: { photos: 'yes' },
     });

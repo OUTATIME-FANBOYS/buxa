@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildSeed } from '@buxa/shared';
+import { makeTask } from '@buxa/shared';
 import { SubtaskList } from '@/components/components/kanban/drawer';
 
 const h = vi.hoisted(() => ({ store: {} }));
 vi.mock('@buxa/middleware/providers/store', () => ({ useStore: () => h.store }));
 
-const task = {
-  ...buildSeed().tasks[0],
+const task = makeTask({
+  id: 't-1',
   subtasks: [
     { id: 's1', title: 'Book bus', done: true },
     { id: 's2', title: 'Print lists', done: false },
   ],
-};
+});
 
 describe('SubtaskList', () => {
   beforeEach(() => {
@@ -24,7 +24,6 @@ describe('SubtaskList', () => {
     expect(html).toContain('1 of 2');
     expect(html).toContain('aria-label="Subtask progress"');
     expect(html.match(/type="checkbox"/g)).toHaveLength(2);
-    expect(html).toContain('aria-label="Remove subtask Book bus"');
     expect(html).toContain('New subtask');
   });
   it('locks the checkboxes and hides the add form for read-only members', () => {

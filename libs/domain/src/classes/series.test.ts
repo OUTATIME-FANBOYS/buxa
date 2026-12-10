@@ -224,7 +224,6 @@ describe('seriesFieldsOutsideDetails: what a teacher may not change on a series'
     capacity: 10,
     location: 'Pool',
     instructorIds: ['p1'],
-    price: null,
     weekdays: [1, 3],
     startsLocal: '2027-07-05T09:00',
     endsLocal: '2027-07-19T12:00',

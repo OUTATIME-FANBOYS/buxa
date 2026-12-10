@@ -1,5 +1,4 @@
 import { TEACHER_CLASS_FIELDS } from '../permissions';
-import type { ClassPrice } from '../prices';
 
 /**
  * A class's fields as a teacher's change is compared. A teacher may change only the name (TEACHER_CLASS_FIELDS); every other field
@@ -12,7 +11,6 @@ export interface ClassDetails {
   endsAt: string;
   location: string;
   instructorIds: readonly string[];
-  price: ClassPrice | null;
 }
 
 /** The fields a teacher may not change, as the names the screens and refusals use. */
@@ -23,18 +21,9 @@ const LOCKED: readonly (keyof ClassDetails)[] = [
   'endsAt',
   'location',
   'instructorIds',
-  'price',
 ];
 
 const sameInstant = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
-
-const samePrice = (a: ClassPrice | null, b: ClassPrice | null): boolean =>
-  a === null || b === null
-    ? a === b
-    : a.currency === b.currency &&
-      a.regularMinor === b.regularMinor &&
-      a.earlyBirdMinor === b.earlyBirdMinor &&
-      a.earlyBirdUntil === b.earlyBirdUntil;
 
 /**
  * The locked fields (everything but the name and description) that differ between the saved class and the change. Empty when the
@@ -52,9 +41,7 @@ export function classFieldsOutsideDetails(before: ClassDetails, after: ClassDeta
             ? sameInstant(before.endsAt, after.endsAt)
             : field === 'instructorIds'
               ? [...before.instructorIds].sort().join() === [...after.instructorIds].sort().join()
-              : field === 'price'
-                ? samePrice(before.price, after.price)
-                : before[field] === after[field];
+              : before[field] === after[field];
     if (!same) {
       changed.push(field);
     }

@@ -2,9 +2,6 @@ import type { NextConfig } from 'next';
 import { fileURLToPath } from 'node:url';
 import { settle } from '@buxa/domain';
 
-const dev = process.env.NODE_ENV !== 'production';
-const LOCAL_SERVER = process.env.BUXA_SERVER ?? 'http://127.0.0.1:8787'; // the local agent server (`npm run server`)
-
 /** The headers for files that proxy.ts does not see. */
 const STATIC_HEADERS = [
   { source: '/_next/static/:path*', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }] },
@@ -54,19 +51,6 @@ const config: NextConfig = {
   headers() {
     return settle(() => {
       return STATIC_HEADERS;
-    });
-  },
-  // Development only: the browser reaches the local agent server (`npm run server`) through this /api rewrite.
-  rewrites() {
-    return settle(() => {
-      if (!dev) {
-        return [];
-      }
-
-      return [
-        { source: '/api/:path*', destination: `${LOCAL_SERVER}/api/:path*` },
-        { source: '/mcp', destination: `${LOCAL_SERVER}/mcp` },
-      ];
     });
   },
 };

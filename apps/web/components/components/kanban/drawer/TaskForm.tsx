@@ -14,6 +14,7 @@ const TITLE_INPUT =
   'buxa:text-[length:var(--fs-h)]! buxa:font-semibold! buxa:tracking-[-0.01em] buxa:border-transparent! buxa:[padding:var(--s2)]! buxa:[margin:0_calc(var(--s2)*-1)] buxa:w-[calc(100%+var(--s4))]! buxa:resize-none! buxa:[field-sizing:content] buxa:min-h-[44px] buxa:bg-transparent! buxa:enabled:hover:bg-[var(--hover)]! buxa:enabled:hover:border-transparent!';
 import { TaskProperties } from './TaskProperties';
 import { TaskSections } from './TaskSections';
+import { AttachmentsPlaceholder } from './AttachmentsPlaceholder';
 
 interface TaskFormProps {
   task: Task | null;
@@ -37,12 +38,12 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
       task &&
       (await confirm({
         title: 'Delete this task?',
-        body: 'Comments, files and history go with it. You can undo right after.',
+        body: 'Comments and subtasks go with it. You can undo right after.',
         confirmLabel: 'Delete',
         danger: true,
       }))
     ) {
-      cmd.remove(task);
+      await cmd.remove(task);
       onClose();
     }
   };
@@ -61,7 +62,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 label="Project"
                 isRequired
                 placeholder="Choose a project"
-                value={d.projectId}
+                value={d.boardId}
                 error={d.errs.project}
                 onChange={value => {
                   if (value) {
@@ -92,7 +93,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     if (d.isNew) {
-                      d.create();
+                      void d.create();
                     } else {
                       (e.target as HTMLElement).blur();
                     }
@@ -115,11 +116,12 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 onChange={e => d.setDesc(e.target.value)}
                 onBlur={() => {
                   if (task && d.desc !== task.description) {
-                    actions.updateTask(task.id, { description: d.desc });
+                    void actions.updateTask(task, { description: d.desc });
                   }
                 }}
               />
             </Field>
+            {!task && <AttachmentsPlaceholder />}
           </fieldset>
           {task ? (
             <TaskSections task={task} ro={ro} members={members.map(m => m.user)} userById={userById} />
@@ -132,7 +134,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 icon="plus"
                 aria-disabled={d.project ? undefined : true}
                 className={d.project ? undefined : 'buxa:opacity-50'}
-                onClick={d.create}
+                onClick={() => void d.create()}
               >
                 Create task
               </Button>

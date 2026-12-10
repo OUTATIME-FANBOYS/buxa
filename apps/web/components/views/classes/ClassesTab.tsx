@@ -15,7 +15,6 @@ import {
   ClassHoldsAndWaitlist,
   EnrolmentTable,
   instructorNames,
-  PriceFact,
   SeriesDaysPanel,
 } from '@/components/components/classes';
 import { EnrolForm, NewClassButton } from '@/components/components/classes/forms';
@@ -100,7 +99,6 @@ export async function ClassesTab({
             sessionId={session.id}
             sessionName={session.name}
             series={series}
-            timeZone={timeZone}
             selectedId={selected?.anchorClassId ?? null}
             daysId={daysSeries?.id ?? null}
             canManage={canManage}
@@ -142,7 +140,6 @@ export async function ClassesTab({
             <dd>{selected.location}</dd>
             <dt>Instructors</dt>
             <dd>{instructorNames(selected)}</dd>
-            <PriceFact price={selected.price} timeZone={timeZone} />
           </dl>
           <p aria-live="polite" className="muted">
             {selected.seatsTaken} of {selected.capacity} places taken, {selected.waitlisted} on the waitlist.

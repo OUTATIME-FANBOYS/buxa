@@ -7,7 +7,7 @@ import { dueInfo, type DueTone } from '@buxa/shared';
 // neutral, a finished task green.
 const TONE: Record<DueTone, Tone> = { overdue: 'crit', soon: 'warn', normal: 'neutral', done: 'ok' };
 
-export const DueChip = ({ due, kind }: { due?: string; kind: 'open' | 'active' | 'done' }) => {
+export const DueChip = ({ due, kind }: { due?: string | null; kind: 'open' | 'active' | 'done' }) => {
   const d = dueInfo(due, kind);
   if (!d) {
     return null;

@@ -50,6 +50,13 @@ vi.mock('../../../../shared/runtime', () => ({
             isPublic: false,
             status: 'live',
             archivedAt: null,
+            priceMinor: null,
+            priceCurrency: null,
+            discountType: null,
+            discountValue: null,
+            discountUntil: null,
+            ageMin: null,
+            ageMax: null,
             createdAt: '2027-01-01T00:00:00.000Z',
           };
 

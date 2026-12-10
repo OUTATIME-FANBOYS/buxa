@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { KanbanStatusPill } from '../KanbanStatusPill';
 
-const col = (name: string, kind: 'open' | 'active' | 'done') => ({ id: name, name, kind });
+const col = (name: string, kind: 'open' | 'active' | 'done') => ({ id: name, name, kind, version: 1 });
 
 describe('KanbanStatusPill', () => {
   it('shows the status line icon and name in a glass pill of the status colour, with no emoji', () => {

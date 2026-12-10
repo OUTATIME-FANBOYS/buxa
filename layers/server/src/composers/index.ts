@@ -29,3 +29,8 @@ export * from './operations/classes/cancelEnrolmentAction';
 export * from './operations/classes/createSessionAction';
 export * from './operations/classes/enrolAction';
 export * from './operations/classes/importClassesAction';
+export * from './operations/kanban/createBoardAction';
+export * from './operations/kanban/columnActions';
+export * from './operations/kanban/taskActions';
+export * from './operations/kanban/taskDetailActions';
+export * from './operations/kanban/projectMemberActions';

@@ -16,7 +16,12 @@ import {
 
 const task = (over: Partial<Task> = {}): Task => ({
   id: 't',
-  projectId: 'p',
+  version: 1,
+  assigneeId: null,
+  start: null,
+  due: null,
+  completedAt: null,
+  boardId: 'p',
   columnId: 'c',
   title: 'Write the form',
   description: 'Family questions',
@@ -26,8 +31,6 @@ const task = (over: Partial<Task> = {}): Task => ({
     { id: 's2', title: 'b', done: false },
   ],
   comments: [],
-  attachments: [],
-  history: [],
   archived: false,
   createdAt: '2027-07-01T00:00:00.000Z',
   createdBy: 'u',

@@ -24,6 +24,8 @@ export interface RadioGroupProps {
   error?: string;
   isRequired?: boolean;
   isDisabled?: boolean;
+  /** Keeps the question for screen readers but hides it on screen, for a group whose context is already clear. */
+  hideLabel?: boolean;
 }
 
 export function RadioGroup({
@@ -36,6 +38,7 @@ export function RadioGroup({
   error,
   isRequired,
   isDisabled,
+  hideLabel = false,
 }: RadioGroupProps) {
   const groupName = useId();
   const [own, setOwn] = useState<string | null>(defaultValue ?? null);
@@ -49,7 +52,9 @@ export function RadioGroup({
       aria-invalid={Boolean(error) || undefined}
       disabled={isDisabled}
     >
-      <legend className="field-label buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)] buxa:p-0 buxa:mb-[var(--s2)]">
+      <legend
+        className={`field-label buxa:text-[length:var(--fs-s)] buxa:font-semibold buxa:text-[var(--text-2)] buxa:p-0 buxa:mb-[var(--s2)] ${hideLabel ? 'sr-only' : ''}`}
+      >
         {label}
         {isRequired ? (
           <span className="field-required" aria-hidden="true">

@@ -14,5 +14,4 @@ export * from './InstructorPicker';
 export * from './NewClassButton';
 export * from './NewSessionButton';
 export * from './NewSessionForm';
-export * from './PriceFields';
 export * from './SessionClassesDialog';
