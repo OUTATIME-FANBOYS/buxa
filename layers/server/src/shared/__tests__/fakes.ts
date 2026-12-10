@@ -35,6 +35,7 @@ import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabas
 import type { Repositories } from '../repositories';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
+import { InMemoryAssistantStore } from '../../assistant/InMemoryAssistantStore';
 import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from '../../users/UserRepository';
 
 /** The first word of a full name is the first name, the rest the last name (migration 0017 does the same in SQL). */
@@ -410,6 +411,9 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     });
   }
 
+  /** The camp assistant's drafts, kill switch and audit rows for this fake database. */
+  readonly assistantStore = new InMemoryAssistantStore();
+
   asRepositories(): Repositories {
     const db = this.database;
     const classes = new InMemoryClassRepository();
@@ -435,6 +439,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       // These tests create no check-in links or households, so the gate finds nothing.
       gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
       kanban: new InMemoryKanbanRepository(),
+      assistant: { drafts: this.assistantStore, killSwitch: this.assistantStore, audit: this.assistantStore },
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {
         findPublicSession: () => Promise.resolve(null),

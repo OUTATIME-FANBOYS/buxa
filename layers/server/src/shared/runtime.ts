@@ -33,6 +33,7 @@ import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
+import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
 
 export interface Runtime {
   config: Config;
@@ -72,6 +73,8 @@ export interface Services {
   gate: GateService;
   /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
   kanban: KanbanService;
+  /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). Uses the fake model by default. */
+  assistant: CampAssistant;
 }
 
 export interface RuntimeOptions {
@@ -157,7 +160,7 @@ export function createServices(
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
 
-  return {
+  const built = {
     orgs: createOrgService(orgs),
     people: peopleService,
     memberships: createMembershipService({ memberships, people, classes, orgs, clock }),
@@ -207,6 +210,18 @@ export function createServices(
       clock,
     }),
     kanban: createKanbanService({ repo: repositories.kanban }),
+  };
+
+  return {
+    ...built,
+    assistant: createCampAssistant({
+      classes: built.classes,
+      kanban: built.kanban,
+      model: new FakeAssistantModel(),
+      drafts: repositories.assistant.drafts,
+      killSwitch: repositories.assistant.killSwitch,
+      audit: repositories.assistant.audit,
+    }),
   };
 }
 
