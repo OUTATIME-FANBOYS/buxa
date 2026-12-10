@@ -43,7 +43,7 @@ describe.skipIf(!url)('ClassRepository contract on Postgres', () => {
         withOrg(pool, fx.actor.userId, fx.orgA, async db => {
           const family = await householdWithChild(db, fx.orgA, hold.householdName ?? 'Contract family');
           await db.query(
-            `INSERT INTO seat_holds (org_id, session_id, household_id, person_id, expires_at, released_at, release_reason)
+            `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, person_id, expires_at, released_at, release_reason)
              VALUES ($1, $2, $3, $4, $5, CASE WHEN $6::boolean THEN now() END, CASE WHEN $6::boolean THEN 'cancelled' END)`,
             [fx.orgA, classId, family.householdId, family.personId, hold.expiresAt, hold.released],
           );

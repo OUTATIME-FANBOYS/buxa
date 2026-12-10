@@ -62,23 +62,22 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
       [orgA, household, person],
     );
     const classId = (
-      await pool.query<{ id: string }>(`INSERT INTO classes (org_id, name) VALUES ($1, 'Art Camp') RETURNING id`, [
+      await pool.query<{ id: string }>(`INSERT INTO sessions (org_id, name) VALUES ($1, 'Art Camp') RETURNING id`, [
         orgA,
       ])
     ).rows[0].id;
     parentSession = classId;
     session = (
       await pool.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, name, capacity, location, starts_at, ends_at)
+        `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at)
          VALUES ($1, $2, 'Art Camp', 10, 'Studio', now(), now() + interval '2 hours') RETURNING id`,
         [orgA, classId],
       )
     ).rows[0].id;
-    await pool.query(`INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
-      orgA,
-      session,
-      person,
-    ]);
+    await pool.query(
+      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      [orgA, session, person],
+    );
     deviceHash = sha(`device-${tag}`);
     linkHash = sha(`link-${tag}`);
     codeHash = sha(`code-${tag}`);

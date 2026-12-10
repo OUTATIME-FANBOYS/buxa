@@ -68,7 +68,7 @@ describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
   const dayStarts = async (seriesId: string): Promise<string[]> =>
     (
       await pool.query<{ starts: string }>(
-        `SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS starts FROM sessions WHERE series_id = $1 ORDER BY starts_at`,
+        `SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS starts FROM class_meetings WHERE class_id = $1 ORDER BY starts_at`,
         [seriesId],
       )
     ).rows.map(r => r.starts);
@@ -114,7 +114,7 @@ describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
     const days = await fx.repo.listSeriesOccurrences(fx.actor.userId, fx.orgA, series.id);
     expect(days.every(d => d.location === 'Studio 3')).toBe(true);
     const enrolments = await pool.query<{ n: number }>(
-      'SELECT count(*)::int AS n FROM enrolments WHERE series_id = $1',
+      'SELECT count(*)::int AS n FROM enrolments WHERE class_id = $1',
       [series.id],
     );
     expect(enrolments.rows[0]?.n).toBe(1);

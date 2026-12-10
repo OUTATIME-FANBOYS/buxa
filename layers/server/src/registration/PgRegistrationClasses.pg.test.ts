@@ -140,7 +140,7 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
   /** Sets the camp size of the given classes. The seat triggers still refuse a size that does not hold the seats taken. */
   async function setCapacity(fx: RegistrationFixture, classIds: string[], capacity: number): Promise<void> {
     await withOrg(pool, fx.userId, fx.orgId, db =>
-      db.query(`UPDATE sessions SET capacity = $2 WHERE id = ANY($1::uuid[])`, [classIds, capacity]),
+      db.query(`UPDATE class_meetings SET capacity = $2 WHERE id = ANY($1::uuid[])`, [classIds, capacity]),
     );
   }
 
@@ -291,7 +291,7 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     await classes.cancelEnrolment(admin, { enrolmentId: adaEnrolment.rows[0].id });
 
     const eveStatus = await withOrg(pool, fx.userId, fx.orgId, db =>
-      db.query<{ status: string }>(`SELECT status FROM enrolments WHERE person_id = $1 AND session_id = $2`, [
+      db.query<{ status: string }>(`SELECT status FROM enrolments WHERE person_id = $1 AND class_meeting_id = $2`, [
         eve,
         fx.classes.archery,
       ]),
@@ -409,11 +409,11 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     }
     expect(made.value.occurrenceCount).toBe(3);
     const anchor = made.value.anchorClassId;
-    /** Rows of the series, counted by its key (series_id), for this child. */
+    /** Rows of the series, counted by its key (class_id), for this child. */
     const seriesRows = (table: 'seat_holds' | 'enrolments', extra: string) =>
       withOrg(pool, fx.userId, fx.orgId, db =>
         db.query<{ n: number }>(
-          `SELECT count(*)::int AS n FROM ${table} t JOIN sessions s ON s.id = $1 AND s.series_id = t.series_id
+          `SELECT count(*)::int AS n FROM ${table} t JOIN class_meetings s ON s.id = $1 AND s.class_id = t.class_id
             WHERE t.person_id = $2 ${extra}`,
           [anchor, fx.children.ada],
         ),

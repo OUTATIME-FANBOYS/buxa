@@ -40,7 +40,7 @@ describe.skipIf(!url)('registration form drafts in Postgres', () => {
   async function addSession(fx: RegistrationFixture, name: string): Promise<string> {
     return withOrg(pool, fx.userId, fx.orgId, async db => {
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO classes (org_id, name, starts_on, ends_on) VALUES ($1, $2, DATE '2027-08-01', DATE '2027-08-02') RETURNING id`,
+        `INSERT INTO sessions (org_id, name, starts_on, ends_on) VALUES ($1, $2, DATE '2027-08-01', DATE '2027-08-02') RETURNING id`,
         [fx.orgId, name],
       );
 

@@ -36,7 +36,7 @@ export async function campTimeZone(db: Db, orgId: string): Promise<string> {
  * every class in it. Throws SessionNotFoundError when the session is not in the camp.
  */
 export async function readDatesPlanRows(db: Db, orgId: string, sessionId: string): Promise<DatesPlanClass[]> {
-  const { rows: parent } = await db.query<{ id: string }>('SELECT id FROM classes WHERE id = $1 AND org_id = $2', [
+  const { rows: parent } = await db.query<{ id: string }>('SELECT id FROM sessions WHERE id = $1 AND org_id = $2', [
     sessionId,
     orgId,
   ]);
@@ -45,12 +45,12 @@ export async function readDatesPlanRows(db: Db, orgId: string, sessionId: string
   }
   const { rows } = await db.query<PlanRow>(
     `SELECT s.id, s.name, s.starts_at, s.ends_at, s.dates_outside_session,
-            (EXISTS (SELECT 1 FROM enrolments e WHERE e.session_id = s.id)
-             OR EXISTS (SELECT 1 FROM seat_holds h WHERE h.session_id = s.id)
-             OR EXISTS (SELECT 1 FROM registration_classes rc WHERE rc.class_id = s.id)
+            (EXISTS (SELECT 1 FROM enrolments e WHERE e.class_meeting_id = s.id)
+             OR EXISTS (SELECT 1 FROM seat_holds h WHERE h.class_meeting_id = s.id)
+             OR EXISTS (SELECT 1 FROM registration_classes rc WHERE rc.class_meeting_id = s.id)
              OR EXISTS (SELECT 1 FROM check_ins ci WHERE ci.org_id = s.org_id AND ci.session_id = $1)) AS has_people
-       FROM sessions s
-      WHERE s.class_id = $1 AND s.org_id = $2
+       FROM class_meetings s
+      WHERE s.session_id = $1 AND s.org_id = $2
       ORDER BY s.starts_at, s.id`,
     [sessionId, orgId],
   );
@@ -90,8 +90,8 @@ export async function applyDatesPlan(
   plan: SessionDatesPlan,
 ): Promise<void> {
   await db.query(
-    `UPDATE sessions SET dates_outside_session = (id = ANY($3::uuid[]))
-      WHERE class_id = $1 AND org_id = $2
+    `UPDATE class_meetings SET dates_outside_session = (id = ANY($3::uuid[]))
+      WHERE session_id = $1 AND org_id = $2
         AND dates_outside_session IS DISTINCT FROM (id = ANY($3::uuid[]))`,
     [sessionId, actor.orgId, plan.outside.map(c => c.id)],
   );
@@ -109,8 +109,8 @@ export async function applyDatesPlan(
 /** The names of the flagged classes of a session, in start order. Used to refuse a publish. */
 export async function flaggedClassNames(db: Db, orgId: string, sessionId: string): Promise<string[]> {
   const { rows } = await db.query<{ name: string }>(
-    `SELECT s.name FROM sessions s
-      WHERE s.class_id = $1 AND s.org_id = $2 AND s.dates_outside_session
+    `SELECT s.name FROM class_meetings s
+      WHERE s.session_id = $1 AND s.org_id = $2 AND s.dates_outside_session
       ORDER BY s.starts_at, s.id`,
     [sessionId, orgId],
   );

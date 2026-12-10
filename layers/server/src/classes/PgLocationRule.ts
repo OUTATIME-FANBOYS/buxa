@@ -34,12 +34,13 @@ export async function lockLocationAndCheck(
     location: string;
     starts_at: Date;
     ends_at: Date;
-    series_id: string;
-  }>(`SELECT name, location, starts_at, ends_at, series_id FROM sessions WHERE org_id = $1 AND status = 'active'`, [
-    orgId,
-  ]);
+    class_id: string;
+  }>(
+    `SELECT name, location, starts_at, ends_at, class_id FROM class_meetings WHERE org_id = $1 AND status = 'active'`,
+    [orgId],
+  );
   const existing: ExistingPlace[] = rows
-    .filter(r => r.series_id !== ownSeriesId)
+    .filter(r => r.class_id !== ownSeriesId)
     .map(r => ({
       className: r.name,
       location: r.location,

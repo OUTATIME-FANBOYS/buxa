@@ -45,23 +45,23 @@ describe.skipIf(!url)('cancelled days are left out of the class lists and feeds 
     ).rows[0].id;
     sessionId = (
       await pool.query<{ id: string }>(
-        `INSERT INTO classes (org_id, name, is_public, status) VALUES ($1, $2, true, 'live') RETURNING id`,
+        `INSERT INTO sessions (org_id, name, is_public, status) VALUES ($1, $2, true, 'live') RETURNING id`,
         [org, `Summer ${tag}`],
       )
     ).rows[0].id;
 
     // Three days, one series: the first insert makes the series (migration 0060), the others join it.
     const day = (n: number) => [`2027-07-0${n}T09:00:00+10:00`, `2027-07-0${n}T12:00:00+10:00`];
-    const first = await pool.query<{ id: string; series_id: string }>(
-      `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
-       VALUES ($1, $2, 'Art', 8, 12, $3, $4, 'Studio', 10) RETURNING id, series_id`,
+    const first = await pool.query<{ id: string; class_id: string }>(
+      `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+       VALUES ($1, $2, 'Art', 8, 12, $3, $4, 'Studio', 10) RETURNING id, class_id`,
       [org, sessionId, ...day(5)],
     );
-    const seriesId = first.rows[0].series_id;
+    const seriesId = first.rows[0].class_id;
     days = [first.rows[0].id];
     for (const n of [6, 7]) {
       const next = await pool.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, series_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_meetings (org_id, session_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, 'Art', 8, 12, $4, $5, 'Studio', 10) RETURNING id`,
         [org, sessionId, seriesId, ...day(n)],
       );
@@ -85,7 +85,7 @@ describe.skipIf(!url)('cancelled days are left out of the class lists and feeds 
     ).rows[0].id;
     await pool.query(`INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'instructor')`, [org, person]);
     for (const id of days) {
-      await pool.query(`INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3)`, [
+      await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
         org,
         id,
         person,
@@ -105,7 +105,7 @@ describe.skipIf(!url)('cancelled days are left out of the class lists and feeds 
     ]);
 
     await pool.query(
-      `UPDATE sessions SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Rain' WHERE id = $1`,
+      `UPDATE class_meetings SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Rain' WHERE id = $1`,
       [cancelledDay],
     );
   });
@@ -133,14 +133,14 @@ describe.skipIf(!url)('cancelled days are left out of the class lists and feeds 
     expect(ids.sort()).toEqual([days[0], days[2]].sort());
   });
 
-  it('the check-in list reads sessions, not days: check_ins reference the session row (classes), so no day row is in it', async () => {
+  it('the check-in list reads sessions, not days: check_ins reference the session row (sessions), so no day row is in it', async () => {
     const { rows } = await pool.query<{ table_name: string }>(
       `SELECT ccu.table_name
          FROM information_schema.table_constraints tc
          JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = tc.constraint_name
         WHERE tc.table_name = 'check_ins' AND tc.constraint_name = 'check_ins_session_fk'`,
     );
-    expect(rows.map(r => r.table_name)).toContain('classes');
-    expect(rows.map(r => r.table_name)).not.toContain('sessions');
+    expect(rows.map(r => r.table_name)).toContain('sessions');
+    expect(rows.map(r => r.table_name)).not.toContain('class_meetings');
   });
 });

@@ -99,7 +99,7 @@ describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
 
     // A write to the flagged class's times fires the widen trigger (0022). With the flag set, it must leave the session alone.
     await withOrg(pool, fx.actor.userId, fx.orgA, db =>
-      db.query(`UPDATE sessions SET ends_at = '2027-07-20T12:00:00+10:00' WHERE id = $1`, [late.id]),
+      db.query(`UPDATE class_meetings SET ends_at = '2027-07-20T12:00:00+10:00' WHERE id = $1`, [late.id]),
     );
 
     const parent = await fx.repo.getSession(fx.actor.userId, fx.orgA, session.id);
