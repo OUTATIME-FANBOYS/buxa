@@ -6,10 +6,9 @@ import { Pill } from '@/components/elements';
 import { Icon } from '@/components/atoms';
 import { EnrolCamperButton } from './forms';
 import { WaitlistBanner } from './WaitlistBanner';
+import { EnrolmentFilterTabs } from './EnrolmentFilterTabs';
 import { EnrolmentTable } from './EnrolmentTable';
 import {
-  ENROLMENT_FILTER_LABELS,
-  ENROLMENT_FILTERS,
   buildPanelRows,
   filterCounts,
   filterPanelRows,
@@ -59,8 +58,6 @@ export function EnrolmentsPanel({
   const seats = seatFor(series.capacity, series.seatsTaken);
   const free = seatsLeft(series.capacity, series.seatsTaken);
   const banner = canManage ? waitlistBanner(free, rows) : null;
-  const panelHref = (f: EnrolmentFilter) =>
-    `${sessionPath(sessionId)}?class=${encodeURIComponent(series.anchorClassId)}&filter=${f}#enrolments`;
 
   return (
     <section id="enrolments" aria-labelledby="enrolments-heading" className="days-panel">
@@ -123,17 +120,14 @@ export function EnrolmentsPanel({
         <WaitlistBanner sessionId={sessionId} classId={series.anchorClassId} free={banner.free} first={banner.first} />
       )}
 
-      <nav aria-label="Filter campers" className="segmented enrol-filter">
-        {ENROLMENT_FILTERS.map(f => {
-          const active = f === filter;
-
-          return (
-            <Link key={f} href={panelHref(f)} aria-current={active ? 'true' : undefined} className={active ? 'on' : ''}>
-              {ENROLMENT_FILTER_LABELS[f]} {counts[f]}
-            </Link>
-          );
-        })}
-      </nav>
+      <div className="enrol-filter">
+        <EnrolmentFilterTabs
+          sessionId={sessionId}
+          classAnchorId={series.anchorClassId}
+          filter={filter}
+          counts={counts}
+        />
+      </div>
 
       <EnrolmentTable
         classId={series.anchorClassId}
