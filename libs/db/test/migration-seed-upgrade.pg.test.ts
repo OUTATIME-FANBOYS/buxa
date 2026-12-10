@@ -132,6 +132,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0017_calendar_tokens.sql',
       '0018_camp_name_aliases.sql',
       '0019_rename_class_tables.sql',
+      '0020_project_invites.sql',
     ]);
   });
 
