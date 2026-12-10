@@ -19,7 +19,7 @@ export function placesLabel(series: Pick<Series, 'capacity' | 'seatsTaken' | 'wa
   tone: 'ok' | 'warn';
 } {
   if (seatFor(series.capacity, series.seatsTaken).kind === 'full') {
-    return { label: series.waitlisted > 0 ? `Full · ${series.waitlisted} waitlisted` : 'Full', tone: 'warn' };
+    return { label: series.waitlisted > 0 ? `Full · ${series.waitlisted} waitlisted` : 'Full', tone: 'ok' };
   }
   const left = seatsLeft(series.capacity, series.seatsTaken);
 
@@ -119,7 +119,7 @@ export function ClassesTable({
                       stroke={5}
                       label=""
                       showPercent={false}
-                      tone={full ? 'warn' : 'info'}
+                      tone={full ? 'ok' : 'info'}
                       summary={`${Math.round(percent)}% full`}
                     />
                     <div className="capacity-text">
