@@ -37,7 +37,7 @@ const sessionRow = (over: Partial<SessionRow> = {}): SessionRow => ({
 const classRow = (over: Partial<ClassRow> = {}): ClassRow => ({
   id: 'c1',
   dates_outside_session: false,
-  series_id: 's1',
+  class_id: 's1',
   occurrence_status: 'active',
   cancel_reason: null,
   session_id: 'p1',
@@ -155,7 +155,7 @@ describe('toEnrolment', () => {
   it('maps the row, with the override reason only when there is one', () => {
     const row: EnrolmentRow = {
       id: 'e1',
-      class_id: 'c1',
+      class_meeting_id: 'c1',
       class_name: 'Robotics',
       camper_id: 'p1',
       camper_name: 'Ada Test',
@@ -181,7 +181,7 @@ describe('toActiveFacts', () => {
   it('gives the overlap rule ISO instants for both ends', () => {
     expect(
       toActiveFacts({
-        class_id: 'c9',
+        class_meeting_id: 'c9',
         class_name: 'Painting',
         starts_at: new Date('2027-07-05T01:00:00.000Z'),
         ends_at: new Date('2027-07-05T03:00:00.000Z'),

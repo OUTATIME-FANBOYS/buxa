@@ -11,9 +11,10 @@ import { ClassNotFoundError } from './errors';
 
 /** Locks the session row (a class, in the app's words) and returns its capacity. Throws ClassNotFoundError when it is not in this camp. */
 export async function lockSession(db: Db, sessionId: string): Promise<number> {
-  const { rows } = await db.query<{ capacity: number }>(`SELECT capacity FROM sessions WHERE id = $1 FOR UPDATE`, [
-    sessionId,
-  ]);
+  const { rows } = await db.query<{ capacity: number }>(
+    `SELECT capacity FROM class_meetings WHERE id = $1 FOR UPDATE`,
+    [sessionId],
+  );
   if (rows.length === 0) {
     throw new ClassNotFoundError();
   }
@@ -28,7 +29,7 @@ export async function lockSession(db: Db, sessionId: string): Promise<number> {
  */
 export async function promoteWaitlist(db: Db, sessionId: string, actor: AuditActor): Promise<number> {
   const { rows: seatRows } = await db.query<{ capacity: number; taken: number }>(
-    `SELECT s.capacity, session_seats_taken(s.id) AS taken FROM sessions s WHERE s.id = $1`,
+    `SELECT s.capacity, session_seats_taken(s.id) AS taken FROM class_meetings s WHERE s.id = $1`,
     [sessionId],
   );
   const seats = seatRows[0];
@@ -38,7 +39,7 @@ export async function promoteWaitlist(db: Db, sessionId: string, actor: AuditAct
   }
   const { rows } = await db.query<{ id: string; person_id: string }>(
     `UPDATE enrolments SET status = 'enrolled'
-      WHERE id IN (SELECT id FROM enrolments WHERE session_id = $1 AND status = 'waitlisted' ORDER BY created_at, id LIMIT $2)
+      WHERE id IN (SELECT id FROM enrolments WHERE class_meeting_id = $1 AND status = 'waitlisted' ORDER BY created_at, id LIMIT $2)
       RETURNING id, person_id`,
     [sessionId, free],
   );

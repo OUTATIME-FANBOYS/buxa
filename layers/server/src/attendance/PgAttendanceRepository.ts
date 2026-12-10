@@ -141,10 +141,10 @@ export class PgAttendanceRepository implements AttendanceRepository {
     return withOrg(this.pool, userId, orgId, async db => {
       const [sessions, classes] = await Promise.all([
         db.query<{ id: string; name: string; starts_on: string | null; ends_on: string | null }>(
-          'SELECT id, name, starts_on::text AS starts_on, ends_on::text AS ends_on FROM classes ORDER BY name, id',
+          'SELECT id, name, starts_on::text AS starts_on, ends_on::text AS ends_on FROM sessions ORDER BY name, id',
         ),
         db.query<{ id: string; name: string; session_id: string }>(
-          'SELECT id, name, class_id AS session_id FROM class_series ORDER BY name, id',
+          'SELECT id, name, session_id FROM classes ORDER BY name, id',
         ),
       ]);
 

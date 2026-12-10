@@ -53,7 +53,7 @@ describe('requireInstructors', () => {
 
 describe('insertSession (the date range)', () => {
   it('writes the session and its session.create audit entry in the same transaction', async () => {
-    const { client, seen } = fakeDb(sql => (sql.startsWith('INSERT INTO classes') ? [{ id: sessionId }] : undefined));
+    const { client, seen } = fakeDb(sql => (sql.startsWith('INSERT INTO sessions') ? [{ id: sessionId }] : undefined));
     const id = await insertSession(client, actor, {
       name: 'Summer camp',
       description: '',
@@ -61,7 +61,7 @@ describe('insertSession (the date range)', () => {
       endsOn: '2027-07-31',
     });
     expect(id).toBe(sessionId);
-    expect(seen[0].sql).toMatch(/^INSERT INTO classes/);
+    expect(seen[0].sql).toMatch(/^INSERT INTO sessions/);
     const audit = seen.filter(s => s.sql.startsWith('INSERT INTO audit_log'));
     expect(audit).toHaveLength(1);
     expect(audit[0]?.params).toEqual([
@@ -85,7 +85,9 @@ describe('insertClass (the time range)', () => {
   });
 
   it('skips the instructor link when there are no instructors, and audits the class', async () => {
-    const { client, seen } = fakeDb(sql => (sql.includes('INSERT INTO sessions') ? [{ id: classId }] : undefined));
+    const { client, seen } = fakeDb(sql =>
+      sql.includes('INSERT INTO class_meetings') ? [{ id: classId }] : undefined,
+    );
     await insertClass(client, actor, sessionId, classInput);
     expect(seen.some(s => s.sql.includes('INSERT INTO session_instructors'))).toBe(false);
     const audit = seen.find(s => s.sql.includes('audit_log'));
@@ -102,10 +104,10 @@ describe('updateClassRow', () => {
 
   it('replaces the instructors through the function, and audits the update', async () => {
     const { client, seen } = fakeDb(sql => {
-      if (sql.startsWith('UPDATE sessions')) {
+      if (sql.startsWith('UPDATE class_meetings')) {
         return [{ id: classId }];
       }
-      if (sql.includes('FOR UPDATE') && sql.includes('FROM sessions')) {
+      if (sql.includes('FOR UPDATE') && sql.includes('FROM class_meetings')) {
         return [{ id: classId }];
       }
 

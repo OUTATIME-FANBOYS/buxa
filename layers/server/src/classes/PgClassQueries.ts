@@ -50,14 +50,14 @@ export interface ClassRow {
   /** Each instructor's person id and display name, as json from the same statement. */
   instructors: { id: string; name: string }[];
   dates_outside_session: boolean;
-  series_id: string;
+  class_id: string;
   occurrence_status: 'active' | 'cancelled';
   cancel_reason: string | null;
 }
 
 export interface EnrolmentRow {
   id: string;
-  class_id: string;
+  class_meeting_id: string;
   class_name: string;
   camper_id: string;
   camper_name: string;
@@ -110,7 +110,7 @@ export function toClass(row: ClassRow): Class {
     seatsTaken: row.seats_taken,
     waitlisted: row.waitlisted,
     datesOutsideSession: row.dates_outside_session,
-    seriesId: row.series_id,
+    seriesId: row.class_id,
     occurrenceStatus: row.occurrence_status,
     cancelReason: row.cancel_reason,
   };
@@ -119,7 +119,7 @@ export function toClass(row: ClassRow): Class {
 export function toEnrolment(row: EnrolmentRow): Enrolment {
   return {
     id: row.id,
-    classId: row.class_id,
+    classId: row.class_meeting_id,
     className: row.class_name,
     camperId: row.camper_id,
     camperName: row.camper_name,
@@ -131,13 +131,13 @@ export function toEnrolment(row: EnrolmentRow): Enrolment {
 
 /** The camper's enrolled or waitlisted classes, as the overlap rule sees them. Cancelled ones free their time. */
 export function toActiveFacts(row: {
-  class_id: string;
+  class_meeting_id: string;
   class_name: string;
   starts_at: Date;
   ends_at: Date;
 }): ActiveEnrolmentFacts {
   return {
-    sessionId: row.class_id,
+    sessionId: row.class_meeting_id,
     className: row.class_name,
     startsAt: toIso(row.starts_at),
     endsAt: toIso(row.ends_at),
@@ -148,31 +148,31 @@ const SESSION_COLUMNS = `p.id, p.name, p.description, to_char(p.starts_on, 'YYYY
   to_char(p.ends_on, 'YYYY-MM-DD') AS ends_on, p.is_public, p.status, p.archived_at, p.created_at,
   p.price_minor, p.price_currency, p.age_min AS session_age_min, p.age_max AS session_age_max,
   p.discount_type, p.discount_value, to_char(p.discount_until, 'YYYY-MM-DD') AS discount_until,
-  (SELECT count(*)::int FROM class_series cs WHERE cs.class_id = p.id) AS class_count`;
+  (SELECT count(*)::int FROM classes cs WHERE cs.session_id = p.id) AS class_count`;
 
 /** Seats and instructors are counted in the same statement, so a class read is one consistent snapshot. */
-export const CLASS_COLUMNS = `s.id, s.class_id AS session_id, p.name AS session_name, s.name, s.age_min, s.age_max, s.capacity,
+export const CLASS_COLUMNS = `s.id, s.session_id AS session_id, p.name AS session_name, s.name, s.age_min, s.age_max, s.capacity,
   s.starts_at, s.ends_at, s.location,
-  s.dates_outside_session, s.series_id, s.status AS occurrence_status, s.cancel_reason,
+  s.dates_outside_session, s.class_id, s.status AS occurrence_status, s.cancel_reason,
   session_seats_taken(s.id) AS seats_taken,
-  (SELECT count(*)::int FROM enrolments e WHERE e.series_id = s.series_id AND e.status = 'waitlisted') AS waitlisted,
+  (SELECT count(*)::int FROM enrolments e WHERE e.class_id = s.class_id AND e.status = 'waitlisted') AS waitlisted,
   COALESCE((SELECT json_agg(json_build_object('id', i.id::text, 'name', trim(i.given_name || ' ' || i.family_name))
                              ORDER BY i.given_name, i.family_name, i.id)
               FROM session_instructors si JOIN people i ON i.id = si.person_id
-             WHERE si.session_id = s.id), '[]'::json) AS instructors`;
+             WHERE si.class_meeting_id = s.id), '[]'::json) AS instructors`;
 
-const ENROLMENT_COLUMNS = `e.id, e.session_id AS class_id, s.name AS class_name, e.person_id AS camper_id,
+const ENROLMENT_COLUMNS = `e.id, e.class_meeting_id AS class_meeting_id, s.name AS class_name, e.person_id AS camper_id,
   trim(p.given_name || ' ' || p.family_name) AS camper_name, e.status, e.created_at, e.override_reason`;
 
 const ENROLMENT_FROM = `FROM enrolments e
-  JOIN sessions s ON s.id = e.session_id
+  JOIN class_meetings s ON s.id = e.class_meeting_id
   JOIN people p ON p.id = e.person_id`;
 
-export const CLASS_FROM = 'FROM sessions s JOIN classes p ON p.id = s.class_id';
+export const CLASS_FROM = 'FROM class_meetings s JOIN sessions p ON p.id = s.session_id';
 
 export async function listSessionRows(db: Db): Promise<Session[]> {
   const { rows } = await db.query<SessionRow>(
-    `SELECT ${SESSION_COLUMNS} FROM classes p ORDER BY p.starts_on NULLS LAST, p.created_at, p.id`,
+    `SELECT ${SESSION_COLUMNS} FROM sessions p ORDER BY p.starts_on NULLS LAST, p.created_at, p.id`,
   );
 
   return rows.map(toSession);
@@ -182,7 +182,7 @@ export async function getSession(db: Db, id: string): Promise<Session | null> {
   if (!isUuid(id)) {
     return null;
   }
-  const { rows } = await db.query<SessionRow>(`SELECT ${SESSION_COLUMNS} FROM classes p WHERE p.id = $1`, [id]);
+  const { rows } = await db.query<SessionRow>(`SELECT ${SESSION_COLUMNS} FROM sessions p WHERE p.id = $1`, [id]);
 
   return rows[0] ? toSession(rows[0]) : null;
 }
@@ -216,7 +216,7 @@ export async function requireClass(db: Db, id: string): Promise<Class> {
 
 export async function listClassRows(db: Db, sessionId: string): Promise<Class[]> {
   const { rows } = await db.query<ClassRow>(
-    `SELECT ${CLASS_COLUMNS} ${CLASS_FROM} WHERE s.class_id = $1 ORDER BY s.starts_at, s.id`,
+    `SELECT ${CLASS_COLUMNS} ${CLASS_FROM} WHERE s.session_id = $1 ORDER BY s.starts_at, s.id`,
     [sessionId],
   );
 
@@ -227,7 +227,7 @@ export async function requireSessionExists(db: Db, id: string): Promise<void> {
   if (!isUuid(id)) {
     throw new SessionNotFoundError();
   }
-  const { rows } = await db.query<{ id: string }>('SELECT id FROM classes WHERE id = $1', [id]);
+  const { rows } = await db.query<{ id: string }>('SELECT id FROM sessions WHERE id = $1', [id]);
   if (rows.length === 0) {
     throw new SessionNotFoundError();
   }
@@ -237,7 +237,7 @@ export async function requireClassExists(db: Db, id: string): Promise<void> {
   if (!isUuid(id)) {
     throw new ClassNotFoundError();
   }
-  const { rows } = await db.query<{ id: string }>('SELECT id FROM sessions WHERE id = $1', [id]);
+  const { rows } = await db.query<{ id: string }>('SELECT id FROM class_meetings WHERE id = $1', [id]);
   if (rows.length === 0) {
     throw new ClassNotFoundError();
   }
@@ -246,7 +246,7 @@ export async function requireClassExists(db: Db, id: string): Promise<void> {
 export async function listEnrolmentRows(db: Db, classId: string): Promise<Enrolment[]> {
   const { rows } = await db.query<EnrolmentRow>(
     `SELECT ${ENROLMENT_COLUMNS} ${ENROLMENT_FROM}
-      WHERE e.series_id = (SELECT x.series_id FROM sessions x WHERE x.id = $1)
+      WHERE e.class_id = (SELECT x.class_id FROM class_meetings x WHERE x.id = $1)
       ORDER BY e.created_at, e.id`,
     [classId],
   );
@@ -265,12 +265,12 @@ export async function requireEnrolment(db: Db, id: string): Promise<Enrolment> {
 
 /** The camper's enrolled and waitlisted classes in the camp, read after the camper's row is locked. */
 export async function activeFactsFor(db: Db, camperId: string): Promise<ActiveEnrolmentFacts[]> {
-  const { rows } = await db.query<{ class_id: string; class_name: string; starts_at: Date; ends_at: Date }>(
-    `SELECT e.session_id AS class_id, s.name AS class_name, s.starts_at, s.ends_at
+  const { rows } = await db.query<{ class_meeting_id: string; class_name: string; starts_at: Date; ends_at: Date }>(
+    `SELECT e.class_meeting_id AS class_meeting_id, s.name AS class_name, s.starts_at, s.ends_at
        FROM enrolments e
-       JOIN sessions s ON s.id = e.session_id
+       JOIN class_meetings s ON s.id = e.class_meeting_id
       WHERE e.person_id = $1 AND e.status IN ('enrolled', 'waitlisted')
-      ORDER BY s.starts_at, e.session_id`,
+      ORDER BY s.starts_at, e.class_meeting_id`,
     [camperId],
   );
 
@@ -286,17 +286,17 @@ export async function getSessionDeleteImpact(db: Db, sessionId: string): Promise
     throw new SessionNotFoundError();
   }
   const { rows } = await db.query<SessionDeleteImpact>(
-    `SELECT (SELECT count(*)::int FROM sessions s WHERE s.class_id = p.id) AS classes,
+    `SELECT (SELECT count(*)::int FROM class_meetings s WHERE s.session_id = p.id) AS classes,
             (SELECT count(*)::int FROM groups g WHERE g.session_id = p.id) AS groups,
             (SELECT count(*)::int FROM rooms r WHERE r.session_id = p.id) AS rooms,
             (SELECT count(*)::int FROM assignments a WHERE a.session_id = p.id) AS assignments,
-            (SELECT count(*)::int FROM session_instructors si JOIN sessions s ON s.id = si.session_id
-              WHERE s.class_id = p.id) AS instructors,
+            (SELECT count(*)::int FROM session_instructors si JOIN class_meetings s ON s.id = si.class_meeting_id
+              WHERE s.session_id = p.id) AS instructors,
             (SELECT count(*)::int FROM registration_forms rf
               WHERE rf.org_id = p.org_id
                 AND (p.id = ANY(rf.draft_session_ids)
                      OR EXISTS (SELECT 1 FROM registration_form_sessions f WHERE f.form_id = rf.id AND f.session_id = p.id))) AS "formLinks"
-       FROM classes p WHERE p.id = $1`,
+       FROM sessions p WHERE p.id = $1`,
     [sessionId],
   );
   if (rows.length === 0) {
@@ -313,7 +313,7 @@ export async function classAcceptanceOf(
   classId: string,
 ): Promise<{ status: SessionStatus; datesOutsideSession: boolean } | null> {
   const { rows } = await db.query<{ status: SessionStatus; dates_outside_session: boolean }>(
-    `SELECT p.status, s.dates_outside_session FROM sessions s JOIN classes p ON p.id = s.class_id AND p.org_id = s.org_id WHERE s.id = $1`,
+    `SELECT p.status, s.dates_outside_session FROM class_meetings s JOIN sessions p ON p.id = s.session_id AND p.org_id = s.org_id WHERE s.id = $1`,
     [classId],
   );
   const row = rows[0];

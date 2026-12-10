@@ -1,6 +1,6 @@
 /**
  * Project invites for people who are not yet members (issue #475; docs/phases/05-staff-board.md, decision 7). Pure: no database, no
- * framework. The database checks the same rules in migration 0019 (can_manage_project_invites, buxa_accept_project_invite).
+ * framework. The database checks the same rules in migration 0020 (can_manage_project_invites, buxa_accept_project_invite).
  */
 
 import type { Actor } from '../permissions';

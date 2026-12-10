@@ -15,10 +15,10 @@ export async function insertSeries(db: Db, actor: Actor, sessionId: string, inpu
   await requireInstructors(db, input.instructorIds);
   await lockLocationAndCheck(db, actor.orgId, { name: input.name, location: input.location }, input.occurrences, null);
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO class_series (org_id, class_id, name, age_min, age_max, capacity, location, weekdays,
+    `INSERT INTO classes (org_id, session_id, name, age_min, age_max, capacity, location, weekdays,
                                series_starts_at, series_ends_at)
      SELECT $1, p.id, $3, $4, $5, $6, $7, $8::smallint[], $9::timestamptz, $10::timestamptz
-       FROM classes p WHERE p.id = $2
+       FROM sessions p WHERE p.id = $2
      RETURNING id`,
     [
       actor.orgId,
@@ -77,7 +77,7 @@ export async function updateSeriesRow(
   schedule: SeriesSchedule | null,
 ): Promise<void> {
   const { rows: current } = await db.query<{ id: string }>(
-    'SELECT id FROM class_series WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT id FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [seriesId, actor.orgId],
   );
   if (current.length === 0) {
@@ -86,7 +86,7 @@ export async function updateSeriesRow(
   const instructors = await requireInstructors(db, input.instructorIds);
   // The days the series keeps, and the days a reschedule adds, must not overlap a class in the new location. Removed days take no place.
   const { rows: active } = await db.query<{ id: string; starts_at: Date; ends_at: Date }>(
-    `SELECT id, starts_at, ends_at FROM sessions WHERE series_id = $1 AND org_id = $2 AND status = 'active'`,
+    `SELECT id, starts_at, ends_at FROM class_meetings WHERE class_id = $1 AND org_id = $2 AND status = 'active'`,
     [seriesId, actor.orgId],
   );
   const removed = new Set(schedule?.removeIds ?? []);
@@ -98,22 +98,22 @@ export async function updateSeriesRow(
   ];
   await lockLocationAndCheck(db, actor.orgId, { name: input.name, location: input.location }, placed, seriesId);
   await db.query(
-    `UPDATE class_series
+    `UPDATE classes
         SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7
       WHERE id = $1 AND org_id = $2`,
     [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
   await db.query(
-    `UPDATE sessions
+    `UPDATE class_meetings
         SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7
-      WHERE series_id = $1 AND org_id = $2`,
+      WHERE class_id = $1 AND org_id = $2`,
     [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
   if (schedule) {
     await applySchedule(db, actor, seriesId, input, schedule);
   }
   const { rows: days } = await db.query<{ id: string }>(
-    'SELECT id FROM sessions WHERE series_id = $1 AND org_id = $2 ORDER BY starts_at, id',
+    'SELECT id FROM class_meetings WHERE class_id = $1 AND org_id = $2 ORDER BY starts_at, id',
     [seriesId, actor.orgId],
   );
   for (const day of days) {
@@ -145,16 +145,16 @@ async function applySchedule(
   fields: SeriesFields,
   schedule: SeriesSchedule,
 ): Promise<void> {
-  const { rows } = await db.query<{ class_id: string }>(
-    'SELECT class_id FROM class_series WHERE id = $1 AND org_id = $2',
+  const { rows } = await db.query<{ session_id: string }>(
+    'SELECT session_id FROM classes WHERE id = $1 AND org_id = $2',
     [seriesId, actor.orgId],
   );
-  const sessionId = rows[0]?.class_id;
+  const sessionId = rows[0]?.session_id;
   if (!sessionId) {
     throw new ClassNotFoundError();
   }
   await db.query(
-    `UPDATE class_series SET weekdays = $3::smallint[], series_starts_at = $4::timestamptz, series_ends_at = $5::timestamptz
+    `UPDATE classes SET weekdays = $3::smallint[], series_starts_at = $4::timestamptz, series_ends_at = $5::timestamptz
       WHERE id = $1 AND org_id = $2`,
     [seriesId, actor.orgId, schedule.weekdays, schedule.seriesStartsAt, schedule.seriesEndsAt],
   );

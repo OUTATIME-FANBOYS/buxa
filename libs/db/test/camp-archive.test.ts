@@ -134,22 +134,21 @@ describe.skipIf(!url)('camp archive and delete (0013)', () => {
     );
     const klass = (
       await pool.query<{ id: string }>(
-        `INSERT INTO classes (org_id, name, default_capacity) VALUES ($1, 'Pottery', 10) RETURNING id`,
+        `INSERT INTO sessions (org_id, name, default_capacity) VALUES ($1, 'Pottery', 10) RETURNING id`,
         [camp],
       )
     ).rows[0].id;
     const session = (
       await pool.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
        VALUES ($1, $2, now(), now() + interval '1 hour', 'Studio', 10, 8, 1) RETURNING id`,
         [camp, klass],
       )
     ).rows[0].id;
-    await pool.query(`INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
-      camp,
-      session,
-      person,
-    ]);
+    await pool.query(
+      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      [camp, session, person],
+    );
 
     const before = await countCampRows(pool, camp);
     expect(before.people).toBe(1);
@@ -167,8 +166,8 @@ describe.skipIf(!url)('camp archive and delete (0013)', () => {
       memberships: 0,
       credentials: 0,
       check_ins: 0,
-      classes: 0,
       sessions: 0,
+      class_meetings: 0,
       enrolments: 0,
       audit: 0,
     });
@@ -189,8 +188,8 @@ async function countCampRows(pool: pg.Pool, camp: string): Promise<Record<string
     ['memberships', 'org_id'],
     ['credentials', 'org_id'],
     ['check_ins', 'org_id'],
-    ['classes', 'org_id'],
     ['sessions', 'org_id'],
+    ['class_meetings', 'org_id'],
     ['enrolments', 'org_id'],
     ['audit_log', 'org_id'],
   ];

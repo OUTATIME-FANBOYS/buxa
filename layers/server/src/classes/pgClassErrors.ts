@@ -23,10 +23,10 @@ const FOREIGN_KEY_VIOLATION = '23503';
 const UNIQUE_VIOLATION = '23505';
 const EXCLUSION_VIOLATION = '23P01';
 /** The exclusion constraint of migration 0066: two active days overlap in one location. Reached only by a race the lock did not cover. */
-export const LOCATION_CONSTRAINT = 'sessions_location_overlap';
+export const LOCATION_CONSTRAINT = 'class_meetings_location_overlap';
 const LOCATION_RACE_MESSAGE =
   'Two classes in the same location cannot overlap. Choose other times, days or a location; nothing was saved.';
-export const SESSION_NAME_CONSTRAINT = 'classes_org_name_normal_key';
+export const SESSION_NAME_CONSTRAINT = 'sessions_org_name_normal_key';
 export const CAPACITY_CONSTRAINT = 'enrolments_capacity';
 
 /** True for a Postgres error with this SQLSTATE and, when given, this constraint name. Anything else (including non-errors) is false. */

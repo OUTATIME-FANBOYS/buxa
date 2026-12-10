@@ -60,14 +60,14 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
     const sessionFor = async (org: string, name: string) => {
       const parent = (
         await pool.query<{ id: string }>(
-          `INSERT INTO classes (org_id, name, default_capacity) VALUES ($1, $2, 5) RETURNING id`,
+          `INSERT INTO sessions (org_id, name, default_capacity) VALUES ($1, $2, 5) RETURNING id`,
           [org, name],
         )
       ).rows[0].id;
 
       return (
         await pool.query<{ id: string }>(
-          `INSERT INTO sessions (org_id, class_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+          `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
            VALUES ($1, $2, now(), now() + interval '1 hour', 'Lake', 10, 8, 1) RETURNING id`,
           [org, parent],
         )
@@ -75,7 +75,7 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
     };
     classA = await sessionFor(campA, `A ${tag}`);
     classB = await sessionFor(campB, `B ${tag}`);
-    await pool.query<Row>(`INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query<Row>(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
       campA,
       classA,
       personA,
@@ -87,7 +87,7 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
         [campB, `bea-${tag}@t.test`, teacherB],
       )
     ).rows[0].id;
-    await pool.query<Row>(`INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query<Row>(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
       campB,
       classB,
       personB,
@@ -107,8 +107,8 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
 
   it('a teacher reads the instructor rows of its own camp only', async () => {
     await withOrg(pool, teacherA, campA, async db => {
-      const rows = await db.query<{ session_id: string }>('SELECT session_id FROM session_instructors');
-      expect(rows.rows.map(r => r.session_id)).toEqual([classA]);
+      const rows = await db.query<{ class_meeting_id: string }>('SELECT class_meeting_id FROM session_instructors');
+      expect(rows.rows.map(r => r.class_meeting_id)).toEqual([classA]);
     });
   });
 

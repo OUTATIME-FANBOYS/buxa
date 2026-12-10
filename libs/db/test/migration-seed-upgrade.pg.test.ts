@@ -61,7 +61,7 @@ async function seedClassAndForm(pool: pg.Pool, tag: string, className: string) {
   );
   const orgId = org.rows[0].id;
   const cls = await pool.query<{ id: string }>(
-    `INSERT INTO classes (org_id, name, starts_on, ends_on) VALUES ($1, $2, '2027-04-05', '2027-04-23') RETURNING id`,
+    `INSERT INTO sessions (org_id, name, starts_on, ends_on) VALUES ($1, $2, '2027-04-05', '2027-04-23') RETURNING id`,
     [orgId, className],
   );
   const form = await pool.query<{ id: string }>(
@@ -79,14 +79,14 @@ async function seedClassAndForm(pool: pg.Pool, tag: string, className: string) {
 /** One series of the Art Camp: 15 weekday mornings in three weeks, every occurrence written with the series key. */
 async function seedArtCampSeries(pool: pg.Pool, orgId: string, classId: string): Promise<string> {
   const series = await pool.query<{ id: string }>(
-    `INSERT INTO class_series (org_id, class_id, name, age_min, age_max, capacity, location, weekdays, series_starts_at, series_ends_at)
+    `INSERT INTO classes (org_id, session_id, name, age_min, age_max, capacity, location, weekdays, series_starts_at, series_ends_at)
      VALUES ($1, $2, 'Art Camp', 5, 15, 20, 'Studio 5', ARRAY[1, 2, 3, 4, 5]::smallint[], '2027-04-05T09:00:00Z', '2027-04-23T12:00:00Z')
      RETURNING id`,
     [orgId, classId],
   );
   const seriesId = series.rows[0].id;
   await pool.query(
-    `INSERT INTO sessions (org_id, class_id, series_id, name, age_min, age_max, capacity, location, starts_at, ends_at)
+    `INSERT INTO class_meetings (org_id, session_id, class_id, name, age_min, age_max, capacity, location, starts_at, ends_at)
      SELECT $1::uuid, $2::uuid, $3::uuid, 'Art Camp', 5, 15, 20, 'Studio 5',
             (d::timestamp + time '09:00') AT TIME ZONE 'UTC',
             (d::timestamp + time '12:00') AT TIME ZONE 'UTC'
@@ -131,7 +131,8 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0016_meeting_participation.sql',
       '0017_calendar_tokens.sql',
       '0018_camp_name_aliases.sql',
-      '0019_project_invites.sql',
+      '0019_rename_class_tables.sql',
+      '0020_project_invites.sql',
     ]);
   });
 
@@ -142,12 +143,12 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
     expect(await migrate(handle.pool)).toEqual([]);
   });
 
-  it('sessions have external_key (migration 0019 end state)', async () => {
+  it('class meetings have external_key (migration 0019 end state)', async () => {
     if (!handle) {
       return;
     }
     const { rows } = await handle.pool.query<{ column_name: string }>(
-      `SELECT column_name FROM information_schema.columns WHERE table_name = 'sessions' AND column_name = 'external_key'`,
+      `SELECT column_name FROM information_schema.columns WHERE table_name = 'class_meetings' AND column_name = 'external_key'`,
     );
     expect(rows).toHaveLength(1);
   });
@@ -277,17 +278,17 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     );
     [childA, childB, childC] = people.rows.map(r => r.id);
     const occurrences = await pool.query<{ id: string }>(
-      `SELECT id FROM sessions WHERE org_id = $1 ORDER BY starts_at`,
+      `SELECT id FROM class_meetings WHERE org_id = $1 ORDER BY starts_at`,
       [orgId],
     );
     [firstOccurrence, laterOccurrence] = occurrences.rows.map(r => r.id);
     fifthOccurrence = occurrences.rows[4].id;
     const enrolmentA = await pool.query<{ id: string }>(
-      `INSERT INTO enrolments (org_id, session_id, series_id, person_id, status) VALUES ($1, $2, $3, $4, 'enrolled') RETURNING id`,
+      `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES ($1, $2, $3, $4, 'enrolled') RETURNING id`,
       [orgId, firstOccurrence, seriesId, childA],
     );
     await pool.query(
-      `INSERT INTO enrolments (org_id, session_id, series_id, person_id, status) VALUES ($1, $2, $3, $4, 'waitlisted')`,
+      `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES ($1, $2, $3, $4, 'waitlisted')`,
       [orgId, laterOccurrence, seriesId, childB],
     );
     const household = await pool.query<{ id: string }>(
@@ -296,7 +297,7 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     );
     householdId = household.rows[0].id;
     await pool.query(
-      `INSERT INTO seat_holds (org_id, session_id, series_id, household_id, person_id, expires_at)
+      `INSERT INTO seat_holds (org_id, class_meeting_id, class_id, household_id, person_id, expires_at)
        VALUES ($1, $2, $3, $4, $5, now() + interval '1 hour')`,
       [orgId, fifthOccurrence, seriesId, householdId, childC],
     );
@@ -306,7 +307,7 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
       [orgId, formId],
     );
     await pool.query(
-      `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, enrolment_id, series_id) VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id, class_id) VALUES ($1, $2, $3, $4, $5, $6)`,
       [orgId, registration.rows[0].id, firstOccurrence, childA, enrolmentA.rows[0].id, seriesId],
     );
   });
@@ -320,14 +321,14 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
       return;
     }
     const rows = await handle.pool.query<{ table_name: string; series: string; anchored: string; n: string }>(
-      `SELECT 'enrolments' AS table_name, e.series_id::text AS series, count(*) FILTER (WHERE s.series_id = e.series_id)::text AS anchored, count(*)::text AS n
-         FROM enrolments e JOIN sessions s ON s.id = e.session_id GROUP BY e.series_id
+      `SELECT 'enrolments' AS table_name, e.class_id::text AS series, count(*) FILTER (WHERE s.class_id = e.class_id)::text AS anchored, count(*)::text AS n
+         FROM enrolments e JOIN class_meetings s ON s.id = e.class_meeting_id GROUP BY e.class_id
        UNION ALL
-       SELECT 'seat_holds', h.series_id::text, count(*) FILTER (WHERE s.series_id = h.series_id)::text, count(*)::text
-         FROM seat_holds h JOIN sessions s ON s.id = h.session_id GROUP BY h.series_id
+       SELECT 'seat_holds', h.class_id::text, count(*) FILTER (WHERE s.class_id = h.class_id)::text, count(*)::text
+         FROM seat_holds h JOIN class_meetings s ON s.id = h.class_meeting_id GROUP BY h.class_id
        UNION ALL
-       SELECT 'registration_classes', r.series_id::text, count(*) FILTER (WHERE s.series_id = r.series_id)::text, count(*)::text
-         FROM registration_classes r JOIN sessions s ON s.id = r.class_id GROUP BY r.series_id`,
+       SELECT 'registration_classes', r.class_id::text, count(*) FILTER (WHERE s.class_id = r.class_id)::text, count(*)::text
+         FROM registration_classes r JOIN class_meetings s ON s.id = r.class_meeting_id GROUP BY r.class_id`,
     );
     expect(rows.rows.map(r => r.table_name).sort()).toEqual(['enrolments', 'registration_classes', 'seat_holds']);
     for (const row of rows.rows) {
@@ -343,7 +344,7 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     const series = await handle.pool.query<{ weekdays: number[]; capacity: number; starts: string; ends: string }>(
       `SELECT weekdays, capacity, to_char(series_starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI') AS starts,
               to_char(series_ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI') AS ends
-         FROM class_series WHERE id = $1`,
+         FROM classes WHERE id = $1`,
       [seriesId],
     );
     expect(series.rows[0]).toEqual({
@@ -354,9 +355,9 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     });
     const occurrences = await handle.pool.query<{ n: string; in_series: string; active: string }>(
       `SELECT count(*) AS n,
-              count(*) FILTER (WHERE series_id = $2) AS in_series,
+              count(*) FILTER (WHERE class_id = $2) AS in_series,
               count(*) FILTER (WHERE status = 'active') AS active
-         FROM sessions WHERE class_id = $1`,
+         FROM class_meetings WHERE session_id = $1`,
       [classId, seriesId],
     );
     expect(occurrences.rows[0]).toEqual({ n: '15', in_series: '15', active: '15' });
@@ -366,15 +367,15 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     if (!handle) {
       return;
     }
-    const inserted = await handle.pool.query<{ series_id: string }>(
-      `INSERT INTO sessions (org_id, class_id, starts_at, ends_at, location, capacity)
+    const inserted = await handle.pool.query<{ class_id: string }>(
+      `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, '2027-05-01 09:00+00', '2027-05-01 10:00+00', 'Hall', 8)
-       RETURNING series_id`,
+       RETURNING class_id`,
       [orgId, classId],
     );
     const row = await handle.pool.query<{ weekdays: number[]; name: string }>(
-      `SELECT weekdays, name FROM class_series WHERE id = $1`,
-      [inserted.rows[0].series_id],
+      `SELECT weekdays, name FROM classes WHERE id = $1`,
+      [inserted.rows[0].class_id],
     );
     expect(row.rows[0].weekdays).toEqual([6]);
     expect(row.rows[0].name).toBe('Summer 2027');
@@ -385,19 +386,19 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
       return;
     }
     await expect(
-      handle.pool.query(`UPDATE sessions SET status = 'cancelled' WHERE id = $1`, [firstOccurrence]),
-    ).rejects.toThrow(/sessions_status_shape/);
+      handle.pool.query(`UPDATE class_meetings SET status = 'cancelled' WHERE id = $1`, [firstOccurrence]),
+    ).rejects.toThrow(/class_meetings_status_shape/);
     await handle.pool.query(
-      `UPDATE sessions SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Public holiday' WHERE id = $1`,
+      `UPDATE class_meetings SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Public holiday' WHERE id = $1`,
       [firstOccurrence],
     );
     const after = await handle.pool.query<{ status: string; cancel_reason: string }>(
-      `SELECT status, cancel_reason FROM sessions WHERE id = $1`,
+      `SELECT status, cancel_reason FROM class_meetings WHERE id = $1`,
       [firstOccurrence],
     );
     expect(after.rows[0]).toEqual({ status: 'cancelled', cancel_reason: 'Public holiday' });
     await handle.pool.query(
-      `UPDATE sessions SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1`,
+      `UPDATE class_meetings SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1`,
       [firstOccurrence],
     );
   });
@@ -408,7 +409,7 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     }
     await expect(
       handle.pool.query(
-        `INSERT INTO enrolments (org_id, session_id, series_id, person_id, status) VALUES ($1, $2, $3, $4, 'enrolled')`,
+        `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES ($1, $2, $3, $4, 'enrolled')`,
         [orgId, laterOccurrence, seriesId, childA],
       ),
     ).rejects.toMatchObject({ code: '23505', constraint: 'enrolments_one_active_series_idx' });
@@ -420,7 +421,7 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     }
     await expect(
       handle.pool.query(
-        `INSERT INTO seat_holds (org_id, session_id, series_id, household_id, person_id, expires_at)
+        `INSERT INTO seat_holds (org_id, class_meeting_id, class_id, household_id, person_id, expires_at)
          VALUES ($1, $2, $3, $4, $5, now() + interval '1 hour')`,
         [orgId, laterOccurrence, seriesId, householdId, childC],
       ),
@@ -431,11 +432,12 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     if (!handle) {
       return;
     }
-    await expect(
-      handle.pool.query(`UPDATE class_series SET capacity = 1 WHERE id = $1`, [seriesId]),
-    ).rejects.toMatchObject({ code: '23514', constraint: 'class_series_capacity_floor' });
-    await handle.pool.query(`UPDATE class_series SET capacity = 2 WHERE id = $1`, [seriesId]);
-    const after = await handle.pool.query<{ capacity: number }>(`SELECT capacity FROM class_series WHERE id = $1`, [
+    await expect(handle.pool.query(`UPDATE classes SET capacity = 1 WHERE id = $1`, [seriesId])).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'class_series_capacity_floor',
+    });
+    await handle.pool.query(`UPDATE classes SET capacity = 2 WHERE id = $1`, [seriesId]);
+    const after = await handle.pool.query<{ capacity: number }>(`SELECT capacity FROM classes WHERE id = $1`, [
       seriesId,
     ]);
     expect(after.rows[0].capacity).toBe(2);
@@ -446,21 +448,21 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
       return;
     }
     await handle.pool.query(
-      `UPDATE sessions SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Holiday' WHERE id = $1`,
+      `UPDATE class_meetings SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'Holiday' WHERE id = $1`,
       [firstOccurrence],
     );
     const enrolled = await handle.pool.query<{ n: string }>(
-      `SELECT count(*) AS n FROM enrolments WHERE series_id = $1 AND status = 'enrolled'`,
+      `SELECT count(*) AS n FROM enrolments WHERE class_id = $1 AND status = 'enrolled'`,
       [seriesId],
     );
     expect(enrolled.rows[0].n).toBe('1');
     const active = await handle.pool.query<{ n: string }>(
-      `SELECT count(*) AS n FROM sessions WHERE series_id = $1 AND status = 'active'`,
+      `SELECT count(*) AS n FROM class_meetings WHERE class_id = $1 AND status = 'active'`,
       [seriesId],
     );
     expect(active.rows[0].n).toBe('14');
     await handle.pool.query(
-      `UPDATE sessions SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1`,
+      `UPDATE class_meetings SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1`,
       [firstOccurrence],
     );
   });
@@ -470,24 +472,24 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
       return;
     }
     const pottery = await handle.pool.query<{ id: string }>(
-      `INSERT INTO classes (org_id, name) VALUES ($1, 'Pottery') RETURNING id`,
+      `INSERT INTO sessions (org_id, name) VALUES ($1, 'Pottery') RETURNING id`,
       [orgId],
     );
     const session = await handle.pool.query<{ id: string }>(
-      `INSERT INTO sessions (org_id, class_id, name, capacity, location, starts_at, ends_at)
+      `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at)
        VALUES ($1, $2, 'Pottery', 10, 'Kiln', '2027-04-05 10:30+00', '2027-04-05 11:30+00') RETURNING id`,
       [orgId, pottery.rows[0].id],
     );
     await expect(
       handle.pool.query(
-        `INSERT INTO enrolments (org_id, session_id, series_id, person_id, status)
-         SELECT $1::uuid, $2::uuid, series_id, $3::uuid, 'enrolled' FROM sessions WHERE id = $2::uuid`,
+        `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status)
+         SELECT $1::uuid, $2::uuid, class_id, $3::uuid, 'enrolled' FROM class_meetings WHERE id = $2::uuid`,
         [orgId, session.rows[0].id, childA],
       ),
     ).rejects.toMatchObject({ code: '23514', constraint: 'enrolments_series_overlap' });
     await handle.pool.query(
-      `INSERT INTO enrolments (org_id, session_id, series_id, person_id, status)
-       SELECT $1::uuid, $2::uuid, series_id, $3::uuid, 'enrolled' FROM sessions WHERE id = $2::uuid`,
+      `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status)
+       SELECT $1::uuid, $2::uuid, class_id, $3::uuid, 'enrolled' FROM class_meetings WHERE id = $2::uuid`,
       [orgId, session.rows[0].id, childC],
     );
   });
@@ -498,18 +500,18 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
     }
     const pool = handle.pool;
     const pottery = await pool.query<{ id: string }>(
-      `INSERT INTO classes (org_id, name) VALUES ($1, 'Pottery participants') RETURNING id`,
+      `INSERT INTO sessions (org_id, name) VALUES ($1, 'Pottery participants') RETURNING id`,
       [orgId],
     );
     const potteryMeeting = await pool.query<{ id: string }>(
-      `INSERT INTO sessions (org_id, class_id, name, capacity, location, starts_at, ends_at)
+      `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at)
        VALUES ($1, $2, 'Pottery participants', 10, 'Wheel room', '2027-04-05 10:30+00', '2027-04-05 11:30+00') RETURNING id`,
       [orgId, pottery.rows[0].id],
     );
     // A meeting of the seeded series that overlaps the pottery meeting: the child is scheduled there through enrolmentA.
     const seriesMeeting = await pool.query<{ id: string }>(
-      `SELECT id FROM sessions
-        WHERE org_id = $1 AND series_id = $2 AND status = 'active'
+      `SELECT id FROM class_meetings
+        WHERE org_id = $1 AND class_id = $2 AND status = 'active'
           AND tstzrange(starts_at, ends_at) && tstzrange('2027-04-05 10:30+00', '2027-04-05 11:30+00')
         LIMIT 1`,
       [orgId, seriesId],
@@ -585,7 +587,7 @@ describe.skipIf(!url)('same-location overlaps are refused in the database (migra
 
   const addDay = (pool: pg.Pool, name: string, location: string, startsAt: string, endsAt: string) =>
     pool.query(
-      `INSERT INTO sessions (org_id, class_id, name, capacity, location, starts_at, ends_at) VALUES ($1, $2, $3, 10, $4, $5, $6)`,
+      `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at) VALUES ($1, $2, $3, 10, $4, $5, $6)`,
       [orgId, classId, name, location, startsAt, endsAt],
     );
 
@@ -608,7 +610,9 @@ describe.skipIf(!url)('same-location overlaps are refused in the database (migra
     if (!handle) {
       return;
     }
-    const rows = await handle.pool.query<{ n: string }>(`SELECT count(*) AS n FROM sessions WHERE status = 'active'`);
+    const rows = await handle.pool.query<{ n: string }>(
+      `SELECT count(*) AS n FROM class_meetings WHERE status = 'active'`,
+    );
     expect(rows.rows[0].n).toBe('2');
   });
 
@@ -620,7 +624,7 @@ describe.skipIf(!url)('same-location overlaps are refused in the database (migra
       addDay(handle.pool, 'Choir', ' STUDIO ', '2027-07-06T00:30:00Z', '2027-07-06T01:30:00Z'),
     ).rejects.toMatchObject({
       code: '23P01',
-      constraint: 'sessions_location_overlap',
+      constraint: 'class_meetings_location_overlap',
     });
   });
 
@@ -629,7 +633,7 @@ describe.skipIf(!url)('same-location overlaps are refused in the database (migra
       return;
     }
     await handle.pool.query(
-      `INSERT INTO sessions (org_id, class_id, name, capacity, location, starts_at, ends_at, status, cancel_reason, cancelled_at)
+      `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at, status, cancel_reason, cancelled_at)
        VALUES ($1, $2, 'Choir', 10, 'Studio', '2027-07-06T00:30:00Z', '2027-07-06T01:30:00Z', 'cancelled', 'Holiday', now())`,
       [orgId, classId],
     );

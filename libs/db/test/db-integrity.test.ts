@@ -27,12 +27,12 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
     await migrate(pool);
     org = await one(`INSERT INTO orgs (name, slug) VALUES ('Integrity camp', $1) RETURNING id`, [`integrity-${tag}`]);
     person = await newPerson('Base');
-    sessionId = await one(`INSERT INTO classes (org_id, name, default_capacity) VALUES ($1, $2, 10) RETURNING id`, [
+    sessionId = await one(`INSERT INTO sessions (org_id, name, default_capacity) VALUES ($1, $2, 10) RETURNING id`, [
       org,
       `Base session ${tag}`,
     ]);
     classId = await one(
-      `INSERT INTO sessions (org_id, class_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+      `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
        VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T12:00:00Z', 'Hall', 5, 8, 1) RETURNING id`,
       [org, sessionId],
     );
@@ -82,7 +82,7 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
         ['released_at', true],
         ['release_reason', true],
         ['expires_at', false],
-        ['session_id', false],
+        ['class_meeting_id', false],
         ['household_id', false],
         ['person_id', false],
       ] as const) {
@@ -98,7 +98,7 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
       const household = await one(`INSERT INTO households (org_id, name) VALUES ($1, 'No child') RETURNING id`, [org]);
       await expect(
         pool.query(
-          `INSERT INTO seat_holds (org_id, session_id, household_id, expires_at) VALUES ($1, $2, $3, now() + interval '15 minutes')`,
+          `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, expires_at) VALUES ($1, $2, $3, now() + interval '15 minutes')`,
           [org, classId, household],
         ),
       ).rejects.toMatchObject({ code: '23514', constraint: 'seat_holds_person_named' });
@@ -130,12 +130,12 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
         [org, formId],
       );
       enrolmentId = await one(
-        `INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
+        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
         [org, classId, person],
       );
       const household = await one(`INSERT INTO households (org_id, name) VALUES ($1, 'Keys') RETURNING id`, [org]);
       holdId = await one(
-        `INSERT INTO seat_holds (org_id, session_id, household_id, person_id, expires_at)
+        `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, person_id, expires_at)
          VALUES ($1, $2, $3, $4, now() + interval '15 minutes') RETURNING id`,
         [org, classId, household, await newPerson('Holder')],
       );
@@ -151,19 +151,19 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
 
     it('one registration place per enrolment and per hold', async () => {
       await pool.query(
-        `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, enrolment_id, hold_id)
+        `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id, hold_id)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [org, registrationA, classId, person, enrolmentId, holdId],
       );
       await expect(
         pool.query(
-          `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
+          `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
           [org, registrationB, classId, person, enrolmentId],
         ),
       ).rejects.toMatchObject({ code: '23505', constraint: 'registration_classes_enrolment_key' });
       await expect(
         pool.query(
-          `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, hold_id) VALUES ($1, $2, $3, $4, $5)`,
+          `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, hold_id) VALUES ($1, $2, $3, $4, $5)`,
           [org, registrationB, classId, person, holdId],
         ),
       ).rejects.toMatchObject({ code: '23505', constraint: 'registration_classes_hold_key' });
@@ -172,7 +172,7 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
 
   describe('names', () => {
     const insertSession = (name: string) =>
-      pool.query(`INSERT INTO classes (org_id, name, default_capacity) VALUES ($1, $2, 10)`, [org, name]);
+      pool.query(`INSERT INTO sessions (org_id, name, default_capacity) VALUES ($1, $2, 10)`, [org, name]);
 
     it.each([
       ['a non-breaking space', 'Autumn Camp'],
@@ -183,13 +183,13 @@ describe.skipIf(!url)('database integrity (0055, 0056)', () => {
     ])('a session name with %s matches the plain name', async (_label, variant) => {
       const base = `Autumn Camp ${tag}`;
       const suffix = ` ${tag}`;
-      await pool.query(`DELETE FROM classes WHERE org_id = $1 AND name = $2`, [org, base]);
+      await pool.query(`DELETE FROM sessions WHERE org_id = $1 AND name = $2`, [org, base]);
       await insertSession(base);
       await expect(insertSession(variant + suffix)).rejects.toMatchObject({
         code: '23505',
-        constraint: 'classes_org_name_normal_key',
+        constraint: 'sessions_org_name_normal_key',
       });
-      await pool.query(`DELETE FROM classes WHERE org_id = $1 AND name = $2`, [org, base]);
+      await pool.query(`DELETE FROM sessions WHERE org_id = $1 AND name = $2`, [org, base]);
     });
 
     it('group and room names in one session use the same rule', async () => {

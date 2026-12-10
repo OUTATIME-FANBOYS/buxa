@@ -22,8 +22,8 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
     (
       await pool.query<{ id: string }>(
         status
-          ? `INSERT INTO classes (org_id, name, status) VALUES ($1, $2, $3) RETURNING id`
-          : `INSERT INTO classes (org_id, name) VALUES ($1, $2) RETURNING id`,
+          ? `INSERT INTO sessions (org_id, name, status) VALUES ($1, $2, $3) RETURNING id`
+          : `INSERT INTO sessions (org_id, name) VALUES ($1, $2) RETURNING id`,
         status ? [orgId, name, status] : [orgId, name],
       )
     ).rows[0].id;
@@ -31,7 +31,7 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
   const addClass = async (orgId: string, sessionId: string, label: string): Promise<string> =>
     (
       await pool.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)
          RETURNING id`,
         [orgId, sessionId, label],
@@ -86,14 +86,14 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
   describe('session status column', () => {
     it('defaults a session written without a status to live (so a release that does not know the column still works)', async () => {
       const id = await newSession(org, `Default ${tag}`);
-      const { rows } = await pool.query<{ status: string }>('SELECT status FROM classes WHERE id = $1', [id]);
+      const { rows } = await pool.query<{ status: string }>('SELECT status FROM sessions WHERE id = $1', [id]);
       expect(rows[0].status).toBe('live');
     });
 
     it('refuses a status that is not draft, live or archived', async () => {
       await expect(newSession(org, `Odd ${tag}`, 'open' as 'live')).rejects.toMatchObject({
         code: '23514',
-        constraint: 'classes_status_check',
+        constraint: 'sessions_status_check',
       });
     });
   });
@@ -108,7 +108,7 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       ).rows[0].id;
       const sessionId = await newSession(camp, `Public ${tag}`, 'draft');
       await addClass(camp, sessionId, 'Robotics');
-      await pool.query('UPDATE classes SET is_public = true WHERE id = $1', [sessionId]);
+      await pool.query('UPDATE sessions SET is_public = true WHERE id = $1', [sessionId]);
       const page = () =>
         withOrg(pool, null, null, db =>
           db.query('SELECT session_name FROM buxa_public_session($1, $2)', [slug, sessionId]),
@@ -125,11 +125,11 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       expect((await page()).rows).toHaveLength(0);
       expect((await classes()).rows).toHaveLength(0);
 
-      await pool.query(`UPDATE classes SET status = 'live' WHERE id = $1`, [sessionId]);
+      await pool.query(`UPDATE sessions SET status = 'live' WHERE id = $1`, [sessionId]);
       expect((await page()).rows).toHaveLength(1);
       expect((await classes()).rows).toHaveLength(1);
 
-      await pool.query(`UPDATE classes SET status = 'archived', archived_at = now() WHERE id = $1`, [sessionId]);
+      await pool.query(`UPDATE sessions SET status = 'archived', archived_at = now() WHERE id = $1`, [sessionId]);
       expect((await page()).rows).toHaveLength(0);
       expect((await classes()).rows).toHaveLength(0);
     });
@@ -141,7 +141,7 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const first = await addClass(org, sessionId, 'Robotics');
       const second = await addClass(org, sessionId, 'Painting');
       const teacher = await person(org, 'Terry');
-      await pool.query(`INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3)`, [
+      await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
         org,
         first,
         teacher,
@@ -177,12 +177,12 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const result = await deleteDraftAs(admin, org, sessionId);
 
       expect(result.rows.map(r => r.deleted_class_id).sort()).toEqual([first, second].sort());
-      expect(await count('classes WHERE id = $1', [sessionId])).toBe(0);
-      expect(await count('sessions WHERE class_id = $1', [sessionId])).toBe(0);
+      expect(await count('sessions WHERE id = $1', [sessionId])).toBe(0);
+      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(0);
       expect(await count('groups WHERE session_id = $1', [sessionId])).toBe(0);
       expect(await count('rooms WHERE session_id = $1', [sessionId])).toBe(0);
       expect(await count('assignments WHERE session_id = $1', [sessionId])).toBe(0);
-      expect(await count('session_instructors WHERE session_id = ANY($1::uuid[])', [[first, second]])).toBe(0);
+      expect(await count('session_instructors WHERE class_meeting_id = ANY($1::uuid[])', [[first, second]])).toBe(0);
       expect(await count('registration_form_sessions WHERE session_id = $1', [sessionId])).toBe(0);
       // The instructor is a person of the camp, not part of the session: they stay.
       expect(await count('people WHERE id = $1', [teacher])).toBe(1);
@@ -191,12 +191,12 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
     it('lets the owner delete a draft, and refuses staff', async () => {
       const mine = await newSession(org, `Draft owner ${tag}`, 'draft');
       await deleteDraftAs(owner, org, mine);
-      expect(await count('classes WHERE id = $1', [mine])).toBe(0);
+      expect(await count('sessions WHERE id = $1', [mine])).toBe(0);
 
       const kept = await newSession(org, `Draft staff ${tag}`, 'draft');
       await addClass(org, kept, 'Robotics');
       await expect(deleteDraftAs(staff, org, kept)).rejects.toMatchObject({ code: '42501' });
-      expect(await count('classes WHERE id = $1', [kept])).toBe(1);
+      expect(await count('sessions WHERE id = $1', [kept])).toBe(1);
     });
 
     it('refuses a live session and an archived one, and deletes nothing', async () => {
@@ -207,14 +207,14 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
           code: '23503',
           constraint: 'session_not_draft',
         });
-        expect(await count('sessions WHERE class_id = $1', [sessionId])).toBe(1);
+        expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(1);
       }
     });
 
     it('does not reach another camp', async () => {
       const sessionId = await newSession(org, `Draft foreign ${tag}`, 'draft');
       await expect(deleteDraftAs(outsider, otherOrg, sessionId)).rejects.toMatchObject({ code: 'P0002' });
-      expect(await count('classes WHERE id = $1', [sessionId])).toBe(1);
+      expect(await count('sessions WHERE id = $1', [sessionId])).toBe(1);
     });
   });
 
@@ -251,13 +251,14 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const classId = await addClass(org, sessionId, 'Robotics');
       const child = await person(org, 'Kid');
       await pool.query(
-        `INSERT INTO enrolments (org_id, session_id, person_id, status, cancelled_at) VALUES ($1, $2, $3, 'cancelled', now())`,
+        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, cancelled_at) VALUES ($1, $2, $3, 'cancelled', now())`,
         [org, classId, child],
       );
-      const enrolment = (await pool.query<{ id: string }>(`SELECT id FROM enrolments WHERE session_id = $1`, [classId]))
-        .rows[0].id;
+      const enrolment = (
+        await pool.query<{ id: string }>(`SELECT id FROM enrolments WHERE class_meeting_id = $1`, [classId])
+      ).rows[0].id;
       await pool.query(
-        `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
         [org, registrationId, classId, child, enrolment],
       );
 
@@ -284,12 +285,12 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const child = await person(org, 'Kid2');
       const enrolment = (
         await pool.query<{ id: string }>(
-          `INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
+          `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
           [org, classId, child],
         )
       ).rows[0].id;
       await pool.query(
-        `INSERT INTO registration_classes (org_id, registration_id, class_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
         [org, registrationId, classId, child, enrolment],
       );
 
