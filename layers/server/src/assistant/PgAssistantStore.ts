@@ -137,6 +137,17 @@ export class PgKillSwitchStore implements KillSwitchStore {
 /** The audit row's data holds flat values only, so the draft is written as JSON text. */
 function flatten(entry: AssistantAuditEntry): AuditData {
   const { data } = entry;
+  if (!('decision' in data)) {
+    return {
+      via: data.via,
+      tool: data.tool,
+      recordIds: data.recordIds,
+      returned: data.returned,
+      total: data.total,
+      truncated: data.truncated,
+      fieldsDropped: data.fieldsDropped,
+    };
+  }
 
   return {
     via: data.via,

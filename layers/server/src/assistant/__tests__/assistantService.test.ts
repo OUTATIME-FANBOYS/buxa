@@ -4,6 +4,7 @@ import {
   ASSISTANT_DISABLED_MESSAGE,
   ASSISTANT_DRAFT_TTL_MS,
   ASSISTANT_FORBIDDEN_MESSAGE,
+  type AssistantAuditData,
   type AssistantAuditEntry,
 } from '../types';
 import { ORG, OTHER_ORG, RecordingModel, as, ask, turnOn, world, type World } from './fixtures';
@@ -12,9 +13,9 @@ import { JULY_SESSION, monday9to12, robotics } from '../../classes/__tests__/fix
 // The class schema needs a camp size of 3 to 30; the class service fixture's robotics class has 2 places.
 const classArgs = (sessionId: string) => ({ sessionId, ...robotics, capacity: 4, ...monday9to12 });
 
-async function sessionAndClass(w: World) {
+async function sessionAndClass(w: World, name = 'July camp') {
   const admin = w.actorFor('admin');
-  const session = await w.classes.createSession(admin, { ...JULY_SESSION, name: 'July camp' });
+  const session = await w.classes.createSession(admin, { ...JULY_SESSION, name });
   if (!session.ok) {
     throw new Error('setup failed');
   }
@@ -22,11 +23,19 @@ async function sessionAndClass(w: World) {
   return { admin, sessionId: session.value.id };
 }
 
-const auditOf = (w: World, action: AssistantAuditEntry['action']) =>
-  w.store.auditRows.filter(row => row.action === action);
+type RequestAuditRow = AssistantAuditEntry & { data: AssistantAuditData };
 
-/** Every audit row except the kill switch's own (turning the camp on writes one, before any request is made). */
-const requestAudit = (w: World) => w.store.auditRows.filter(row => row.action !== 'assistant.kill_switch');
+const auditOf = (w: World, action: AssistantAuditEntry['action']) =>
+  w.store.auditRows.filter(row => row.action === action) as RequestAuditRow[];
+
+/**
+ * The audit rows of requests: confirms, changes and refusals. Not the kill switch's own row (turning the camp on writes one before any
+ * request), and not the read rows (one per read call, checked by their own tests).
+ */
+const requestAudit = (w: World) =>
+  w.store.auditRows.filter(
+    row => row.action !== 'assistant.kill_switch' && row.action !== 'assistant.read',
+  ) as RequestAuditRow[];
 
 describe('camp assistant: kill switch', () => {
   it('is off until the owner turns it on, and an off camp calls no tool and says so', async () => {
@@ -321,7 +330,7 @@ describe('camp assistant: tasks', () => {
 });
 
 describe('camp assistant: reads, audit and tenant isolation', () => {
-  it('a read returns the rows and is not audited (only confirms, changes and refusals are)', async () => {
+  it('a read returns the rows and writes one read audit row: the record ids and counts, no values', async () => {
     const w = world();
     await turnOn(w);
     await sessionAndClass(w);
@@ -333,7 +342,28 @@ describe('camp assistant: reads, audit and tenant isolation', () => {
     if (outcome.kind === 'answer') {
       expect(outcome.results[0]?.data).toEqual([expect.objectContaining({ name: 'July camp' })]);
     }
-    expect(requestAudit(w)).toHaveLength(0);
+    const reads = w.store.auditRows.filter(row => row.action === 'assistant.read');
+    expect(reads).toHaveLength(1);
+    expect(reads[0]?.data).toMatchObject({ tool: 'sessions.list', returned: 1, total: 1, truncated: false });
+    expect(JSON.stringify(reads[0]?.data)).not.toContain('July camp');
+  });
+
+  it('caps a read at 25 rows, and the audit row says the answer was cut', async () => {
+    const w = world();
+    await turnOn(w);
+    for (let i = 0; i < 30; i++) {
+      await sessionAndClass(w, `Camp ${i}`);
+    }
+    const owner = w.actorFor('owner');
+
+    const outcome = await w.assistant.ask(owner, 'list sessions');
+
+    expect(outcome.kind).toBe('answer');
+    if (outcome.kind === 'answer') {
+      expect(outcome.results[0]?.data).toHaveLength(25);
+    }
+    const read = w.store.auditRows.find(row => row.action === 'assistant.read');
+    expect(read?.data).toMatchObject({ returned: 25, total: 30, truncated: true });
   });
 
   it('a camp cannot act on another camp: its sessions are not found from the other camp, and its drafts are not confirmed there', async () => {

@@ -67,11 +67,22 @@ export interface AssistantAuditData {
   enabled?: boolean;
 }
 
+/** One read tool call: the record ids it returned and the field names it dropped. Never a value, never the request text. */
+export interface AssistantReadAuditData {
+  via: 'camp_assistant';
+  tool: string;
+  recordIds: string[];
+  returned: number;
+  total: number;
+  truncated: boolean;
+  fieldsDropped: string[];
+}
+
 export interface AssistantAuditEntry {
   actor: AssistantCaller;
-  action: 'assistant.confirm' | 'assistant.change' | 'assistant.refuse' | 'assistant.kill_switch';
+  action: 'assistant.confirm' | 'assistant.change' | 'assistant.refuse' | 'assistant.kill_switch' | 'assistant.read';
   entityId: string;
-  data: AssistantAuditData;
+  data: AssistantAuditData | AssistantReadAuditData;
 }
 
 /** Writes the assistant's audit rows. The Postgres adapter writes each row in its own tenant transaction. */

@@ -96,6 +96,16 @@ export function buildModelRequest(input: BuildRequestInput): ModelRequest {
   };
 }
 
+/** The field names a tool's row carries that the allowlist drops. Logged by name only, never with the value. */
+export function fieldsDropped(tool: ToolName, row: unknown): string[] {
+  if (typeof row !== 'object' || row === null) {
+    return [];
+  }
+  const allowed = new Set(RESULT_FIELDS[tool] ?? []);
+
+  return Object.keys(row).filter(key => !allowed.has(key));
+}
+
 function rowsOf(raw: unknown): unknown[] {
   return Array.isArray(raw) ? raw : [raw];
 }

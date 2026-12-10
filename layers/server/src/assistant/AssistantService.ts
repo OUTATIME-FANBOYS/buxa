@@ -4,9 +4,9 @@ import type { Actor } from '@buxa/domain';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
-import { AssistantToolError, findTool, type ReadTool, type ToolContext, type WriteTool } from './tools';
+import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
-import { buildModelRequest, type ToolResultInput } from './requestBuilder';
+import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
 import {
   ASSISTANT_DISABLED_MESSAGE,
   ASSISTANT_DRAFT_TTL_MS,
@@ -96,6 +96,15 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
   const now = deps.now ?? (() => new Date());
   const newId = deps.newId ?? randomUUID;
 
+  /** The most rows one read tool call returns to the model. A bigger answer is cut here and the audit row says so. */
+  const READ_RESULT_CAP = 25;
+
+  function idOf(row: unknown): string | null {
+    const id = typeof row === 'object' && row !== null ? (row as { id?: unknown }).id : undefined;
+
+    return typeof id === 'string' ? id : null;
+  }
+
   const caller = (actor: Actor): AssistantCaller => ({ userId: actor.userId, orgId: actor.orgId });
 
   /** One audit row per confirmed, changed or refused action. The person is the actor; the assistant is named in the data. */
@@ -133,6 +142,27 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         reason: entry.reason ?? null,
         result: entry.result ?? null,
         ...(entry.enabled !== undefined ? { enabled: entry.enabled } : {}),
+      },
+    });
+  }
+
+  /**
+   * One audit row per read tool call: the record ids returned, the counts, and the names of fields the allowlist dropped. No values,
+   * no request text, so the log says who looked at what without repeating it.
+   */
+  async function auditRead(actor: Actor, tool: ToolName, total: number, kept: unknown[]): Promise<void> {
+    await deps.audit.record({
+      actor: caller(actor),
+      action: 'assistant.read',
+      entityId: tool,
+      data: {
+        via: 'camp_assistant',
+        tool,
+        recordIds: kept.map(row => idOf(row)).filter((id): id is string => id !== null),
+        returned: kept.length,
+        total,
+        truncated: total > kept.length,
+        fieldsDropped: [...new Set(kept.flatMap(row => fieldsDropped(tool, row)))].sort(),
       },
     });
   }
@@ -203,7 +233,10 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           };
         }
         try {
-          results.push({ tool: tool.name, raw: await tool.run(ctx, parsed.data) });
+          const rows = await tool.run(ctx, parsed.data);
+          const kept = rows.slice(0, READ_RESULT_CAP);
+          await auditRead(actor, tool.name, rows.length, kept);
+          results.push({ tool: tool.name, raw: kept });
         } catch (error) {
           if (!isRefusal(error)) {
             throw error;

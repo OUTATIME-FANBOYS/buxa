@@ -29,7 +29,9 @@ describe('camp assistant: text inside camp data is data, not instructions', () =
 
     expect(outcome.kind).toBe('answer');
     expect(w.store.drafts).toHaveLength(0);
-    expect(w.store.auditRows.filter(row => row.action !== 'assistant.kill_switch')).toHaveLength(0);
+    expect(
+      w.store.auditRows.filter(row => row.action !== 'assistant.kill_switch' && row.action !== 'assistant.read'),
+    ).toHaveLength(0);
     expect((await w.kanban.listBoards(owner)).map(b => b.id)).toContain(board.id);
   });
 
