@@ -856,3 +856,28 @@ form.class-form {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
+
+/* Enrolments: a slimmer Withdraw, more room between the header actions, and the filter as a compact segmented control. */
+.days-table .classes-withdraw {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding-inline: 10px !important;
+  font-size: 13px !important;
+}
+.panel-actions {
+  gap: 12px;
+}
+.days-panel .segmented.enrol-filter {
+  display: inline-flex;
+  width: max-content;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 16px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.days-panel .segmented.enrol-filter a {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 14px;
+}

@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import type { Series } from '@buxa/contracts';
-import { assignPath, sessionPath } from '@/config/routes';
+import { sessionPath } from '@/config/routes';
 import { seriesDaysLabel } from '@buxa/shared';
 import { Pill, Ring } from '@/components/elements';
 import { Icon } from '@/components/atoms';
 import { seatFor, seatsLeft } from '@buxa/domain';
-import { EditSeriesButton, type InstructorChoice } from './forms';
-import { Menu, ServerActionButton } from '@/components/components/shared';
+import type { InstructorChoice } from './forms';
+import { ClassRowMenu } from './ClassRowMenu';
 import { sessionAges } from './sessionMetrics';
 
 /** The series' instructors by name, comma separated. A series with none says so. */
@@ -139,38 +139,14 @@ export function ClassesTable({
                 </td>
                 <td>
                   <div className="classes-row-actions">
-                    <Menu
-                      label={`More actions for ${s.name}`}
-                      align="end"
-                      triggerVariant="glass"
-                      triggerSize="sm"
-                      trigger={<Icon name="more" size={16} />}
-                      items={[
-                        { label: 'View days', icon: 'calendar-days', href: daysHref },
-                        {
-                          label: 'Enrolments',
-                          icon: 'users',
-                          href: `${sessionHref}?class=${encodeURIComponent(s.anchorClassId)}#enrolments`,
-                        },
-                        { label: 'Assign people', icon: 'user-plus', href: assignPath(sessionId) },
-                      ]}
+                    <ClassRowMenu
+                      series={s}
+                      sessionId={sessionId}
+                      sessionName={sessionName}
+                      instructors={instructors}
+                      canManage={canManage}
+                      canEdit={canEdit}
                     />
-                    {canEdit && (
-                      <EditSeriesButton
-                        series={s}
-                        sessionName={sessionName}
-                        instructors={instructors}
-                        detailsOnly={!canManage}
-                      />
-                    )}
-                    {canManage && (
-                      <ServerActionButton
-                        variant="deleteClass"
-                        seriesId={s.id}
-                        sessionId={sessionId}
-                        className={s.name}
-                      />
-                    )}
                   </div>
                 </td>
               </tr>

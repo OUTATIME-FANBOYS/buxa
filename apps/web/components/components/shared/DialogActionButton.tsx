@@ -51,6 +51,8 @@ export type DialogActionButtonProps = {
   initialOpen?: boolean;
   /** Runs after the pop-up closes, whether by Cancel or by a success. */
   onClose?: () => void;
+  /** Renders only the dialog, with no trigger of its own: the caller opens it (a menu item), and `initialOpen` starts it open. */
+  hideTrigger?: boolean;
   /** The dialog's content, given the api to close, succeed or report pending. */
   children: (api: DialogActionApi) => ReactNode;
 } & (DialogActionFormShell | DialogActionConfirmShell | DialogActionServerShell);
@@ -63,6 +65,7 @@ export function DialogActionButton({
   trigger,
   initialOpen = false,
   onClose,
+  hideTrigger = false,
   children,
   ...shell
 }: DialogActionButtonProps) {
@@ -89,7 +92,7 @@ export function DialogActionButton({
 
   return (
     <>
-      <Button {...trigger} type="button" aria-haspopup="dialog" onClick={openDialog} />
+      {!hideTrigger && <Button {...trigger} type="button" aria-haspopup="dialog" onClick={openDialog} />}
       {open && shell.shell === 'form' ? (
         <FormPopUp {...shell} pending={pending} onCancel={close}>
           {children(api)}

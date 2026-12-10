@@ -75,10 +75,10 @@ describe('ClassesTable: one row per class series', () => {
     expect(html).toContain('aria-label="More actions for Robotics"');
   });
 
-  it('offers Edit and Delete for the series to staff only', () => {
-    expect(render(true)).toContain('aria-label="Edit Robotics"');
-    expect(render(true)).toContain('aria-label="Delete Robotics"');
-    expect(render(false)).not.toContain('aria-label="Edit Robotics"');
+  it('keeps Edit and Delete in the ⋯ menu, so the row has no icon buttons of its own', () => {
+    expect(render(true)).toContain('aria-label="More actions for Robotics"');
+    expect(render(true)).not.toContain('aria-label="Edit Robotics"');
+    expect(render(true)).not.toContain('aria-label="Delete Robotics"');
     expect(render(false)).not.toContain('aria-label="Delete Robotics"');
   });
 });
