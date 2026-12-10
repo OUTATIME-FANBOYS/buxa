@@ -24,6 +24,18 @@ export interface MenuItem {
 
 const isItem = (x: MenuItem | false | null): x is MenuItem => !!x;
 
+/**
+ * The icon in a row, in a fixed 16px slot. Glyphs differ in their own width (a pencil is narrower than a calendar), so without the
+ * slot the label would start at a different x in each row.
+ */
+function MenuIcon({ name }: { name: string }) {
+  return (
+    <span className="buxa:inline-flex buxa:h-[16px] buxa:w-[16px] buxa:shrink-0 buxa:items-center buxa:justify-center">
+      <Icon name={name} size={15} />
+    </span>
+  );
+}
+
 // A menu row. Rows are buttons (or links) that carry the shared button styles, so every override they need is forced (!).
 const ROW =
   'buxa:box-border buxa:flex! buxa:items-center buxa:justify-start! buxa:text-left! buxa:font-normal! buxa:gap-[var(--s3)] buxa:h-[34px]! buxa:pl-[5px]! buxa:pr-[var(--s3)]! buxa:py-0! buxa:rounded-[var(--r-1)]! buxa:whitespace-nowrap buxa:w-full! buxa:no-underline buxa:text-[inherit]! buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none! buxa:disabled:opacity-[0.4]! buxa:disabled:cursor-default!';
@@ -64,7 +76,7 @@ function SubMenu({ item, onChosen }: { item: MenuItem & { submenu: MenuItem[] };
         className={`menu-sub-trigger ${ROW}`}
         onClick={() => setOpen(o => !o)}
       >
-        {item.icon && <Icon name={item.icon} size={15} />}
+        {item.icon && <MenuIcon name={item.icon} />}
         <span>{item.label}</span>
         <Icon
           name="right"
@@ -206,7 +218,7 @@ export function Menu({
     }
     const content = (
       <>
-        {it.icon && <Icon name={it.icon} size={15} />}
+        {it.icon && <MenuIcon name={it.icon} />}
         <span>{it.label}</span>
         {it.checked && <Icon name="check" size={14} className={`menu-check ${CHECK}`} />}
       </>

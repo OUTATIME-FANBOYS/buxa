@@ -28,6 +28,11 @@ const LOCATION_RACE_MESSAGE =
   'Two classes in the same location cannot overlap. Choose other times, days or a location; nothing was saved.';
 export const SESSION_NAME_CONSTRAINT = 'sessions_org_name_normal_key';
 export const CAPACITY_CONSTRAINT = 'enrolments_capacity';
+/**
+ * The camp-size floor triggers. Migration 0019 renamed the triggers, but the functions still raise these names: a series' class
+ * rows (`classes`) raise the first, and the session meetings raise the second. Both mean the same refusal.
+ */
+export const CAPACITY_FLOOR_CONSTRAINTS = ['class_series_capacity_floor', 'sessions_capacity_floor'] as const;
 
 /** True for a Postgres error with this SQLSTATE and, when given, this constraint name. Anything else (including non-errors) is false. */
 function isPgError(error: unknown, code: string, constraint: string | null): boolean {
@@ -47,7 +52,7 @@ function isPgError(error: unknown, code: string, constraint: string | null): boo
  * Any other error is returned unchanged.
  */
 export function translateClassWriteError(error: unknown): unknown {
-  if (isPgError(error, CHECK_VIOLATION, 'sessions_capacity_floor')) {
+  if (CAPACITY_FLOOR_CONSTRAINTS.some(constraint => isPgError(error, CHECK_VIOLATION, constraint))) {
     return new CapacityBelowEnrolledError();
   }
   if (isPgError(error, FOREIGN_KEY_VIOLATION, 'sessions_has_enrolments')) {
