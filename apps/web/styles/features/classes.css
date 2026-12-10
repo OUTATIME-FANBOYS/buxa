@@ -260,11 +260,6 @@ form.class-form {
   cursor: pointer;
 }
 
-/* Withdraw an enrolment: a red button with a visible border in the same red as its fill (the danger token). */
-.classes-withdraw {
-  border: 1px solid var(--crit);
-}
-
 /* Checkbox groups (Sessions this form covers, Sessions): a label row, then the boxes, each with a gap before its label. */
 .check-group {
   display: grid;
@@ -809,13 +804,12 @@ form.class-form {
   font-size: 12px;
 }
 
-/* Enrolments panel: header actions, the waitlist banner (success tint, as the places are free), and the filter as a segmented
- * control. The filter's items are links, so they take the same look as the segmented buttons. */
+/* Enrolments panel: header actions, and the waitlist banner (a success tint, as the places are free). */
 .panel-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 .waitlist-banner {
   display: flex;
@@ -836,48 +830,4 @@ form.class-form {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.segmented.enrol-filter {
-  margin: 0 16px 12px;
-}
-.segmented.enrol-filter a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  color: var(--text-3);
-  font-size: var(--fs-s);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.segmented.enrol-filter a.on {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-}
-
-/* Enrolments: a slimmer Withdraw, more room between the header actions, and the filter as a compact segmented control. */
-.days-table .classes-withdraw {
-  height: 30px !important;
-  min-height: 30px !important;
-  padding-inline: 10px !important;
-  font-size: 13px !important;
-}
-.panel-actions {
-  gap: 12px;
-}
-.days-panel .segmented.enrol-filter {
-  display: inline-flex;
-  width: max-content;
-  gap: 4px;
-  padding: 4px;
-  margin: 0 16px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-.days-panel .segmented.enrol-filter a {
-  height: 30px;
-  min-height: 30px;
-  padding: 0 14px;
 }

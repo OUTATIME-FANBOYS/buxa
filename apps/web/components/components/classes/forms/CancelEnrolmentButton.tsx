@@ -22,14 +22,7 @@ export function CancelEnrolmentButton({
     <form action={formAction} className="classes-inline">
       <HiddenField name="classId" value={classId} />
       <HiddenField name="enrolmentId" value={enrolmentId} />
-      <Button
-        variant="danger-soft"
-        type="submit"
-        icon="x"
-        className="classes-target classes-withdraw"
-        aria-label={`Withdraw ${camperName}`}
-        disabled={pending}
-      >
+      <Button variant="glass-danger" size="sm" type="submit" aria-label={`Withdraw ${camperName}`} disabled={pending}>
         Withdraw
       </Button>
       <ActionMessage state={state} />

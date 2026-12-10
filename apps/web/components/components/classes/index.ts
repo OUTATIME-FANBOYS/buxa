@@ -9,3 +9,4 @@ export * from './SessionSummary';
 export * from './sessionMetrics';
 export * from './enrolmentRows';
 export * from './EnrolmentsPanel';
+export * from './EnrolmentFilterTabs';
