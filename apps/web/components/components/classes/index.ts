@@ -5,3 +5,5 @@ export * from './SessionsTable';
 export * from './DeletedSessionToast';
 export * from './SessionTabs';
 export * from './SeriesDaysPanel';
+export * from './SessionSummary';
+export * from './sessionMetrics';
