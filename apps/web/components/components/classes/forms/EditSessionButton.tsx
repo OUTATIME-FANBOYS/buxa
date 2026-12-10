@@ -23,8 +23,11 @@ export function EditSessionButton({
   session,
   canUnarchive = false,
   canPublish = false,
+  ariaLabel,
 }: {
   session: Session;
+  /** The accessible name. The session page says "Edit session"; the sessions list names the session. */
+  ariaLabel?: string;
   canUnarchive?: boolean;
   /** Admin and owner (classes:publish) see Go live on a draft session. */
   canPublish?: boolean;
@@ -75,7 +78,7 @@ export function EditSessionButton({
         size="sm"
         iconOnly
         icon="edit"
-        aria-label={`Edit ${session.name}`}
+        aria-label={ariaLabel ?? `Edit ${session.name}`}
         title="Edit session"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}

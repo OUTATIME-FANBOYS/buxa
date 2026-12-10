@@ -85,6 +85,7 @@ export async function ClassPage({
                 session={session}
                 canUnarchive={can(actor, 'org:update')}
                 canPublish={can(actor, 'classes:publish')}
+                ariaLabel="Edit session"
               />
               <Button variant="glass" size="sm" href={groupsPath(session.id)} icon="users">
                 Groups and rooms
@@ -98,7 +99,9 @@ export async function ClassPage({
         }
       />
 
-      {tabs.length > 1 && <SessionTabs sessionId={session.id} tabs={tabs} active={tab} />}
+      {tabs.length > 1 && (
+        <SessionTabs sessionId={session.id} tabs={tabs} active={tab} counts={{ classes: series.length }} />
+      )}
 
       {body}
     </div>

@@ -16,6 +16,7 @@ import {
   EnrolmentTable,
   instructorNames,
   SeriesDaysPanel,
+  SessionSummary,
 } from '@/components/components/classes';
 import { EnrolForm, NewClassButton } from '@/components/components/classes/forms';
 import { Button } from '@/components/atoms';
@@ -56,22 +57,13 @@ export async function ClassesTab({
   const waitlist = enrolments?.ok && canManage ? enrolments.value.filter(e => e.status === 'waitlisted') : [];
   const campers = selected && canManage ? await loadPeopleWithRole(actor, 'camper') : null;
   const days = daysSeries ? await loadSeriesDays(actor, daysSeries.id) : null;
-  const dates = session.startsOn && session.endsOn ? `${session.startsOn} to ${session.endsOn}` : 'Dates not set yet';
   const flaggedCount = series.filter(s => s.occurrenceCount > 0 && s.activeOccurrenceCount === 0).length;
 
   return (
     <>
-      <dl className="people-facts classes-facts">
-        <dt>Dates</dt>
-        <dd>{dates}</dd>
-        <dt>Classes</dt>
-        <dd>{series.length}</dd>
-      </dl>
+      {series.length > 0 && <SessionSummary session={session} series={series} />}
 
-      <section aria-labelledby="classes-heading" className="stack">
-        <h2 id="classes-heading" className="people-subheading">
-          Classes
-        </h2>
+      <section aria-label="Classes" className="stack">
         {flaggedCount > 0 && (
           <Notice
             tone="warn"
@@ -99,7 +91,6 @@ export async function ClassesTab({
             sessionId={session.id}
             sessionName={session.name}
             series={series}
-            selectedId={selected?.anchorClassId ?? null}
             daysId={daysSeries?.id ?? null}
             canManage={canManage}
             canEdit={canManage || canEditOwnClass}
@@ -180,7 +171,7 @@ export async function ClassesTab({
           )}
         </section>
       )}
-      {(selected || daysSeries) && (
+      {selected && (
         <p className="muted">
           <Button variant="ghost" href={sessionPath(session.id)}>
             Clear the class choice

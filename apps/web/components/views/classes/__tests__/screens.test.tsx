@@ -175,9 +175,9 @@ describe('ClassPage (one session and its classes)', () => {
   it('shows the session name, its dates, and its classes with the full state', async () => {
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: {} }));
     expect(html).toContain('Two weeks in July.');
-    expect(html).toContain('2027-07-01 to 2027-07-14');
+    expect(html).toContain('1 Jul – 14 Jul 2027');
     expect(html).toContain('Robotics');
-    expect(html).toContain('Full, with a waitlist');
+    expect(html).toMatch(/Full · \d+ waitlisted/);
     expect(html).toContain('>New class</button>');
   });
 
@@ -187,10 +187,11 @@ describe('ClassPage (one session and its classes)', () => {
     expect(html).toContain('>New class</button>');
   });
 
-  it('shows the Camp Size column and the class ages, with no instructor ratio', async () => {
+  it('shows the Capacity column and the session ages once, in its summary', async () => {
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: {} }));
-    expect(html).toContain('Camp Size');
-    expect(html).toContain('8 to 12');
+    expect(html).toContain('>Capacity<');
+    expect(html).not.toContain('Camp Size');
+    expect(html).toContain('Ages 8–12');
     expect(html).not.toContain('Instructor ratio');
   });
 
@@ -255,8 +256,8 @@ describe('ClassPage (one session and its classes)', () => {
     };
     services.classes.listSeries.mockResolvedValue({ ok: true, value: seriesOf([full, unstaffed]) });
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: {} }));
-    expect(html).toContain('<td>Ivy Chen</td>');
-    expect(html).toContain('<td>None yet</td>');
+    expect(html).toContain('Ivy Chen</td>');
+    expect(html).toContain('No instructor');
   });
 
   it('has no Teachers section, for staff or an admin', async () => {
