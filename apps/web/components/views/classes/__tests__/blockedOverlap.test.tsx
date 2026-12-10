@@ -140,10 +140,11 @@ describe('blocked overlap, in the enrolment UI', () => {
     expect(services.classes.enrol).toHaveBeenCalledTimes(1);
   });
 
-  it('offers the override field to an admin', async () => {
+  it('offers enrolling to an admin; the override reason sits in the dialog (see EnrolForm)', async () => {
     session.role = 'admin';
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: { class: PAINTING_CLASS } }));
-    expect(html).toContain('Override reason (admins only)');
+    expect(html).toContain('Enrol camper');
+    expect(html).not.toContain('Override reason');
   });
 
   it('does not offer the override field to staff', async () => {

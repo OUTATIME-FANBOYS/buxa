@@ -35,6 +35,7 @@ export function ClassesTable({
   sessionId,
   sessionName,
   series,
+  selectedId,
   daysId,
   canManage,
   canEdit,
@@ -43,6 +44,8 @@ export function ClassesTable({
   sessionId: string;
   sessionName: string;
   series: readonly Series[];
+  /** The anchor day of the series whose enrolments are open, if any: its row is selected too. */
+  selectedId: string | null;
   /** The series whose days are open, if any. */
   daysId: string | null;
   canManage: boolean;
@@ -72,6 +75,8 @@ export function ClassesTable({
         <tbody>
           {series.map(s => {
             const daysOpen = s.id === daysId;
+            const enrolmentsOpen = s.anchorClassId === selectedId;
+            const rowSelected = daysOpen || enrolmentsOpen;
             const places = placesLabel(s);
             const full = seatFor(s.capacity, s.seatsTaken).kind === 'full';
             const percent = s.capacity === 0 ? 0 : (s.seatsTaken / s.capacity) * 100;
@@ -81,11 +86,11 @@ export function ClassesTable({
             const daysHref = `${sessionHref}?days=${encodeURIComponent(s.id)}#days`;
 
             return (
-              <tr key={s.id} className={daysOpen ? 'is-selected' : undefined}>
+              <tr key={s.id} className={rowSelected ? 'is-selected' : undefined}>
                 <td className="class-name-cell">
                   <Link className="class-name-link" href={daysHref} aria-current={daysOpen ? 'true' : undefined}>
                     {s.name}
-                    {daysOpen && <Icon name="right" size={14} />}
+                    {rowSelected && <Icon name="right" size={14} />}
                   </Link>
                   {ownAges && (
                     <Pill tone="neutral" size="sm" dot={false}>

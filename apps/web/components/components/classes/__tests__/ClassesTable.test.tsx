@@ -48,6 +48,7 @@ const render = (canManage: boolean, rows: Series[] = [series()]) =>
         sessionId={SESSION}
         sessionName="Summer camp"
         series={rows}
+        selectedId={null}
         daysId={null}
         canManage={canManage}
         canEdit={canManage}
