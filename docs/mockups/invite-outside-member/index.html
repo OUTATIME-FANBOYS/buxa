@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buxa: invite an outside member through the project picker (#475)</title>
+    <!--
+  Static clickable wireframe for issue #475. Nothing here sends email or saves data.
+  Names and addresses are mock data (Camp Birchwood, from the seed). No children's names, contact details or medical notes appear.
+  Colours are the app's tokens from apps/web/styles/tokens.css, light and dark, as in docs/mockups/ai-agents.
+-->
+    <style>
+      :root {
+        --bg: #e7ecef;
+        --surface: #ffffff;
+        --surface-2: #f3f6f8;
+        --text: #272932;
+        --text-2: #4d5361;
+        --text-3: #6b7280;
+        --border: #cfd6dc;
+        --accent: #0f7173;
+        --accent-ink: #ffffff;
+        --accent-soft: #d3eaea;
+        --green: #047857;
+        --green-soft: #d1fae5;
+        --orange: #c2410c;
+        --orange-soft: #ffedd5;
+        --red: #b91c1c;
+        --red-soft: #fee2e2;
+        --radius: 12px;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e2026;
+          --surface: #272932;
+          --surface-2: #2e313b;
+          --text: #e7ecef;
+          --text-2: #c4cbd3;
+          --text-3: #9aa3ad;
+          --border: #3c414d;
+          --accent: #ff8a5c;
+          --accent-ink: #1e2026;
+          --accent-soft: #4a2820;
+          --green: #6ee7b7;
+          --green-soft: #064e3b;
+          --orange: #fdba74;
+          --orange-soft: #7c2d12;
+          --red: #fca5a5;
+          --red-soft: #7f1d1d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+      }
+      header.top {
+        padding: 24px 32px 8px;
+      }
+      header.top h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+        font-weight: 650;
+      }
+      header.top p {
+        margin: 0;
+        color: var(--text-2);
+        max-width: 70ch;
+      }
+      nav.states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 16px 32px;
+      }
+      nav.states button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--text-2);
+        background: var(--surface);
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+      }
+      nav.states button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      main {
+        padding: 0 32px 64px;
+      }
+      .screen {
+        max-width: 760px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+      }
+      .screen[hidden] {
+        display: none;
+      }
+      .screen h2 {
+        font-size: 17px;
+        margin: 0 0 4px;
+        font-weight: 650;
+      }
+      .note {
+        color: var(--text-2);
+        font-size: 14px;
+        margin: 0 0 16px;
+      }
+      .picker {
+        display: flex;
+        gap: 8px;
+      }
+      .picker input {
+        flex: 1;
+        font: inherit;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      .list {
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      .list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-top: 1px solid var(--border);
+      }
+      .list li:first-child {
+        border-top: 0;
+      }
+      .who {
+        font-weight: 600;
+      }
+      .meta {
+        font-size: 13px;
+        color: var(--text-3);
+      }
+      .pill {
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--text-2);
+        white-space: nowrap;
+      }
+      .pill.ok {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+      .pill.warn {
+        background: var(--orange-soft);
+        color: var(--orange);
+      }
+      .pill.bad {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+      .btn {
+        font: inherit;
+        font-size: 14px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+        cursor: pointer;
+      }
+      .btn.quiet {
+        background: transparent;
+        color: var(--text-2);
+        border-color: var(--border);
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .fields label {
+        font-size: 13px;
+        color: var(--text-2);
+        display: grid;
+        gap: 4px;
+      }
+      .fields input {
+        font: inherit;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 16px;
+      }
+      .banner {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        background: var(--accent-soft);
+        color: var(--text);
+        font-size: 14px;
+      }
+      .outbox {
+        margin-top: 16px;
+        font-size: 13px;
+        color: var(--text-3);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <h1>Invite an outside member through the project picker</h1>
+      <p>
+        Issue #475. The picker takes an email. A known camp person is added at once. An unknown email becomes an invite
+        row with a name to fill in. Pick a state to see it.
+      </p>
+    </header>
+
+    <nav class="states" aria-label="Screen states">
+      <button type="button" data-state="match" aria-pressed="true">Picker match</button>
+      <button type="button" data-state="known" aria-pressed="false">Known person, not on project</button>
+      <button type="button" data-state="unknown" aria-pressed="false">Unknown email</button>
+      <button type="button" data-state="sent" aria-pressed="false">Invite sent</button>
+      <button type="button" data-state="accepted" aria-pressed="false">Accepted</button>
+      <button type="button" data-state="expired" aria-pressed="false">Expired</button>
+    </nav>
+
+    <main>
+      <!-- 1. Picker match: the email is already on this project. -->
+      <section class="screen" data-screen="match" aria-labelledby="t-match">
+        <h2 id="t-match">Add a member to Spring Garden Project</h2>
+        <p class="note">Members can see this project. Only admins, owners and the project creator can add people.</p>
+        <div class="picker">
+          <input type="email" value="mia.thompson@example.test" aria-label="Email address" />
+          <button class="btn quiet" type="button">Search</button>
+        </div>
+        <ul class="list">
+          <li>
+            <div>
+              <div class="who">Mia Thompson</div>
+              <div class="meta">mia.thompson@example.test</div>
+            </div>
+            <span class="pill ok">Already a member</span>
+          </li>
+        </ul>
+        <p class="outbox">Nothing to add. Mia is already on this project as an editor.</p>
+      </section>
+
+      <!-- 2. Known person: in the camp, not on this project. -->
+      <section class="screen" data-screen="known" aria-labelledby="t-known" hidden>
+        <h2 id="t-known">Add a member to Spring Garden Project</h2>
+        <p class="note">
+          This person is already in Camp Birchwood. Adding them gives them access to this project only.
+        </p>
+        <div class="picker">
+          <input type="email" value="sam.okafor@example.test" aria-label="Email address" />
+          <button class="btn quiet" type="button">Search</button>
+        </div>
+        <ul class="list">
+          <li>
+            <div>
+              <div class="who">Sam Okafor</div>
+              <div class="meta">sam.okafor@example.test · Camp member</div>
+            </div>
+            <button class="btn" type="button">Add to project</button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 3. Unknown email: an invite row with the name to fill in. -->
+      <section class="screen" data-screen="unknown" aria-labelledby="t-unknown" hidden>
+        <h2 id="t-unknown">Add a member to Spring Garden Project</h2>
+        <p class="note">
+          No one in the camp has this email. We will create a person and send an invite. The invite lets them sign in
+          and see this project.
+        </p>
+        <div class="picker">
+          <input type="email" value="jordan.lee@example.test" aria-label="Email address" />
+          <button class="btn quiet" type="button">Search</button>
+        </div>
+        <div class="fields">
+          <label>Given name <input type="text" value="Jordan" /></label>
+          <label>Family name <input type="text" value="Lee" /></label>
+        </div>
+        <div class="actions">
+          <button class="btn quiet" type="button">Cancel</button>
+          <button class="btn" type="button">Send invite</button>
+        </div>
+      </section>
+
+      <!-- 4. Invite sent: pending row in the project members list. -->
+      <section class="screen" data-screen="sent" aria-labelledby="t-sent" hidden>
+        <h2 id="t-sent">Project members</h2>
+        <p class="note">Spring Garden Project</p>
+        <div class="banner">Invite sent to jordan.lee@example.test. It expires in 7 days.</div>
+        <ul class="list">
+          <li>
+            <div>
+              <div class="who">Jordan Lee</div>
+              <div class="meta">jordan.lee@example.test · Invited 10 Dec, expires 17 Dec</div>
+            </div>
+            <span class="pill warn">Invite pending</span>
+          </li>
+          <li>
+            <div>
+              <div class="who">Mia Thompson</div>
+              <div class="meta">Creator</div>
+            </div>
+            <span class="pill ok">Member</span>
+          </li>
+        </ul>
+        <div class="actions">
+          <button class="btn quiet" type="button">Resend invite</button>
+          <button class="btn quiet" type="button">Cancel invite</button>
+        </div>
+      </section>
+
+      <!-- 5. Accepted: the login is linked and the project membership exists. -->
+      <section class="screen" data-screen="accepted" aria-labelledby="t-accepted" hidden>
+        <h2 id="t-accepted">Project members</h2>
+        <p class="note">Spring Garden Project</p>
+        <ul class="list">
+          <li>
+            <div>
+              <div class="who">Jordan Lee</div>
+              <div class="meta">jordan.lee@example.test · Joined 11 Dec</div>
+            </div>
+            <span class="pill ok">Member</span>
+          </li>
+          <li>
+            <div>
+              <div class="who">Mia Thompson</div>
+              <div class="meta">Creator</div>
+            </div>
+            <span class="pill ok">Member</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 6. Expired: the link no longer works; the row offers a new invite. -->
+      <section class="screen" data-screen="expired" aria-labelledby="t-expired" hidden>
+        <h2 id="t-expired">Project members</h2>
+        <p class="note">Spring Garden Project</p>
+        <ul class="list">
+          <li>
+            <div>
+              <div class="who">Jordan Lee</div>
+              <div class="meta">jordan.lee@example.test · Invited 1 Dec, expired 8 Dec</div>
+            </div>
+            <span class="pill bad">Invite expired</span>
+          </li>
+        </ul>
+        <div class="actions">
+          <button class="btn quiet" type="button">Cancel invite</button>
+          <button class="btn" type="button">Send a new invite</button>
+        </div>
+        <p class="outbox">
+          An expired or used invite link shows one message to the person: "This invite cannot be used. Ask the camp for
+          a new one."
+        </p>
+      </section>
+    </main>
+
+    <script>
+      const buttons = document.querySelectorAll('nav.states button');
+      const screens = document.querySelectorAll('[data-screen]');
+      buttons.forEach(button => {
+        button.addEventListener('click', () => {
+          const state = button.dataset.state;
+          buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+          screens.forEach(s => {
+            s.hidden = s.dataset.screen !== state;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
