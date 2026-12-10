@@ -135,6 +135,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0020_project_invites.sql',
       '0021_camp_assistant.sql',
       '0022_task_child_mentions.sql',
+      '0023_parent_portal.sql',
     ]);
   });
 
