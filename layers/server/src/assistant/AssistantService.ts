@@ -7,6 +7,7 @@ import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
+import { pageOf, parseCursor, type PageInfo } from './paging';
 import {
   ASSISTANT_DISABLED_MESSAGE,
   ASSISTANT_DRAFT_TTL_MS,
@@ -69,6 +70,8 @@ export interface CampAssistantDeps {
   drafts: DraftStore;
   killSwitch: KillSwitchStore;
   audit: AssistantAudit;
+  /** ASSISTANT_CHILD_DATA. Off by default; the child-linked task text rule reads it (see the child-data work in docs/specs). */
+  childData?: boolean;
   now?: () => Date;
   newId?: () => string;
 }
@@ -97,7 +100,6 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
   const newId = deps.newId ?? randomUUID;
 
   /** The most rows one read tool call returns to the model. A bigger answer is cut here and the audit row says so. */
-  const READ_RESULT_CAP = 25;
 
   function idOf(row: unknown): string | null {
     const id = typeof row === 'object' && row !== null ? (row as { id?: unknown }).id : undefined;
@@ -150,7 +152,13 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
    * One audit row per read tool call: the record ids returned, the counts, and the names of fields the allowlist dropped. No values,
    * no request text, so the log says who looked at what without repeating it.
    */
-  async function auditRead(actor: Actor, tool: ToolName, total: number, kept: unknown[]): Promise<void> {
+  async function auditRead(
+    actor: Actor,
+    tool: ToolName,
+    total: number,
+    kept: unknown[],
+    page: PageInfo,
+  ): Promise<void> {
     await deps.audit.record({
       actor: caller(actor),
       action: 'assistant.read',
@@ -161,7 +169,8 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         recordIds: kept.map(row => idOf(row)).filter((id): id is string => id !== null),
         returned: kept.length,
         total,
-        truncated: total > kept.length,
+        truncated: page.more,
+        cursorAfter: page.after,
         fieldsDropped: [...new Set(kept.flatMap(row => fieldsDropped(tool, row)))].sort(),
       },
     });
@@ -174,7 +183,12 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     return message;
   }
 
-  const toolContext = (actor: Actor): ToolContext => ({ actor, classes: deps.classes, kanban: deps.kanban });
+  const toolContext = (actor: Actor): ToolContext => ({
+    actor,
+    classes: deps.classes,
+    kanban: deps.kanban,
+    childData: deps.childData ?? false,
+  });
 
   function toView(draft: DraftRecord): DraftView {
     return {
@@ -225,7 +239,15 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const results: ToolResultInput[] = [];
       for (const entry of calls.filter(item => item.tool?.kind === 'read')) {
         const tool = entry.tool as ReadTool;
-        const parsed = tool.args.safeParse(entry.call.args);
+        const { cursor, ...toolArgs } = entry.call.args;
+        const cursorPage = parseCursor(cursor);
+        if (!cursorPage.ok) {
+          return {
+            kind: 'refused',
+            message: await refuseRequest(actor, text, tool.name, 'invalid_cursor', 'That page link is not valid.'),
+          };
+        }
+        const parsed = tool.args.safeParse(toolArgs);
         if (!parsed.success) {
           return {
             kind: 'refused',
@@ -234,9 +256,9 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         }
         try {
           const rows = await tool.run(ctx, parsed.data);
-          const kept = rows.slice(0, READ_RESULT_CAP);
-          await auditRead(actor, tool.name, rows.length, kept);
-          results.push({ tool: tool.name, raw: kept });
+          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after);
+          await auditRead(actor, tool.name, rows.length, paged.rows, paged.page);
+          results.push({ tool: tool.name, raw: paged.rows, page: paged.page });
         } catch (error) {
           if (!isRefusal(error)) {
             throw error;

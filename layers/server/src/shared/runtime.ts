@@ -142,11 +142,16 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
     repositories,
     verifier,
     rateLimiter,
-    services: createServices(repositories, options.clock ?? systemClock, {
-      pepper: config.gatePepper ?? null,
-      sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
-      limiter: rateLimiter,
-    }),
+    services: createServices(
+      repositories,
+      options.clock ?? systemClock,
+      {
+        pepper: config.gatePepper ?? null,
+        sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
+        limiter: rateLimiter,
+      },
+      { childData: config.assistantChildData },
+    ),
     startupCheck,
   };
 }
@@ -156,6 +161,7 @@ export function createServices(
   repositories: Repositories,
   clock: Clock,
   gateDeps: GateDeps = defaultGateDeps(),
+  assistantOptions: { childData: boolean } = { childData: false },
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -221,6 +227,7 @@ export function createServices(
       drafts: repositories.assistant.drafts,
       killSwitch: repositories.assistant.killSwitch,
       audit: repositories.assistant.audit,
+      childData: assistantOptions.childData,
     }),
   };
 }

@@ -13,7 +13,14 @@ describe('server config', () => {
       dbPoolMax: 10,
       logLevel: 'info',
       devOutboxEnabled: false,
+      assistantChildData: false,
     });
+  });
+  it('keeps assistant child data off unless ASSISTANT_CHILD_DATA is 1', () => {
+    expect(loadConfig(ok).assistantChildData).toBe(false);
+    expect(loadConfig({ ...ok, ASSISTANT_CHILD_DATA: '0' }).assistantChildData).toBe(false);
+    expect(loadConfig({ ...ok, ASSISTANT_CHILD_DATA: '1' }).assistantChildData).toBe(true);
+    expect(() => loadConfig({ ...ok, ASSISTANT_CHILD_DATA: 'yes' })).toThrow(/ASSISTANT_CHILD_DATA/);
   });
   it('turns the dev outbox on only for ENABLE_DEV_OUTBOX=1', () => {
     expect(loadConfig({ ...ok, ENABLE_DEV_OUTBOX: '1' }).devOutboxEnabled).toBe(true);

@@ -145,6 +145,7 @@ function flatten(entry: AssistantAuditEntry): AuditData {
       returned: data.returned,
       total: data.total,
       truncated: data.truncated,
+      cursorAfter: data.cursorAfter,
       fieldsDropped: data.fieldsDropped,
     };
   }

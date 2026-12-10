@@ -33,6 +33,8 @@ export interface ToolContext {
   actor: Actor;
   classes: ClassService;
   kanban: KanbanService;
+  /** ASSISTANT_CHILD_DATA. Read by the child-linked task text rule; off means that text stays hidden from the assistant. */
+  childData: boolean;
 }
 
 /** A service said no in a way the person should read (not a permission refusal, which arrives as a 403). */
@@ -466,5 +468,12 @@ export function findTool(name: string): Tool | undefined {
 
 /** The fixed list the model is told about: names and descriptions only. */
 export function describeTools(): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
-  return TOOLS.map(tool => ({ name: tool.name, description: tool.description, kind: tool.kind }));
+  return TOOLS.map(tool => ({
+    name: tool.name,
+    description:
+      tool.kind === 'read'
+        ? `${tool.description} A page holds up to 25 rows. Pass the cursor from a result's page to get the next page.`
+        : tool.description,
+    kind: tool.kind,
+  }));
 }

@@ -1,4 +1,5 @@
 import { describeTools, type ToolName } from './tools';
+import { pageNote, type PageInfo } from './paging';
 
 /**
  * The only way a request reaches a model. It sends the person's request text, the tool list (names and descriptions) and the results
@@ -70,13 +71,15 @@ export interface ToolResultInput {
   tool: ToolName;
   /** What the tool returned. Anything outside the tool's allowlist is dropped. */
   raw: unknown;
+  /** The page this result is: how many rows, whether more exist, and the cursor for the next page. */
+  page?: PageInfo;
 }
 
 export interface ModelRequest {
   system: string;
   request: string;
   tools: Array<{ name: string; description: string; kind: 'read' | 'write' }>;
-  results: Array<{ tool: ToolName; data: unknown[] }>;
+  results: Array<{ tool: ToolName; data: unknown[]; note?: string; nextCursor?: string | null }>;
 }
 
 export interface BuildRequestInput {
@@ -92,6 +95,7 @@ export function buildModelRequest(input: BuildRequestInput): ModelRequest {
     results: (input.results ?? []).map(result => ({
       tool: result.tool,
       data: rowsOf(result.raw).map(row => scrub(pick(row, RESULT_FIELDS[result.tool] ?? []))),
+      ...(result.page ? { note: pageNote(result.page), nextCursor: result.page.nextCursor } : {}),
     })),
   };
 }

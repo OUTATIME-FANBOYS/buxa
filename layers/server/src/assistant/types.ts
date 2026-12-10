@@ -75,6 +75,8 @@ export interface AssistantReadAuditData {
   returned: number;
   total: number;
   truncated: boolean;
+  /** The cursor this page started after (an id), or null for the first page. */
+  cursorAfter: string | null;
   fieldsDropped: string[];
 }
 

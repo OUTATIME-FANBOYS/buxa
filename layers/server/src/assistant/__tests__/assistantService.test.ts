@@ -1,3 +1,4 @@
+import { encodeCursor } from '../paging';
 import { describe, expect, it, vi } from 'vitest';
 import { isHttpError } from '../../shared/http/errors';
 import {
@@ -461,3 +462,40 @@ describe('camp assistant: reads, audit and tenant isolation', () => {
     expect(isHttpError(err) && err.statusCode).toBe(403);
   });
 });
+
+describe('reads: cursor pages', () => {
+  it('walks thirty sessions in two pages with a cursor, with no repeats, and refuses a cursor it did not issue', async () => {
+    const w = world();
+    await turnOn(w);
+    for (let i = 0; i < 30; i++) {
+      await sessionAndClass(w, `Camp ${String(i).padStart(2, '0')}`);
+    }
+    const owner = w.actorFor('owner');
+
+    const first = await w.assistant.ask(owner, 'list sessions');
+    expect(first.kind).toBe('answer');
+    const firstResult = first.kind === 'answer' ? first.results[0] : undefined;
+    expect(firstResult?.data).toHaveLength(25);
+
+    const nextCursor = w.store.auditRows.find(row => row.action === 'assistant.read')?.data;
+    expect(nextCursor).toMatchObject({ returned: 25, total: 30, truncated: true, cursorAfter: null });
+
+    const cursorFromModel = await w.assistant.ask(
+      owner,
+      ask('sessions.list', { cursor: encodeCursor(lastIdOf(firstResult?.data)) }),
+    );
+    expect(cursorFromModel.kind).toBe('answer');
+    if (cursorFromModel.kind === 'answer') {
+      expect(cursorFromModel.results[0]?.data).toHaveLength(5);
+    }
+
+    const bad = await w.assistant.ask(owner, ask('sessions.list', { cursor: 'forged' }));
+    expect(bad).toEqual({ kind: 'refused', message: 'That page link is not valid.' });
+  });
+});
+
+function lastIdOf(data: unknown): string {
+  const rows = data as Array<{ id: string }>;
+
+  return rows[rows.length - 1]?.id ?? '';
+}
