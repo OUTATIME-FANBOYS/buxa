@@ -160,7 +160,7 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
       withOrg(pool, userId, fx.orgA, db =>
         db.query<{ cursor: string | null; returned: string }>(
           `SELECT data->>'cursorAfter' AS cursor, data->>'returned' AS returned
-             FROM audit_log WHERE org_id = $1 AND action = 'assistant.read' AND entity = 'sessions.list'`,
+             FROM audit_log WHERE org_id = $1 AND action = 'assistant.read' AND entity = 'assistant' AND data->>'tool' = 'sessions.list'`,
           [fx.orgA],
         ),
       );
