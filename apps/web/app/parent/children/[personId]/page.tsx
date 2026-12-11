@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { parentTimeFormatter } from '../../clock';
 import { BadgeCard } from '@/components/components/people/badge';
 import { PageHeader } from '@/components/components/shared/PageHeader';
 import { Pill } from '@/components/elements';
@@ -17,8 +18,6 @@ import {
 } from '@buxa/server/guardian/guardianPortal';
 
 export const metadata: Metadata = { title: 'Child details' };
-
-const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-AU') : '');
 
 /**
  * One child, read-only, in the spec's order: details, membership and registration, the badge, then attendance and check-ins. The
@@ -59,9 +58,11 @@ export default async function Page({
     badgeUnavailable = true;
   }
   const name = `${child.givenName} ${child.familyName}`;
+  const format = await parentTimeFormatter();
+  const dateTime = (iso: string | null) => (iso ? format(iso) : '');
 
   return (
-    <main className="parent-page">
+    <div className="parent-page">
       <nav aria-label="Back">
         <Link className="parent-back" href="/parent">
           Your children
@@ -145,6 +146,6 @@ export default async function Page({
           ))}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

@@ -126,3 +126,21 @@ export const navGroupsFor = (
 
 export const isActive = (pathname: string, item: Pick<NavItem, 'href' | 'exact'>): boolean =>
   pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+
+/**
+ * The sidebar for a guardian: their children and what the camp shares about them, read only. It is the same shell as the camp, with
+ * no staff screens. A guardian has a guardian link, not a camp membership, so nothing here needs a permission.
+ */
+export const PARENT_NAV_GROUPS: readonly NavGroup[] = [
+  {
+    label: '',
+    items: [{ href: ROUTES.parent, label: 'My children', icon: 'users', exact: true }],
+  },
+  {
+    label: 'Family',
+    items: [
+      { href: ROUTES.parentSchedule, label: 'Schedule', icon: 'calendar-days' },
+      { href: ROUTES.parentAttendance, label: 'Attendance', icon: 'clipboard-check' },
+    ],
+  },
+];

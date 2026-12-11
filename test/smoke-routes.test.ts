@@ -8,10 +8,10 @@ describe('smoke-routes route discovery', () => {
     const apis = routes.filter(r => r.type === 'API');
 
     // 16 API routes: the attendance CSV export (/camp/attendance/export) was added with the check-in tabs; the agents page is gone.
-    // 43 pages: three parent portal pages were added (/parent, /parent/children/[personId], /parent/link/[token]).
-    expect(pages).toHaveLength(43);
+    // 45 pages: five parent portal pages (/parent, /parent/children/[personId], /parent/link/[token], /parent/schedule, /parent/attendance).
+    expect(pages).toHaveLength(45);
     expect(apis).toHaveLength(16);
-    expect(routes).toHaveLength(59);
+    expect(routes).toHaveLength(61);
   });
 
   it('generates valid URLs for dynamic route parameters', () => {

@@ -49,6 +49,15 @@ export interface ChildCheckIn {
   method: string;
 }
 
+/** One session a child is enrolled in: the class it is part of, and when and where it meets. */
+export interface ChildSession {
+  sessionName: string | null;
+  className: string;
+  location: string;
+  startsAt: string;
+  endsAt: string;
+}
+
 /** Days a one-time guardian link stays valid (the table default; kept here for the staff screen text). */
 export const GUARDIAN_LINK_DAYS = 7;
 
@@ -266,6 +275,46 @@ export async function childCheckIns(
       checkedInAt: iso(r.checked_in_at) ?? '',
       checkedOutAt: iso(r.checked_out_at),
       method: r.method,
+    }));
+  });
+}
+
+/**
+ * The sessions a child is enrolled in, soonest first: the class each belongs to and when and where it meets. Row-level security
+ * (sessions_guardian_read, enrolments_guardian_read) limits the rows to the guardian's own households.
+ */
+export async function childSchedule(
+  pool: Pool,
+  userId: string,
+  campId: string,
+  childId: string,
+): Promise<ChildSession[]> {
+  return withOrg(pool, userId, campId, async db => {
+    const { rows } = await db.query<{
+      session_name: string | null;
+      class_name: string;
+      location: string;
+      starts_at: Date;
+      ends_at: Date;
+    }>(
+      `SELECT se.name AS session_name, c.name AS class_name, m.location, m.starts_at, m.ends_at
+         FROM enrolments e
+         JOIN class_meetings m ON m.id = e.class_meeting_id AND m.org_id = e.org_id
+         JOIN classes c ON c.id = m.class_id AND c.org_id = e.org_id
+         JOIN sessions se ON se.id = c.session_id AND se.org_id = e.org_id
+        WHERE e.person_id = $1 AND e.status = 'enrolled' AND e.cancelled_at IS NULL
+          AND m.cancelled_at IS NULL AND m.status <> 'cancelled'
+        ORDER BY m.starts_at
+        LIMIT 200`,
+      [childId],
+    );
+
+    return rows.map(r => ({
+      sessionName: r.session_name,
+      className: r.class_name,
+      location: r.location,
+      startsAt: iso(r.starts_at) ?? '',
+      endsAt: iso(r.ends_at) ?? '',
     }));
   });
 }

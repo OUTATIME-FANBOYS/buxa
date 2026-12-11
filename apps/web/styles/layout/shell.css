@@ -106,25 +106,11 @@
   backdrop-filter: blur(22px) saturate(180%);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
-/* The parent area's header: in the page flow, not the camp shell's absolute top bar. */
-.parent-header {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  height: 56px;
-  padding: 0 var(--s5);
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
-}
-.parent-header-spacer {
-  flex: 1;
-}
-/* The parent area's pages: one centred column, the same panels and page header as the rest of the app. */
+/* The guardian's pages sit inside the shell's main area: one column, the same panels and page header as the camp. */
 .parent-page {
   display: grid;
   gap: var(--s5);
   width: min(100%, 960px);
-  margin: 0 auto;
-  padding: var(--s5);
   align-content: start;
 }
 .parent-list {

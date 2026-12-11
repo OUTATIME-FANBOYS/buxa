@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const children = selected ? await guardedChildren(pool, session.user.id, selected.orgId) : [];
 
   return (
-    <main className="parent-page">
+    <div className="parent-page">
       <PageHeader title="Your children" subtitle={selected ? selected.name : 'Your family at camp'} />
 
       {selected === null ? (
@@ -46,6 +46,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
