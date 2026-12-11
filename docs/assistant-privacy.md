@@ -46,7 +46,7 @@ From the owner's decisions:
 
 ## Open items
 
-1. **Migration number clash.** The parent portal branch has `0022_parent_portal.sql`. This branch has `0022_task_child_mentions.sql`. Whichever merges second must be renumbered. The camp assistant's `0021` must land first, as already agreed.
+1. **Migration numbers (resolved locally).** This branch has `0021_camp_assistant.sql` and `0022_task_child_mentions.sql`. The parent portal branch, rebased onto this one, has its migration renamed to `0023_parent_portal.sql`, and its two pinned migration lists updated. Nothing is pushed for the parent portal yet; it needs a PR, and that PR must land after this one.
 2. **Scope conflict with the release plan.** `docs/RELEASE-PLAN.md` lists "Tasks linked to a session or camper" as **Cut** until the assistant is revisited. Step 4A reintroduces that link. The owner should confirm that the revisit is now.
 3. **Legal and privacy sign-off.** This is for the owner and the team. It has not been decided here.
 4. **Vercel previews.** Check whether this branch gets a preview deployment with a real database. If it does, the exposure answer in step 1 needs revisiting.
