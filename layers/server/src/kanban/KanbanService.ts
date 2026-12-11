@@ -25,6 +25,7 @@ import {
   type Task,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
+import { presentTask } from './presentTask';
 import type { KanbanRepository } from './KanbanRepository';
 import {
   isBoardVersionConflict,
@@ -93,6 +94,10 @@ export interface KanbanService {
   addComment(actor: Actor, taskId: string, input: unknown): Promise<Comment>;
   addSubtask(actor: Actor, taskId: string, input: unknown): Promise<Subtask>;
   toggleSubtask(actor: Actor, taskId: string, subtaskId: string): Promise<Subtask>;
+  /** Marks that a task names a camper (an @-mention). Needs tasks:update. Idempotent. The viewer-specific view comes back on the next read. */
+  addChildMention(actor: Actor, taskId: string, personId: string): Promise<void>;
+  /** Removes a camper mention. Needs tasks:update. Idempotent. */
+  removeChildMention(actor: Actor, taskId: string, personId: string): Promise<void>;
 }
 
 export interface KanbanServiceDeps {
@@ -100,6 +105,9 @@ export interface KanbanServiceDeps {
 }
 
 export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService {
+  /** The camper mentions on one board, for presenting its tasks. Read on every task-returning call so no path skips the rule. */
+  const mentionsOn = (actor: Actor, boardId: string) => repo.listTaskChildMentions(actor.userId, actor.orgId, boardId);
+
   return {
     async listCampPeople(actor) {
       assertAllowed(actor, 'tasks:read');
@@ -116,7 +124,12 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
     async listTasks(actor, boardId) {
       assertAllowed(actor, 'tasks:read');
 
-      return repo.listTasks(actor.userId, actor.orgId, boardId);
+      const [tasks, mentions] = await Promise.all([
+        repo.listTasks(actor.userId, actor.orgId, boardId),
+        mentionsOn(actor, boardId),
+      ]);
+
+      return tasks.map(task => presentTask(actor, task, mentions));
     },
 
     async listActivity(actor, boardId) {
@@ -248,7 +261,9 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
     async createTask(actor, boardId, input) {
       assertAllowed(actor, 'tasks:create');
 
-      return repo.createTask(actor, boardId, parse(TaskCreateInputSchema, input));
+      const task = await repo.createTask(actor, boardId, parse(TaskCreateInputSchema, input));
+
+      return presentTask(actor, task, await mentionsOn(actor, task.boardId));
     },
 
     async updateTask(actor, taskId, input) {
@@ -258,10 +273,14 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
         assertAllowed(actor, 'tasks:move');
       }
       try {
-        return { kind: 'ok', task: await repo.updateTask(actor, taskId, patch) };
+        const saved = await repo.updateTask(actor, taskId, patch);
+
+        return { kind: 'ok', task: presentTask(actor, saved, await mentionsOn(actor, saved.boardId)) };
       } catch (error) {
         if (isTaskVersionConflict(error)) {
-          return { kind: 'conflict', currentVersion: error.currentVersion, task: error.task };
+          const stored = presentTask(actor, error.task, await mentionsOn(actor, error.task.boardId));
+
+          return { kind: 'conflict', currentVersion: error.currentVersion, task: stored };
         }
         throw error;
       }
@@ -276,7 +295,21 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
     async restoreTask(actor, taskId) {
       assertAllowed(actor, 'tasks:delete');
 
-      return repo.restoreTask(actor, taskId);
+      const task = await repo.restoreTask(actor, taskId);
+
+      return presentTask(actor, task, await mentionsOn(actor, task.boardId));
+    },
+
+    async addChildMention(actor, taskId, personId) {
+      assertAllowed(actor, 'tasks:update');
+
+      await repo.addTaskChildMention(actor, taskId, personId);
+    },
+
+    async removeChildMention(actor, taskId, personId) {
+      assertAllowed(actor, 'tasks:update');
+
+      await repo.removeTaskChildMention(actor, taskId, personId);
     },
 
     async addComment(actor, taskId, input) {

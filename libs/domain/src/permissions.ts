@@ -33,6 +33,7 @@ export const ACTIONS = [
   'data:erase',
   'people:read',
   'people:read_contact',
+  'people:read_child_details',
   'people:create',
   'people:update',
   'people:delete',
@@ -71,6 +72,8 @@ const VIEWER: Action[] = ['org:read', 'members:read', 'people:read', 'events:rea
 const STAFF: Action[] = [
   ...VIEWER,
   'people:read_contact',
+  // Child details (a camper's name in task text, later other child fields). Staff and above, as contact details are today. Kept separate from people:read_contact so a role can be given one without the other; see docs/assistant-privacy.md.
+  'people:read_child_details',
   'people:create',
   'people:update',
   'attendance:read',

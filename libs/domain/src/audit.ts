@@ -89,5 +89,10 @@ export const AUDIT_ACTIONS = [
   'project.invite_resend',
   'project.invite_cancel',
   'project.invite_accept',
+  'assistant.confirm',
+  'assistant.change',
+  'assistant.refuse',
+  'assistant.kill_switch',
+  'assistant.read',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -19,6 +19,12 @@ const schema = z
     CRON_SECRET: z.string().optional(),
     // Keys the hashes of check-in codes and device tokens (layers/server/src/gate). Unset, check-in with a family's email does not run.
     GATE_PEPPER: z.string().min(32, 'must be at least 32 characters').optional(),
+    // Lets the camp assistant see task text that mentions children, for the people who may see children's records. Off unless 1;
+    // nothing is enabled until the child-data work (mentions, flag on save, backfill) is merged and the leak test passes.
+    ASSISTANT_CHILD_DATA: z.enum(['0', '1']).default('0'),
+    // Signs the camp assistant's page cursors (HMAC). Shared by every instance, or a page link from one instance fails on another.
+    // Unset, the assistant issues no next-page cursors and refuses any it is given.
+    ASSISTANT_CURSOR_KEY: z.string().min(32, 'must be at least 32 characters').optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.NEXT_PUBLIC_SUPABASE_URL) {
@@ -44,6 +50,10 @@ export interface Config {
   cronSecret?: string;
   /** The pepper for check-in codes and device tokens, if one is set. Never sent to a browser. */
   gatePepper?: string;
+  /** True only when ASSISTANT_CHILD_DATA is 1. Off by default in every environment. */
+  assistantChildData: boolean;
+  /** Signs the assistant's page cursors, if one is set. Never sent to a browser. */
+  assistantCursorKey?: string;
 }
 
 /** Reads and validates the environment once, so a bad deploy fails immediately and says why. Secrets are never echoed back. */
@@ -73,5 +83,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     devOutboxEnabled: e.ENABLE_DEV_OUTBOX === '1',
     cronSecret: e.CRON_SECRET,
     gatePepper: e.GATE_PEPPER,
+    assistantChildData: e.ASSISTANT_CHILD_DATA === '1',
+    assistantCursorKey: e.ASSISTANT_CURSOR_KEY,
   };
 }
