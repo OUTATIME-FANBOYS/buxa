@@ -24,6 +24,7 @@ CREATE TABLE public.task_child_mentions (
 
 CREATE INDEX task_child_mentions_task_idx ON public.task_child_mentions USING btree (org_id, task_id);
 CREATE INDEX task_child_mentions_person_idx ON public.task_child_mentions USING btree (org_id, person_id);
+CREATE INDEX task_child_mentions_created_by_idx ON public.task_child_mentions USING btree (created_by);
 
 ALTER TABLE ONLY public.task_child_mentions FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.task_child_mentions ENABLE ROW LEVEL SECURITY;

@@ -92,6 +92,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0019_rename_class_tables.sql',
       '0020_project_invites.sql',
       '0021_camp_assistant.sql',
+      '0022_task_child_mentions.sql',
     ]);
   });
 
