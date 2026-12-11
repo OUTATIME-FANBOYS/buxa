@@ -99,7 +99,14 @@ export type Comment = z.infer<typeof CommentSchema>;
  * A task. `assigneeId` and `createdBy` are camp members, never campers. `start` and `due` are days or null; `completedAt` is set
  * while the task sits in a done column. `version` starts at 1 and rises by 1 with each saved update or move; a client sends the
  * version it last saw as `expectedVersion` when it changes the task.
+ *
+ * Child references (see libs/domain/src/childData.ts): `mentionsCamper` is true when the task names a child, for every viewer.
+ * `childTextHidden` is true when this viewer may not see that text; then `title`, `description`, subtask titles and comments are
+ * replaced with placeholders and `childMentions` is empty. Only a viewer with people:read_child_details gets the names.
  */
+export const ChildMentionSchema = z.object({ personId: z.string(), name: z.string() });
+export type ChildMention = z.infer<typeof ChildMentionSchema>;
+
 export const TaskSchema = z.object({
   id: z.string(),
   version: z.number().int().min(1),
@@ -117,6 +124,9 @@ export const TaskSchema = z.object({
   createdBy: z.string().nullable(),
   subtasks: z.array(SubtaskSchema),
   comments: z.array(CommentSchema),
+  mentionsCamper: z.boolean(),
+  childTextHidden: z.boolean(),
+  childMentions: z.array(ChildMentionSchema),
 });
 export type Task = z.infer<typeof TaskSchema>;
 

@@ -45,6 +45,8 @@ const RESULT_FIELDS: Partial<Record<ToolName, readonly string[]>> = {
     'start',
     'due',
     'archived',
+    'mentionsCamper',
+    'childTextHidden',
   ],
   'tasks.get': [
     'id',
@@ -58,6 +60,8 @@ const RESULT_FIELDS: Partial<Record<ToolName, readonly string[]>> = {
     'start',
     'due',
     'archived',
+    'mentionsCamper',
+    'childTextHidden',
   ],
 };
 

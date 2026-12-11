@@ -1,6 +1,7 @@
 export * from './roles';
 export * from './permissions';
 export * from './permissionCategories';
+export * from './childData';
 export * from './ids';
 export * from './slug';
 export * from './audit';

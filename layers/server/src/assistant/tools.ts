@@ -203,6 +203,9 @@ function taskView(boardId: string, task: TaskLike) {
     start: task.start,
     due: task.due,
     archived: task.archived,
+    // The text above is already presented for the person (see KanbanService). Names of mentioned campers are never sent to the model.
+    mentionsCamper: task.mentionsCamper,
+    childTextHidden: task.childTextHidden,
   };
 }
 
