@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { guardedCamps, guardedChildren } from '@buxa/server/guardian/guardianPortal';
+import { PageHeader } from '@/components/components/shared/PageHeader';
+import { Pill } from '@/components/elements';
 
 export const metadata: Metadata = { title: 'Your children' };
 
@@ -19,24 +21,30 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const children = selected ? await guardedChildren(pool, session.user.id, selected.orgId) : [];
 
   return (
-    <main className="stack">
-      <h1>Your children</h1>
+    <main className="parent-page">
+      <PageHeader title="Your children" subtitle={selected ? selected.name : 'Your family at camp'} />
+
       {selected === null ? (
-        <p className="muted">No children are linked to this login yet. Ask the camp for a parent link.</p>
+        <section className="panel" aria-live="polite">
+          <h2>No children linked yet</h2>
+          <p className="muted">Ask the camp for a parent link. Once it is linked, your children appear here.</p>
+        </section>
+      ) : children.length === 0 ? (
+        <section className="panel" aria-live="polite">
+          <h2>No children in this camp yet</h2>
+          <p className="muted">The camp has not added a child to your household for {selected.name}.</p>
+        </section>
       ) : (
-        <>
-          <p className="muted">{selected.name}</p>
-          {children.length === 0 ? <p className="muted">No children are linked to this login yet.</p> : null}
-          <ul>
-            {children.map(child => (
-              <li key={child.id}>
-                <Link href={`/parent/children/${child.id}?camp=${selected.orgId}`}>
-                  {`${child.givenName} ${child.familyName}`}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="parent-list" aria-label="Your children">
+          {children.map(child => (
+            <li key={child.id}>
+              <Link className="panel parent-card" href={`/parent/children/${child.id}?camp=${selected.orgId}`}>
+                <span className="parent-card-name">{`${child.givenName} ${child.familyName}`}</span>
+                <Pill tone="neutral">Child</Pill>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </main>
   );

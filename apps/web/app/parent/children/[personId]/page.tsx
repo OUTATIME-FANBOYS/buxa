@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BadgeCard } from '@/components/components/people/badge';
+import { PageHeader } from '@/components/components/shared/PageHeader';
+import { Pill } from '@/components/elements';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { badgeCipher } from '@buxa/server/credentials/badgeCipher';
@@ -58,51 +61,70 @@ export default async function Page({
   const name = `${child.givenName} ${child.familyName}`;
 
   return (
-    <main className="stack">
-      <h1>{name}</h1>
-      <p className="muted">{selected.name}</p>
+    <main className="parent-page">
+      <nav aria-label="Back">
+        <Link className="parent-back" href="/parent">
+          Your children
+        </Link>
+      </nav>
+      <PageHeader title={name} subtitle={selected.name} />
 
-      <section className="stack" aria-labelledby="details">
+      <section className="panel" aria-labelledby="details">
         <h2 id="details">Details</h2>
-        <p>{`Date of birth: ${child.dateOfBirth}`}</p>
-        <p>
-          {child.emergencyContactName
-            ? `Emergency contact: ${child.emergencyContactName}, ${child.emergencyContactRelationship ?? ''} ${child.emergencyContactPhone ?? ''}`
-            : 'No emergency contact on file.'}
-        </p>
+        <dl className="parent-facts">
+          <dt>Date of birth</dt>
+          <dd>{child.dateOfBirth}</dd>
+          <dt>Emergency contact</dt>
+          <dd>
+            {child.emergencyContactName
+              ? `${child.emergencyContactName}, ${child.emergencyContactRelationship ?? ''} ${child.emergencyContactPhone ?? ''}`
+              : 'None on file'}
+          </dd>
+        </dl>
         <h3>Classes</h3>
         {child.classes.length === 0 ? <p className="muted">Not enrolled in a class.</p> : null}
-        <ul>
+        <ul className="parent-rows">
           {child.classes.map(c => (
-            <li key={`${c.name}-${c.location}`}>{`${c.name}, ${c.location}`}</li>
+            <li key={`${c.name}-${c.location}`}>
+              <span>{c.name}</span>
+              <span className="muted">{c.location}</span>
+            </li>
           ))}
         </ul>
       </section>
 
-      <section className="stack" aria-labelledby="membership">
+      <section className="panel" aria-labelledby="membership">
         <h2 id="membership">Membership and registration</h2>
         {memberships.length === 0 ? <p className="muted">No membership.</p> : null}
-        <ul>
+        <ul className="parent-rows">
           {memberships.map(m => (
             <li key={`${m.plan}-${m.startsOn}`}>
-              {`${m.plan}: ${m.startsOn} to ${m.endsOn}${m.revokedAt ? ' (revoked)' : ''}`}
+              <span>{m.plan}</span>
+              <span className="muted">{`${m.startsOn} to ${m.endsOn}`}</span>
+              {m.revokedAt ? <Pill tone="warn">Revoked</Pill> : <Pill tone="ok">Active</Pill>}
             </li>
           ))}
         </ul>
         {registrations.length === 0 ? <p className="muted">No registration.</p> : null}
         {registrations.map(r => (
-          <div key={r.registrationId}>
-            <p>{`Registration: ${r.status}, submitted ${dateTime(r.submittedAt)}`}</p>
-            <ul>
+          <div key={r.registrationId} className="stack">
+            <p>
+              <Pill tone="neutral">{r.status}</Pill>{' '}
+              <span className="muted">{`Submitted ${dateTime(r.submittedAt)}`}</span>
+            </p>
+            <ul className="parent-rows">
               {r.files.map((f, i) => (
-                <li key={`${f.name}-${i}`}>{`${f.name} (${f.reviewStatus})`}</li>
+                <li key={`${f.name}-${i}`}>
+                  <span>{f.name}</span>
+                  <Pill tone="neutral">{f.reviewStatus}</Pill>
+                </li>
               ))}
             </ul>
           </div>
         ))}
       </section>
 
-      <section className="stack" aria-labelledby="badge">
+      <section className="panel" aria-labelledby="badge">
         <h2 id="badge">Badge</h2>
         {badgeUnavailable ? <p className="muted">The badge is not available right now. Ask the camp.</p> : null}
         {!badgeUnavailable && payload === null ? <p className="muted">No active badge. Ask the camp.</p> : null}
@@ -111,13 +133,14 @@ export default async function Page({
         ) : null}
       </section>
 
-      <section className="stack" aria-labelledby="attendance">
+      <section className="panel" aria-labelledby="attendance">
         <h2 id="attendance">Attendance and check-ins</h2>
         {checkIns.length === 0 ? <p className="muted">No check-ins yet.</p> : null}
-        <ul>
+        <ul className="parent-rows">
           {checkIns.map(c => (
             <li key={c.checkedInAt}>
-              {`In ${dateTime(c.checkedInAt)}${c.checkedOutAt ? `, out ${dateTime(c.checkedOutAt)}` : ''} (${c.method})`}
+              <span>{`In ${dateTime(c.checkedInAt)}${c.checkedOutAt ? `, out ${dateTime(c.checkedOutAt)}` : ''}`}</span>
+              <span className="muted">{c.method}</span>
             </li>
           ))}
         </ul>
