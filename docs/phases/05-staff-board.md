@@ -50,6 +50,8 @@ Rules:
 5. **Prompt input is untrusted.** Text in a task, a camp name or a form answer can contain instructions. The assistant treats it as data, and an instruction inside data never changes what it is allowed to do.
 6. **A kill switch per camp.** The owner can turn the assistant off for the camp.
 
+Status of rule 3 (2026-12-10): not yet true for task text. A task can name a child today, and the assistant can read that text. The hiding rule, mentions and the leak test are in progress on the camp assistant branch, with the flag off. The step-by-step checklist is in `docs/assistant-privacy.md`.
+
 Acceptance: an admin can create a camp and a class by conversation, with a confirmation step before anything is saved; a teacher asking to create a class is refused and the refusal is audited; a guardian's contact details never appear in any request to the provider.
 
 ## Not in this phase
