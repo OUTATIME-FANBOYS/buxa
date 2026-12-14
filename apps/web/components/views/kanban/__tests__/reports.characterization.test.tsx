@@ -97,6 +97,8 @@ function store(over: Record<string, unknown> = {}) {
     members,
     myRole: 'owner',
     readOnly: false,
+    canEditProject: () => true,
+    canManageBoards: true,
     userById: (id?: string | null) => fixturePeople.find(u => u.id === id),
     saveStatus: 'saved',
     sync: 'local',

@@ -30,6 +30,7 @@ describe('TaskForm', () => {
       actions: { createTask: vi.fn(() => 't-new'), updateTask: vi.fn() },
       holdRefresh: () => () => {},
       readOnly: false,
+      canEditProject: () => true,
       members: [],
       userById: () => undefined,
       me: fixturePeople[0],
@@ -63,11 +64,23 @@ describe('TaskForm', () => {
     expect(dialog.querySelector('.sticky-foot')).not.toBeNull();
   });
   it('locks the whole form for read-only members', () => {
-    h.store = { ...h.store, readOnly: true };
+    h.store = { ...h.store, readOnly: true, canEditProject: () => false };
     act(() =>
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
           <TaskForm task={task0} projects={[project]} onClose={() => undefined} />
+        </UiProvider>,
+      ),
+    );
+    const fieldset = requirePresent(document.querySelector('fieldset'), "document.querySelector('fieldset')");
+    expect(fieldset.disabled).toBe(true);
+  });
+  it('locks a task whose project the person may only view, even when the camp lets them edit elsewhere', () => {
+    h.store = { ...h.store, readOnly: false, canEditProject: (id?: string | null) => id !== project.id };
+    act(() =>
+      root.render(
+        <UiProvider Dialog={ConfirmDialog}>
+          <TaskForm task={task0} projects={[project, second]} onClose={() => undefined} />
         </UiProvider>,
       ),
     );
