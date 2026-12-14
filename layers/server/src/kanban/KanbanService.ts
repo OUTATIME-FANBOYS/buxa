@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Actor } from '@buxa/domain';
+import { canSeeChildDetails, type Actor } from '@buxa/domain';
 import {
   AddProjectMemberInputSchema,
   SetProjectAccessInputSchema,
@@ -25,7 +25,8 @@ import {
   type Task,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
-import { presentTask } from './presentTask';
+import { forbidden } from '../shared/http/errors';
+import { presentActivity, presentTask } from './presentTask';
 import type { KanbanRepository } from './KanbanRepository';
 import {
   isBoardVersionConflict,
@@ -135,7 +136,12 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
     async listActivity(actor, boardId) {
       assertAllowed(actor, 'tasks:read');
 
-      return repo.listActivity(actor.userId, actor.orgId, boardId);
+      const [lines, mentions] = await Promise.all([
+        repo.listActivity(actor.userId, actor.orgId, boardId),
+        mentionsOn(actor, boardId),
+      ]);
+
+      return lines.map(line => presentActivity(actor, line, mentions));
     },
 
     async boardChanges(actor, boardId) {
@@ -271,6 +277,12 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
       const patch = parse(TaskUpdateInputSchema, input);
       if (patch.columnId !== undefined || patch.beforeTaskId !== undefined) {
         assertAllowed(actor, 'tasks:move');
+      }
+      // Only a person who may see child details writes task text. Otherwise a save could overwrite text on a child-linked task that the
+      // person cannot see. Such a person can still move the task and set its status, assignee and dates. This is stricter than the read
+      // rule: a name typed as plain text cannot be detected until the flag-on-save check (step 4B) is built.
+      if ((patch.title !== undefined || patch.description !== undefined) && !canSeeChildDetails(actor)) {
+        throw forbidden('Your role cannot change the text of a task.');
       }
       try {
         const saved = await repo.updateTask(actor, taskId, patch);

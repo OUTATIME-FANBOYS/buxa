@@ -1,5 +1,5 @@
 import { hasChildReferences, hidesChildText, type Actor } from '@buxa/domain';
-import type { Task } from '@buxa/contracts';
+import type { ActivityItem, Task } from '@buxa/contracts';
 
 /** What the staff board shows in place of text a viewer may not see. The task itself is never hidden. */
 export const HIDDEN_TITLE = 'Task that mentions a camper';
@@ -41,5 +41,29 @@ export function presentTask(actor: Actor, task: Task, mentions: readonly TaskChi
     mentionsCamper: true,
     childTextHidden: true,
     childMentions: [],
+  };
+}
+
+/**
+ * One activity line as this actor may see it. A line about a task that names a camper, for a viewer who may not see child details, has
+ * its task title and any subtask text replaced, as the task itself is. Lines about boards, columns and members carry no task text.
+ */
+export function presentActivity(
+  actor: Actor,
+  line: ActivityItem,
+  mentions: readonly TaskChildMentionRow[],
+): ActivityItem {
+  if (line.taskId === null) {
+    return line;
+  }
+  const mine = mentions.filter(m => m.taskId === line.taskId);
+  if (!hidesChildText(actor, { mentionedPersonIds: mine.map(m => m.personId) })) {
+    return line;
+  }
+
+  return {
+    ...line,
+    taskTitle: line.taskTitle === null ? null : HIDDEN_TITLE,
+    detail: /subtask/.test(line.verb) ? HIDDEN_SUBTASK : line.detail,
   };
 }
