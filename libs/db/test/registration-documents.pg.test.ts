@@ -94,6 +94,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0021_camp_assistant.sql',
       '0022_task_child_mentions.sql',
       '0023_parent_portal.sql',
+      '0025_agent_proposals.sql',
     ]);
   });
 
