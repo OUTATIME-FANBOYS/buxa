@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/components/shared/PageHeader';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { childCheckIns, guardedCamps, guardedChildren } from '@buxa/server/guardian/guardianPortal';
-import { parentTimeFormatter } from '../clock';
+import { guardianTimeFormatter } from '../clock';
 
 export const metadata: Metadata = { title: 'Attendance' };
 
@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const camps = await guardedCamps(pool, session.user.id);
   const { camp } = await searchParams;
   const selected = camps.find(c => c.orgId === camp) ?? camps[0] ?? null;
-  const format = await parentTimeFormatter();
+  const format = guardianTimeFormatter(selected?.timezone ?? 'UTC', session.user.clockFormat ?? '24h');
 
   const records =
     selected === null

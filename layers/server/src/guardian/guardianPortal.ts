@@ -13,6 +13,8 @@ import type { BadgeCipher, SealedToken } from '../credentials/badgeCipher';
 export interface GuardedCamp {
   orgId: string;
   name: string;
+  /** The camp's own time zone (an IANA name). Session times are shown in it, the same as the camp's staff see them. */
+  timezone: string;
 }
 
 export interface GuardedChild {
@@ -66,11 +68,11 @@ const iso = (value: Date | string | null): string | null => (value === null ? nu
 /** The camps where this login guards at least one child. Empty for a login with no guardian link. */
 export async function guardedCamps(pool: Pool, userId: string): Promise<GuardedCamp[]> {
   return withOrg(pool, userId, null, async db => {
-    const { rows } = await db.query<{ org_id: string; org_name: string }>(
-      'SELECT org_id, org_name FROM buxa_guardian_camps_v1()',
+    const { rows } = await db.query<{ org_id: string; org_name: string; org_timezone: string }>(
+      'SELECT org_id, org_name, org_timezone FROM buxa_guardian_camps_v1()',
     );
 
-    return rows.map(row => ({ orgId: row.org_id, name: row.org_name }));
+    return rows.map(row => ({ orgId: row.org_id, name: row.org_name, timezone: row.org_timezone }));
   });
 }
 

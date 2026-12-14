@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { parentTimeFormatter } from '../../clock';
+import { guardianTimeFormatter } from '../../clock';
 import { BadgeCard } from '@/components/components/people/badge';
 import { PageHeader } from '@/components/components/shared/PageHeader';
 import { Pill } from '@/components/elements';
@@ -58,7 +58,7 @@ export default async function Page({
     badgeUnavailable = true;
   }
   const name = `${child.givenName} ${child.familyName}`;
-  const format = await parentTimeFormatter();
+  const format = guardianTimeFormatter(selected.timezone, session.user.clockFormat ?? '24h');
   const dateTime = (iso: string | null) => (iso ? format(iso) : '');
 
   return (

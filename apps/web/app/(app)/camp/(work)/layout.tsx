@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
+import { redirect } from 'next/navigation';
 import { AccountMenu } from '@/components/components/camp';
+import { ROUTES } from '@/config/routes';
+import { getRuntime } from '@buxa/server/shared/runtime';
+import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
 import { CampSwitcher } from '@/components/components/camp';
 import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
@@ -17,6 +21,10 @@ import { loadNotifications } from '@buxa/server/composers/shared/notifications/l
 export default async function WorkLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
+  // A guardian with no camp belongs in the family area. Redirect here, on the server, before the board store (which needs a camp) starts.
+  if (camp === null && (await guardedCamps(getRuntime().pool, session.user.id)).length > 0) {
+    redirect(ROUTES.parent);
+  }
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.

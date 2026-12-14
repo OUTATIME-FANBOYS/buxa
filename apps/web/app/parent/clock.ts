@@ -1,18 +1,20 @@
-import 'server-only';
-import { cookies } from 'next/headers';
-import { formatCampDateTime, resolveViewerZone, VIEWER_TIME_ZONE_COOKIE } from '@buxa/shared';
 import type { ClockFormat } from '@buxa/contracts';
-import { requireSession } from '@buxa/server/shared/session/index';
+import { formatCampDateTime } from '@buxa/shared';
 
 /**
- * A formatter for the guardian's pages. A guardian has no camp membership, so the camp's time zone is not loaded here: times show in
- * the viewer's zone (the one the browser reported), and fall back to UTC until it has. The clock format is the person's own choice.
+ * Times for the guardian's pages, in the CAMP's time zone, the same zone the camp's staff see. The browser's zone is not used: a
+ * parent in another zone must read the same clock time as the camp. Pure, so the zone rule is tested without a session.
  */
-export async function parentTimeFormatter(): Promise<(instant: string) => string> {
-  const session = await requireSession();
-  const jar = await cookies();
-  const zone = resolveViewerZone(jar.get(VIEWER_TIME_ZONE_COOKIE)?.value, 'UTC');
-  const clockFormat: ClockFormat = session.user.clockFormat ?? '24h';
+export function guardianTimeFormatter(timeZone: string, clockFormat: ClockFormat): (instant: string) => string {
+  return instant => formatCampDateTime(instant, timeZone, clockFormat);
+}
 
-  return instant => formatCampDateTime(instant, zone, clockFormat);
+/** The camp zone's short name at a moment, for example "PST" or "AEDT". Shown under a schedule so the reader knows the zone. */
+export function campZoneLabel(timeZone: string, at: Date = new Date()): string {
+  // en-US gives the common names (PST, EST); en-AU would call Los Angeles "GMT-8".
+  const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' })
+    .formatToParts(at)
+    .find(p => p.type === 'timeZoneName');
+
+  return part?.value ?? timeZone;
 }
