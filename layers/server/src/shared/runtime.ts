@@ -33,6 +33,7 @@ import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
+import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
 import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
 
 export interface Runtime {
@@ -75,6 +76,8 @@ export interface Services {
   kanban: KanbanService;
   /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). Uses the fake model by default. */
   assistant: CampAssistant;
+  /** The project summary agent: a stored weekly summary per project, read-only for tasks (docs/agents/AI-AGENTS.md). */
+  projectSummary: ProjectSummaryService;
 }
 
 export interface RuntimeOptions {
@@ -216,6 +219,7 @@ export function createServices(
       clock,
     }),
     kanban: createKanbanService({ repo: repositories.kanban }),
+    projectSummary: createProjectSummaryService({ repo: repositories.projectSummaries }),
   };
 
   return {
