@@ -89,6 +89,7 @@ export const AUDIT_ACTIONS = [
   'project.invite_resend',
   'project.invite_cancel',
   'project.invite_accept',
+  'project.summary_generate',
   'assistant.confirm',
   'assistant.change',
   'assistant.refuse',
