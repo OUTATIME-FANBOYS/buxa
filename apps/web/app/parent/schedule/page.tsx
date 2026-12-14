@@ -1,62 +1,169 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PageHeader } from '@/components/components/shared/PageHeader';
+import { Pill } from '@/components/elements';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
-import { childSchedule, guardedCamps, guardedChildren } from '@buxa/server/guardian/guardianPortal';
-import { campZoneLabel, guardianTimeFormatter } from '../clock';
+import {
+  childSchedule,
+  guardedCamps,
+  guardedChildren,
+  type ChildSession,
+  type GuardedChild,
+} from '@buxa/server/guardian/guardianPortal';
+import { campZoneLabel } from '../clock';
+import { dayLabel, groupByWeek, nextUp, timeRange, weekLabel, type FeedSession } from '../parentView';
 
 export const metadata: Metadata = { title: 'Schedule' };
 
-/** Each of the guardian's children with the sessions they are enrolled in, soonest first. Read only. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ camp?: string }> }) {
+interface ScheduleSearch {
+  camp?: string;
+  child?: string;
+  past?: string;
+}
+
+/** A link to this page with the camp, the child filter and the past toggle set. */
+function scheduleHref(campId: string, childId: string, showPast: boolean): string {
+  const params = new URLSearchParams({ camp: campId, child: childId });
+  if (showPast) {
+    params.set('past', '1');
+  }
+
+  return `/parent/schedule?${params.toString()}`;
+}
+
+/**
+ * The sessions of the guardian's children in one camp, soonest first, grouped by camp-local week. Times are in the camp's zone.
+ * Past sessions are hidden until the guardian asks for them. Read only.
+ */
+export default async function Page({ searchParams }: { searchParams: Promise<ScheduleSearch> }) {
   const session = await requireSession();
   const pool = getRuntime().pool;
   const camps = await guardedCamps(pool, session.user.id);
-  const { camp } = await searchParams;
+  const { camp, child: childParam, past } = await searchParams;
   const selected = camps.find(c => c.orgId === camp) ?? camps[0] ?? null;
-  const format = guardianTimeFormatter(selected?.timezone ?? 'UTC', session.user.clockFormat ?? '24h');
+  const clock = session.user.clockFormat ?? '24h';
 
-  const schedules =
-    selected === null
-      ? []
-      : await Promise.all(
-          (await guardedChildren(pool, session.user.id, selected.orgId)).map(async child => ({
-            child,
-            sessions: await childSchedule(pool, session.user.id, selected.orgId, child.id),
-          })),
-        );
-
-  return (
-    <div className="parent-page">
-      <PageHeader
-        title="Schedule"
-        subtitle={
-          selected ? `${selected.name} · times shown in camp time (${campZoneLabel(selected.timezone)})` : undefined
-        }
-      />
-
-      {selected === null ? (
+  if (selected === null) {
+    return (
+      <div className="parent-page">
+        <PageHeader title="Schedule" />
         <section className="panel">
           <h2>No children linked yet</h2>
           <p className="muted">
             Ask the camp for a parent link. Once it is linked, your children's schedule appears here.
           </p>
         </section>
-      ) : schedules.length === 0 ? (
+      </div>
+    );
+  }
+
+  const children = await guardedChildren(pool, session.user.id, selected.orgId);
+  const focus: GuardedChild | null = children.find(c => c.id === childParam) ?? null;
+  const showPast = past === '1';
+  const nowMs = Date.now();
+
+  const sessions: FeedSession[] = (
+    await Promise.all(
+      (focus ? [focus] : children).map(async child =>
+        (await childSchedule(pool, session.user.id, selected.orgId, child.id)).map(s => ({ child, session: s })),
+      ),
+    )
+  )
+    .flat()
+    .sort(
+      (a, b) =>
+        Date.parse(a.session.startsAt) - Date.parse(b.session.startsAt) ||
+        a.child.givenName.localeCompare(b.child.givenName),
+    );
+
+  const next = nextUp(
+    sessions.map(s => s.session),
+    nowMs,
+  );
+  const nextItem = next ? sessions.find(s => s.session === next) : undefined;
+  const visible = showPast ? sessions : sessions.filter(s => Date.parse(s.session.startsAt) >= nowMs);
+  const groups = groupByWeek(visible, selected.timezone, s => s.session.startsAt);
+  const timeOf = (s: ChildSession) => timeRange(s.startsAt, s.endsAt, selected.timezone, clock);
+  const calendarHref = `/parent/schedule/calendar?camp=${encodeURIComponent(selected.orgId)}&child=${focus?.id ?? 'all'}`;
+
+  return (
+    <div className="parent-page">
+      <PageHeader
+        title="Schedule"
+        subtitle={`${selected.name} · times shown in camp time (${campZoneLabel(selected.timezone)})`}
+        actions={
+          <a className="parent-button" href={calendarHref} download>
+            {focus ? `Add ${focus.givenName} to calendar` : 'Add all to calendar'}
+          </a>
+        }
+      />
+      <p className="muted parent-note">
+        Your phone's calendar shows each session in your own time zone, which may differ from camp time.
+      </p>
+
+      <nav aria-label="Filter by child" className="parent-filters">
+        <Link
+          className="parent-filter"
+          href={scheduleHref(selected.orgId, 'all', showPast)}
+          aria-current={focus ? undefined : 'page'}
+        >
+          All children
+        </Link>
+        {children.map(c => (
+          <Link
+            key={c.id}
+            className="parent-filter"
+            href={scheduleHref(selected.orgId, c.id, showPast)}
+            aria-current={focus?.id === c.id ? 'page' : undefined}
+          >
+            {c.givenName}
+          </Link>
+        ))}
+        <Link className="parent-filter" href={scheduleHref(selected.orgId, focus?.id ?? 'all', !showPast)}>
+          {showPast ? 'Hide past sessions' : 'Show past sessions'}
+        </Link>
+      </nav>
+
+      {nextItem ? (
+        <section className="panel parent-next" aria-labelledby="next-up">
+          <p className="parent-kicker" id="next-up">
+            Next up
+          </p>
+          <p className="parent-next-title">{nextItem.session.className}</p>
+          <p className="muted">
+            {`${nextItem.child.givenName} · ${dayLabel(nextItem.session.startsAt, selected.timezone)} · ${timeOf(nextItem.session)}`}
+            {nextItem.session.location ? ` · ${nextItem.session.location}` : ''}
+          </p>
+        </section>
+      ) : null}
+
+      {groups.length === 0 ? (
         <section className="panel">
-          <h2>No children in this camp yet</h2>
+          <h2>Nothing scheduled</h2>
+          <p className="muted">
+            {showPast
+              ? 'No sessions for these children yet.'
+              : 'No upcoming sessions. Show past sessions to see earlier ones.'}
+          </p>
         </section>
       ) : (
-        schedules.map(({ child, sessions }) => (
-          <section key={child.id} className="panel" aria-labelledby={`schedule-${child.id}`}>
-            <h2 id={`schedule-${child.id}`}>{`${child.givenName} ${child.familyName}`}</h2>
-            {sessions.length === 0 ? <p className="muted">Not enrolled in any session yet.</p> : null}
+        groups.map(group => (
+          <section key={group.weekStart} className="panel" aria-labelledby={`week-${group.weekStart}`}>
+            <h2 id={`week-${group.weekStart}`}>{weekLabel(group.weekStart)}</h2>
             <ul className="parent-rows">
-              {sessions.map(s => (
-                <li key={`${s.className}-${s.startsAt}`}>
-                  <span>{s.sessionName ? `${s.className}, ${s.sessionName}` : s.className}</span>
+              {group.items.map(({ child, session: s }) => (
+                <li key={`${child.id}-${s.startsAt}-${s.className}`}>
+                  <time className="parent-day" dateTime={s.startsAt}>
+                    {dayLabel(s.startsAt, selected.timezone)}
+                  </time>
+                  <span>
+                    <span className="parent-row-title">{s.className}</span>
+                    <span className="muted">{` · ${child.givenName}`}</span>
+                  </span>
+                  <span className="muted">{timeOf(s)}</span>
                   <span className="muted">{s.location}</span>
-                  <span className="muted">{`${format(s.startsAt)} to ${format(s.endsAt)}`}</span>
+                  {Date.parse(s.startsAt) < nowMs ? <Pill tone="neutral">Past</Pill> : null}
                 </li>
               ))}
             </ul>
