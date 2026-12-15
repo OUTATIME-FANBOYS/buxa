@@ -31,6 +31,10 @@ import type { GateRepository } from '../gate/GateRepository';
 import { PgGateRepository } from '../gate/PgGateRepository';
 import type { KanbanRepository } from '../kanban/KanbanRepository';
 import { PgKanbanRepository } from '../kanban/PgKanbanRepository';
+import type { AssistantAudit, DraftStore, KillSwitchStore } from '../assistant/types';
+import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore } from '../assistant/PgAssistantStore';
+import type { ProjectSummaryRepository } from '../projectSummary/ProjectSummaryRepository';
+import { PgProjectSummaryRepository } from '../projectSummary/PgProjectSummaryRepository';
 
 /** Everything the services read and write. Swap an implementation here to change where data lives. */
 export interface Repositories {
@@ -60,6 +64,10 @@ export interface Repositories {
   gate: GateRepository;
   /** The staff board: boards, columns, tasks, comments, subtasks and activity. The Postgres adapter in production; in-memory for tests. */
   kanban: KanbanRepository;
+  /** The camp assistant: its drafts, the camp's kill switch and its audit rows. Postgres in production; in-memory for tests. */
+  assistant: { drafts: DraftStore; killSwitch: KillSwitchStore; audit: AssistantAudit };
+  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own, in migration 0026. */
+  projectSummaries: ProjectSummaryRepository;
 }
 
 export const createPgRepositories = (pool: Pool): Repositories => ({
@@ -79,4 +87,10 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
   memberInvites: new PgMemberInviteRepository(pool),
   gate: new PgGateRepository(pool),
   kanban: new PgKanbanRepository(pool),
+  assistant: {
+    drafts: new PgDraftStore(pool),
+    killSwitch: new PgKillSwitchStore(pool),
+    audit: new PgAssistantAudit(pool),
+  },
+  projectSummaries: new PgProjectSummaryRepository(pool),
 });

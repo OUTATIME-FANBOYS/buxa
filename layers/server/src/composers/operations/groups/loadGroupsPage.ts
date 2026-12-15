@@ -1,9 +1,16 @@
 import 'server-only';
-import type { Actor } from '@buxa/domain';
+import { can, type Actor } from '@buxa/domain';
 import type { Assignment, Group, Room, Session } from '@buxa/contracts';
 import { getRuntime } from '../../../shared/runtime';
 import { isHttpError, notFound } from '../../../shared/http/errors';
 import { loadPeopleWithRole, type Loaded } from '../classes/load';
+
+/** A camper who is not placed as far as the page knows: their name, and the groups their age fits (empty when none does). */
+export interface PlacementCamper {
+  id: string;
+  name: string;
+  fittingGroupIds: string[];
+}
 
 /** Everything the groups and assign pages show for one session. */
 export interface SessionGroupsData {
@@ -11,7 +18,7 @@ export interface SessionGroupsData {
   groups: Group[];
   rooms: Room[];
   assignments: Assignment[];
-  campers: { id: string; name: string }[];
+  campers: PlacementCamper[];
   staff: { id: string; name: string }[];
 }
 
@@ -37,7 +44,11 @@ async function guarded<T>(work: () => Promise<T>): Promise<Loaded<T>> {
  * One session's groups, rooms, placements and the people who can be placed. Not found when the session is not in this camp.
  * Needs people:read (every role). The page only offers changes to a person who may change them (classes:manage).
  */
-export async function loadSessionGroups(actor: Actor, sessionId: string): Promise<Loaded<SessionGroupsData>> {
+export async function loadSessionGroups(
+  actor: Actor,
+  sessionId: string,
+  options: { fittingGroups?: boolean } = {},
+): Promise<Loaded<SessionGroupsData>> {
   return guarded(async () => {
     const services = getRuntime().services;
     const session = await services.classes.getSession(actor, sessionId);
@@ -57,16 +68,46 @@ export async function loadSessionGroups(actor: Actor, sessionId: string): Promis
     if (!campers.ok || !staff.ok) {
       throw notFound('Could not read the people in this camp.');
     }
+    // Only the placement board shows the fitting groups; the groups page and the auto-place suggestions do not need the lookups.
+    const fitting = options.fittingGroups
+      ? await fittingGroupsFor(actor, sessionId, campers.value)
+      : new Map<string, string[]>();
 
     return {
       session: session.value,
       groups: groups.value,
       rooms: rooms.value,
       assignments: assignments.value,
-      campers: campers.value,
+      campers: campers.value.map(c => ({ id: c.id, name: c.name, fittingGroupIds: fitting.get(c.id) ?? [] })),
       staff: staff.value,
     };
   });
+}
+
+/**
+ * Each camper's fitting groups, by camper id. Only people who may place see them (the lookup needs classes:manage); anyone else
+ * gets an empty map, and every camper reads as having no fitting group. A camper whose lookup fails gets none too.
+ */
+async function fittingGroupsFor(
+  actor: Actor,
+  sessionId: string,
+  campers: readonly { id: string }[],
+): Promise<Map<string, string[]>> {
+  const byCamper = new Map<string, string[]>();
+  if (!can(actor, 'classes:manage')) {
+    return byCamper;
+  }
+  const services = getRuntime().services;
+  await Promise.all(
+    campers.map(async camper => {
+      const outcome = await services.groups.groupsFittingAges(actor, sessionId, [camper.id]);
+      if (outcome.ok) {
+        byCamper.set(camper.id, outcome.value);
+      }
+    }),
+  );
+
+  return byCamper;
 }
 
 /** The people who hold any of the given roles, once each. */

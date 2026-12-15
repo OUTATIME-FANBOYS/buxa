@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { isUuid } from '@buxa/domain';
-import { assignPath } from '@buxa/shared/config/routes';
+import { placementPath } from '@buxa/shared/config/routes';
 import { failure, success, unassignForm, type ActionState } from '@buxa/shared';
 import { getRuntime } from '../../../shared/runtime';
 import { currentActor } from '../../admin/people/camp';
@@ -30,7 +30,7 @@ export async function unassignAction(_previous: ActionState, form: FormData): Pr
     if (!outcome.ok) {
       return failure(outcome.failure.message);
     }
-    revalidatePath(assignPath(parsed.data.sessionId));
+    revalidatePath(placementPath(parsed.data.sessionId));
 
     return success('Unassigned.');
   } catch (error) {

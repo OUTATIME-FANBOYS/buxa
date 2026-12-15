@@ -1,6 +1,15 @@
 import type { Group, Room } from '@buxa/contracts';
+import { Pill } from '@/components/elements';
 import { GroupDialog } from './GroupDialog';
 import { RoomDialog } from './RoomDialog';
+
+/**
+ * A room's status in this session: the groups that last used it, or free all session when none has. A clash with another session is
+ * not shown here: rooms belong to one session, so nothing in the session can clash with another.
+ */
+export function roomUse(room: Pick<Room, 'id'>, groups: readonly Group[]): string[] {
+  return groups.filter(g => g.lastRoomId === room.id).map(g => g.name);
+}
 
 /** "5 to 8", "from 8", or "Any age". */
 export function ageText(group: Pick<Group, 'ageRange'>): string {
@@ -75,15 +84,18 @@ export function GroupsTable({
 export function RoomsTable({
   sessionId,
   rooms,
+  groups,
   canManage,
 }: {
   sessionId: string;
   rooms: readonly Room[];
+  groups: readonly Group[];
   canManage: boolean;
 }) {
   if (rooms.length === 0) {
     return <p className="muted">No rooms yet.</p>;
   }
+  const locations = rooms.map(room => room.location);
 
   return (
     <div className="table-wrap">
@@ -94,6 +106,7 @@ export function RoomsTable({
             <th scope="col">Room</th>
             <th scope="col">Location</th>
             <th scope="col">Campers</th>
+            <th scope="col">This session</th>
             {canManage && (
               <th scope="col">
                 <span className="sr-only">Actions</span>
@@ -102,20 +115,33 @@ export function RoomsTable({
           </tr>
         </thead>
         <tbody>
-          {rooms.map(r => (
-            <tr key={r.id}>
-              <th scope="row">{r.name}</th>
-              <td>{r.location}</td>
-              <td>
-                {r.campers} of {r.capacity}
-              </td>
-              {canManage && (
+          {rooms.map(r => {
+            const used = roomUse(r, groups);
+
+            return (
+              <tr key={r.id}>
+                <th scope="row">{r.name}</th>
+                <td>{r.location}</td>
                 <td>
-                  <RoomDialog sessionId={sessionId} room={r} />
+                  {r.campers} of {r.capacity}
                 </td>
-              )}
-            </tr>
-          ))}
+                <td>
+                  {used.length === 0 ? (
+                    <Pill tone="ok">Free all session</Pill>
+                  ) : (
+                    <span className="room-use">
+                      <Pill tone="brand">Used by {used.join(', ')}</Pill>
+                    </span>
+                  )}
+                </td>
+                {canManage && (
+                  <td>
+                    <RoomDialog sessionId={sessionId} room={r} locations={locations} usedBy={used} />
+                  </td>
+                )}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

@@ -13,16 +13,27 @@ export function EditSeriesButton({
   sessionName,
   instructors,
   detailsOnly = false,
+  initialOpen,
+  onClose,
+  hideTrigger,
 }: {
   series: Series;
   sessionName: string;
   instructors: readonly InstructorChoice[];
   detailsOnly?: boolean;
+  /** Opens the dialog on first render, for a caller that opens it from a menu. */
+  initialOpen?: boolean;
+  onClose?: () => void;
+  /** Renders only the dialog, with no trigger button. */
+  hideTrigger?: boolean;
 }) {
   const formId = `edit-series-${series.id}`;
 
   return (
     <DialogActionButton
+      initialOpen={initialOpen}
+      onClose={onClose}
+      hideTrigger={hideTrigger}
       trigger={{
         variant: 'glass',
         size: 'sm',

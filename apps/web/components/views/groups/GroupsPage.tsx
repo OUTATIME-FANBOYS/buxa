@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
 import { can } from '@buxa/domain';
-import { Button } from '@/components/atoms';
-import { rosterCsvPath, rosterPrintPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
-import { GroupDialog, GroupsTable, RoomDialog, RoomsTable } from '@/components/components/groups';
+import { GroupDialog, GroupsTable, RoomDialog, RoomsTable, RosterMenu } from '@/components/components/groups';
 import { currentActor, loadSessionGroups } from '@buxa/server/composers/index.server';
 import { SessionNav } from './SessionNav';
 
@@ -41,15 +39,10 @@ export async function GroupsPage({ sessionId }: { sessionId: string }) {
         subtitle={`${session.name}, ${dates}`}
         actions={
           <>
-            <Button variant="secondary" size="header" href={rosterCsvPath(session.id)} download>
-              Export roster (CSV)
-            </Button>
-            <Button variant="secondary" size="header" href={rosterPrintPath(session.id)}>
-              Printable roster
-            </Button>
+            <RosterMenu sessionId={session.id} groups={groups} rooms={rooms} />
             {canManage && (
               <>
-                <RoomDialog sessionId={session.id} />
+                <RoomDialog sessionId={session.id} locations={rooms.map(room => room.location)} />
                 <GroupDialog sessionId={session.id} />
               </>
             )}
@@ -72,7 +65,7 @@ export async function GroupsPage({ sessionId }: { sessionId: string }) {
         <p className="muted">
           A room is booked for this session. Two sessions that share a day cannot use the same room.
         </p>
-        <RoomsTable sessionId={session.id} rooms={rooms} canManage={canManage} />
+        <RoomsTable sessionId={session.id} rooms={rooms} groups={groups} canManage={canManage} />
       </section>
     </div>
   );

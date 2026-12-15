@@ -20,7 +20,7 @@ describe.skipIf(!url)('class prices are removed by migration 0004', () => {
   it('after migrating, no price or early-bird column or check is left on the class, series or registration tables', async () => {
     const columns = await pool.query<{ table_name: string; column_name: string }>(
       `SELECT table_name, column_name FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name IN ('sessions', 'class_series', 'registration_classes')
+        WHERE table_schema = 'public' AND table_name IN ('class_meetings', 'classes', 'registration_classes')
           AND column_name ~ '(price|early_bird)'`,
     );
     expect(columns.rows).toEqual([]);
@@ -29,7 +29,7 @@ describe.skipIf(!url)('class prices are removed by migration 0004', () => {
     const checks = await pool.query<{ conname: string }>(
       `SELECT conname FROM pg_constraint
         WHERE connamespace = 'public'::regnamespace AND conname ~ '(price|early_bird)'
-          AND conrelid IN ('sessions'::regclass, 'class_series'::regclass, 'registration_classes'::regclass)`,
+          AND conrelid IN ('class_meetings'::regclass, 'classes'::regclass, 'registration_classes'::regclass)`,
     );
     expect(checks.rows).toEqual([]);
   });

@@ -58,7 +58,7 @@ describe.skipIf(!url)('session purchases in Postgres', () => {
   beforeEach(async () => {
     camp = await createRegistrationFixture(pool);
     camps.push(camp);
-    await pool.query('UPDATE classes SET price_minor = $2, price_currency = $3 WHERE id = $1', [
+    await pool.query('UPDATE sessions SET price_minor = $2, price_currency = $3 WHERE id = $1', [
       camp.sessionId,
       45000,
       'USD',

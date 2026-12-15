@@ -6,7 +6,16 @@ import { SearchField } from '@/components/atoms';
 export interface PersonOption {
   id: string;
   name: string;
+  /** A heading the option is listed under (for example Campers or Staff). Options without one are listed first. */
+  group?: string;
 }
+
+const ungrouped = (people: readonly PersonOption[]): PersonOption[] => people.filter(p => !p.group);
+
+/** The headings in the order their first person appears. */
+const groupHeadings = (people: readonly PersonOption[]): string[] => [
+  ...new Set(people.flatMap(p => (p.group ? [p.group] : []))),
+];
 
 /*
  * The people a placement covers: a labelled select that adds a person as a tag with an x, the same pattern as the registration
@@ -102,10 +111,21 @@ export function PersonPicker({
           }}
         >
           <option value="">{emptyText}</option>
-          {matching.map(p => (
+          {ungrouped(matching).map(p => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
+          ))}
+          {groupHeadings(matching).map(heading => (
+            <optgroup key={heading} label={heading}>
+              {matching
+                .filter(p => p.group === heading)
+                .map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
       </div>

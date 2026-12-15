@@ -35,7 +35,7 @@ export async function notifyForAudit(db: Pick<PoolClient, 'query'>, event: Notif
     ? await db.query<{ user_id: string }>(
         `SELECT p.user_id FROM session_instructors si
            JOIN people p ON p.org_id = si.org_id AND p.id = si.person_id
-          WHERE si.org_id = $1 AND si.session_id = $2 AND p.user_id IS NOT NULL`,
+          WHERE si.org_id = $1 AND si.class_meeting_id = $2 AND p.user_id IS NOT NULL`,
         [event.orgId, event.entityId],
       )
     : null;

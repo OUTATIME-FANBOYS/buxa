@@ -1,42 +1,47 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { EnrolForm } from '@/components/components/classes/forms';
 
-vi.mock('@buxa/server/composers/index', () => ({ enrolAction: vi.fn(), cancelEnrolmentAction: vi.fn() }));
+vi.mock('@/actions/classes', () => ({ enrolAction: vi.fn() }));
 
-const base = {
-  classId: '11111111-1111-4111-8111-111111111111',
-  campers: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Ada Lovelace' }],
-};
+import { EnrolForm } from '@/components/components/classes/forms/EnrolForm';
 
-describe('EnrolForm', () => {
-  it('offers both enrol and waitlist when the session has places', () => {
-    const html = renderToStaticMarkup(<EnrolForm {...base} full={false} canOverride={false} />);
-    expect(html).toContain('Enrol camper');
-    expect(html).toContain('Add to waitlist');
-    expect(html).toContain('<option value="33333333-3333-4333-8333-333333333333">Ada Lovelace</option>');
-  });
+const campers = [{ id: 'cp1', name: 'Ada Lovelace' }];
 
-  it('offers only the waitlist when the session is full, and says why', () => {
-    const html = renderToStaticMarkup(<EnrolForm {...base} full canOverride={false} />);
-    expect(html).not.toContain('Enrol camper');
-    expect(html).toContain('This class is full. A camper can join the waitlist instead.');
-    expect(html).toContain('Add to waitlist');
-  });
-
-  it('shows the override reason only to someone allowed to override', () => {
-    expect(renderToStaticMarkup(<EnrolForm {...base} full={false} canOverride={false} />)).not.toContain(
-      'Override reason',
+describe('EnrolForm (the enrol dialog body)', () => {
+  it('sends the mode as the intent, so enrol and waitlist share one form', () => {
+    const enrol = renderToStaticMarkup(
+      <EnrolForm classId="c1" campers={campers} canOverride={false} mode="enrol" formId="f1" />,
     );
-    expect(renderToStaticMarkup(<EnrolForm {...base} full={false} canOverride />)).toContain(
-      'Override reason (admins only)',
+    const waitlist = renderToStaticMarkup(
+      <EnrolForm classId="c1" campers={campers} canOverride={false} mode="waitlist" formId="f2" />,
     );
+    expect(enrol).toContain('name="intent" value="enrol"');
+    expect(waitlist).toContain('name="intent" value="waitlist"');
   });
 
-  it('labels the camper field and says when there is no one to choose', () => {
-    const html = renderToStaticMarkup(<EnrolForm {...base} campers={[]} full={false} canOverride={false} />);
-    expect(html).toMatch(/<label[^>]*>Camper \*<\/label>/);
+  it('ties the form to the dialog footer by its id, and has no buttons of its own', () => {
+    const html = renderToStaticMarkup(
+      <EnrolForm classId="c1" campers={campers} canOverride={false} mode="enrol" formId="enrol-enrol-c1" />,
+    );
+    expect(html).toContain('id="enrol-enrol-c1"');
+    expect(html).not.toContain('<button');
+  });
+
+  it('shows the override reason to admins only', () => {
+    const staff = renderToStaticMarkup(
+      <EnrolForm classId="c1" campers={campers} canOverride={false} mode="enrol" formId="f1" />,
+    );
+    const admin = renderToStaticMarkup(
+      <EnrolForm classId="c1" campers={campers} canOverride={true} mode="enrol" formId="f1" />,
+    );
+    expect(staff).not.toContain('Override reason');
+    expect(admin).toContain('Override reason (admins only)');
+  });
+
+  it('offers no camper when there are none in the camp', () => {
+    const html = renderToStaticMarkup(
+      <EnrolForm classId="c1" campers={[]} canOverride={false} mode="enrol" formId="f1" />,
+    );
     expect(html).toContain('No campers in the camp yet');
-    expect(html).toMatch(/<select[^>]*disabled/);
   });
 });

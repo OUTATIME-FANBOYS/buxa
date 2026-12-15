@@ -11,10 +11,14 @@ const h = vi.hoisted(() => ({
   isServiceRefused: vi.fn(),
   requestSessionClient: vi.fn(),
   signInWithPassword: vi.fn(),
+  getSession: vi.fn(),
+  landingPath: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
 vi.mock('../../../../shared/availability', () => ({ isServiceRefused: h.isServiceRefused }));
 vi.mock('../../../../shared/session/nextClient', () => ({ requestSessionClient: h.requestSessionClient }));
+vi.mock('../../../../shared/session/index', () => ({ getSession: h.getSession }));
+vi.mock('../../home/landingPath', () => ({ landingPath: h.landingPath }));
 
 const form = (email: string, password: string) => {
   const data = new FormData();
@@ -30,6 +34,8 @@ describe('signIn action', () => {
     vi.clearAllMocks();
     h.isServiceRefused.mockResolvedValue(false);
     h.requestSessionClient.mockResolvedValue({ auth: { signInWithPassword: h.signInWithPassword } });
+    h.getSession.mockResolvedValue(null);
+    h.landingPath.mockResolvedValue(ROUTES.camp);
   });
 
   it('shows the maintenance message while the service refuses', async () => {
@@ -51,9 +57,36 @@ describe('signIn action', () => {
     const state = await signIn(idle, form('a@b.co', 'wrong'));
     expect(state.status).toBe('error');
   });
-  it('redirects to the camp on success', async () => {
+  it('sends the person to their home on success when no next page is given', async () => {
     h.signInWithPassword.mockResolvedValueOnce({ error: null });
-    await expect(signIn(idle, form('a@b.co', 'right'))).rejects.toThrow(`REDIRECT ${ROUTES.camp}`);
+    h.landingPath.mockResolvedValueOnce('/parent');
+    await expect(signIn(idle, form('a@b.co', 'right'))).rejects.toThrow('REDIRECT /parent');
     expect(h.signInWithPassword).toHaveBeenCalledWith({ email: 'a@b.co', password: 'right' });
+    expect(h.landingPath).toHaveBeenCalledWith(null);
+  });
+
+  it('sends the camp home when the person is a camp member and no next page is given', async () => {
+    h.signInWithPassword.mockResolvedValueOnce({ error: null });
+    const session = { user: { id: 'u-1' } };
+    h.getSession.mockResolvedValueOnce(session);
+    await expect(signIn(idle, form('a@b.co', 'right'))).rejects.toThrow(`REDIRECT ${ROUTES.camp}`);
+    expect(h.landingPath).toHaveBeenCalledWith(session);
+  });
+
+  it('an explicit invite link still wins over the home', async () => {
+    h.signInWithPassword.mockResolvedValueOnce({ error: null });
+    const data = form('a@b.co', 'right');
+    const token = 'a'.repeat(43);
+    data.set('next', `/invite/${token}`);
+    await expect(signIn(idle, data)).rejects.toThrow(`REDIRECT /invite/${token}`);
+    expect(h.landingPath).not.toHaveBeenCalled();
+  });
+
+  it('ignores a next value that is not an allowed page, and uses the home', async () => {
+    h.signInWithPassword.mockResolvedValueOnce({ error: null });
+    h.landingPath.mockResolvedValueOnce('/parent');
+    const data = form('a@b.co', 'right');
+    data.set('next', 'https://example.com/steal');
+    await expect(signIn(idle, data)).rejects.toThrow('REDIRECT /parent');
   });
 });

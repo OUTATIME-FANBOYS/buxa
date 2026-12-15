@@ -1,8 +1,9 @@
 import { isUniqueViolation } from '@buxa/db';
-import { STAFF_ROLES, type Actor, type AssignRole, type AssignmentFacts } from '@buxa/domain';
+import { STAFF_ROLES, type Actor, type AssignmentDecision, type AssignRole, type AssignmentFacts } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import type { AssignRequest, AssignmentRule } from './GroupRepository';
+import { decidePlacements, type PreviewRead } from './PlacementPreview';
 import {
   AssignmentConflictError,
   AssignmentRefusedError,
@@ -54,11 +55,15 @@ export interface CurrentPlacement {
 /** The roles that may be placed: a camper placed as a camper; a staff member placed as one of the staff roles. */
 const rolesFor = (role: AssignRole): string[] => (role === 'staff' ? [...STAFF_ROLES] : ['camper']);
 
-async function lockPerson(db: Db, personId: string, role: AssignRole): Promise<PersonLock> {
+/*
+ * Each read takes its lock by default (the write path). The dry run reads the same rows with `lock` false: no row locks and no
+ * advisory lock, so it never waits for a placement and writes nothing.
+ */
+async function lockPerson(db: Db, personId: string, role: AssignRole, lock = true): Promise<PersonLock> {
   const { rows } = await db.query<{ date_of_birth: string | null; holds: boolean }>(
     `SELECT to_char(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
             EXISTS (SELECT 1 FROM person_roles r WHERE r.person_id = p.id AND r.role = ANY($2::text[])) AS holds
-       FROM people p WHERE p.id = $1 FOR UPDATE OF p`,
+       FROM people p WHERE p.id = $1 ${lock ? 'FOR UPDATE OF p' : ''}`,
     [personId, rolesFor(role)],
   );
   if (rows.length === 0) {
@@ -68,7 +73,7 @@ async function lockPerson(db: Db, personId: string, role: AssignRole): Promise<P
   return { dateOfBirth: rows[0].date_of_birth, holdsRole: rows[0].holds };
 }
 
-async function lockGroup(db: Db, groupId: string, sessionId: string): Promise<GroupLock> {
+async function lockGroup(db: Db, groupId: string, sessionId: string, lock = true): Promise<GroupLock> {
   const { rows } = await db.query<{
     capacity: number;
     ratio_campers: number | null;
@@ -79,8 +84,8 @@ async function lockGroup(db: Db, groupId: string, sessionId: string): Promise<Gr
   }>(
     `SELECT g.capacity, g.ratio_campers, g.age_min, g.age_max,
             to_char(c.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(c.ends_on, 'YYYY-MM-DD') AS ends_on
-       FROM groups g JOIN classes c ON c.id = g.session_id AND c.org_id = g.org_id
-      WHERE g.id = $1 AND g.session_id = $2 FOR UPDATE OF g`,
+       FROM groups g JOIN sessions c ON c.id = g.session_id AND c.org_id = g.org_id
+      WHERE g.id = $1 AND g.session_id = $2 ${lock ? 'FOR UPDATE OF g' : ''}`,
     [groupId, sessionId],
   );
   const row = rows[0];
@@ -101,24 +106,37 @@ async function lockGroup(db: Db, groupId: string, sessionId: string): Promise<Gr
   };
 }
 
-export async function lockRoom(db: Db, orgId: string, roomId: string, sessionId: string): Promise<RoomLock> {
+export async function lockRoom(
+  db: Db,
+  orgId: string,
+  roomId: string,
+  sessionId: string,
+  lock = true,
+): Promise<RoomLock> {
   const { rows } = await db.query<RoomLock>(
-    `SELECT capacity, name, location FROM rooms WHERE id = $1 AND session_id = $2 FOR UPDATE`,
+    `SELECT capacity, name, location FROM rooms WHERE id = $1 AND session_id = $2 ${lock ? 'FOR UPDATE' : ''}`,
     [roomId, sessionId],
   );
   const row = rows[0];
   if (!row) {
     throw new RoomNotFoundError();
   }
-  // The room is the same physical space in every session that books it, so placements into it are serialised by name and place.
-  await db.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-    `${orgId}:room:${row.name.toLowerCase()}:${row.location.toLowerCase()}`,
-  ]);
+  if (lock) {
+    // The room is the same physical space in every session that books it, so placements into it are serialised by name and place.
+    await db.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+      `${orgId}:room:${row.name.toLowerCase()}:${row.location.toLowerCase()}`,
+    ]);
+  }
 
   return row;
 }
 
-export async function currentPlacement(db: Db, sessionId: string, personId: string): Promise<CurrentPlacement | null> {
+export async function currentPlacement(
+  db: Db,
+  sessionId: string,
+  personId: string,
+  lock = true,
+): Promise<CurrentPlacement | null> {
   const { rows } = await db.query<{
     id: string;
     group_id: string;
@@ -127,7 +145,7 @@ export async function currentPlacement(db: Db, sessionId: string, personId: stri
     ratio_override_reason: string | null;
   }>(
     `SELECT id, group_id, room_id, role, ratio_override_reason FROM assignments
-      WHERE session_id = $1 AND person_id = $2 AND active FOR UPDATE`,
+      WHERE session_id = $1 AND person_id = $2 AND active ${lock ? 'FOR UPDATE' : ''}`,
     [sessionId, personId],
   );
   const row = rows[0];
@@ -186,6 +204,33 @@ export async function assignInTransaction(
   return id;
 }
 
+/**
+ * The dry run: the same reads and rule as the placements, without locks. A missing session, person, group or room throws the same
+ * errors as a placement does. Nothing is written.
+ */
+export async function previewInTransaction(
+  db: Db,
+  sessionId: string,
+  requests: readonly AssignRequest[],
+  rule: AssignmentRule,
+): Promise<AssignmentDecision[]> {
+  await requireSessionRow(db, sessionId);
+  const reads: PreviewRead[] = [];
+  for (const request of requests) {
+    const person = await lockPerson(db, request.personId, request.role, false);
+    const group = await lockGroup(db, request.groupId, request.sessionId, false);
+    const room = await lockRoom(db, '', request.roomId, request.sessionId, false);
+    const current = await currentPlacement(db, request.sessionId, request.personId, false);
+    reads.push({
+      request,
+      facts: await gatherFacts(db, request, { person, group, room }),
+      current: current ? { groupId: current.groupId, roomId: current.roomId, role: current.role } : null,
+    });
+  }
+
+  return decidePlacements(reads, rule);
+}
+
 /** The facts the rule reads, from the locked rows and fresh counts. Counts exclude the person being placed. */
 async function gatherFacts(
   db: Db,
@@ -208,7 +253,7 @@ async function gatherFacts(
     `SELECT a.session_id, c.name AS label, to_char(c.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(c.ends_on, 'YYYY-MM-DD') AS ends_on
        FROM assignments a
        JOIN rooms r ON r.id = a.room_id AND r.org_id = a.org_id
-       JOIN classes c ON c.id = a.session_id AND c.org_id = a.org_id
+       JOIN sessions c ON c.id = a.session_id AND c.org_id = a.org_id
       WHERE a.active AND a.session_id <> $1
         AND lower(r.name) = lower($2) AND lower(r.location) = lower($3)
         AND c.starts_on <= $5::date AND c.ends_on >= $4::date`,

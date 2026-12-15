@@ -1,0 +1,397 @@
+/*
+ * The placement board: the unplaced campers, one column per group, and the staff line. Colours and spacing come from the existing
+ * tokens only (surface, line, accent, ok, warn, crit, s1..s7, r-1..r-3).
+ */
+
+.placement-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .placement-board {
+    grid-template-columns: minmax(16rem, 0.9fr) repeat(auto-fit, minmax(14rem, 1fr));
+  }
+
+  .placement-board > .staff-row {
+    grid-column: 1 / -1;
+  }
+}
+
+.placement-board__empty {
+  grid-column: 2 / -1;
+}
+
+/* Shared list rows. */
+
+.person-list {
+  display: grid;
+  gap: var(--s1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.person-row:last-child {
+  border-bottom: none;
+}
+
+.person-row__text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.person-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-row__detail {
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.person-row__action {
+  flex: none;
+}
+
+.person-row__leading {
+  flex: none;
+  display: inline-flex;
+}
+
+/* Capacity ring. */
+
+.capacity-ring {
+  flex: none;
+}
+
+.capacity-ring__track {
+  stroke: var(--line-strong);
+}
+
+.capacity-ring__arc {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 240ms ease-out;
+}
+
+/* Group column. */
+
+.group-column {
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+
+.group-column__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.group-column__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.group-column__name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.group-column__room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.group-column__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+}
+
+.group-column__staff {
+  margin: 0;
+}
+
+.group-column__empty {
+  margin: 0;
+  padding: var(--s4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-2);
+  text-align: center;
+}
+
+.group-column__more {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+/* Unplaced campers panel. */
+
+.unplaced-panel {
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+
+.unplaced-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.unplaced-panel__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.unplaced-panel__select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.unplaced-panel__selectall {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+.unplaced-panel__selectall:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.unplaced-panel__suggest {
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.unplaced-panel__suggest:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.unplaced-panel__nomatch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.unplaced-panel__placeselected {
+  width: 100%;
+}
+
+/* Staff line. */
+
+.staff-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+
+.staff-row__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.staff-row__names {
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-row__action {
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .placement-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .placement-board__empty {
+    grid-column: auto;
+  }
+}
+
+/* Place dialog: the group choice as cards, the chosen one outlined in the accent. */
+
+.group-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.group-option--chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.placement-dialog__note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* Auto-place preview: the group cards and the review notes. */
+
+.plan-group-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+
+.plan-group-card__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-group-card__line,
+.plan-group-card__names {
+  margin: 0;
+}
+
+.review-note {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-2);
+  background: var(--warn-soft);
+}
+
+.review-note__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.review-note__body {
+  margin: 0;
+}
+
+/* Set up groups (first time): one bordered block per group, with its own remove action. */
+.set-up-row {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.set-up-row__title {
+  font-weight: 600;
+  padding: 0 var(--s1);
+}
+
+/* Auto-place, nothing fits: one card per reason, with its count, what it means, the action, and the names behind it. */
+.nothing-fits {
+  display: grid;
+  gap: var(--s3);
+}
+.nothing-fits__card {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+.nothing-fits__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.nothing-fits__body,
+.nothing-fits__note {
+  margin: 0;
+}
+.nothing-fits__names summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.nothing-fits__names ul {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s4);
+}
+
+/* Edit group and Edit room: the delete action sits under the fields, apart from Save, with its reason beneath it. */
+.room-dialog__delete {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.room-dialog__delete p {
+  margin: 0;
+}

@@ -33,7 +33,7 @@ describe.skipIf(!url)('cancelling and restoring one day on Postgres', () => {
   const daysOf = async (sessionId: string): Promise<DayRow[]> => {
     const { rows } = await pool.query<DayRow>(
       `SELECT id, status, cancel_reason, cancelled_at IS NOT NULL AS cancelled
-         FROM sessions WHERE class_id = $1 ORDER BY starts_at, id`,
+         FROM class_meetings WHERE session_id = $1 ORDER BY starts_at, id`,
       [sessionId],
     );
 

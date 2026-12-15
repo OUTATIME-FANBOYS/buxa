@@ -1,4 +1,5 @@
 import type { AssignRole } from './assignment';
+import { isUuid } from '../ids';
 
 /** A group as the roster reads it: its id and name. */
 export interface RosterGroupSource {
@@ -95,4 +96,50 @@ export function buildRoster(
   }
 
   return { groups: sortedGroups };
+}
+
+/**
+ * Which part of a session's roster a print or export shows: the whole session, one group, or one room. A group or room id that is
+ * not a UUID falls back to the whole session, so a hand-edited link never shows someone else's data (the session is still checked).
+ */
+export type RosterScope = { kind: 'session' } | { kind: 'group'; groupId: string } | { kind: 'room'; roomId: string };
+
+/** Reads a scope from URL query values: `?group=<id>` or `?room=<id>`, otherwise the whole session. */
+export function parseRosterScope(query: { group?: string; room?: string }): RosterScope {
+  if (isUuid(query.group)) {
+    return { kind: 'group', groupId: query.group };
+  }
+  if (isUuid(query.room)) {
+    return { kind: 'room', roomId: query.room };
+  }
+
+  return { kind: 'session' };
+}
+
+/** The query string that names a scope (empty for the whole session), so a link and its parser agree. */
+export function rosterScopeQuery(scope: RosterScope): string {
+  switch (scope.kind) {
+    case 'session':
+      return '';
+    case 'group':
+      return `?group=${scope.groupId}`;
+    case 'room':
+      return `?room=${scope.roomId}`;
+  }
+}
+
+/** The part of a roster a scope keeps. A group with nothing left in it is dropped, so a room scope shows only its own group. */
+export function narrowRoster(roster: Roster, scope: RosterScope): Roster {
+  switch (scope.kind) {
+    case 'session':
+      return roster;
+    case 'group':
+      return { groups: roster.groups.filter(group => group.id === scope.groupId) };
+    case 'room':
+      return {
+        groups: roster.groups
+          .map(group => ({ ...group, rooms: group.rooms.filter(room => room.id === scope.roomId) }))
+          .filter(group => group.rooms.length > 0),
+      };
+  }
 }

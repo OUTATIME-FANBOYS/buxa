@@ -129,7 +129,9 @@ describe.skipIf(!url)('registration in Postgres: camps are isolated', () => {
     );
     expect(seenByA.rowCount).toBe(0);
     const placesSeenByA = await withOrg(pool, campA.userId, campA.orgId, db =>
-      db.query<{ id: string }>('SELECT id FROM registration_classes WHERE class_id = $1', [campB.classes.climbing]),
+      db.query<{ id: string }>('SELECT id FROM registration_classes WHERE class_meeting_id = $1', [
+        campB.classes.climbing,
+      ]),
     );
     expect(placesSeenByA.rowCount).toBe(0);
   });

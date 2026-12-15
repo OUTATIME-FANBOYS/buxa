@@ -16,15 +16,19 @@ type SortKey = 'title' | 'status' | 'priority' | 'assignee' | 'due';
 /** No sort yet (`null`), or one column in one direction: the two can only be set together. */
 type Sort = { key: SortKey; dir: 1 | -1 } | null;
 
+/**
+ * A table of tasks. `isReadOnly` is asked per task, because the list can span projects (My tasks), and the person may change some of
+ * them and not others. A read-only task has its done box disabled.
+ */
 export function ListView({
   tasks,
   projects,
-  readOnly,
+  isReadOnly,
   showProject = false,
 }: {
   tasks: Task[];
   projects: Project[];
-  readOnly: boolean;
+  isReadOnly: (task: Task) => boolean;
   showProject?: boolean;
 }) {
   const { actions, userById, kindOf } = useStore();
@@ -97,7 +101,7 @@ export function ListView({
                 <td className="c-check">
                   <Checkbox
                     isSelected={kind === 'done'}
-                    isDisabled={readOnly || !done}
+                    isDisabled={isReadOnly(t) || !done}
                     onChange={() => {
                       const to = kind === 'done' ? first : done;
                       if (to) {

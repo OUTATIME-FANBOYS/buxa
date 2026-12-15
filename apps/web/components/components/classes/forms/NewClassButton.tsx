@@ -20,7 +20,7 @@ export function NewClassButton({
 }) {
   return (
     <DialogActionButton
-      trigger={{ variant: 'glass', size: 'sm', icon: 'plus', children: 'New class' }}
+      trigger={{ variant: 'primary', size: 'sm', icon: 'plus', children: 'New class' }}
       shell="form"
       title="New class"
       formId={FORM_ID}

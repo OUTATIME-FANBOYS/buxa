@@ -1,19 +1,25 @@
 import {
+  ageFits,
   can,
   decideAssignment,
   describeAssignmentRefusal,
   type Actor,
+  type AssignmentDecision,
   type AssignmentOptions,
   type AssignmentRefusal,
+  type AssignRole,
 } from '@buxa/domain';
 import type { AssignInput, Assignment, Group, GroupInput, Room, RoomInput, UnassignInput } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
 import type { AssignRequest, GroupRepository, Unassigned } from './GroupRepository';
 import {
+  SessionUndatedError,
   isAssignmentConflict,
   isAssignmentRefused,
   isCapacityBelowPlaced,
+  isGroupInUse,
   isGroupNotFound,
+  isRoomInUse,
   isNameTaken,
   isNotAssigned,
   isPersonNotFound,
@@ -30,6 +36,19 @@ export interface GroupFailure {
 }
 
 export type GroupOutcome<T> = { ok: true; value: T } | { ok: false; failure: GroupFailure };
+
+/** One person's place in a dry run: the role they would be placed as, and the decision the real placement would reach. */
+export interface PlacementPreviewItem {
+  personId: string;
+  role: AssignRole;
+  decision: AssignmentDecision;
+}
+
+/** What a dry run of a placement says: each person's decision in order, and whether this viewer may override a ratio refusal. */
+export interface PlacementPreview {
+  items: PlacementPreviewItem[];
+  canOverride: boolean;
+}
 
 export interface GroupServiceDeps {
   repo: GroupRepository;
@@ -48,10 +67,28 @@ export interface GroupService {
   updateGroup(actor: Actor, groupId: string, input: GroupInput): Promise<GroupOutcome<Group>>;
   createRoom(actor: Actor, sessionId: string, input: RoomInput): Promise<GroupOutcome<Room>>;
   updateRoom(actor: Actor, roomId: string, input: RoomInput): Promise<GroupOutcome<Room>>;
+  /** Deletes a group no assignment refers to. Refused with `group_in_use` otherwise, so an ended placement's history stays whole. */
+  deleteGroup(actor: Actor, groupId: string): Promise<GroupOutcome<void>>;
+  /** Deletes a room no assignment refers to. Refused with `room_in_use` otherwise. */
+  deleteRoom(actor: Actor, roomId: string): Promise<GroupOutcome<void>>;
   /** Places a person, or moves them within the session. Every rule runs; a refusal comes back with its reason. */
   assign(actor: Actor, input: AssignInput): Promise<GroupOutcome<Assignment>>;
   /** Ends a person's active placement in the session. Refused with `not_assigned` when there is none. Needs classes:manage. */
   unassign(actor: Actor, input: UnassignInput): Promise<GroupOutcome<Unassigned>>;
+  /**
+   * The dry run of `assign` for several people into one group and room: the same rule and order, no lock, no write. Needs
+   * classes:manage, as placing does. The role is passed in: the caller reads it from the person's record.
+   */
+  previewPlacements(actor: Actor, input: PlacementPreviewInput): Promise<GroupOutcome<PlacementPreview>>;
+  /** The ids of the groups whose age range fits every camper in `camperIds` on the session's first day. Needs classes:manage. */
+  groupsFittingAges(actor: Actor, sessionId: string, camperIds: readonly string[]): Promise<GroupOutcome<string[]>>;
+}
+
+export interface PlacementPreviewInput {
+  sessionId: string;
+  groupId: string;
+  roomId: string;
+  placements: { personId: string; role: AssignRole }[];
 }
 
 export function createGroupService({ repo }: GroupServiceDeps): GroupService {
@@ -98,6 +135,18 @@ export function createGroupService({ repo }: GroupServiceDeps): GroupService {
       return attempt(() => repo.updateRoom(actor, roomId, input));
     },
 
+    async deleteGroup(actor, groupId) {
+      assertAllowed(actor, 'classes:manage');
+
+      return attempt(() => repo.deleteGroup(actor, groupId));
+    },
+
+    async deleteRoom(actor, roomId) {
+      assertAllowed(actor, 'classes:manage');
+
+      return attempt(() => repo.deleteRoom(actor, roomId));
+    },
+
     async assign(actor, input) {
       assertAllowed(actor, 'classes:manage');
       const request: AssignRequest = {
@@ -115,6 +164,53 @@ export function createGroupService({ repo }: GroupServiceDeps): GroupService {
       assertAllowed(actor, 'classes:manage');
 
       return attempt(() => repo.unassign(actor, { sessionId: input.sessionId, personId: input.personId }));
+    },
+
+    async previewPlacements(actor, input) {
+      assertAllowed(actor, 'classes:manage');
+      const canOverride = can(actor, 'attendance:override');
+      const requests: AssignRequest[] = input.placements.map(p => ({
+        sessionId: input.sessionId,
+        personId: p.personId,
+        role: p.role,
+        groupId: input.groupId,
+        roomId: input.roomId,
+      }));
+
+      return attempt(async () => {
+        // No override here: the preview says what happens without one. A ratio refusal then tells the screen to ask for a reason.
+        const decisions = await repo.previewPlacements(actor, input.sessionId, requests, facts =>
+          decideAssignment(facts, { override: null, actorCanOverride: canOverride }),
+        );
+
+        return {
+          canOverride,
+          items: input.placements.map((p, i) => ({ personId: p.personId, role: p.role, decision: decisions[i] })),
+        };
+      });
+    },
+
+    async groupsFittingAges(actor, sessionId, camperIds) {
+      assertAllowed(actor, 'classes:manage');
+
+      return attempt(async () => {
+        const dates = await repo.placementDates(actor, sessionId, camperIds);
+        const startsOn = dates.startsOn;
+        if (startsOn === null) {
+          throw new SessionUndatedError();
+        }
+        const groups = await repo.listGroups(actor.userId, actor.orgId, sessionId);
+
+        return groups
+          .filter(g =>
+            camperIds.every(id => {
+              const dateOfBirth = dates.dates.find(d => d.personId === id)?.dateOfBirth ?? null;
+
+              return ageFits(g.ageRange, dateOfBirth, startsOn);
+            }),
+          )
+          .map(g => g.id);
+      });
     },
   };
 }
@@ -163,6 +259,20 @@ function failureOf(error: unknown): GroupFailure | null {
   }
   if (isRoomNotFound(error)) {
     return { reason: 'room_not_found', message: 'That room no longer exists.' };
+  }
+  if (isGroupInUse(error)) {
+    return {
+      reason: 'group_in_use',
+      message:
+        'This group has people placed in it, now or before. It cannot be deleted; delete it only when it was never used.',
+    };
+  }
+  if (isRoomInUse(error)) {
+    return {
+      reason: 'room_in_use',
+      message:
+        'This room has people placed in it, now or before. It cannot be deleted; delete it only when it was never used.',
+    };
   }
   if (isPersonNotFound(error)) {
     return { reason: 'person_not_found', message: 'That person does not exist in this camp.' };

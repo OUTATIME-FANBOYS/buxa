@@ -52,6 +52,7 @@ import {
   updateColumnRow,
   updateTaskRow,
 } from './PgKanbanWrites';
+import { addChildMention, readChildMentions, removeChildMention } from './PgKanbanChildMentions';
 import { BoardNotFoundError, ColumnNotFoundError } from './errors';
 
 /**
@@ -71,6 +72,18 @@ export class PgKanbanRepository implements KanbanRepository {
 
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]> {
     return withOrg(this.pool, userId, orgId, db => readTasks(db, boardId));
+  }
+
+  listTaskChildMentions(userId: string, orgId: string, boardId: string) {
+    return withOrg(this.pool, userId, orgId, db => readChildMentions(db, boardId));
+  }
+
+  addTaskChildMention(actor: Actor, taskId: string, personId: string): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => addChildMention(db, actor, taskId, personId));
+  }
+
+  removeTaskChildMention(actor: Actor, taskId: string, personId: string): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => removeChildMention(db, actor, taskId, personId));
   }
 
   listActivity(userId: string, orgId: string, boardId: string): Promise<ActivityItem[]> {

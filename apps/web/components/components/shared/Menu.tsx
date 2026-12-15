@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Button, Icon } from '@/components/atoms';
+import { Button, Icon, type ButtonSize, type ButtonVariant } from '@/components/atoms';
 import { Popover } from './Popover';
 
 /**
@@ -23,6 +23,18 @@ export interface MenuItem {
 }
 
 const isItem = (x: MenuItem | false | null): x is MenuItem => !!x;
+
+/**
+ * The icon in a row, in a fixed 16px slot. Glyphs differ in their own width (a pencil is narrower than a calendar), so without the
+ * slot the label would start at a different x in each row.
+ */
+function MenuIcon({ name }: { name: string }) {
+  return (
+    <span className="buxa:inline-flex buxa:h-[16px] buxa:w-[16px] buxa:shrink-0 buxa:items-center buxa:justify-center">
+      <Icon name={name} size={15} />
+    </span>
+  );
+}
 
 // A menu row. Rows are buttons (or links) that carry the shared button styles, so every override they need is forced (!).
 const ROW =
@@ -64,7 +76,7 @@ function SubMenu({ item, onChosen }: { item: MenuItem & { submenu: MenuItem[] };
         className={`menu-sub-trigger ${ROW}`}
         onClick={() => setOpen(o => !o)}
       >
-        {item.icon && <Icon name={item.icon} size={15} />}
+        {item.icon && <MenuIcon name={item.icon} />}
         <span>{item.label}</span>
         <Icon
           name="right"
@@ -122,9 +134,17 @@ export function Menu({
   header,
   search,
   footer = [],
+  triggerVariant = 'secondary',
+  triggerSize = 'md',
+  iconOnly = true,
 }: {
   label: string;
   trigger: ReactNode;
+  /** The trigger is a round icon button by default. Set false for a text trigger, such as "Roster" with its chevron. */
+  iconOnly?: boolean;
+  /** The trigger's button style: a table row's ⋯ uses the glass variant to match the buttons beside it. */
+  triggerVariant?: ButtonVariant;
+  triggerSize?: ButtonSize;
   items: (MenuItem | false | null)[];
   align?: 'start' | 'end';
   /** Extra classes for the round trigger button. */
@@ -201,7 +221,7 @@ export function Menu({
     }
     const content = (
       <>
-        {it.icon && <Icon name={it.icon} size={15} />}
+        {it.icon && <MenuIcon name={it.icon} />}
         <span>{it.label}</span>
         {it.checked && <Icon name="check" size={14} className={`menu-check ${CHECK}`} />}
       </>
@@ -247,7 +267,9 @@ export function Menu({
       {/* onPress stops the press from reaching a card or row the menu sits in, as the old stopPropagation did. */}
       <Button
         ref={btn}
-        iconOnly
+        iconOnly={iconOnly}
+        variant={triggerVariant}
+        size={triggerSize}
         className={className}
         aria-label={label}
         aria-haspopup="menu"

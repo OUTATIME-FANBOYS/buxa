@@ -27,21 +27,22 @@ A plain-words summary of the change requests the owner has made for the Buxa cam
 | Owner check: phone check-in timing on iPhone and Android            | Planned, after phase 4 | #98 (evidence PRs #186, #193)  |
 | Owner check: signed-in walkthrough on the production build          | Planned, after phase 4 | #100                           |
 
-## High (11)
+## High (12)
 
-| Request                                                                        | Status      | Tracked in                             |
-| ------------------------------------------------------------------------------ | ----------- | -------------------------------------- |
-| Camp archive and delete, with two warnings; archived camps can still be viewed | Planned     | #247                                   |
-| Owner sees and can do everything in the kanban                                 | Done        | Not tracked yet (#252)                 |
-| Home dashboard like the reference: stat cards, charts, next sessions           | Done        | #236, PR #219                          |
-| Dark theme with a coral accent                                                 | Done        | #229, PR #211                          |
-| Light and dark sign-in backgrounds                                             | Done        | Not tracked yet (#253)                 |
-| Button redesign with HeroUI and Tailwind, thinner headers, round icon buttons  | In progress | #243                                   |
-| Code clean-up: braces, spacing, lint rules, comments, types instead of `any`   | Done        | #239, PR #222 (comments partly done)   |
-| Docs review: app READMEs with diagrams                                         | Done        | #239, PR #222                          |
-| PNG previews for the diagrams in the READMEs                                   | Planned     | #245                                   |
-| CI: umbrella Verify build job, scoped CI, deploys only after verify            | Done        | #107, #228, #231, #232, PRs #213, #215 |
-| Recurring events, public class pages and iCal feed (phase 2)                   | Planned     | #248                                   |
+| Request                                                                                                              | Status      | Tracked in                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------ |
+| Camp archive and delete, with two warnings; archived camps can still be viewed                                       | Planned     | #247                                       |
+| Owner sees and can do everything in the kanban                                                                       | Done        | Not tracked yet (#252)                     |
+| Home dashboard like the reference: stat cards, charts, next sessions                                                 | Done        | #236, PR #219                              |
+| Dark theme with a coral accent                                                                                       | Done        | #229, PR #211                              |
+| Light and dark sign-in backgrounds                                                                                   | Done        | Not tracked yet (#253)                     |
+| Button redesign with HeroUI and Tailwind, thinner headers, round icon buttons                                        | In progress | #243                                       |
+| Code clean-up: braces, spacing, lint rules, comments, types instead of `any`                                         | Done        | #239, PR #222 (comments partly done)       |
+| Docs review: app READMEs with diagrams                                                                               | Done        | #239, PR #222                              |
+| PNG previews for the diagrams in the READMEs                                                                         | Planned     | #245                                       |
+| CI: umbrella Verify build job, scoped CI, deploys only after verify                                                  | Done        | #107, #228, #231, #232, PRs #213, #215     |
+| Children's data kept out of the camp assistant; task text naming a child is hidden from viewers without child access | In progress | PR #511, plan in docs/assistant-privacy.md |
+| Recurring events, public class pages and iCal feed (phase 2)                                                         | Planned     | #248                                       |
 
 ## Medium (15)
 

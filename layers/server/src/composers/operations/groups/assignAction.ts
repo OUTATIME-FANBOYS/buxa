@@ -1,11 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import type { AssignInput } from '@buxa/contracts';
-import { isUuid, type Actor } from '@buxa/domain';
-import { assignPath } from '@buxa/shared/config/routes';
+import { briefRefusal, isUuid, type AssignRole } from '@buxa/domain';
+import { placementPath } from '@buxa/shared/config/routes';
 import {
   assignInputsForm,
+  chosenPersonIds,
   failure,
   field,
   ratioKey,
@@ -18,19 +18,22 @@ import {
 import { getRuntime } from '../../../shared/runtime';
 import { currentActor } from '../../admin/people/camp';
 import { expectedFailure, NO_CAMP } from '../../admin/people/failures';
-import { loadSessionGroups } from './loadGroupsPage';
+import { NOT_PLACEABLE, placementPeople } from './placements';
 
-/** One person the service refused, with the reason in plain words. */
+/** One person the placement did not reach: their name, the full sentence (shown alone), and a short clause for a partial result. */
 interface Refusal {
   personId: string;
+  name: string;
   reason: string;
   message: string;
+  brief: string;
 }
 
 /**
- * Places the chosen people in one group and room, one at a time. Each placement is checked on its own by the service (capacity, age,
- * ratio, room use), and no transaction spans them: a person placed before another is refused stays placed. The state names each
- * refused person and the reason. A ratio refusal also carries the ratio key, so the form can offer the admin's override for those people.
+ * Places the chosen people in one group and room, one at a time. Each person's role comes from their record, not the form. Each
+ * placement is checked on its own by the service (capacity, age, ratio, room use), and no transaction spans them: a person placed
+ * before another is refused stays placed. The state names each refused person and the reason, and says how many were placed. A
+ * ratio refusal also carries the ratio key, so the dialog asks an admin for the override reason.
  */
 export async function assignAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   const actor = await currentActor();
@@ -41,27 +44,54 @@ export async function assignAction(_previous: ActionState, form: FormData): Prom
   if (!isUuid(sessionId)) {
     return failure('That session no longer exists.');
   }
-  const parsed = assignInputsForm(form);
-  if (!parsed.ok) {
-    return parsed.state;
-  }
+  const personIds = chosenPersonIds(form);
 
   const placed: string[] = [];
   const refused: Refusal[] = [];
   try {
+    const people = await placementPeople(actor, personIds);
+    const roles = new Map<string, AssignRole>();
+    for (const personId of personIds) {
+      const person = people.get(personId);
+      if (person?.role) {
+        roles.set(personId, person.role);
+      } else {
+        refused.push({
+          personId,
+          name: person?.name ?? 'A person',
+          reason: 'role_missing',
+          message: NOT_PLACEABLE,
+          brief: 'they have no camper or staff role',
+        });
+      }
+    }
+
+    const parsed = assignInputsForm(form, roles);
+    if (!parsed.ok) {
+      return parsed.state;
+    }
     for (const input of parsed.data) {
+      const name = people.get(input.personId)?.name ?? 'A person';
       const outcome = await getRuntime().services.groups.assign(actor, input);
       if (outcome.ok) {
-        placed.push(outcome.value.personName);
+        placed.push(name);
       } else {
-        refused.push({ personId: input.personId, reason: outcome.failure.reason, message: outcome.failure.message });
+        refused.push({
+          personId: input.personId,
+          name,
+          reason: outcome.failure.reason,
+          message: outcome.failure.message,
+          brief: outcome.failure.refusal
+            ? briefRefusal(outcome.failure.refusal)
+            : outcome.failure.message.replace(/\.$/, ''),
+        });
       }
     }
   } catch (error) {
     return expectedFailure(error, 'Could not place this person.');
   } finally {
     if (placed.length > 0) {
-      revalidatePath(assignPath(sessionId));
+      revalidatePath(placementPath(sessionId));
     }
   }
 
@@ -69,27 +99,24 @@ export async function assignAction(_previous: ActionState, form: FormData): Prom
     return success(placed.length === 1 ? `${placed[0]} is placed.` : `${placed.length} people are placed.`);
   }
 
-  return failure(await refusalMessage(actor, sessionId, parsed.data, placed.length, refused), refusalErrors(refused));
+  return failure(placementSummary(personIds.length, placed.length, refused), refusalErrors(refused));
 }
 
-/** One refusal reads as its reason. Several name each person, after how many were placed. */
-async function refusalMessage(
-  actor: Actor,
-  sessionId: string,
-  inputs: readonly AssignInput[],
-  placedCount: number,
-  refused: readonly Refusal[],
-): Promise<string> {
-  if (inputs.length === 1 && refused[0]) {
-    return refused[0].message;
+/**
+ * One person not placed reads as their full sentence. Otherwise a partial result says how many were placed, then each person not
+ * placed and why: "Placed 2 of 3. Rhea could not be placed: below the minimum age."
+ */
+function placementSummary(total: number, placedCount: number, refused: readonly Refusal[]): string {
+  const first = refused[0];
+  if (total === 1 && first) {
+    return first.message;
   }
-  const names = await namesById(actor, sessionId);
-  const lines = refused.map(r => `${names.get(r.personId) ?? 'A person'}: ${r.message}`);
+  const head = placedCount > 0 ? [`Placed ${placedCount} of ${total}.`] : [];
 
-  return [placedCount > 0 ? `${placedCount} placed.` : null, ...lines].filter(Boolean).join(' ');
+  return [...head, ...refused.map(r => `${r.name} could not be placed: ${r.brief}.`)].join(' ');
 }
 
-/** Each refused person under their own key, and the first ratio refusal under the key the override pop-up reads. */
+/** Each person not placed under their own key, and the first ratio refusal under the key the dialog reads for the override. */
 function refusalErrors(refused: readonly Refusal[]): FieldErrors {
   const errors: FieldErrors = {};
   for (const r of refused) {
@@ -101,14 +128,4 @@ function refusalErrors(refused: readonly Refusal[]): FieldErrors {
   }
 
   return errors;
-}
-
-/** The session's people by id, for the names in a refusal. Empty when the session cannot be read; the refusal still says why. */
-async function namesById(actor: Actor, sessionId: string): Promise<Map<string, string>> {
-  const loaded = await loadSessionGroups(actor, sessionId);
-  if (!loaded.ok) {
-    return new Map();
-  }
-
-  return new Map([...loaded.value.campers, ...loaded.value.staff].map(p => [p.id, p.name] as const));
 }

@@ -44,10 +44,11 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
   },
   People: {
     viewer: ['people:read'],
-    staff: ['people:read', 'people:read_contact', 'people:create', 'people:update'],
+    staff: ['people:read', 'people:read_contact', 'people:read_child_details', 'people:create', 'people:update'],
     admin: [
       'people:read',
       'people:read_contact',
+      'people:read_child_details',
       'people:create',
       'people:update',
       'people:delete',
@@ -58,6 +59,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
     owner: [
       'people:read',
       'people:read_contact',
+      'people:read_child_details',
       'people:create',
       'people:update',
       'people:delete',

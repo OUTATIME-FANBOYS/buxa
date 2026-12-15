@@ -52,11 +52,33 @@ export function formatCampTime(instant: string, timeZone: string, clockFormat: C
   return clockFormat === '12h' ? clock12(hhmm) : hhmm;
 }
 
-/** Day and time, for example "13 Nov, 09:12" (24-hour) or "13 Nov, 9:12 AM" (12-hour). */
-export function formatCampDateTime(instant: string, timeZone: string, clockFormat: ClockFormat): string {
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' }).format(new Date(instant));
+/**
+ * Day and time, for example "13 Nov, 09:12" (24-hour) or "13 Nov, 9:12 AM" (12-hour). With `withYear`, the year comes first in the
+ * day, for example "8 Dec 2026, 14:05".
+ */
+export function formatCampDateTime(
+  instant: string,
+  timeZone: string,
+  clockFormat: ClockFormat,
+  options: { withYear?: boolean } = {},
+): string {
+  const day = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    day: 'numeric',
+    month: 'short',
+    ...(options.withYear ? { year: 'numeric' } : {}),
+  }).format(new Date(instant));
 
   return `${day}, ${formatCampTime(instant, timeZone, clockFormat)}`;
+}
+
+/** The zone's short name at that instant, for example "PST" or "GMT+11", to show next to a camp time. */
+export function formatCampZoneLabel(instant: string, timeZone: string): string {
+  return (
+    new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' })
+      .formatToParts(new Date(instant))
+      .find(p => p.type === 'timeZoneName')?.value ?? timeZone
+  );
 }
 
 /**

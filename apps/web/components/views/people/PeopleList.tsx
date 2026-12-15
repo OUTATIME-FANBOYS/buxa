@@ -38,7 +38,7 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
       <header className="page-head">
         <div className="page-title">
           <h1>People</h1>
-          <p className="muted">Children, families, instructors and staff who belong to the camp.</p>
+          <p className="muted">Children, families, teachers and staff who belong to the camp.</p>
         </div>
         {canAdd && tab === 'people' && (
           <div className="page-actions">

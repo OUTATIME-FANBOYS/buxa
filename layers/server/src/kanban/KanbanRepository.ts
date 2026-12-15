@@ -59,6 +59,16 @@ export interface KanbanRepository {
   setProjectMemberAccess(actor: Actor, boardId: string, personId: string, access: ProjectAccess): Promise<void>;
   /** The live tasks of one board with their subtasks and comments. An unknown board gives an empty list. */
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]>;
+  /** The camper @-mentions on the live tasks of one board, with each person's name. Only the service reads this; it decides what a viewer sees. */
+  listTaskChildMentions(
+    userId: string,
+    orgId: string,
+    boardId: string,
+  ): Promise<Array<{ taskId: string; personId: string; name: string }>>;
+  /** Records that a task names this person as a camper. Idempotent. Throws when the task or person is not in the camp. */
+  addTaskChildMention(actor: Actor, taskId: string, personId: string): Promise<void>;
+  /** Removes a camper mention from a task. Idempotent. */
+  removeTaskChildMention(actor: Actor, taskId: string, personId: string): Promise<void>;
   /** The board's activity, newest first. */
   listActivity(userId: string, orgId: string, boardId: string): Promise<ActivityItem[]>;
   /**

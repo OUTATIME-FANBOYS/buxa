@@ -12,7 +12,7 @@ vi.mock('next/link', () => ({
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 
-const nav = (current: 'groups' | 'assign') =>
+const nav = (current: 'groups' | 'placement') =>
   renderToStaticMarkup(<SessionNav sessionId={SESSION_ID} sessionName="Summer 1" current={current} />);
 
 /** The opening tag of the link with this text, so its class and aria-current can be checked. */
@@ -26,20 +26,20 @@ describe('the session tabs', () => {
   it('renders both tabs as buttons, not as plain text links', () => {
     const html = nav('groups');
 
-    for (const label of ['Groups and rooms', 'Assign people']) {
+    for (const label of ['Groups and rooms', 'Placement']) {
       expect(linkTag(html, label)).toMatch(/class="[^"]*\bbutton\b/);
     }
   });
 
   it('gives the active tab the filled primary look and aria-current="page"', () => {
-    const active = linkTag(nav('assign'), 'Assign people');
+    const active = linkTag(nav('placement'), 'Placement');
 
     expect(active).toContain('button--primary');
     expect(active).toContain('aria-current="page"');
   });
 
   it('keeps the other tab as a glass button with no aria-current', () => {
-    const other = linkTag(nav('assign'), 'Groups and rooms');
+    const other = linkTag(nav('placement'), 'Groups and rooms');
 
     expect(other).toContain('button--glass');
     expect(other).not.toContain('aria-current');
@@ -49,6 +49,6 @@ describe('the session tabs', () => {
     const html = nav('groups');
 
     expect(html).toContain(`href="/camp/sessions/${SESSION_ID}/groups"`);
-    expect(html).toContain(`href="/camp/sessions/${SESSION_ID}/assign"`);
+    expect(html).toContain(`href="/camp/sessions/${SESSION_ID}/placement"`);
   });
 });

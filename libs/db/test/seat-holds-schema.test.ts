@@ -39,13 +39,13 @@ describe.skipIf(!url)('seat holds: isolation and constraints', () => {
     await withOrg(pool, ownerA, orgA, async db => {
       const classId = (
         await db.query<{ id: string }>(
-          `INSERT INTO classes (org_id, name, age_min, age_max, default_capacity) VALUES ($1, 'Holds', 8, 12, 10) RETURNING id`,
+          `INSERT INTO sessions (org_id, name, age_min, age_max, default_capacity) VALUES ($1, 'Holds', 8, 12, 10) RETURNING id`,
           [orgA],
         )
       ).rows[0].id;
       sessionA = (
         await db.query<{ id: string }>(
-          `INSERT INTO sessions (org_id, class_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+          `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
            VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T12:00:00Z', 'Hall 1', 4, 8, 1) RETURNING id`,
           [orgA, classId],
         )
@@ -64,7 +64,7 @@ describe.skipIf(!url)('seat holds: isolation and constraints', () => {
       ).rows[0].id;
       holdA = (
         await db.query<{ id: string }>(
-          `INSERT INTO seat_holds (org_id, session_id, household_id, person_id, expires_at) VALUES ($1, $2, $3, $4, now() + interval '15 minutes') RETURNING id`,
+          `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, person_id, expires_at) VALUES ($1, $2, $3, $4, now() + interval '15 minutes') RETURNING id`,
           [orgA, sessionA, householdA, childA],
         )
       ).rows[0].id;
@@ -120,7 +120,7 @@ describe.skipIf(!url)('seat holds: isolation and constraints', () => {
     await expect(
       withOrg(pool, ownerB, orgB, async db =>
         db.query(
-          `INSERT INTO seat_holds (org_id, session_id, household_id, expires_at) VALUES ($1, $2, $3, now() + interval '15 minutes')`,
+          `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, expires_at) VALUES ($1, $2, $3, now() + interval '15 minutes')`,
           [orgA, sessionA, householdA],
         ),
       ),
@@ -138,7 +138,7 @@ describe.skipIf(!url)('seat holds: isolation and constraints', () => {
     await expect(
       withOrg(pool, ownerA, orgA, async db =>
         db.query(
-          `INSERT INTO seat_holds (org_id, session_id, household_id, expires_at, released_at) VALUES ($1, $2, $3, now(), now())`,
+          `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, expires_at, released_at) VALUES ($1, $2, $3, now(), now())`,
           [orgA, sessionA, householdA],
         ),
       ),

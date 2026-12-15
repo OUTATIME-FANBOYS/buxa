@@ -64,7 +64,7 @@ async function unreleasedHoldCount(fx: ClassFixture, orgId: string, sessionId: s
     async db =>
       (
         await db.query<{ n: number }>(
-          `SELECT count(*)::int AS n FROM seat_holds WHERE session_id = $1 AND released_at IS NULL`,
+          `SELECT count(*)::int AS n FROM seat_holds WHERE class_meeting_id = $1 AND released_at IS NULL`,
           [sessionId],
         )
       ).rows[0].n,
@@ -404,7 +404,7 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
     ).rejects.toThrow(/permission denied/);
     await expect(
       withOrg(pool, actor.userId, fx.orgA, db =>
-        db.query(`UPDATE seat_holds SET session_id = $2 WHERE id = $1`, [live.id, cls.id]),
+        db.query(`UPDATE seat_holds SET class_meeting_id = $2 WHERE id = $1`, [live.id, cls.id]),
       ),
     ).rejects.toThrow(/permission denied/);
   });

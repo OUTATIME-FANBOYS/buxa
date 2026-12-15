@@ -27,7 +27,16 @@ function Refusal({ state, announce }: { state: ActionState; announce: 'alert' | 
 }
 
 export type ServerActionButtonProps =
-  | { variant: 'deleteClass'; seriesId: string; sessionId: string; className: string }
+  | {
+      variant: 'deleteClass';
+      seriesId: string;
+      sessionId: string;
+      className: string;
+      /** The menu opens the confirmation directly, so the dialog starts open and the trigger is not shown. */
+      initialOpen?: boolean;
+      onClose?: () => void;
+      hideTrigger?: boolean;
+    }
   | { variant: 'cancelDay'; occurrenceId: string; sessionId: string; dayLabel: string }
   | { variant: 'unassign'; sessionId: string; personId: string; personName: string; groupName: string };
 
@@ -47,7 +56,14 @@ export function ServerActionButton(props: ServerActionButtonProps) {
 }
 
 /** Deletes a class after a confirmation. A class with enrolments is refused by the server, and the reason shows in the dialog. */
-function DeleteClass({ seriesId, sessionId, className }: Extract<ServerActionButtonProps, { variant: 'deleteClass' }>) {
+function DeleteClass({
+  seriesId,
+  sessionId,
+  className,
+  initialOpen,
+  onClose,
+  hideTrigger,
+}: Extract<ServerActionButtonProps, { variant: 'deleteClass' }>) {
   const trigger: DialogActionTrigger = {
     variant: 'glass-danger',
     size: 'sm',
@@ -59,6 +75,9 @@ function DeleteClass({ seriesId, sessionId, className }: Extract<ServerActionBut
 
   return (
     <DialogActionButton
+      initialOpen={initialOpen}
+      onClose={onClose}
+      hideTrigger={hideTrigger}
       trigger={trigger}
       shell="server"
       formId="delete-class-form"

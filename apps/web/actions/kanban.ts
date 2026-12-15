@@ -27,6 +27,8 @@ import {
 import { loadBoards as loadBoardsImpl } from '@buxa/server/composers/operations/kanban/loadBoards';
 import { loadCampPeople as loadCampPeopleImpl } from '@buxa/server/composers/operations/kanban/loadCampPeople';
 import { loadBoard as loadBoardImpl } from '@buxa/server/composers/operations/kanban/loadBoard';
+import { generateProjectSummaryAction as generateProjectSummaryActionImpl } from '@buxa/server/composers/operations/projectSummary/summaryActions';
+import { loadProjectSummaries as loadProjectSummariesImpl } from '@buxa/server/composers/operations/projectSummary/loadProjectSummaries';
 import { loadActivity as loadActivityImpl } from '@buxa/server/composers/operations/kanban/loadActivity';
 import { loadBoardChanges as loadBoardChangesImpl } from '@buxa/server/composers/operations/kanban/loadBoardChanges';
 import {
@@ -137,4 +139,14 @@ export async function addSubtaskAction(...args: Parameters<typeof addSubtaskActi
 
 export async function toggleSubtaskAction(...args: Parameters<typeof toggleSubtaskActionImpl>) {
   return toggleSubtaskActionImpl(...args);
+}
+
+/** Writes a fresh summary of a project (the summary agent). Any person who can see the project may ask. */
+export async function generateProjectSummaryAction(...args: Parameters<typeof generateProjectSummaryActionImpl>) {
+  return generateProjectSummaryActionImpl(...args);
+}
+
+/** The project's stored summaries, newest first. */
+export async function loadProjectSummaries(...args: Parameters<typeof loadProjectSummariesImpl>) {
+  return loadProjectSummariesImpl(...args);
 }

@@ -15,12 +15,12 @@ describe.skipIf(!url)('session delete guard (migration 0035)', () => {
   let owner = '';
 
   const newSession = async (name: string): Promise<string> =>
-    (await pool.query<{ id: string }>(`INSERT INTO classes (org_id, name) VALUES ($1, $2) RETURNING id`, [org, name]))
+    (await pool.query<{ id: string }>(`INSERT INTO sessions (org_id, name) VALUES ($1, $2) RETURNING id`, [org, name]))
       .rows[0].id;
 
   const addClass = async (sessionId: string): Promise<void> => {
     await pool.query(
-      `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, 'Robotics', 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)`,
       [org, sessionId],
     );
@@ -31,7 +31,7 @@ describe.skipIf(!url)('session delete guard (migration 0035)', () => {
     withOrg(pool, userId, org, db => db.query('SELECT buxa_delete_session_v2($1, $2)', [org, sessionId]));
 
   const countSessions = async (sessionId: string): Promise<number> =>
-    (await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM classes WHERE id = $1`, [sessionId])).rows[0].n;
+    (await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM sessions WHERE id = $1`, [sessionId])).rows[0].n;
 
   beforeAll(async () => {
     await migrate(pool);
@@ -50,7 +50,7 @@ describe.skipIf(!url)('session delete guard (migration 0035)', () => {
   it('refuses a direct delete of a session that holds a class, and keeps the class', async () => {
     const sessionId = await newSession('Direct delete');
     await addClass(sessionId);
-    await expect(pool.query('DELETE FROM classes WHERE id = $1', [sessionId])).rejects.toMatchObject({
+    await expect(pool.query('DELETE FROM sessions WHERE id = $1', [sessionId])).rejects.toMatchObject({
       code: '23503',
       constraint: 'classes_has_classes',
     });
@@ -86,10 +86,12 @@ describe.skipIf(!url)('session delete guard (migration 0035)', () => {
       ])
     ).rows[0].id;
     const sessionId = (
-      await pool.query<{ id: string }>(`INSERT INTO classes (org_id, name) VALUES ($1, 'Cascade') RETURNING id`, [camp])
+      await pool.query<{ id: string }>(`INSERT INTO sessions (org_id, name) VALUES ($1, 'Cascade') RETURNING id`, [
+        camp,
+      ])
     ).rows[0].id;
     await pool.query(
-      `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, 'Robotics', 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)`,
       [camp, sessionId],
     );

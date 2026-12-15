@@ -55,7 +55,7 @@ function translateSessionError(error: unknown): unknown {
  * inside the transaction; the publish copy checks again when it writes the live rows.
  */
 async function requireSessionsInCamp(db: Db, sessionIds: readonly string[]): Promise<void> {
-  const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM classes WHERE id = ANY($1::uuid[])', [
+  const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM sessions WHERE id = ANY($1::uuid[])', [
     [...sessionIds],
   ]);
   if (rows[0].n !== new Set(sessionIds).size) {
@@ -240,7 +240,7 @@ export async function insertRegistrationInTx(
   // submission that names it is refused. A session that is archived by archived_at alone (an older release) is closed too.
   const sessions = await db.query<{ id: string; closed: boolean }>(
     `SELECT c.id, (c.status <> 'live' OR c.archived_at IS NOT NULL) AS closed
-       FROM classes c
+       FROM sessions c
       WHERE c.org_id = $1 AND c.id = ANY($2::uuid[])`,
     [actor.orgId, rows[0].session_ids],
   );

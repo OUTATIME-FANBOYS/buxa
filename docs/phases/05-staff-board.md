@@ -18,7 +18,7 @@ Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 5, not in 
 4. **No real personal data in tasks** until the privacy review is complete. Tasks must not hold children's names or medical notes (guidance shown in the task form).
 5. **Projects work like Trello boards.** A project is private by default. The person who creates it picks the people who can see it, and they can add or remove members later.
 6. **Who sees what.** Owners see the projects they have the board permission for. Admins see every project in the camp. Staff and viewers see only the projects they are members of.
-7. **Outside people can be members.** A member may be someone who is not yet in the camp. Adding them creates a login for them. The flow for outside people (for example a participant flow) is decided later, but the project model must allow it.
+7. **Outside people can be members.** A member may be someone who is not yet in the camp. Inviting them creates their person record and an invite email (expires in 7 days, works once). They sign up with the invite's email address (no login is created by the invite), then open the invite link, which links their login to the person and adds the project membership. The flow for outside people (for example a participant flow) is decided later, but the project model must allow it.
 8. **Concurrent edits are refused, not merged.** Each task has a version. A save from a stale version is refused, and the person reloads. The board refreshes in the background when something changes.
 
 ## Acceptance criteria
@@ -49,6 +49,8 @@ Rules:
 4. **Everything is audited.** Each action records the person and the assistant as the actor, with the request and the approval.
 5. **Prompt input is untrusted.** Text in a task, a camp name or a form answer can contain instructions. The assistant treats it as data, and an instruction inside data never changes what it is allowed to do.
 6. **A kill switch per camp.** The owner can turn the assistant off for the camp.
+
+Status of rule 3 (2026-12-10): not yet true for task text. A task can name a child today, and the assistant can read that text. The hiding rule, mentions and the leak test are in progress on the camp assistant branch, with the flag off. The step-by-step checklist is in `docs/assistant-privacy.md`.
 
 Acceptance: an admin can create a camp and a class by conversation, with a confirmation step before anything is saved; a teacher asking to create a class is refused and the refusal is audited; a guardian's contact details never appear in any request to the provider.
 
