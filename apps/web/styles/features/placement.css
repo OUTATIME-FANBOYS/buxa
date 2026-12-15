@@ -267,3 +267,70 @@
     grid-column: auto;
   }
 }
+
+/* Place dialog: the group choice as cards, the chosen one outlined in the accent. */
+
+.group-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.group-option--chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.placement-dialog__note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* Auto-place preview: the group cards and the review notes. */
+
+.plan-group-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+
+.plan-group-card__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-group-card__line,
+.plan-group-card__names {
+  margin: 0;
+}
+
+.review-note {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-2);
+  background: var(--warn-soft);
+}
+
+.review-note__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.review-note__body {
+  margin: 0;
+}

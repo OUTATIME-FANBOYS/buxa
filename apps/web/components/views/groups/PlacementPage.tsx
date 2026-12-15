@@ -52,6 +52,7 @@ export async function PlacementPage({ sessionId }: { sessionId: string }) {
         <AutoPlaceButton
           sessionId={session.id}
           campers={unplaced}
+          groups={groups}
           label={`Auto-place ${unplaced.length} ${unplaced.length === 1 ? 'camper' : 'campers'}`}
           variant="primary"
         />

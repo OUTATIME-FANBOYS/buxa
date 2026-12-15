@@ -137,9 +137,9 @@ export function AssignPopUp({
   return (
     <FormPopUp
       title={title}
-      intro="Choose the people, a group and a room for this session. Capacity, age, the staff ratio and room use are checked for each person."
+      intro="Pick a group and check the room. The checks below run before anyone is placed."
       formId={FORM_ID}
-      submitLabel="Place"
+      submitLabel={submitLabelFor(personIds, campers)}
       pendingLabel="Placing..."
       submitIcon="user-plus"
       pending={pending}
@@ -232,6 +232,10 @@ export function AssignPopUp({
               </label>
             )}
             <FormRefusal state={state} />
+            <p className="muted placement-dialog__note">
+              If a check fails, the dialog shows which one and asks for an override reason, only for that person.
+              Overrides are audited.
+            </p>
           </>
         )}
       </form>
@@ -248,6 +252,19 @@ function titleFor(personIds: readonly string[], campers: ReadonlySet<string>): s
   const noun = allCampers ? 'camper' : 'person';
 
   return `Place ${personIds.length} ${personIds.length === 1 ? noun : `${noun === 'camper' ? 'campers' : 'people'}`}`;
+}
+
+/** The submit label: "Place 3 campers", "Place 1 camper", or plain "Place" before anyone is chosen. */
+function submitLabelFor(personIds: readonly string[], campers: ReadonlySet<string>): string {
+  if (personIds.length === 0) {
+    return 'Place';
+  }
+  const allCampers = personIds.every(id => campers.has(id));
+  if (personIds.length === 1) {
+    return allCampers ? 'Place 1 camper' : 'Place 1 person';
+  }
+
+  return `Place ${personIds.length} ${allCampers ? 'campers' : 'people'}`;
 }
 
 /**
@@ -304,7 +321,7 @@ function GroupChoice({
         <ul className="stack buxa:list-none buxa:p-0 buxa:m-0">
           {offered.map(group => (
             <li key={group.id}>
-              <label className="buxa:flex buxa:flex-wrap buxa:items-center buxa:gap-[var(--s2)] buxa:cursor-pointer">
+              <label className={`group-option${chosenId === group.id ? ' group-option--chosen' : ''}`}>
                 <input
                   type="radio"
                   name="groupId"
