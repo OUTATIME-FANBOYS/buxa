@@ -351,3 +351,35 @@
   font-weight: 600;
   padding: 0 var(--s1);
 }
+
+/* Auto-place, nothing fits: one card per reason, with its count, what it means, the action, and the names behind it. */
+.nothing-fits {
+  display: grid;
+  gap: var(--s3);
+}
+.nothing-fits__card {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+.nothing-fits__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.nothing-fits__body,
+.nothing-fits__note {
+  margin: 0;
+}
+.nothing-fits__names summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.nothing-fits__names ul {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s4);
+}

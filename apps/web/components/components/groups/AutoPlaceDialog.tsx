@@ -7,6 +7,8 @@ import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { applyAutoPlacementAction, suggestAutoPlacementAction } from '@/actions/groups';
 import { FormPopUp } from '@/components/components';
 import { Button } from '@/components/atoms';
+import { groupsPath } from '@buxa/shared/config/routes';
+import { NothingFits } from './NothingFits';
 import { PlanGroupCard } from './PlanGroupCard';
 import { ReviewNote } from './ReviewNote';
 
@@ -76,10 +78,20 @@ export function AutoPlaceDialog({
     });
   }
 
+  const nothingFits = state?.ok === true && ready.length === 0 && notReady.length > 0;
+
   return (
     <FormPopUp
-      title={`Auto-place ${ready.length} ${ready.length === 1 ? 'camper' : 'campers'}`}
-      intro="Nothing is saved until you confirm. You can move anyone afterwards."
+      title={
+        nothingFits
+          ? 'Nothing to auto-place yet'
+          : `Auto-place ${ready.length} ${ready.length === 1 ? 'camper' : 'campers'}`
+      }
+      intro={
+        nothingFits
+          ? 'No camper can be placed with the groups you have. Nothing was changed.'
+          : 'Nothing is saved until you confirm. You can move anyone afterwards.'
+      }
       formId={FORM_ID}
       submitLabel={`Place ${ready.length} ${ready.length === 1 ? 'camper' : 'campers'}`}
       pendingLabel="Placing..."
@@ -103,6 +115,7 @@ export function AutoPlaceDialog({
           </p>
         )}
         {state?.ok && rows.length === 0 && <p className="muted">No campers to place.</p>}
+        {nothingFits && <NothingFits rows={notReady} groupsHref={groupsPath(sessionId)} />}
         {cards.map(card => (
           <PlanGroupCard
             key={card.groupId}
@@ -113,11 +126,12 @@ export function AutoPlaceDialog({
             names={card.names}
           />
         ))}
-        {notReady.map(row => (
-          <ReviewNote key={row.personId} name={row.name}>
-            {row.message}
-          </ReviewNote>
-        ))}
+        {!nothingFits &&
+          notReady.map(row => (
+            <ReviewNote key={row.personId} name={row.name}>
+              {row.message}
+            </ReviewNote>
+          ))}
         <p className="muted">
           Matched by age, then the group with the most space. Each camper goes to their group&apos;s room. Capacity, age
           and staff ratio are checked for each camper.

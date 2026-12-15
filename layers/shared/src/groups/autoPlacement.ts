@@ -14,7 +14,15 @@ export interface AutoPlacementRow {
   ready: boolean;
   /** Why the camper is not ready (empty when ready). */
   message: string;
+  /** The reason as a code, so the dialog can group campers who share it. Null when ready. */
+  reason: AutoPlaceReason | null;
 }
+
+/**
+ * Why a camper cannot be auto-placed yet: no group takes their age, no group or room has space, or a check on the suggested pairing
+ * failed (the same kinds the Place dialog checks, plus "other").
+ */
+export type AutoPlaceReason = 'no-group' | 'no-room' | 'age' | 'space' | 'ratio' | 'room' | 'other';
 
 export type AutoPlacementState = { ok: true; rows: AutoPlacementRow[] } | { ok: false; message: string };
 

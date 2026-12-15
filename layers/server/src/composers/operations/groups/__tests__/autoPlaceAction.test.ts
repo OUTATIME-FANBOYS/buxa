@@ -88,6 +88,7 @@ describe('suggestAutoPlacementAction', () => {
           roomName: 'Hall',
           ready: true,
           message: '',
+          reason: null,
         },
         {
           personId: GRACE,
@@ -98,6 +99,7 @@ describe('suggestAutoPlacementAction', () => {
           roomName: 'Hall',
           ready: true,
           message: '',
+          reason: null,
         },
       ],
     });
@@ -128,6 +130,7 @@ describe('suggestAutoPlacementAction', () => {
           roomName: null,
           ready: false,
           message: 'No group fits their age with space left.',
+          reason: 'no-group',
         },
       ],
     });
