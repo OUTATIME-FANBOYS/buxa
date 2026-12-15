@@ -86,6 +86,8 @@ describe('the camp settings page', () => {
       members: [],
       myRole: 'owner',
       readOnly: false,
+      canEditProject: () => true,
+      canManageBoards: true,
       userById: () => undefined,
       saveStatus: 'saved',
       sync: 'local',

@@ -36,6 +36,7 @@ import type { Repositories } from '../repositories';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
 import { InMemoryAssistantStore } from '../../assistant/InMemoryAssistantStore';
+import type { ProjectSummaryRepository } from '../../projectSummary/ProjectSummaryRepository';
 import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from '../../users/UserRepository';
 
 /** The first word of a full name is the first name, the rest the last name (migration 0017 does the same in SQL). */
@@ -440,6 +441,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
       kanban: new InMemoryKanbanRepository(),
       assistant: { drafts: this.assistantStore, killSwitch: this.assistantStore, audit: this.assistantStore },
+      projectSummaries: unavailableProjectSummaries,
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {
         findPublicSession: () => Promise.resolve(null),
@@ -474,6 +476,14 @@ export function camperIdsFor(
     )
     .map(p => p.id);
 }
+
+/** Project summaries are stored under the board's own visibility in Postgres (migration 0026); the in-memory store has none. */
+const unavailableProjectSummaries: ProjectSummaryRepository = {
+  readInput: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
+  isVisible: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
+  store: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
+  list: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
+};
 
 const unavailableSeatHolds: SeatHoldRepository = {
   placeHold: () => Promise.reject(new Error('Seat holds are only available on Postgres')),

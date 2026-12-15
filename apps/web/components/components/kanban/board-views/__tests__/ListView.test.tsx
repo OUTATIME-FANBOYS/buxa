@@ -26,13 +26,13 @@ describe('ListView', () => {
   });
 
   it('says there is nothing to show when no task matches', () => {
-    expect(renderToStaticMarkup(<ListView tasks={[]} projects={[board]} readOnly={false} />)).toContain(
+    expect(renderToStaticMarkup(<ListView tasks={[]} projects={[board]} isReadOnly={() => false} />)).toContain(
       'No tasks to show',
     );
   });
 
   it('lists each task as a row, with sortable column headers', () => {
-    const html = renderToStaticMarkup(<ListView tasks={tasks} projects={[board]} readOnly={false} />);
+    const html = renderToStaticMarkup(<ListView tasks={tasks} projects={[board]} isReadOnly={() => false} />);
     expect(html).toContain('<table');
     expect(html).toContain('aria-sort="none"');
     expect(html.match(/<tr[ >]/g)?.length).toBeGreaterThanOrEqual(3);
@@ -40,7 +40,9 @@ describe('ListView', () => {
   });
 
   it('makes the completion box read-only for read-only members', () => {
-    const html = renderToStaticMarkup(<ListView tasks={tasks.slice(0, 1)} projects={[board]} readOnly />);
+    const html = renderToStaticMarkup(
+      <ListView tasks={tasks.slice(0, 1)} projects={[board]} isReadOnly={() => true} />,
+    );
     expect(html).toContain('disabled=""');
   });
 });

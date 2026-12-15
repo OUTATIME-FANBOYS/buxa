@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { can } from '@buxa/domain';
+import { groupsPath } from '@buxa/shared/config/routes';
 import { Empty, PageHeader } from '@/components/components';
 import { AssignBoard } from '@/components/components/groups';
 import { currentActor, loadSessionGroups } from '@buxa/server/composers/index.server';
@@ -10,7 +12,7 @@ import { SessionNav } from './SessionNav';
  * Place button in the campers not placed yet card; a viewer sees the board only. Every rule (capacity, age, ratio, room use) runs on the server when a person is
  * placed, and a refusal is shown under the form.
  */
-export async function AssignPage({ sessionId }: { sessionId: string }) {
+export async function PlacementPage({ sessionId }: { sessionId: string }) {
   const actor = await currentActor();
   if (!actor) {
     notFound();
@@ -37,11 +39,17 @@ export async function AssignPage({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="page">
-      <SessionNav sessionId={session.id} sessionName={session.name} current="assign" />
-      <PageHeader title="Assign people" subtitle={`${session.name}. Each camper has one place in this session.`} />
+      <SessionNav sessionId={session.id} sessionName={session.name} current="placement" />
+      <PageHeader title="Placement" subtitle={`${session.name}. Each camper has one place in this session.`} />
       {!canManage && <p className="muted">Only staff can place or move people.</p>}
       {needsGroupsAndRooms && canManage && (
-        <p className="muted">Create at least one group and one room on the Groups and rooms page first.</p>
+        <p className="muted">
+          Set up at least one group and one room first on the{' '}
+          <Link className="link" href={groupsPath(session.id)}>
+            Groups and rooms page
+          </Link>
+          .
+        </p>
       )}
       <AssignBoard
         sessionId={session.id}

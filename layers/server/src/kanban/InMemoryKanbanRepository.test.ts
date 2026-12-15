@@ -14,6 +14,8 @@ kanbanRepositoryContract(() => {
   const adminId = randomUUID();
   const viewerId = randomUUID();
   const secondOwnerId = randomUUID();
+  const camperId = randomUUID();
+  repo.nameCamper(camperId, 'Mia Park');
   repo.addMember(orgA, actor.userId);
   repo.addMember(orgA, secondOwnerId, 'owner', 'Second owner');
   repo.addMember(orgA, memberId, 'staff', 'Staff member');
@@ -30,6 +32,7 @@ kanbanRepositoryContract(() => {
     admin: { userId: adminId, orgId: orgA, role: 'admin' as const },
     viewer: { userId: viewerId, orgId: orgA, role: 'viewer' as const },
     secondOwner: { userId: secondOwnerId, orgId: orgA, role: 'owner' as const },
+    camperId,
     close: () => Promise.resolve(),
   });
 });

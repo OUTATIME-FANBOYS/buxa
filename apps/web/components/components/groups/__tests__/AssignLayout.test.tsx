@@ -6,7 +6,11 @@ import { UiProvider } from '@buxa/middleware/providers/providers';
 import { ConfirmDialog } from '@/components/components';
 import { AssignBoard } from '../AssignBoard';
 
-vi.mock('@/actions/groups', () => ({ assignAction: vi.fn(), unassignAction: vi.fn() }));
+vi.mock('@/actions/groups', () => ({
+  assignAction: vi.fn(),
+  unassignAction: vi.fn(),
+  previewPlacementAction: vi.fn(() => Promise.resolve({ ok: true, fitGroupIds: [], canOverride: false, checks: null })),
+}));
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const HAWKS = '22222222-2222-4222-8222-222222222222';
@@ -21,6 +25,7 @@ const hawks: Group = {
   ageRange: { minAge: 8, maxAge: 12 },
   campers: 0,
   staff: 0,
+  lastRoomId: null,
 };
 const lodge: Room = { id: LODGE, sessionId: SESSION_ID, name: 'Lodge 1', location: 'North', capacity: 6, campers: 0 };
 

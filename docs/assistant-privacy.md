@@ -30,10 +30,10 @@ From the owner's decisions:
 | 1         | Exposure check: can real users or a real model provider reach the assistant?         | Done. No real provider in any code path (`runtime.ts` always builds the fake model). Real users: not verified for Vercel preview builds of this branch. |
 | 2         | Cursor binding: signed page cursors bound to person, camp, tool and filters          | Done in `c37dd66e`. HMAC-SHA256 under `ASSISTANT_CURSOR_KEY`. Unit and service tests.                                                                   |
 | 3         | Review `321ede4a..8dff647d` for unexpected changes                                   | Done. Two stray comments fixed in `c37dd66e`.                                                                                                           |
-| 4A        | Mentions: migration, the permission, and the shared hiding rule                      | Migration `0022_task_child_mentions.sql` and the permission are written. Hiding rule, mention storage, and the assistant's task reads are not started.  |
+| 4A        | Mentions: migration, the permission, and the shared hiding rule                      | Done. Migration `0022`, mention storage (Postgres contract tests), the shared rule in `presentTask.ts`, and the assistant's task view (see below).      |
 | 4B        | Flag on save and one-click "convert to mention"                                      | Not started.                                                                                                                                            |
 | Backfill  | Dry run of existing free text, with counts                                           | Not started.                                                                                                                                            |
-| Leak test | Compares the assistant and the UI against each role                                  | Not started.                                                                                                                                            |
+| Leak test | Compares the assistant and the UI against each role                                  | Done in `layers/server/src/assistant/__tests__/childLeak.test.ts`. Runs in unit tests; the Postgres repository contract covers mentions.                |
 | Phase 3   | Redaction backstop: roster names to "[camper]", phone, email, date of birth, medical | Not started.                                                                                                                                            |
 | Phase 5   | This document, the flag checklist, and legal/privacy sign-off                        | This document is the checklist. Sign-off is open (see below).                                                                                           |
 
@@ -42,7 +42,17 @@ From the owner's decisions:
 - **Merged to the branch and pushed:** signed cursors, the read audit row (`assistant.read`, with its cursor field), the read cap of 25, the truncation note, the `ASSISTANT_CHILD_DATA` config value (off by default, read but not yet used to hide anything), and the permission.
 - **Behind the flag:** the assistant as a whole is off for every camp by default (`orgs.assistant_enabled`, owner-only). `ASSISTANT_CHILD_DATA` stays `0`.
 - **Tested against Postgres in CI (commit `352e08af`):** the assistant tenant isolation tests, including the new check that an `assistant.read` row keeps its cursor and that staff cannot read it. The database job passed on that commit.
-- **Not yet tested against Postgres:** migration `0022_task_child_mentions.sql`, which has not been run by CI, because the CI run above was before it was written. The new permission is code only and is covered by the domain unit tests.
+- **Postgres:** migration `0022_task_child_mentions.sql` is covered by the shared repository contract (mention add, list, remove, and no visibility outside the camp), run against the database. The permission is code only and is covered by the domain unit tests.
+
+## Choices made where the rule was open
+
+- **The assistant never gets child-linked text, whatever the person's permission.** A child-linked task's title is sent as the hidden title, and its `mentionsCamper` flag is true. Staff see the names on screen; the model does not.
+- **The model never gets task description, subtasks, comments or camper names**, on any task. These are removed from the allowlist and dropped by the key filter, so a field added under those names is also refused.
+- **Titles of tasks that name no camper are sent as written.** A free-text name in such a title can only be caught by the flag-on-save check (step 4B), which is not built. This is the main residual risk.
+- **`ASSISTANT_CHILD_DATA` no longer changes what the assistant sees.** It is still read from configuration so existing deployments do not break, but the model never receives child-linked text, so turning it on widens nothing.
+- **Activity lines** for a child-linked task show the hidden title and hide subtask text to a person without `people:read_child_details`.
+- **Text edits need `people:read_child_details`.** A person without it can still move a task and set status, assignee and dates, but a save that sets `title` or `description` is refused. No role has `tasks:update` without the permission today, so this changes nothing yet.
+- **Activity lines are not in any model input yet.** The Summary agent in `docs/agents/AI-AGENTS.md` reads activity; when it is built it must use the same presentation (`presentActivity`), and its allowlist must drop the raw task title.
 
 ## Open items
 
@@ -53,6 +63,6 @@ From the owner's decisions:
 
 ## How to check this document is still true
 
-- `ASSISTANT_CHILD_DATA` is `0` in every environment: `grep -rn ASSISTANT_CHILD_DATA` in the Vercel project settings.
+- `ASSISTANT_CHILD_DATA` is `0` in every environment (it no longer widens anything, but keep it off): `grep -rn ASSISTANT_CHILD_DATA` in the Vercel project settings.
 - `people:read_child_details` appears in `STAFF` and not in `VIEWER`: `libs/domain/src/permissions.ts`.
 - The migration list ends at `0022` on this branch: `ls libs/db/migrations`.
