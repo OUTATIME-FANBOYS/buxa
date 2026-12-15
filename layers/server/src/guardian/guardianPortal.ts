@@ -69,7 +69,7 @@ const iso = (value: Date | string | null): string | null => (value === null ? nu
 export async function guardedCamps(pool: Pool, userId: string): Promise<GuardedCamp[]> {
   return withOrg(pool, userId, null, async db => {
     const { rows } = await db.query<{ org_id: string; org_name: string; org_timezone: string }>(
-      'SELECT org_id, org_name, org_timezone FROM buxa_guardian_camps_v1()',
+      'SELECT org_id, org_name, org_timezone FROM buxa_guardian_camps_v2()',
     );
 
     return rows.map(row => ({ orgId: row.org_id, name: row.org_name, timezone: row.org_timezone }));

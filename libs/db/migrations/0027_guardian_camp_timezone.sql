@@ -1,9 +1,8 @@
 -- Guardians see a camp's times in the camp's own time zone, the same as the camp's staff do. The guardian's camp list now carries
--- the camp's timezone. Same rows and the same visibility rule as buxa_guardian_camps_v1 in 0023; only the columns change.
+-- the camp's timezone. Expand, not replace: buxa_guardian_camps_v1 (0023) stays so a release still running the old code keeps
+-- working. The server reads v2. v1 is dropped later, in a migration that names the release that stopped using it.
 
-DROP FUNCTION public.buxa_guardian_camps_v1();
-
-CREATE FUNCTION public.buxa_guardian_camps_v1() RETURNS TABLE(org_id uuid, org_name text, org_timezone text)
+CREATE FUNCTION public.buxa_guardian_camps_v2() RETURNS TABLE(org_id uuid, org_name text, org_timezone text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
     AS $$
@@ -18,5 +17,5 @@ CREATE FUNCTION public.buxa_guardian_camps_v1() RETURNS TABLE(org_id uuid, org_n
      AND public.current_user_id() IS NOT NULL;
 $$;
 
-REVOKE ALL ON FUNCTION public.buxa_guardian_camps_v1() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.buxa_guardian_camps_v1() TO buxa_app;
+REVOKE ALL ON FUNCTION public.buxa_guardian_camps_v2() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.buxa_guardian_camps_v2() TO buxa_app;
