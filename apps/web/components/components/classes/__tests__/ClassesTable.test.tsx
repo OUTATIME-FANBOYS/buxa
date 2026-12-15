@@ -41,14 +41,14 @@ const series = (over: Partial<Series> = {}): Series => ({
 });
 
 const NoDialog = () => null;
-const render = (canManage: boolean, selectedId: string | null = null, rows: Series[] = [series()]) =>
+const render = (canManage: boolean, rows: Series[] = [series()]) =>
   renderToStaticMarkup(
     <UiProvider Dialog={NoDialog}>
       <ClassesTable
         sessionId={SESSION}
         sessionName="Summer camp"
         series={rows}
-        selectedId={selectedId}
+        selectedId={null}
         daysId={null}
         canManage={canManage}
         canEdit={canManage}
@@ -62,25 +62,23 @@ describe('ClassesTable: one row per class series', () => {
     const html = render(false);
     expect(html.match(/<tbody>[\s\S]*<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(1);
     expect(html).toContain('Mon to Fri');
-    expect(html).toContain('09:00 to 12:00');
-    expect(html).toContain('8 to 12');
+    expect(html).toContain('09:00–12:00');
     expect(html).toContain('Lab 1');
     expect(html).toContain('Ana Ruiz');
-    expect(html).toContain('Camp Size');
-    expect(html).toContain('>9 left<');
+    expect(html).toContain('>Capacity<');
+    expect(html).toContain('>9 places left<');
   });
 
-  it('links the enrolments by the series anchor day, and the days by the series id', () => {
+  it('makes the class name the link to its days, and gives the ⋯ menu its label', () => {
     const html = render(false);
-    expect(html).toContain(`/camp/sessions/${SESSION}?class=${ANCHOR}#enrolments`);
-    expect(html).toContain('aria-label="Enrolments for Robotics"');
-    expect(html).toContain(`/camp/sessions/${SESSION}?days=${SERIES}#days`);
+    expect(html).toContain(`href="/camp/sessions/${SESSION}?days=${SERIES}#days"`);
+    expect(html).toContain('aria-label="More actions for Robotics"');
   });
 
-  it('offers Edit and Delete for the series to staff only', () => {
-    expect(render(true)).toContain('aria-label="Edit Robotics"');
-    expect(render(true)).toContain('aria-label="Delete Robotics"');
-    expect(render(false)).not.toContain('aria-label="Edit Robotics"');
+  it('keeps Edit and Delete in the ⋯ menu, so the row has no icon buttons of its own', () => {
+    expect(render(true)).toContain('aria-label="More actions for Robotics"');
+    expect(render(true)).not.toContain('aria-label="Edit Robotics"');
+    expect(render(true)).not.toContain('aria-label="Delete Robotics"');
     expect(render(false)).not.toContain('aria-label="Delete Robotics"');
   });
 });

@@ -60,7 +60,7 @@ export async function createRegistrationFixture(
 
   return withOrg(pool, userId, orgId, async db => {
     const parent = await db.query<{ id: string }>(
-      `INSERT INTO classes (org_id, name, starts_on, ends_on) VALUES ($1, $2, DATE '2027-07-10', DATE '2027-07-12') RETURNING id`,
+      `INSERT INTO sessions (org_id, name, starts_on, ends_on) VALUES ($1, $2, DATE '2027-07-10', DATE '2027-07-12') RETURNING id`,
       [orgId, `Session ${tag}`],
     );
     const sessionId = parent.rows[0].id;
@@ -74,7 +74,7 @@ export async function createRegistrationFixture(
       capacity: number,
     ): Promise<string> => {
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, name, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_meetings (org_id, session_id, name, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, $3, $4, $5, $6, $7, 8, 1) RETURNING id`,
         [orgId, sessionId, name, startsAt, endsAt, location, capacity],
       );

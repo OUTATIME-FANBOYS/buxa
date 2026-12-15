@@ -39,6 +39,7 @@ const MATRIX: Record<Action, string> = {
   'data:erase': '...Y',
   'people:read': 'YYYY',
   'people:read_contact': '.YYY',
+  'people:read_child_details': '.YYY',
   'people:create': '.YYY',
   'people:update': '.YYY',
   'people:delete': '..YY',

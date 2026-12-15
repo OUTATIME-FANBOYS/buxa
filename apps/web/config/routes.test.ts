@@ -8,11 +8,22 @@ describe('ROUTES', () => {
   });
 
   it('puts every work page and camp operations page under /camp', () => {
-    for (const path of Object.values(ROUTES).filter(
-      p => p !== ROUTES.home && p !== ROUTES.signIn && p !== ROUTES.account,
-    )) {
+    // The guardian area is outside /camp on purpose: a family has no camp membership (see the parent portal plan).
+    const outsideCamp = (p: string) =>
+      p === ROUTES.home ||
+      p === ROUTES.signIn ||
+      p === ROUTES.account ||
+      p === ROUTES.parent ||
+      p.startsWith(`${ROUTES.parent}/`);
+    for (const path of Object.values(ROUTES).filter(p => !outsideCamp(p))) {
       expect(isCampPath(path)).toBe(true);
     }
+  });
+
+  it('keeps the guardian area under /parent, outside the camp area', () => {
+    expect(ROUTES.parent).toBe('/parent');
+    expect(isCampPath(ROUTES.parentSchedule)).toBe(false);
+    expect(isCampPath(ROUTES.parentAttendance)).toBe(false);
   });
 
   it('keeps the profile outside the camp area, so it opens without a camp', () => {

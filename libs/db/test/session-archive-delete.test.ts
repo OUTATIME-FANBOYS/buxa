@@ -8,7 +8,7 @@ import { memberOf } from './support';
 // owner; session names are unique in a camp, ignoring case and spaces. These need a real Postgres (DATABASE_URL).
 const url = process.env.DATABASE_URL;
 
-const SESSION_NAME_KEY = 'classes_org_name_normal_key';
+const SESSION_NAME_KEY = 'sessions_org_name_normal_key';
 
 describe.skipIf(!url)('sessions: archive, unique names and delete with classes (migration 0052)', () => {
   const pool = new pg.Pool({ connectionString: url });
@@ -21,13 +21,17 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
   let viewer = '';
 
   const newSession = async (orgId: string, name: string): Promise<string> =>
-    (await pool.query<{ id: string }>(`INSERT INTO classes (org_id, name) VALUES ($1, $2) RETURNING id`, [orgId, name]))
-      .rows[0].id;
+    (
+      await pool.query<{ id: string }>(`INSERT INTO sessions (org_id, name) VALUES ($1, $2) RETURNING id`, [
+        orgId,
+        name,
+      ])
+    ).rows[0].id;
 
   const addClass = async (orgId: string, sessionId: string, label: string): Promise<string> =>
     (
       await pool.query<{ id: string }>(
-        `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)
          RETURNING id`,
         [orgId, sessionId, label],
@@ -94,15 +98,15 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       const result = await deleteWithClassesAs(admin, org, sessionId);
 
       expect(result.rows.map(r => r.deleted_class_id).sort()).toEqual([first, second].sort());
-      expect(await count('classes WHERE id = $1', [sessionId])).toBe(0);
-      expect(await count('sessions WHERE class_id = $1', [sessionId])).toBe(0);
+      expect(await count('sessions WHERE id = $1', [sessionId])).toBe(0);
+      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(0);
     });
 
     it('lets the owner delete too', async () => {
       const sessionId = await newSession(org, `Owner delete ${tag}`);
       await addClass(org, sessionId, 'Robotics');
       await deleteWithClassesAs(owner, org, sessionId);
-      expect(await count('classes WHERE id = $1', [sessionId])).toBe(0);
+      expect(await count('sessions WHERE id = $1', [sessionId])).toBe(0);
     });
 
     it('refuses staff and a viewer, and deletes nothing', async () => {
@@ -110,8 +114,8 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       await addClass(org, sessionId, 'Robotics');
       await expect(deleteWithClassesAs(staff, org, sessionId)).rejects.toMatchObject({ code: '42501' });
       await expect(deleteWithClassesAs(viewer, org, sessionId)).rejects.toMatchObject({ code: '42501' });
-      expect(await count('classes WHERE id = $1', [sessionId])).toBe(1);
-      expect(await count('sessions WHERE class_id = $1', [sessionId])).toBe(1);
+      expect(await count('sessions WHERE id = $1', [sessionId])).toBe(1);
+      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(1);
     });
 
     it('refuses a session whose class has an enrolment, and keeps the enrolment', async () => {
@@ -124,7 +128,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
         )
       ).rows[0].id;
       await pool.query(
-        `INSERT INTO enrolments (org_id, session_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
         [org, classId, person],
       );
 
@@ -133,8 +137,8 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
         constraint: 'session_has_enrolments',
         message: 'This session has enrolments, archive it instead',
       });
-      expect(await count('classes WHERE id = $1', [sessionId])).toBe(1);
-      expect(await count('enrolments WHERE session_id = $1', [classId])).toBe(1);
+      expect(await count('sessions WHERE id = $1', [sessionId])).toBe(1);
+      expect(await count('enrolments WHERE class_meeting_id = $1', [classId])).toBe(1);
     });
   });
 
@@ -148,7 +152,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       ).rows[0].id;
       const sessionId = await newSession(camp, `Public ${tag}`);
       await addClass(camp, sessionId, 'Robotics');
-      await pool.query('UPDATE classes SET is_public = true WHERE id = $1', [sessionId]);
+      await pool.query('UPDATE sessions SET is_public = true WHERE id = $1', [sessionId]);
       const campOwner = await memberOf(pool, camp, 'owner');
       const publicPage = () =>
         withOrg(pool, null, null, db =>
@@ -167,15 +171,15 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       expect((await publicClasses()).rows).toHaveLength(1);
 
       await withOrg(pool, campOwner, camp, db =>
-        db.query('UPDATE classes SET archived_at = now() WHERE id = $1 AND org_id = $2', [sessionId, camp]),
+        db.query('UPDATE sessions SET archived_at = now() WHERE id = $1 AND org_id = $2', [sessionId, camp]),
       );
       expect((await publicPage()).rows).toHaveLength(0);
       expect((await publicClasses()).rows).toHaveLength(0);
       // The classes are kept while the session is archived.
-      expect(await count('sessions WHERE class_id = $1', [sessionId])).toBe(1);
+      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(1);
 
       await withOrg(pool, campOwner, camp, db =>
-        db.query('UPDATE classes SET archived_at = NULL WHERE id = $1 AND org_id = $2', [sessionId, camp]),
+        db.query('UPDATE sessions SET archived_at = NULL WHERE id = $1 AND org_id = $2', [sessionId, camp]),
       );
       expect((await publicPage()).rows).toHaveLength(1);
       expect((await publicClasses()).rows).toHaveLength(1);

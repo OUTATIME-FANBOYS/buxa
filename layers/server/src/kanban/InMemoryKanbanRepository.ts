@@ -105,11 +105,18 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   private names = new Map<string, string>();
   /** Project membership (migration 0007). A row is kept only while the person is on the project. */
   private projectMembers: StoredProjectMember[] = [];
+  /** Camper @-mentions on tasks (migration 0022). This store does not model campers, so a name comes from the name map, or 'Camper'. */
+  private childMentions: Array<{ orgId: string; taskId: string; personId: string }> = [];
 
   /** Registers a login's membership of a camp with its role. Defaults keep older tests: an owner, named 'Camp member'. */
   addMember(orgId: string, userId: string, role: Role = 'owner', name = 'Camp member'): void {
     this.members.set(memberKey(orgId, userId), role);
     this.names.set(userId, name);
+  }
+
+  /** Names a camper for the child-mention tests. A camper is not a login, so this adds no membership. */
+  nameCamper(personId: string, name: string): void {
+    this.names.set(personId, name);
   }
 
   listCampPeople(userId: string, orgId: string): Promise<CampPerson[]> {
@@ -217,6 +224,42 @@ export class InMemoryKanbanRepository implements KanbanRepository {
         .filter(t => t.orgId === orgId && t.boardId === boardId && t.deletedAt === null)
         .sort((a, b) => columnPosition(a) - columnPosition(b) || byPosition(a, b))
         .map(t => taskView(t, this.subtasks, this.comments));
+    });
+  }
+
+  listTaskChildMentions(userId: string, orgId: string, boardId: string) {
+    return settle(() => {
+      if (!this.canSee(orgId, userId, boardId)) {
+        return [];
+      }
+      const live = new Set(
+        this.tasks.filter(t => t.orgId === orgId && t.boardId === boardId && t.deletedAt === null).map(t => t.id),
+      );
+
+      return this.childMentions
+        .filter(m => m.orgId === orgId && live.has(m.taskId))
+        .map(m => ({ taskId: m.taskId, personId: m.personId, name: this.names.get(m.personId) ?? 'Camper' }));
+    });
+  }
+
+  addTaskChildMention(actor: Actor, taskId: string, personId: string): Promise<void> {
+    return settle(() => {
+      this.taskVisibleTo(actor, taskId);
+      const exists = this.childMentions.some(
+        m => m.orgId === actor.orgId && m.taskId === taskId && m.personId === personId,
+      );
+      if (!exists) {
+        this.childMentions.push({ orgId: actor.orgId, taskId, personId });
+      }
+    });
+  }
+
+  removeTaskChildMention(actor: Actor, taskId: string, personId: string): Promise<void> {
+    return settle(() => {
+      this.taskVisibleTo(actor, taskId);
+      this.childMentions = this.childMentions.filter(
+        m => !(m.orgId === actor.orgId && m.taskId === taskId && m.personId === personId),
+      );
     });
   }
 

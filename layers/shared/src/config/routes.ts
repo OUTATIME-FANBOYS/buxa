@@ -45,6 +45,11 @@ export const ROUTES = {
   settings: '/camp/settings',
   // Help: how to export and import, in plain words. Anyone signed in to a camp may read it.
   help: '/camp/help',
+  // The guardian's area: their children, the schedule and attendance across them, all read only. Needs a session and a guardian
+  // link, not a camp membership. The link page is also under /parent, so the invite address keeps working.
+  parent: '/parent',
+  parentSchedule: '/parent/schedule',
+  parentAttendance: '/parent/attendance',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -77,14 +82,18 @@ export const registrationDocumentPath = (fileId: string): string =>
 /** A session's groups and rooms page (phase 4). Needs classes:manage to change them; everyone reads them. */
 export const groupsPath = (sessionId: string): string => `${sessionPath(sessionId)}/groups`;
 
-/** A session's assign page: groups with their members, and a way to place or move a person. Needs classes:manage to change. */
+/** A session's placement board: the groups with their members, the campers not placed yet, and the place and auto-place actions. Needs classes:manage to change. */
+export const placementPath = (sessionId: string): string => `${sessionPath(sessionId)}/placement`;
+
+/** The old assign page. It now redirects to the placement board; kept only so old links land on the right screen. */
 export const assignPath = (sessionId: string): string => `${sessionPath(sessionId)}/assign`;
 
 /** A session's roster as a printable page (phase 4). Needs the same read as the Groups and Assign screens. */
-export const rosterPrintPath = (sessionId: string): string => `${sessionPath(sessionId)}/roster`;
+/** The printable roster. `query` is a scope query from `rosterScopeQuery` (`?group=…` or `?room=…`), empty for the whole session. */
+export const rosterPrintPath = (sessionId: string, query = ''): string => `${sessionPath(sessionId)}/roster${query}`;
 
 /** A session's roster as a CSV download (phase 4). Needs the same read as the Groups and Assign screens. */
-export const rosterCsvPath = (sessionId: string): string => `${sessionPath(sessionId)}/roster.csv`;
+export const rosterCsvPath = (sessionId: string, query = ''): string => `${sessionPath(sessionId)}/roster.csv${query}`;
 
 /** The page that adds a class to a session. */
 

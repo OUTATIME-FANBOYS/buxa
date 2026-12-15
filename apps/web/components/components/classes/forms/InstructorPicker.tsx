@@ -37,10 +37,10 @@ export function InstructorPicker({
         className="field-label buxa:text-[length:var(--fs-b)] buxa:font-semibold buxa:text-[var(--text-2)]"
         htmlFor={inputId}
       >
-        Instructors
+        Teachers
       </label>
       {instructors.length === 0 ? (
-        <p className="muted">No one has the instructor role yet. Add them under People, then come back.</p>
+        <p className="muted">No one has the teacher role yet. Add them under People, then come back.</p>
       ) : (
         <select
           id={inputId}
@@ -49,7 +49,7 @@ export function InstructorPicker({
           onChange={e => add(e.target.value)}
           disabled={available.length === 0}
         >
-          <option value="">{available.length === 0 ? 'Every instructor is chosen' : 'Add an instructor'}</option>
+          <option value="">{available.length === 0 ? 'Every teacher is chosen' : 'Add a teacher'}</option>
           {available.map(i => (
             <option key={i.id} value={i.id}>
               {i.name}
@@ -58,14 +58,14 @@ export function InstructorPicker({
         </select>
       )}
       {chosen.length > 0 && (
-        <ul className="instructor-tags" aria-label="Chosen instructors">
+        <ul className="instructor-tags" aria-label="Chosen teachers">
           {chosen.map(id => (
             <li key={id}>
               <button
                 type="button"
                 className="instructor-tag"
                 onClick={() => remove(id)}
-                aria-label={`Remove ${byId.get(id) ?? 'instructor'}`}
+                aria-label={`Remove ${byId.get(id) ?? 'teacher'}`}
               >
                 {byId.get(id) ?? ''}
                 <span aria-hidden="true">×</span>

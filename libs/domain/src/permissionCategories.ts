@@ -22,6 +22,7 @@ export const CATEGORY_PERMISSIONS = {
   People: [
     'people:read',
     'people:read_contact',
+    'people:read_child_details',
     'people:create',
     'people:update',
     'people:delete',

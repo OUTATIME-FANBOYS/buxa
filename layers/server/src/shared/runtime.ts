@@ -33,6 +33,8 @@ import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
+import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
+import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
 
 export interface Runtime {
   config: Config;
@@ -72,6 +74,10 @@ export interface Services {
   gate: GateService;
   /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
   kanban: KanbanService;
+  /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). Uses the fake model by default. */
+  assistant: CampAssistant;
+  /** The project summary agent: a stored weekly summary per project, read-only for tasks (docs/agents/AI-AGENTS.md). */
+  projectSummary: ProjectSummaryService;
 }
 
 export interface RuntimeOptions {
@@ -139,11 +145,16 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
     repositories,
     verifier,
     rateLimiter,
-    services: createServices(repositories, options.clock ?? systemClock, {
-      pepper: config.gatePepper ?? null,
-      sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
-      limiter: rateLimiter,
-    }),
+    services: createServices(
+      repositories,
+      options.clock ?? systemClock,
+      {
+        pepper: config.gatePepper ?? null,
+        sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
+        limiter: rateLimiter,
+      },
+      { childData: config.assistantChildData, cursorKey: config.assistantCursorKey },
+    ),
     startupCheck,
   };
 }
@@ -153,11 +164,12 @@ export function createServices(
   repositories: Repositories,
   clock: Clock,
   gateDeps: GateDeps = defaultGateDeps(),
+  assistantOptions: { childData: boolean; cursorKey?: string } = { childData: false },
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
 
-  return {
+  const built = {
     orgs: createOrgService(orgs),
     people: peopleService,
     memberships: createMembershipService({ memberships, people, classes, orgs, clock }),
@@ -207,6 +219,21 @@ export function createServices(
       clock,
     }),
     kanban: createKanbanService({ repo: repositories.kanban }),
+    projectSummary: createProjectSummaryService({ repo: repositories.projectSummaries }),
+  };
+
+  return {
+    ...built,
+    assistant: createCampAssistant({
+      classes: built.classes,
+      kanban: built.kanban,
+      model: new FakeAssistantModel(),
+      drafts: repositories.assistant.drafts,
+      killSwitch: repositories.assistant.killSwitch,
+      audit: repositories.assistant.audit,
+      childData: assistantOptions.childData,
+      cursorKey: assistantOptions.cursorKey,
+    }),
   };
 }
 

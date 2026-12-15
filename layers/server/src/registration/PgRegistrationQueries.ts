@@ -27,10 +27,10 @@ const FORM_SELECT = `
   SELECT f.id, f.draft_name AS name, f.draft_season AS season, f.draft_fields AS fields,
          f.draft_session_ids::text[] AS session_ids, f.published_version, f.updated_at,
          COALESCE((SELECT json_agg(json_build_object('id', c.id, 'name', c.name) ORDER BY c.name, c.id)
-                     FROM classes c WHERE c.org_id = f.org_id AND c.id = ANY(f.draft_session_ids)), '[]') AS sessions,
+                     FROM sessions c WHERE c.org_id = f.org_id AND c.id = ANY(f.draft_session_ids)), '[]') AS sessions,
          buxa_form_published_session_ids(f.org_id, f.id)::text[] AS published_session_ids,
          COALESCE((SELECT json_agg(json_build_object('id', c.id, 'name', c.name) ORDER BY c.name, c.id)
-                     FROM classes c
+                     FROM sessions c
                     WHERE c.org_id = f.org_id AND c.id = ANY(buxa_form_published_session_ids(f.org_id, f.id))), '[]') AS published_sessions,
          CASE WHEN pv.session_ids IS NULL THEN f.name ELSE pv.name END AS published_name,
          CASE WHEN pv.session_ids IS NULL THEN f.season ELSE pv.season END AS published_season,
@@ -147,7 +147,7 @@ export async function publishedVersionRow(db: Db, formId: string): Promise<Publi
             CASE WHEN v.session_ids IS NULL THEN f.season ELSE v.season END AS season,
             v.fields,
             COALESCE((SELECT json_agg(json_build_object('id', c.id, 'name', c.name) ORDER BY c.name, c.id)
-                        FROM classes c
+                        FROM sessions c
                        WHERE c.org_id = f.org_id AND c.id = ANY(buxa_form_published_session_ids(f.org_id, f.id))), '[]') AS sessions
        FROM registration_forms f
        JOIN registration_form_versions v ON v.org_id = f.org_id AND v.form_id = f.id AND v.version = f.published_version
@@ -192,8 +192,8 @@ export async function listSubmissionRows(db: Db, formId: string): Promise<Regist
   const sessions = await db.query<{ registration_id: string; session_id: string; name: string }>(
     `SELECT DISTINCT rc.registration_id, p.id AS session_id, p.name
        FROM registration_classes rc
-       JOIN sessions c ON c.id = rc.class_id AND c.org_id = rc.org_id
-       JOIN classes p ON p.id = c.class_id AND p.org_id = c.org_id
+       JOIN class_meetings c ON c.id = rc.class_meeting_id AND c.org_id = rc.org_id
+       JOIN sessions p ON p.id = c.session_id AND p.org_id = c.org_id
       WHERE rc.registration_id = ANY($1::uuid[])
       ORDER BY p.name, p.id`,
     [rows.map(r => r.id)],
@@ -246,7 +246,7 @@ export async function listSubmissionRows(db: Db, formId: string): Promise<Regist
 interface PlaceRow {
   id: string;
   registration_id: string;
-  class_id: string;
+  class_meeting_id: string;
   class_name: string | null;
   session_id: string;
   session_name: string;
@@ -290,13 +290,13 @@ async function listClassRows(
     return [];
   }
   const { rows } = await db.query<PlaceRow>(
-    `SELECT rc.id, rc.registration_id, rc.class_id, c.name AS class_name, c.class_id AS session_id, s.name AS session_name,
+    `SELECT rc.id, rc.registration_id, rc.class_meeting_id, c.name AS class_name, c.session_id AS session_id, s.name AS session_name,
             rc.person_id, (p.given_name || ' ' || p.family_name) AS camper_name,
             rc.hold_id, h.expires_at AS hold_expires_at, h.released_at AS hold_released_at,
             e.status AS enrolment_status, rc.payment_status, rc.payment_note
        FROM registration_classes rc
-       JOIN sessions c ON c.id = rc.class_id AND c.org_id = rc.org_id
-       JOIN classes s ON s.id = c.class_id AND s.org_id = c.org_id
+       JOIN class_meetings c ON c.id = rc.class_meeting_id AND c.org_id = rc.org_id
+       JOIN sessions s ON s.id = c.session_id AND s.org_id = c.org_id
        JOIN people p ON p.id = rc.person_id AND p.org_id = rc.org_id
        LEFT JOIN seat_holds h ON h.id = rc.hold_id AND h.org_id = rc.org_id
        LEFT JOIN enrolments e ON e.id = rc.enrolment_id AND e.org_id = rc.org_id
@@ -310,7 +310,7 @@ async function listClassRows(
     registrationId: r.registration_id,
     row: {
       id: r.id,
-      classId: r.class_id,
+      classId: r.class_meeting_id,
       className: r.class_name ?? '',
       sessionId: r.session_id,
       sessionName: r.session_name,

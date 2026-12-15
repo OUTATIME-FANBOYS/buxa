@@ -11,6 +11,7 @@ export function Ring({
   label,
   tone = 'brand',
   summary,
+  showPercent = true,
 }: {
   value?: number;
   size?: number;
@@ -18,6 +19,8 @@ export function Ring({
   label: string;
   tone?: ChartTone;
   summary?: string;
+  /** Show the percentage in the centre. A small ring leaves it off: its summary says the figure. */
+  showPercent?: boolean;
 }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -45,8 +48,8 @@ export function Ring({
         />
       </svg>
       <div className="ring-text">
-        <span className="stat-num">{Math.round(v)}%</span>
-        <span className="muted small">{label}</span>
+        {showPercent && <span className="stat-num">{Math.round(v)}%</span>}
+        {label && <span className="muted small">{label}</span>}
       </div>
     </div>
   );

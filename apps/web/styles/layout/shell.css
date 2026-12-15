@@ -106,6 +106,229 @@
   backdrop-filter: blur(22px) saturate(180%);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
+/* The guardian's pages sit inside the shell's main area: one column, the same panels and page header as the camp. */
+.parent-page {
+  display: grid;
+  gap: var(--s5);
+  width: min(100%, 1120px);
+  align-content: start;
+}
+.parent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.parent-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  color: inherit;
+  text-decoration: none;
+}
+.parent-card:hover {
+  border-color: var(--accent);
+}
+.parent-card-name {
+  font-weight: 600;
+}
+.parent-back {
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  text-decoration: none;
+}
+.parent-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s2) var(--s4);
+  margin: 0;
+}
+.parent-facts dt {
+  color: var(--text-2);
+}
+.parent-facts dd {
+  margin: 0;
+}
+.parent-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.parent-rows li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.parent-rows li > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The child page: an identity row, a three-card summary, then two columns that stack on a phone. */
+.parent-person {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.parent-avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: var(--fs-h);
+}
+.parent-person-text {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+.parent-name {
+  margin: 0;
+  font-size: var(--fs-h);
+}
+.parent-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.parent-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.parent-stat {
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
+}
+.parent-stat-label {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  font-weight: 500;
+}
+.parent-stat-value {
+  margin: 0;
+  font-weight: 600;
+}
+.parent-stat-warn {
+  border-color: var(--warn);
+}
+.parent-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+.parent-main,
+.parent-aside {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+/* Filters and page actions are real links, sized to a 44px touch target and marked with a focus ring only on keyboard focus. */
+.parent-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.parent-filter,
+.parent-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.parent-filter[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.parent-button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}
+.parent-filter:focus-visible,
+.parent-button:focus-visible,
+.parent-back:focus-visible,
+.parent-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.parent-note {
+  margin: 0;
+  font-size: var(--fs-s);
+}
+.parent-next {
+  display: grid;
+  gap: var(--s1);
+  border-color: var(--accent);
+}
+.parent-kicker {
+  margin: 0;
+  color: var(--accent-ink);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.parent-next-title {
+  margin: 0;
+  font-size: var(--fs-h);
+  font-weight: 600;
+}
+.parent-row-title {
+  font-weight: 600;
+}
+.parent-day {
+  min-width: 7.5rem;
+  font-weight: 600;
+}
+/* A table wider than a phone scrolls inside its own box; the page itself never scrolls sideways. */
+.parent-table-wrap {
+  overflow-x: auto;
+}
+.parent-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.parent-table th,
+.parent-table td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  text-align: left;
+  vertical-align: middle;
+}
+.parent-table th {
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+
+/* A phone: one column, the summary cards one under another, and the badge after the details. */
+@media (max-width: 760px) {
+  .parent-summary,
+  .parent-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .crumbs {
   display: flex;
   align-items: center;

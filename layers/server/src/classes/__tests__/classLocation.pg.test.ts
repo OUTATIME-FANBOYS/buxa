@@ -118,12 +118,12 @@ describe.skipIf(!url)('the location rule on Postgres', () => {
       await expect(
         withOrg(pool, fx.actor.userId, fx.orgA, db =>
           db.query(
-            `UPDATE sessions SET location = '  studio ', starts_at = '2027-07-05T09:30:00+10:00', ends_at = '2027-07-05T10:30:00+10:00'
+            `UPDATE class_meetings SET location = '  studio ', starts_at = '2027-07-05T09:30:00+10:00', ends_at = '2027-07-05T10:30:00+10:00'
               WHERE id = $1`,
             [swimDay],
           ),
         ),
-      ).rejects.toMatchObject({ code: '23P01', constraint: 'sessions_location_overlap' });
+      ).rejects.toMatchObject({ code: '23P01', constraint: 'class_meetings_location_overlap' });
     } finally {
       await fx.close();
     }
@@ -137,7 +137,7 @@ describe.skipIf(!url)('the location rule on Postgres', () => {
       const choir = await fx.repo.addSeries(fx.actor, session.id, seriesOn('Choir', 'Pool'));
       await withOrg(pool, fx.actor.userId, fx.orgA, db =>
         db.query(
-          `UPDATE sessions SET location = 'Studio', starts_at = '2027-07-05T09:30:00+10:00', ends_at = '2027-07-05T10:30:00+10:00',
+          `UPDATE class_meetings SET location = 'Studio', starts_at = '2027-07-05T09:30:00+10:00', ends_at = '2027-07-05T10:30:00+10:00',
                  status = 'cancelled', cancel_reason = 'Public holiday', cancelled_at = now()
             WHERE id = $1`,
           [choir.anchorClassId],

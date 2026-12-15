@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
-import { AccountMenu } from '@/components/components/camp';
+import { AccountMenu, HeaderTools, Shell } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
+import { AppShellProviders } from '@/components/components';
 import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
+import { ROUTES } from '@/config/routes';
+import { navGroupsFor, PARENT_NAV_GROUPS } from '@buxa/shared';
+import { getRuntime } from '@buxa/server/shared/runtime';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
+import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
 import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
@@ -16,6 +21,28 @@ import { loadNotifications } from '@buxa/server/composers/shared/notifications/l
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
+  if (camp === null) {
+    // No camp: the board store has nothing to load (it reads camp data), so the page gets the plain shell. A guardian gets the
+    // guardian's navigation, and anyone else gets the same navigation as the camp's first-run screen.
+    const guarded = await guardedCamps(getRuntime().pool, session.user.id);
+
+    return (
+      <AppShellProviders>
+        <Shell
+          nav={guarded.length > 0 ? PARENT_NAV_GROUPS : navGroupsFor(null)}
+          brandHref={guarded.length > 0 ? ROUTES.parent : ROUTES.camp}
+          topBarEnd={
+            <>
+              <HeaderTools items={[]} unread={0} />
+              <AccountMenu user={session.user} hasCamp={false} />
+            </>
+          }
+        >
+          {children}
+        </Shell>
+      </AppShellProviders>
+    );
+  }
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   const archived = camp?.archived ?? false;

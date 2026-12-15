@@ -88,6 +88,17 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0015_foreign_key_indexes.sql',
       '0016_meeting_participation.sql',
       '0017_calendar_tokens.sql',
+      '0018_camp_name_aliases.sql',
+      '0019_rename_class_tables.sql',
+      '0020_project_invites.sql',
+      '0021_camp_assistant.sql',
+      '0022_task_child_mentions.sql',
+      '0023_parent_portal.sql',
+      '0024_org_default_ratio.sql',
+      '0025_agent_proposals.sql',
+      '0026_project_summaries.sql',
+      '0027_guardian_camp_timezone.sql',
+      '0028_groups_rooms_delete.sql',
     ]);
   });
 

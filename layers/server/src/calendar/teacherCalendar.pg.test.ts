@@ -57,7 +57,7 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
       [orgId, personId],
     );
     await pool.query(
-      `INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      `INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
       [orgId, classId, personId],
     );
   };

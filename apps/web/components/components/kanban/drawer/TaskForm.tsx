@@ -1,6 +1,6 @@
 import type { Project, Task } from '@buxa/shared';
 import { useStore } from '@buxa/middleware/providers/providers';
-import { Dialog } from '@/components/components';
+import { Dialog, Notice } from '@/components/components';
 import { Field, TAG } from '@/components/elements';
 import { Select, Button } from '@/components/atoms';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
@@ -28,11 +28,15 @@ interface TaskFormProps {
 
 /** The task drawer's content: header, title, properties, description, then (for a saved task) subtasks, files and discussion. */
 export function TaskForm({ task, projects, defaults, chooseProject = false, onClose }: TaskFormProps) {
-  const { actions, readOnly: ro, members, userById } = useStore();
+  const { readOnly, canEditProject, members, userById } = useStore();
   const { confirm } = useUi();
   const cmd = useTaskCommands();
   const d = useTaskDraft(task, projects, defaults);
   const showProjectField = !task && chooseProject;
+  // A saved task is read-only when its project is not editable by this person; a new one only when the camp is (a project is chosen
+  // from the editable ones below).
+  const ro = task ? !canEditProject(task.boardId) : readOnly;
+  const choices = projects.filter(p => canEditProject(p.id));
   const del = async () => {
     if (
       task &&
@@ -53,6 +57,18 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
       {close => (
         <>
           <TaskDrawerHeader task={task} project={d.project} readOnly={ro} onClose={close} onDelete={() => void del()} />
+          {d.save.kind === 'conflict' && (
+            <div className="buxa:grid buxa:gap-[var(--s2)]">
+              <Notice
+                tone="warn"
+                title="This task changed while you were editing."
+                body="Your changes are kept below; reload to see the latest."
+              />
+              <div>
+                <Button onClick={() => void d.reload()}>Reload</Button>
+              </div>
+            </div>
+          )}
           <fieldset
             disabled={ro}
             className="plain buxa:border-0 buxa:p-0 buxa:m-0 buxa:min-w-0 buxa:grid buxa:gap-[var(--s4)]"
@@ -69,7 +85,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                     d.chooseProject(value);
                   }
                 }}
-                options={projects.map(p => ({ value: p.id, label: p.name }))}
+                options={choices.map(p => ({ value: p.id, label: p.name }))}
               />
             )}
             <div className="drawer-title buxa:grid buxa:gap-[var(--s1)]">
@@ -114,11 +130,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                 value={d.desc}
                 placeholder="Add context, links, acceptance criteria…"
                 onChange={e => d.setDesc(e.target.value)}
-                onBlur={() => {
-                  if (task && d.desc !== task.description) {
-                    void actions.updateTask(task, { description: d.desc });
-                  }
-                }}
+                onBlur={d.commitDesc}
               />
             </Field>
             {!task && <AttachmentsPlaceholder />}

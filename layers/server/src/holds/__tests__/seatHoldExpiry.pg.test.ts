@@ -70,7 +70,7 @@ describe.skipIf(!url)('seat holds in Postgres: capacity and expiry', () => {
     expect(outcomes.filter(o => !o.ok && o.failure.reason === 'session_full')).toHaveLength(3);
     const active = await withOrg(pool, fx.actor.userId, fx.orgA, async db => {
       const { rows } = await db.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM seat_holds WHERE session_id = $1 AND released_at IS NULL AND expires_at > now()`,
+        `SELECT count(*)::int AS n FROM seat_holds WHERE class_meeting_id = $1 AND released_at IS NULL AND expires_at > now()`,
         [classId],
       );
 
@@ -122,7 +122,7 @@ describe.skipIf(!url)('seat holds in Postgres: capacity and expiry', () => {
 
     const rows = await withOrg(pool, fx.actor.userId, fx.orgA, async db => {
       const { rows: found } = await db.query<{ id: string; released_at: Date | null; release_reason: string | null }>(
-        `SELECT id, released_at, release_reason FROM seat_holds WHERE session_id = $1 ORDER BY created_at`,
+        `SELECT id, released_at, release_reason FROM seat_holds WHERE class_meeting_id = $1 ORDER BY created_at`,
         [classId],
       );
 

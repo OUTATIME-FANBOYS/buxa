@@ -439,6 +439,9 @@
       <a href="#triage">2 · Board triage</a>
       <a href="#session">3 · Session and classes</a>
       <a href="#audit">4 · Lifecycle and audit</a>
+      <a href="#tree">5 · Agent tree</a>
+      <a href="#memories">6 · Customer memories</a>
+      <a href="#run">7 · Live run and interventions</a>
       <a href="#limits">Limits</a>
     </nav>
 
@@ -715,6 +718,133 @@
       </section>
 
       <!-- limits -->
+      <section id="tree" aria-labelledby="h-tree">
+        <h2 id="h-tree">5 · Agent tree: an incoming email routes to a team, then to a task agent</h2>
+        <p class="note">
+          A request enters once and is routed by its kind. Each team has its own agents. Each agent names its trigger,
+          so a reader can see why it ran.
+        </p>
+        <div class="frame" style="margin-bottom: 16px">
+          <div class="body">
+            <div class="lifecycle" aria-label="Routing">
+              <div class="step">Incoming email</div>
+              <span class="arrow">→</span>
+              <div class="step">Route by kind</div>
+              <span class="arrow">→</span>
+              <div class="step">Team agent</div>
+              <span class="arrow">→</span>
+              <div class="step">Task agent</div>
+            </div>
+          </div>
+        </div>
+        <div class="frame">
+          <div class="bar"><strong>Teams and agents</strong><span class="muted">Camp Birchwood · example</span></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th>Agent</th>
+                <th>Trigger</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Registration</td>
+                <td>Quote and enrolment</td>
+                <td>New registration</td>
+                <td><span class="pill p-approved">Ready</span></td>
+              </tr>
+              <tr>
+                <td>Registration</td>
+                <td>Waitlist offer</td>
+                <td>Place freed</td>
+                <td><span class="pill p-proposed">Waiting for a person</span></td>
+              </tr>
+              <tr>
+                <td>Operations</td>
+                <td>Session drafter</td>
+                <td>Brief from an admin</td>
+                <td><span class="pill p-applied">Drafted</span></td>
+              </tr>
+              <tr>
+                <td>Operations</td>
+                <td>Room clash check</td>
+                <td>Session saved</td>
+                <td><span class="pill p-warn">Clash found</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="memories" aria-labelledby="h-memories">
+        <h2 id="h-memories">6 · Customer memories: rules each agent follows</h2>
+        <p class="note">
+          A memory is a rule a customer or camp has set. It is shown to the agent it applies to, and a person can add,
+          edit or retire it. Each rule names the agent that follows it.
+        </p>
+        <div class="frame">
+          <div class="bar"><strong>Camp Birchwood</strong><span class="muted">Rules for all agents</span></div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Rule</th>
+                <th>Agent</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>Refunds need an owner's approval, no exceptions</td>
+                <td>Billing</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Children are contacted through the guardian only</td>
+                <td>Registration</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Viewers never see personal details in a summary</td>
+                <td>Summary</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="run" aria-labelledby="h-run">
+        <h2 id="h-run">7 · Live run and interventions: a person can stop, approve or correct any step</h2>
+        <p class="note">
+          A run shows each step as it happens, in plain words. A person can intervene at any step. The intervention and
+          the outcome are written to the audit log.
+        </p>
+        <div class="frame">
+          <div class="bar"><strong>Quote and enrolment for Ada Lovelace</strong><span class="muted">running</span></div>
+          <div class="body">
+            <div class="small"><span class="pill p-applied">Done</span> Read the registration form</div>
+            <div class="small"><span class="pill p-applied">Done</span> Checked the guardian's email</div>
+            <div class="small">
+              <span class="pill p-proposed">Waiting for a person</span> Enrol in Trail Explorers. Overlaps Swim Stars on
+              Mondays
+            </div>
+            <div class="small muted">Not started: send the confirmation email</div>
+          </div>
+          <div class="body">
+            <div class="small muted">Interventions</div>
+            <div class="small">Stop the run · Approve this step · Correct it and continue</div>
+          </div>
+          <div class="log">
+            <div class="ok">10:12 · intervened · Olive Owner · chose "Enrol in Swim Stars instead", run continues</div>
+            <div class="refused">
+              10:12 · refused · Quote agent · the change needs an admin. Owner acted instead. No email sent yet
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="limits" aria-labelledby="h-limits">
         <h2 id="h-limits">What the agents may and may not do</h2>
         <p class="note">

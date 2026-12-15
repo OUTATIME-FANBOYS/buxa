@@ -15,7 +15,7 @@ export interface PgImportOptions {
 
 interface CampSessionRow {
   id: string;
-  class_id: string;
+  session_id: string;
   class_name: string;
   starts_at: Date;
   ends_at: Date;
@@ -46,15 +46,15 @@ export class PgImportRepository implements ImportRepository {
   listCampSessions(userId: string, orgId: string): Promise<ExistingSession[]> {
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<CampSessionRow>(
-        `SELECT s.id, s.class_id, c.name AS class_name, s.starts_at, s.ends_at, s.location, s.capacity, s.external_key,
-                (SELECT count(*)::int FROM enrolments e WHERE e.session_id = s.id AND e.status = 'enrolled') AS seats_taken
-           FROM sessions s JOIN classes c ON c.id = s.class_id
+        `SELECT s.id, s.session_id, c.name AS class_name, s.starts_at, s.ends_at, s.location, s.capacity, s.external_key,
+                (SELECT count(*)::int FROM enrolments e WHERE e.class_meeting_id = s.id AND e.status = 'enrolled') AS seats_taken
+           FROM class_meetings s JOIN sessions c ON c.id = s.session_id
           ORDER BY s.starts_at, s.id`,
       );
 
       return rows.map(r => ({
         id: r.id,
-        classId: r.class_id,
+        classId: r.session_id,
         className: r.class_name,
         startsAt: toIso(r.starts_at),
         endsAt: toIso(r.ends_at),
@@ -99,7 +99,7 @@ async function createSession(db: Db, actor: Actor, upload: ImportUpload, w: Plan
     throw new ClassNotFoundError();
   }
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity, external_key)
+    `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, external_key)
      VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10)
      RETURNING id`,
     [
@@ -138,8 +138,8 @@ async function updateSession(db: Db, actor: Actor, upload: ImportUpload, w: Plan
     throw new SessionNotFoundError();
   }
   const { rows } = await db.query<{ id: string }>(
-    `UPDATE sessions
-        SET class_id = $2, name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
+    `UPDATE class_meetings
+        SET session_id = $2, name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
             location = $8, capacity = $9, external_key = $10
       WHERE id = $1
       RETURNING id`,

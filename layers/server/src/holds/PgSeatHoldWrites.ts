@@ -20,11 +20,11 @@ import type { ActiveHold, PlaceHoldRequest, SeatHold } from './SeatHoldRepositor
  * under the session lock; this file takes the same lock first, frees expired holds, and then writes.
  */
 
-const HOLD_COLUMNS = `id, session_id, household_id, person_id, created_at, expires_at, released_at, release_reason`;
+const HOLD_COLUMNS = `id, class_meeting_id, household_id, person_id, created_at, expires_at, released_at, release_reason`;
 
 interface HoldRow {
   id: string;
-  session_id: string;
+  class_meeting_id: string;
   household_id: string;
   person_id: string | null;
   created_at: Date;
@@ -42,7 +42,7 @@ async function readHold(db: Db, holdId: string): Promise<SeatHold> {
 
   return {
     id: row.id,
-    sessionId: row.session_id,
+    sessionId: row.class_meeting_id,
     householdId: row.household_id,
     personId: row.person_id,
     createdAt: toIso(row.created_at),
@@ -61,7 +61,7 @@ export async function releaseExpiredHoldsInSession(db: Db, sessionId: string, ac
   await lockSession(db, sessionId);
   const { rows } = await db.query<{ id: string; household_id: string }>(
     `UPDATE seat_holds SET released_at = now(), release_reason = 'expired'
-      WHERE session_id = $1 AND released_at IS NULL AND expires_at <= now()
+      WHERE class_meeting_id = $1 AND released_at IS NULL AND expires_at <= now()
       RETURNING id, household_id`,
     [sessionId],
   );
@@ -81,12 +81,12 @@ export async function releaseExpiredHoldsInSession(db: Db, sessionId: string, ac
 
 /** The cleanup for a camp: releases every expired hold, session by session. Used by a job, with no user behind it. */
 export async function releaseExpiredHolds(db: Db, actor: AuditActor): Promise<number> {
-  const { rows } = await db.query<{ session_id: string }>(
-    `SELECT DISTINCT session_id FROM seat_holds WHERE released_at IS NULL AND expires_at <= now() ORDER BY session_id`,
+  const { rows } = await db.query<{ class_meeting_id: string }>(
+    `SELECT DISTINCT class_meeting_id FROM seat_holds WHERE released_at IS NULL AND expires_at <= now() ORDER BY class_meeting_id`,
   );
   let released = 0;
   for (const row of rows) {
-    released += await releaseExpiredHoldsInSession(db, row.session_id, actor);
+    released += await releaseExpiredHoldsInSession(db, row.class_meeting_id, actor);
   }
 
   return released;
@@ -134,7 +134,7 @@ export async function placeHoldInTransaction(db: Db, actor: Actor, request: Plac
   let id: string;
   try {
     const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO seat_holds (org_id, session_id, household_id, person_id, expires_at)
+      `INSERT INTO seat_holds (org_id, class_meeting_id, household_id, person_id, expires_at)
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [actor.orgId, request.sessionId, request.householdId, request.personId, request.expiresAt],
     );
@@ -166,14 +166,14 @@ export async function releaseHoldInTransaction(db: Db, actor: Actor, holdId: str
   if (!isUuid(holdId)) {
     throw new HoldNotFoundError();
   }
-  const { rows: found } = await db.query<{ session_id: string }>(
-    `SELECT session_id FROM seat_holds WHERE id = $1 AND released_at IS NULL`,
+  const { rows: found } = await db.query<{ class_meeting_id: string }>(
+    `SELECT class_meeting_id FROM seat_holds WHERE id = $1 AND released_at IS NULL`,
     [holdId],
   );
   if (found.length === 0) {
     throw new HoldNotFoundError();
   }
-  const sessionId = found[0].session_id;
+  const sessionId = found[0].class_meeting_id;
   await lockSession(db, sessionId);
 
   const { rows } = await db.query<{ household_id: string; reason: string }>(
@@ -223,7 +223,7 @@ export async function listActiveHoldRows(db: Db, sessionId: string): Promise<Act
   if (!isUuid(sessionId)) {
     throw new ClassNotFoundError();
   }
-  const { rows: exists } = await db.query(`SELECT 1 FROM sessions WHERE id = $1`, [sessionId]);
+  const { rows: exists } = await db.query(`SELECT 1 FROM class_meetings WHERE id = $1`, [sessionId]);
   if (exists.length === 0) {
     throw new ClassNotFoundError();
   }
@@ -237,7 +237,7 @@ export async function listActiveHoldRows(db: Db, sessionId: string): Promise<Act
     `SELECT h.id, h.household_id, hh.name AS household_name, h.created_at, h.expires_at
        FROM seat_holds h
        JOIN households hh ON hh.id = h.household_id AND hh.org_id = h.org_id
-      WHERE h.session_id = $1 AND h.released_at IS NULL AND h.expires_at > now()
+      WHERE h.class_meeting_id = $1 AND h.released_at IS NULL AND h.expires_at > now()
       ORDER BY h.created_at, h.id`,
     [sessionId],
   );

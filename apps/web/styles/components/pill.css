@@ -29,3 +29,11 @@
   border-radius: 50%;
   background: var(--tone-f);
 }
+
+/* Compact tag: 20px high, for numbers beside them in summary cards and table cells. */
+.pill.pill-sm {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 18px;
+}

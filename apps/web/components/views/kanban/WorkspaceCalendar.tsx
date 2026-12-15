@@ -2,7 +2,7 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import { CalendarView } from '@/components/components/kanban/board-views';
 
 export function WorkspaceCalendar() {
-  const { wsTasks, readOnly, projects } = useStore();
+  const { wsTasks, canEditProject, projects } = useStore();
 
   return (
     <div className="page">
@@ -12,7 +12,7 @@ export function WorkspaceCalendar() {
           <p className="muted">Deadlines across every project in this workspace</p>
         </div>
       </header>
-      <CalendarView tasks={wsTasks.filter(t => !t.archived)} canCreate={!readOnly && projects.length > 0} />
+      <CalendarView tasks={wsTasks.filter(t => !t.archived)} canCreate={projects.some(p => canEditProject(p.id))} />
     </div>
   );
 }

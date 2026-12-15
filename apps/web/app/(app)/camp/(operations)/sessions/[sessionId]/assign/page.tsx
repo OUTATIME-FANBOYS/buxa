@@ -1,16 +1,13 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { isUuid } from '@buxa/domain';
-import { AssignPage } from '@/components/views/groups';
+import { placementPath } from '@buxa/shared/config/routes';
 
-export const metadata: Metadata = { title: 'Assign people' };
-
-/** A session's assign page. The id is checked first: anything that is not a UUID is simply not found. */
+/** The old assign page. Placement now lives on the placement board, so old links are sent there permanently. */
 export default async function Page({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   if (!isUuid(sessionId)) {
     notFound();
   }
 
-  return <AssignPage sessionId={sessionId} />;
+  permanentRedirect(placementPath(sessionId));
 }

@@ -266,6 +266,10 @@ function taskOf(r: TaskRow, subtasks: SubtaskRow[], comments: CommentRow[]): Tas
     createdAt: iso(r.created_at),
     createdBy: r.created_by,
     subtasks: subtaskOut,
+    // Raw, not yet presented: the service sets these per viewer (see KanbanService presentTask).
+    mentionsCamper: false,
+    childTextHidden: false,
+    childMentions: [],
     comments: commentOut,
   };
 }

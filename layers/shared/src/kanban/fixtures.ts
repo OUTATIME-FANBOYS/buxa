@@ -61,6 +61,9 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     createdBy: 'p-ava',
     subtasks: [],
     comments: [],
+    mentionsCamper: false,
+    childTextHidden: false,
+    childMentions: [],
     ...overrides,
   };
 }

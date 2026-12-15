@@ -109,6 +109,10 @@ export function taskView(t: StoredTask, subtasks: StoredSubtask[], comments: Sto
     createdBy: t.createdBy,
     subtasks: subtasks.filter(s => s.taskId === t.id).map(subtaskView),
     comments: comments.filter(c => c.taskId === t.id).map(commentView),
+    // Raw, not yet presented: the service sets these per viewer (see KanbanService presentTask).
+    mentionsCamper: false,
+    childTextHidden: false,
+    childMentions: [],
   };
 }
 

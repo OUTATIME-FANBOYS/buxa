@@ -111,7 +111,7 @@ export class PgClassRepository implements ClassRepository {
   sessionNameTaken(userId: string, orgId: string, name: string, exceptId: string | null): Promise<string | null> {
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<{ name: string }>(
-        `SELECT name FROM classes
+        `SELECT name FROM sessions
           WHERE buxa_name_key(name) = buxa_name_key($1) AND ($2::uuid IS NULL OR id <> $2::uuid)
           LIMIT 1`,
         [name, exceptId],
@@ -272,10 +272,10 @@ export class PgClassRepository implements ClassRepository {
         ends_at: Date;
         class_name: string;
         location: string;
-        series_id: string | null;
+        class_id: string | null;
       }>(
-        `SELECT s.starts_at, s.ends_at, s.name AS class_name, s.location, s.series_id
-           FROM sessions s WHERE s.status = 'active' ORDER BY s.starts_at`,
+        `SELECT s.starts_at, s.ends_at, s.name AS class_name, s.location, s.class_id
+           FROM class_meetings s WHERE s.status = 'active' ORDER BY s.starts_at`,
       );
 
       return rows.map(r => ({
@@ -283,7 +283,7 @@ export class PgClassRepository implements ClassRepository {
         endsAt: toIso(r.ends_at),
         className: r.class_name,
         location: r.location,
-        seriesId: r.series_id,
+        seriesId: r.class_id,
       }));
     });
   }
@@ -318,8 +318,8 @@ export class PgClassRepository implements ClassRepository {
     try {
       return await withOrg(this.pool, actor.userId, actor.orgId, async db => {
         await requireClassExists(db, classId);
-        const { rows: own } = await db.query<{ series_id: string }>(
-          'SELECT series_id FROM sessions WHERE id = $1 AND org_id = $2',
+        const { rows: own } = await db.query<{ class_id: string }>(
+          'SELECT class_id FROM class_meetings WHERE id = $1 AND org_id = $2',
           [classId, actor.orgId],
         );
         await lockLocationAndCheck(
@@ -327,7 +327,7 @@ export class PgClassRepository implements ClassRepository {
           actor.orgId,
           { name: input.name, location: input.location },
           [input],
-          own[0]?.series_id ?? null,
+          own[0]?.class_id ?? null,
         );
         await updateClassRow(db, actor, classId, input);
 
@@ -395,8 +395,8 @@ export class PgClassRepository implements ClassRepository {
       }
       // An instructor's classes are the classes its linked person (people.user_id) is an instructor of (migration 0051). The joins
       // check the teaching view (viewer access and the instructor person role, migration 0069), so anyone else has no classes here.
-      const { rows } = await db.query<{ session_id: string }>(
-        `SELECT si.session_id
+      const { rows } = await db.query<{ class_meeting_id: string }>(
+        `SELECT si.class_meeting_id
            FROM people p
            JOIN org_members m ON m.org_id = p.org_id AND m.user_id = p.user_id AND m.role = 'viewer'
            JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id AND r.role = 'instructor'
@@ -405,7 +405,7 @@ export class PgClassRepository implements ClassRepository {
         [teacherId],
       );
 
-      return rows.map(r => r.session_id);
+      return rows.map(r => r.class_meeting_id);
     });
   }
 
@@ -417,7 +417,7 @@ export class PgClassRepository implements ClassRepository {
 
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<{ person_id: string }>(
-        `SELECT DISTINCT person_id FROM enrolments WHERE session_id = ANY($1::uuid[]) AND status = 'enrolled'`,
+        `SELECT DISTINCT person_id FROM enrolments WHERE class_meeting_id = ANY($1::uuid[]) AND status = 'enrolled'`,
         [ids],
       );
 

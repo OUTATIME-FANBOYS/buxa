@@ -111,7 +111,7 @@ export const AttendanceStatusSchema = z.enum(ATTENDANCE_STATUSES, { message: 'Ch
 
 /**
  * The log's filter. Every part is optional except the days, and the parts combine (a visit must match all of them). `sessionId`
- * and `classId` name rows of classes and class_series; `checkedInBy` is a staff member's user id.
+ * and `classId` name rows of classes and classes; `checkedInBy` is a staff member's user id.
  */
 /** The attendance log's role filter: a person role from the domain (campers, instructors or organizers). */
 export const LogRoleFilterSchema = z.enum(LOG_ROLE_FILTER_KEYS);

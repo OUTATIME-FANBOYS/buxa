@@ -23,14 +23,14 @@ Only `admin` and `owner` see the audit log.
 
 ## Person roles (highest priority first)
 
-| Key           | Label              | Type   | Function                                                                |
-| ------------- | ------------------ | ------ | ----------------------------------------------------------------------- |
-| `admin_staff` | Admin staff        | Staff  | Runs the camp operation                                                 |
-| `organizer`   | Organizer          | Staff  | Plans the programme                                                     |
-| `instructor`  | Instructor         | Staff  | Teaches assigned classes; the only role that can be assigned to a class |
-| `participant` | Participant        | Staff  | Takes part in the programme without teaching                            |
-| `guardian`    | Parent or guardian | Family | Manages their children                                                  |
-| `camper`      | Camper             | Family | Attends camp                                                            |
+| Key           | Label              | Type   | Function                                                                   |
+| ------------- | ------------------ | ------ | -------------------------------------------------------------------------- |
+| `admin_staff` | Admin staff        | Staff  | Runs the camp operation                                                    |
+| `organizer`   | Organizer          | Staff  | Plans the programme                                                        |
+| `instructor`  | Instructor         | Staff  | Teaches assigned classes; the only role that can be assigned to a class    |
+| `participant` | Participant        | Staff  | A volunteer: helps in the programme without teaching; not placed in groups |
+| `guardian`    | Parent or guardian | Family | Manages their children                                                     |
+| `camper`      | Camper             | Family | Attends camp                                                               |
 
 ## Priority and display
 
@@ -43,6 +43,8 @@ Only `admin` and `owner` see the audit log.
 2. Only instructors appear in the class picker, and an instructor can open their assigned classes.
 3. Each role key is defined once, in one shared module. UI labels, database values and permission checks all read from it.
 4. The `teacher` access level no longer exists. Teaching is the `instructor` person role.
+5. Placement in a group uses the camper role for campers and the `instructor`, `organizer` and `admin_staff` roles for staff. A `participant` is not placed and does not count toward a group's staff ratio. A camper may also hold `participant`, for example a student who volunteers after classes; they are placed as a camper.
+6. The allowed role sets are defined once, in `libs/domain/src/people/roleCombinations.ts`.
 
 ## Migration of existing teacher logins
 

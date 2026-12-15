@@ -25,16 +25,17 @@ import { requirePresent } from '@buxa/domain';
 
 export function BoardPage({ boardId }: { boardId?: string }) {
   const router = useRouter();
-  const { s, actions, project, projects, kindOf, readOnly, members, myRole } = useStore();
+  const { s, actions, project, projects, kindOf, members, archived, canEditProject, canManageBoards } = useStore();
   const { openTask } = useTaskDrawer();
   const [filter, setFilter] = useState<Filter>(emptyFilter);
   const [edit, setEdit] = useState(false);
   const [sharing, setSharing] = useState(false);
   const shareButton = useRef<HTMLButtonElement>(null);
   const openShare = () => setSharing(true);
-  // Only a camp admin or owner manages who is on a project, and only while the camp is open (readOnly covers archived camps too).
-  const canManageMembers = !readOnly && (myRole === 'owner' || myRole === 'admin');
   const target = boardId ? s.projects.find(p => p.id === boardId) : project;
+  // What the person may change on this project: its tasks follow the project's access (or the camp role for a camp admin or owner),
+  // and its settings, members and columns follow the camp role alone. An archived camp allows neither (see the store).
+  const canEdit = canEditProject(target?.id);
 
   useEffect(() => {
     if (target && target.id !== s.ui.boardId) {
@@ -99,14 +100,16 @@ export function BoardPage({ boardId }: { boardId?: string }) {
           <div className="page-title-row">
             <h1>{target.name}</h1>
             <ProjectSwitcher projects={projects} current={target} />
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon="edit"
-              aria-label="Edit project"
-              onClick={() => setEdit(true)}
-            />
+            {canManageBoards && (
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon="edit"
+                aria-label="Edit project"
+                onClick={() => setEdit(true)}
+              />
+            )}
           </div>
           {target.description && <p className="muted clamp">{target.description}</p>}
           <div className="proj-meta">
@@ -144,27 +147,28 @@ export function BoardPage({ boardId }: { boardId?: string }) {
         </div>
         <div className="page-actions">
           <Segmented<ViewKind> label="Board view" value={view} onChange={actions.setView} options={options} />
-          {!readOnly && (
+          {canEdit && (
             <Button variant="primary" size="header" icon="plus" onClick={() => openTask('new', { boardId: target.id })}>
               Add task
             </Button>
           )}
         </div>
       </header>
+      {!canEdit && !archived && <p className="muted small">You can view this project but not change it.</p>}
       <FilterBar filter={filter} setFilter={setFilter} project={target} />
       <div className="view">
         {view === 'board' && (
-          <BoardView project={target} tasks={visible} readOnly={readOnly} manual={filter.sort === 'manual'} />
+          <BoardView project={target} tasks={visible} readOnly={!canEdit} manual={filter.sort === 'manual'} />
         )}
-        {view === 'list' && <ListView tasks={visible} projects={s.projects} readOnly={readOnly} />}
-        {view === 'calendar' && <CalendarView tasks={visible} canCreate={!readOnly} newTaskProjectId={target.id} />}
+        {view === 'list' && <ListView tasks={visible} projects={s.projects} isReadOnly={() => !canEdit} />}
+        {view === 'calendar' && <CalendarView tasks={visible} canCreate={canEdit} newTaskProjectId={target.id} />}
         {view === 'timeline' && <TimelineView tasks={visible} />}
       </div>
-      {edit && <ProjectDialog project={target} onClose={() => setEdit(false)} />}
+      {edit && canManageBoards && <ProjectDialog project={target} onClose={() => setEdit(false)} />}
       {sharing && (
         <ShareProjectDialog
           project={target}
-          canManage={canManageMembers}
+          canManage={canManageBoards}
           anchor={shareButton.current}
           onClose={() => setSharing(false)}
         />

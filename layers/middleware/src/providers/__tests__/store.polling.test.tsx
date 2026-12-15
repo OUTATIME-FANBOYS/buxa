@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { makeBoard, makeTask } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
 import { fakeBoardApi } from '../../testing/fakeBoardApi';
-import { BOARD_POLL_MS, StoreProvider, useStore } from '../store';
+import { BOARD_MAX_BACKOFF_MS, BOARD_POLL_MS, StoreProvider, boardPollDelay, useStore } from '../store';
 import { UiProvider } from '../UiProvider';
 
 const NoDialog = () => null;
@@ -82,6 +82,46 @@ describe('StoreProvider polls the open board for changes', () => {
     expect(BOARD_POLL_MS).toBe(20_000);
   });
 
+  it('doubles the wait after each failed read, up to five minutes, and resets on a good read', () => {
+    expect(boardPollDelay(0)).toBe(BOARD_POLL_MS);
+    expect(boardPollDelay(1)).toBe(40_000);
+    expect(boardPollDelay(2)).toBe(80_000);
+    expect(boardPollDelay(10)).toBe(BOARD_MAX_BACKOFF_MS);
+  });
+
+  it('waits longer after each failed read, and checks again on schedule once the reads work', async () => {
+    const api = await mountReady();
+    const base = api.loadBoardChanges.mock.calls.length;
+    api.loadBoardChanges.mockRejectedValue(new Error('network down'));
+
+    await advance(BOARD_POLL_MS); // t=20s: first failure, next check after 40s
+    expect(api.loadBoardChanges.mock.calls.length).toBe(base + 1);
+    await advance(BOARD_POLL_MS * 2 - 1); // t=59s: still waiting
+    expect(api.loadBoardChanges.mock.calls.length).toBe(base + 1);
+    await advance(1); // t=60s: second failure, next check after 80s
+    expect(api.loadBoardChanges.mock.calls.length).toBe(base + 2);
+    await advance(80_000 - 1);
+    expect(api.loadBoardChanges.mock.calls.length).toBe(base + 2);
+    await advance(1); // t=140s
+    expect(api.loadBoardChanges.mock.calls.length).toBe(base + 3);
+
+    api.loadBoardChanges.mockResolvedValue({ ok: true, value: { changedAt: null, revision: 0 } });
+    await advance(BOARD_MAX_BACKOFF_MS); // a good read is in here, and the short wait returns
+    const afterRecovery = api.loadBoardChanges.mock.calls.length;
+    await advance(BOARD_POLL_MS * 2);
+    expect(api.loadBoardChanges.mock.calls.length).toBe(afterRecovery + 2);
+  });
+
+  it('returning to the window checks the board straight away', async () => {
+    const api = await mountReady();
+    const markerReads = api.loadBoardChanges.mock.calls.length;
+
+    window.dispatchEvent(new Event('focus'));
+    await advance(0);
+
+    expect(api.loadBoardChanges.mock.calls.length).toBe(markerReads + 1);
+  });
+
   it('a changed revision reloads the board exactly once', async () => {
     const api = await mountReady();
     expect(api.loadBoard).toHaveBeenCalledTimes(1);
@@ -147,12 +187,19 @@ describe('StoreProvider polls the open board for changes', () => {
     api.loadBoardChanges.mockRejectedValueOnce(new Error('network down'));
     api.loadBoardChanges.mockResolvedValueOnce({ ok: false, reason: 'forbidden' });
 
+    // t=20s the read rejects; the next read waits 40s, to t=60s, where the server answers "forbidden".
     await advance(BOARD_POLL_MS * 2);
     expect(requirePresent(view, 'view').projects.map(p => p.id)).toEqual(['b-1']);
+    expect(api.loadBoardChanges).toHaveBeenCalledTimes(2);
+    expect(api.loadBoard).toHaveBeenCalledTimes(1);
+    await advance(BOARD_POLL_MS);
     expect(api.loadBoard).toHaveBeenCalledTimes(1);
 
+    // The next read waits 80s, to t=140s, and finds a new revision.
     api.loadBoardChanges.mockResolvedValue({ ok: true, value: { changedAt: null, revision: 2 } });
-    await advance(BOARD_POLL_MS);
+    await advance(BOARD_POLL_MS * 4 - 1);
+    expect(api.loadBoard).toHaveBeenCalledTimes(1);
+    await advance(1);
     expect(api.loadBoard).toHaveBeenCalledTimes(2);
   });
 });

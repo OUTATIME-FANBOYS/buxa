@@ -28,7 +28,16 @@ describe('GET /camp/sessions/[sessionId]/roster.csv', () => {
     const response = await GET(request(), context(SESSION_ID));
 
     expect(response.status).toBe(200);
-    expect(h.csvResponse).toHaveBeenCalledWith(SESSION_ID);
+    expect(h.csvResponse).toHaveBeenCalledWith(SESSION_ID, { kind: 'session' });
+  });
+
+  it('passes a ?group= scope to the export, so one group downloads on its own', async () => {
+    const GROUP_ID = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const url = `https://camp.example.test/camp/sessions/${SESSION_ID}/roster.csv?group=${GROUP_ID}`;
+
+    await GET(new Request(url), context(SESSION_ID));
+
+    expect(h.csvResponse).toHaveBeenCalledWith(SESSION_ID, { kind: 'group', groupId: GROUP_ID });
   });
 
   it('answers 404 for an id that is not a UUID, without calling the export', async () => {

@@ -18,6 +18,7 @@ interface GroupRow {
   age_max: number | null;
   campers: number;
   staff: number;
+  last_room_id: string | null;
 }
 
 interface RoomRow {
@@ -58,6 +59,7 @@ const groupFromRow = (row: GroupRow): Group => ({
   ageRange: ageRangeOf(row.age_min, row.age_max),
   campers: row.campers,
   staff: row.staff,
+  lastRoomId: row.last_room_id,
 });
 
 const roomFromRow = (row: RoomRow): Room => ({
@@ -82,7 +84,7 @@ const assignmentFromRow = (row: AssignmentRow): Assignment => ({
 
 /** Throws SessionNotFoundError when the session is not in this camp. */
 export async function requireSessionRow(db: Db, sessionId: string): Promise<void> {
-  const { rows } = await db.query<{ id: string }>(`SELECT id FROM classes WHERE id = $1`, [sessionId]);
+  const { rows } = await db.query<{ id: string }>(`SELECT id FROM sessions WHERE id = $1`, [sessionId]);
   if (rows.length === 0) {
     throw new SessionNotFoundError();
   }
@@ -93,7 +95,8 @@ export async function listGroupRows(db: Db, sessionId: string): Promise<Group[]>
   const { rows } = await db.query<GroupRow>(
     `SELECT g.id, g.session_id, g.name, g.capacity, g.ratio_campers, g.age_min, g.age_max,
             (SELECT count(*)::int FROM assignments a WHERE a.group_id = g.id AND a.active AND a.role = 'camper') AS campers,
-            (SELECT count(*)::int FROM assignments a WHERE a.group_id = g.id AND a.active AND a.role = 'staff') AS staff
+            (SELECT count(*)::int FROM assignments a WHERE a.group_id = g.id AND a.active AND a.role = 'staff') AS staff,
+            (SELECT a.room_id FROM assignments a WHERE a.group_id = g.id ORDER BY a.updated_at DESC, a.created_at DESC LIMIT 1) AS last_room_id
        FROM groups g
       WHERE g.session_id = $1
       ORDER BY lower(g.name), g.id`,
@@ -137,7 +140,8 @@ export async function requireGroup(db: Db, groupId: string): Promise<Group> {
   const { rows } = await db.query<GroupRow>(
     `SELECT g.id, g.session_id, g.name, g.capacity, g.ratio_campers, g.age_min, g.age_max,
             (SELECT count(*)::int FROM assignments a WHERE a.group_id = g.id AND a.active AND a.role = 'camper') AS campers,
-            (SELECT count(*)::int FROM assignments a WHERE a.group_id = g.id AND a.active AND a.role = 'staff') AS staff
+            (SELECT count(*)::int FROM assignments a WHERE a.group_id = g.id AND a.active AND a.role = 'staff') AS staff,
+            (SELECT a.room_id FROM assignments a WHERE a.group_id = g.id ORDER BY a.updated_at DESC, a.created_at DESC LIMIT 1) AS last_room_id
        FROM groups g WHERE g.id = $1`,
     [groupId],
   );
@@ -173,4 +177,29 @@ export async function requireAssignment(db: Db, assignmentId: string): Promise<A
   );
 
   return assignmentFromRow(rows[0]);
+}
+
+/**
+ * The session's first day and each person's date of birth, read from the rows (no locks). Throws SessionNotFoundError. People who
+ * are not in this camp are left out of `dates`.
+ */
+export async function placementDateRows(
+  db: Db,
+  sessionId: string,
+  personIds: readonly string[],
+): Promise<{ startsOn: string | null; dates: { personId: string; dateOfBirth: string | null }[] }> {
+  await requireSessionRow(db, sessionId);
+  const { rows: session } = await db.query<{ starts_on: string | null }>(
+    `SELECT to_char(starts_on, 'YYYY-MM-DD') AS starts_on FROM sessions WHERE id = $1`,
+    [sessionId],
+  );
+  const { rows } = await db.query<{ id: string; date_of_birth: string | null }>(
+    `SELECT id, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth FROM people WHERE id = ANY($1::uuid[])`,
+    [[...personIds]],
+  );
+
+  return {
+    startsOn: session[0]?.starts_on ?? null,
+    dates: rows.map(r => ({ personId: r.id, dateOfBirth: r.date_of_birth })),
+  };
 }

@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { decideAssignment, type Actor, type AssignmentOptions } from '@buxa/domain';
 import type { AssignmentRule, AssignRequest, GroupRepository } from './GroupRepository';
-import { AssignmentRefusedError, NameTakenError, NotAssignedError, PersonNotFoundError } from './errors';
+import {
+  AssignmentRefusedError,
+  GroupInUseError,
+  NameTakenError,
+  NotAssignedError,
+  PersonNotFoundError,
+  RoomInUseError,
+} from './errors';
 
 /** What a contract run needs from an adapter: its repository, an owner actor, and ways to seed a session and a person. */
 export interface GroupFixture {
@@ -272,6 +279,57 @@ export function groupRepositoryContract(factory: () => Promise<GroupFixture>): v
       expect(rejected[0].reason).toBeInstanceOf(NotAssignedError);
     });
 
+    it('a dry run gives the decisions the placements reach, in order, and writes nothing', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 1,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      const first = await fx.person({ dateOfBirth: '2019-01-01' });
+      const second = await fx.person({ dateOfBirth: '2019-01-01' });
+      const before = await fx.repo.listAssignments(fx.actor.userId, fx.actor.orgId, sessionId);
+
+      const decisions = await fx.repo.previewPlacements(
+        fx.actor,
+        sessionId,
+        [
+          request({ sessionId, personId: first, groupId: group.id, roomId: room.id }),
+          request({ sessionId, personId: second, groupId: group.id, roomId: room.id }),
+        ],
+        rule,
+      );
+
+      expect(decisions.map(d => d.kind)).toEqual(['allow', 'refuse']);
+      expect(decisions[1]).toMatchObject({ kind: 'refuse', reason: 'group_full' });
+      expect(await fx.repo.listAssignments(fx.actor.userId, fx.actor.orgId, sessionId)).toEqual(before);
+      expect(await fx.repo.placementDates(fx.actor, sessionId, [first])).toMatchObject({
+        startsOn: '2027-07-05',
+        dates: [{ personId: first, dateOfBirth: '2019-01-01' }],
+      });
+    });
+
+    it('a group lists the room of its most recent placement, or null before anyone is placed', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const lodge = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+      const barn = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Barn', location: 'South', capacity: 10 });
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 4,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      expect(group.lastRoomId).toBeNull();
+      const personId = await fx.person({ dateOfBirth: '2019-01-01' });
+      await fx.repo.assign(fx.actor, request({ sessionId, personId, groupId: group.id, roomId: lodge.id }), rule);
+      await fx.repo.assign(fx.actor, request({ sessionId, personId, groupId: group.id, roomId: barn.id }), rule);
+
+      const [listed] = await fx.repo.listGroups(fx.actor.userId, fx.actor.orgId, sessionId);
+      expect(listed.lastRoomId).toBe(barn.id);
+    });
+
     it('refuses a person who is not in the camp', async () => {
       const sessionId = await fx.session('2027-07-05', '2027-07-17');
       const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
@@ -289,6 +347,39 @@ export function groupRepositoryContract(factory: () => Promise<GroupFixture>): v
           rule,
         ),
       ).rejects.toBeInstanceOf(PersonNotFoundError);
+    });
+
+    it('deletes an unused group and room', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 4,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+
+      await fx.repo.deleteGroup(fx.actor, group.id);
+      await fx.repo.deleteRoom(fx.actor, room.id);
+
+      expect(await fx.repo.listGroups(fx.actor.userId, fx.actor.orgId, sessionId)).toEqual([]);
+      expect(await fx.repo.listRooms(fx.actor.userId, fx.actor.orgId, sessionId)).toEqual([]);
+    });
+
+    it('refuses to delete a group or room that a placement ever used', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const personId = await fx.person({ dateOfBirth: '2019-01-01' });
+      const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 4,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      await fx.repo.assign(fx.actor, request({ sessionId, personId, groupId: group.id, roomId: room.id }), rule);
+
+      await expect(fx.repo.deleteGroup(fx.actor, group.id)).rejects.toBeInstanceOf(GroupInUseError);
+      await expect(fx.repo.deleteRoom(fx.actor, room.id)).rejects.toBeInstanceOf(RoomInUseError);
     });
   });
 }

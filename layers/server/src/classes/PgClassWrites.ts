@@ -25,7 +25,7 @@ import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './ses
 /** Inserts a session (a date range that holds classes) and audits it. Returns its id. */
 export async function insertSession(db: Db, actor: Actor, input: NewSessionInput): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO classes (org_id, name, description, starts_on, ends_on, is_public, status, price_minor, price_currency,
+    `INSERT INTO sessions (org_id, name, description, starts_on, ends_on, is_public, status, price_minor, price_currency,
                           age_min, age_max, discount_type, discount_value, discount_until)
      VALUES ($1, $2, $3, $4::date, $5::date, $6, 'draft', $7, $8, $9, $10, $11, $12, $13::date) RETURNING id`,
     [
@@ -83,7 +83,7 @@ export async function updateSessionRow(
     `SELECT name, description, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, is_public,
             price_minor, price_currency, age_min, age_max, discount_type, discount_value,
             to_char(discount_until, 'YYYY-MM-DD') AS discount_until
-       FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE`,
+       FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE`,
     [sessionId, actor.orgId],
   );
   if (rows.length === 0) {
@@ -129,7 +129,7 @@ export async function updateSessionRow(
     throw new SessionDatesBlockedError(plan.blocked.map(c => c.name));
   }
   await db.query(
-    `UPDATE classes
+    `UPDATE sessions
         SET name = $3, description = $4, starts_on = $5::date, ends_on = $6::date, is_public = $7,
             price_minor = $8, price_currency = $9, age_min = $10, age_max = $11,
             discount_type = $12, discount_value = $13, discount_until = $14::date
@@ -211,7 +211,7 @@ export async function deleteSessionWithClassesRow(
  */
 export async function setSessionArchivedRow(db: Db, actor: Actor, sessionId: string, archived: boolean): Promise<void> {
   const { rows } = await db.query<{ status: SessionStatus }>(
-    'SELECT status FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT status FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [sessionId, actor.orgId],
   );
   if (rows.length === 0) {
@@ -219,11 +219,11 @@ export async function setSessionArchivedRow(db: Db, actor: Actor, sessionId: str
   }
   if (archived) {
     await db.query(
-      `UPDATE classes SET status = 'archived', archived_at = COALESCE(archived_at, now()) WHERE id = $1 AND org_id = $2`,
+      `UPDATE sessions SET status = 'archived', archived_at = COALESCE(archived_at, now()) WHERE id = $1 AND org_id = $2`,
       [sessionId, actor.orgId],
     );
   } else if (rows[0].status === 'archived') {
-    await db.query(`UPDATE classes SET status = 'live', archived_at = NULL WHERE id = $1 AND org_id = $2`, [
+    await db.query(`UPDATE sessions SET status = 'live', archived_at = NULL WHERE id = $1 AND org_id = $2`, [
       sessionId,
       actor.orgId,
     ]);
@@ -245,7 +245,7 @@ export async function setSessionArchivedRow(db: Db, actor: Actor, sessionId: str
  */
 export async function publishSessionRow(db: Db, actor: Actor, sessionId: string): Promise<void> {
   const { rows } = await db.query<{ status: SessionStatus }>(
-    'SELECT status FROM classes WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT status FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [sessionId, actor.orgId],
   );
   if (rows.length === 0) {
@@ -262,7 +262,7 @@ export async function publishSessionRow(db: Db, actor: Actor, sessionId: string)
   if (flagged.length > 0) {
     throw new SessionPublishBlockedError(flagged);
   }
-  await db.query(`UPDATE classes SET status = 'live' WHERE id = $1 AND org_id = $2`, [sessionId, actor.orgId]);
+  await db.query(`UPDATE sessions SET status = 'live' WHERE id = $1 AND org_id = $2`, [sessionId, actor.orgId]);
   await recordAudit(db, { actor, action: 'session.publish', entity: 'session', entityId: sessionId, data: {} });
 }
 
@@ -304,7 +304,7 @@ export async function deleteDraftSessionRow(
 /** Sets whether a session has a public page, and audits it. Throws SessionNotFoundError when the session is not in the camp. */
 export async function setSessionPublicRow(db: Db, actor: Actor, sessionId: string, isPublic: boolean): Promise<void> {
   const { rows } = await db.query<{ id: string }>(
-    'UPDATE classes SET is_public = $3 WHERE id = $1 AND org_id = $2 RETURNING id',
+    'UPDATE sessions SET is_public = $3 WHERE id = $1 AND org_id = $2 RETURNING id',
     [sessionId, actor.orgId, isPublic],
   );
   if (rows.length === 0) {
@@ -351,15 +351,15 @@ export async function setOccurrenceStatusRow(
   command: OccurrenceCommand,
 ): Promise<void> {
   const { rows } = await db.query<{
+    session_id: string;
     class_id: string;
-    series_id: string;
     status: OccurrenceStatus;
     name: string;
     location: string;
     starts_at: Date;
     ends_at: Date;
   }>(
-    'SELECT class_id, series_id, status, name, location, starts_at, ends_at FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT session_id, class_id, status, name, location, starts_at, ends_at FROM class_meetings WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [occurrenceId, actor.orgId],
   );
   if (rows.length === 0) {
@@ -371,7 +371,7 @@ export async function setOccurrenceStatusRow(
       throw new OccurrenceRefusedError('already_cancelled');
     }
     await db.query(
-      "UPDATE sessions SET status = 'cancelled', cancelled_at = now(), cancel_reason = $3 WHERE id = $1 AND org_id = $2",
+      "UPDATE class_meetings SET status = 'cancelled', cancelled_at = now(), cancel_reason = $3 WHERE id = $1 AND org_id = $2",
       [occurrenceId, actor.orgId, command.reason],
     );
     await recordAudit(db, {
@@ -379,7 +379,7 @@ export async function setOccurrenceStatusRow(
       action: 'occurrence.cancel',
       entity: 'occurrence',
       entityId: occurrenceId,
-      data: { classId: current.class_id, seriesId: current.series_id, reason: command.reason },
+      data: { classId: current.session_id, seriesId: current.class_id, reason: command.reason },
     });
 
     return;
@@ -393,10 +393,10 @@ export async function setOccurrenceStatusRow(
     actor.orgId,
     { name: current.name, location: current.location },
     [{ startsAt: current.starts_at.toISOString(), endsAt: current.ends_at.toISOString() }],
-    current.series_id,
+    current.class_id,
   );
   await db.query(
-    "UPDATE sessions SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1 AND org_id = $2",
+    "UPDATE class_meetings SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1 AND org_id = $2",
     [occurrenceId, actor.orgId],
   );
   await recordAudit(db, {
@@ -404,7 +404,7 @@ export async function setOccurrenceStatusRow(
     action: 'occurrence.restore',
     entity: 'occurrence',
     entityId: occurrenceId,
-    data: { classId: current.class_id, seriesId: current.series_id },
+    data: { classId: current.session_id, seriesId: current.class_id },
   });
 }
 
@@ -421,9 +421,9 @@ export async function insertClass(
 ): Promise<string> {
   // A day written with no series (seriesId null) gets its own one-day series from the trigger (migration 0060); a series write passes it.
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO sessions (org_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity, series_id)
+    `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, class_id)
      SELECT $1, p.id, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10::uuid
-       FROM classes p WHERE p.id = $2
+       FROM sessions p WHERE p.id = $2
      RETURNING id`,
     [
       actor.orgId,
@@ -445,7 +445,7 @@ export async function insertClass(
   const instructors = await requireInstructors(db, input.instructorIds);
   if (instructors.length > 0) {
     await db.query(
-      'INSERT INTO session_instructors (org_id, session_id, person_id) SELECT $1, $2, unnest($3::uuid[])',
+      'INSERT INTO session_instructors (org_id, class_meeting_id, person_id) SELECT $1, $2, unnest($3::uuid[])',
       [actor.orgId, id, instructors],
     );
   }
@@ -468,7 +468,7 @@ export async function insertClass(
 export async function updateClassRow(db: Db, actor: Actor, classId: string, input: ClassRecord): Promise<void> {
   // The row is locked first, and a class outside the camp is refused before anything is written.
   const { rows: current } = await db.query<{ id: string }>(
-    'SELECT id FROM sessions WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT id FROM class_meetings WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [classId, actor.orgId],
   );
   if (current.length === 0) {
@@ -477,7 +477,7 @@ export async function updateClassRow(db: Db, actor: Actor, classId: string, inpu
   // The service refuses a class outside its session's dates before this runs, so a saved class is inside them and its flag is cleared
   // here, in the same statement (migration 0059).
   await db.query(
-    `UPDATE sessions
+    `UPDATE class_meetings
         SET name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
             location = $8, capacity = $9, dates_outside_session = false
       WHERE id = $1 AND org_id = $2`,
