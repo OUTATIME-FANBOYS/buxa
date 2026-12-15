@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { can } from '@buxa/domain';
 import { groupsPath } from '@buxa/shared/config/routes';
 import { Empty, PageHeader } from '@/components/components';
-import { buttonClassName } from '@/components/atoms';
+import { Button } from '@/components/atoms';
 import { AssignBoard, AutoPlaceButton, GroupDialog, SetUpGroupsButton } from '@/components/components/groups';
 import { currentActor, loadSessionGroups } from '@buxa/server/composers/index.server';
 import { SessionNav } from './SessionNav';
@@ -40,13 +40,10 @@ export async function PlacementPage({ sessionId }: { sessionId: string }) {
 
   const actions = canManage ? (
     <>
-      <Link
-        className={buttonClassName({ variant: 'glass', size: 'sm', iconOnly: true })}
-        href={groupsPath(session.id)}
-        aria-label="Groups and rooms"
-      >
+      {/* A client Button rendered as a link: a server component cannot call buttonClassName, which lives in a client module. */}
+      <Button variant="glass" size="sm" iconOnly href={groupsPath(session.id)} aria-label="Groups and rooms">
         ···
-      </Link>
+      </Button>
       <GroupDialog sessionId={session.id} />
       {unplaced.length > 0 && (
         <AutoPlaceButton
