@@ -8,7 +8,11 @@ import { UiProvider } from '@buxa/middleware/providers/providers';
 import { ConfirmDialog } from '@/components/components';
 import { AssignBoard } from '../AssignBoard';
 
-vi.mock('@/actions/groups', () => ({ assignAction: vi.fn(), unassignAction: vi.fn() }));
+vi.mock('@/actions/groups', () => ({
+  assignAction: vi.fn(),
+  unassignAction: vi.fn(),
+  previewPlacementAction: vi.fn(() => Promise.resolve({ ok: true, fitGroupIds: [], canOverride: false, checks: null })),
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -27,6 +31,7 @@ const hawks: Group = {
   ageRange: { minAge: 8, maxAge: 12 },
   campers: 2,
   staff: 0,
+  lastRoomId: null,
 };
 const lodge: Room = { id: LODGE, sessionId: SESSION_ID, name: 'Lodge 1', location: 'North', capacity: 6, campers: 2 };
 const placement = (personId: string, personName: string): Assignment => ({

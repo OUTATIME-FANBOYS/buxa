@@ -30,6 +30,8 @@ export interface KanbanFixture {
   viewer: Actor;
   /** A second owner of camp A. An owner sees and writes to every project, as an admin does. */
   secondOwner: Actor;
+  /** A camper of camp A (a person, not a login), named "Mia Park", for camper mentions. */
+  camperId: string;
   close(): Promise<void>;
 }
 
@@ -103,6 +105,30 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       expect(ids).toContain(fx.actor.userId);
       expect(ids).not.toContain(fx.otherActor.userId);
       expect(await fx.repo.listCampPeople(fx.otherActor.userId, fx.actor.orgId)).toEqual([]);
+    });
+
+    it('lists a camper mention with the camper’s name, once, and removes it on request', async () => {
+      const board = await newBoard();
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));
+
+      await fx.repo.addTaskChildMention(fx.actor, task.id, fx.camperId);
+      await fx.repo.addTaskChildMention(fx.actor, task.id, fx.camperId);
+
+      expect(await fx.repo.listTaskChildMentions(fx.actor.userId, fx.actor.orgId, board.id)).toEqual([
+        { taskId: task.id, personId: fx.camperId, name: 'Mia Park' },
+      ]);
+
+      await fx.repo.removeTaskChildMention(fx.actor, task.id, fx.camperId);
+      expect(await fx.repo.listTaskChildMentions(fx.actor.userId, fx.actor.orgId, board.id)).toEqual([]);
+    });
+
+    it('shows a camper mention to no one outside the camp', async () => {
+      const board = await newBoard();
+      const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));
+      await fx.repo.addTaskChildMention(fx.actor, task.id, fx.camperId);
+
+      expect(await fx.repo.listTaskChildMentions(fx.otherActor.userId, fx.actor.orgId, board.id)).toEqual([]);
+      expect(await fx.repo.listTaskChildMentions(fx.otherActor.userId, fx.otherActor.orgId, board.id)).toEqual([]);
     });
 
     it('appends a column at the end of the board', async () => {

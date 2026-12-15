@@ -3,6 +3,7 @@
 import { assignAction as assignActionImpl } from '@buxa/server/composers/operations/groups/assignAction';
 import { saveGroupAction as saveGroupActionImpl } from '@buxa/server/composers/operations/groups/saveGroupAction';
 import { saveRoomAction as saveRoomActionImpl } from '@buxa/server/composers/operations/groups/saveRoomAction';
+import { previewPlacementAction as previewPlacementActionImpl } from '@buxa/server/composers/operations/groups/previewPlacementAction';
 import { unassignAction as unassignActionImpl } from '@buxa/server/composers/operations/groups/unassignAction';
 
 // Server action wrappers for the groups, rooms and assign screens. Client components import this module, never @buxa/server. Next.js
@@ -18,6 +19,10 @@ export async function saveRoomAction(...args: Parameters<typeof saveRoomActionIm
 
 export async function assignAction(...args: Parameters<typeof assignActionImpl>) {
   return assignActionImpl(...args);
+}
+
+export async function previewPlacementAction(...args: Parameters<typeof previewPlacementActionImpl>) {
+  return previewPlacementActionImpl(...args);
 }
 
 export async function unassignAction(...args: Parameters<typeof unassignActionImpl>) {

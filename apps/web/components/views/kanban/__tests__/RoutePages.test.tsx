@@ -28,6 +28,8 @@ describe('kanban route pages', () => {
       members: [],
       myRole: 'viewer',
       readOnly: true,
+      canEditProject: () => false,
+      canManageBoards: false,
       userById: () => undefined,
       status: 'ready',
     };
