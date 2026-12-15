@@ -1,4 +1,5 @@
 import { can, type Actor } from '@buxa/domain';
+import { HIDDEN_TITLE } from '../kanban/presentTask';
 import {
   BoardDeleteInputSchema,
   ClassInputSchema,
@@ -33,7 +34,10 @@ export interface ToolContext {
   actor: Actor;
   classes: ClassService;
   kanban: KanbanService;
-  /** ASSISTANT_CHILD_DATA. Read by the child-linked task text rule; off means that text stays hidden from the assistant. */
+  /**
+   * ASSISTANT_CHILD_DATA. Kept for configuration compatibility only: the assistant never receives child-linked task text, whatever this
+   * is set to (see taskView). Nothing in the assistant reads it to widen what the model sees.
+   */
   childData: boolean;
 }
 
@@ -190,20 +194,24 @@ const READ_TOOLS: ReadTool[] = [
   },
 ];
 
-function taskView(boardId: string, task: TaskLike) {
+/**
+ * The task as the assistant may see it. Stricter than the screen: the model never gets task description, subtasks, comments or camper
+ * names, and a task that names a camper (mentionsCamper) shows the hidden title for everyone, staff included. Only the title of a task
+ * that names no camper is sent as written, because free text that names a child is only caught by the flag-on-save check (step 4B,
+ * docs/assistant-privacy.md), which is not built yet. Status, column, priority, dates and ids are sent as stored.
+ */
+export function taskView(boardId: string, task: TaskLike) {
   return {
     id: task.id,
     version: task.version,
     boardId,
     columnId: task.columnId,
-    title: task.title,
-    description: task.description,
+    title: task.mentionsCamper ? HIDDEN_TITLE : task.title,
     priority: task.priority,
     assigneeId: task.assigneeId,
     start: task.start,
     due: task.due,
     archived: task.archived,
-    // The text above is already presented for the person (see KanbanService). Names of mentioned campers are never sent to the model.
     mentionsCamper: task.mentionsCamper,
     childTextHidden: task.childTextHidden,
   };
@@ -239,7 +247,7 @@ const WRITE_TOOLS: WriteTool[] = [
 
       return {
         args: { taskId: args.taskId, expectedVersion, ...patch },
-        summary: `Change task "${current.title}"`,
+        summary: `Change task "${taskView(current.boardId, current).title}"`,
         current: taskView(current.boardId, current),
         next,
       };
@@ -279,7 +287,7 @@ const WRITE_TOOLS: WriteTool[] = [
           beforeTaskId: args.beforeTaskId ?? null,
           expectedVersion,
         },
-        summary: `Move task "${current.title}"`,
+        summary: `Move task "${taskView(current.boardId, current).title}"`,
         current: taskView(current.boardId, current),
         next,
       };
