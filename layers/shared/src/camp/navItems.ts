@@ -15,7 +15,7 @@ export interface NavItem {
   requires?: Action;
   /** Hidden in the teaching view (a viewer whose person is an instructor), whatever else it is granted. */
   hiddenWhenTeaching?: boolean;
-  /** Shown only in the teaching view. */
+  /** Shown only in the teaching view, which shows nothing else (the teaching sidebar is My classes alone). */
   teachingOnly?: boolean;
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
@@ -107,11 +107,10 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
     }
     const teaching = viewer.teaching === true;
 
-    return (
-      (!item.requires || roleAllows(viewer.role, item.requires, teaching)) &&
-      !(teaching && item.hiddenWhenTeaching === true) &&
-      (!item.teachingOnly || teaching)
-    );
+    // The teaching view shows its own items only; everyone else sees every item that is not teaching-only.
+    const inView = teaching ? item.teachingOnly === true : !item.teachingOnly;
+
+    return inView && (!item.requires || roleAllows(viewer.role, item.requires, teaching));
   });
 
 /** The groups a person may see, with the items they may see. A group with nothing visible is dropped. */

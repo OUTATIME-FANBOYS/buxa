@@ -39,9 +39,9 @@ describe('resolveHome: one case per rule (docs/plans/portals.md)', () => {
       'camp',
     ],
     [
-      'a guardian with camp access (viewer) is not a family-home case: no camp qualifies, so camp',
+      'a guardian with viewer access in a camp goes to family (P2: family needs no staff-level access)',
       facts({ camps: [camp('viewer')], guardian: true }),
-      'camp',
+      'family',
     ],
     [
       'a guardian who teaches with viewer access goes to teacher, not family',

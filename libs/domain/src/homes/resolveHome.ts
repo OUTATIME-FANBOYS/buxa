@@ -40,7 +40,7 @@ const isStaffLevel = (access: OrgAccess): boolean => orgAccessPriority(access) <
  * - camp: staff-level access (or above) in some camp (rule 2);
  * - teacher: the instructor person role and no staff-level access in any camp (rule 3);
  * - volunteer: the participant person role and no staff-level access, while the volunteer home is live (rule 4);
- * - family: a guardian link and no camp access at all (rule 1).
+ * - family: a guardian link and no staff-level access in any camp (rule 1). A guardian with viewer access lands on family (P2).
  */
 export function qualifyingHomes(facts: HomeFacts, volunteerLive = VOLUNTEER_HOME_LIVE): Home[] {
   const staff = facts.camps.some(camp => isStaffLevel(camp.access));
@@ -49,7 +49,7 @@ export function qualifyingHomes(facts: HomeFacts, volunteerLive = VOLUNTEER_HOME
     camp: staff,
     teacher: !staff && hasRole('instructor'),
     volunteer: volunteerLive && !staff && hasRole('participant'),
-    family: facts.camps.length === 0 && facts.guardian,
+    family: facts.guardian && !staff,
   };
 
   return HOME_ORDER.filter(home => qualifies[home]);

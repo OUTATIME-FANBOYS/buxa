@@ -5,11 +5,11 @@ import { navGroupsFor } from '../navItems';
 const teaching = { role: 'viewer' as const, teaching: true };
 
 describe('teaching view sidebar', () => {
-  it('shows only Home, Sessions, My classes and On site (check-in is off by default)', () => {
+  it('shows My classes and nothing else (owner decision P1: the teaching sidebar is My classes alone)', () => {
     const groups = navGroupsFor(teaching);
     const labels = groups.flatMap(g => g.items.map(i => i.label));
-    expect(labels).toEqual(['Home', 'Sessions', 'My classes', 'On site']);
-    expect(groups.map(g => g.label)).toEqual(['', 'Operations']);
+    expect(labels).toEqual(['My classes']);
+    expect(groups.map(g => g.label)).toEqual(['Operations']);
   });
 
   it('shows My classes only in the teaching view', () => {

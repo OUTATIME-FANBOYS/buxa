@@ -90,3 +90,9 @@ The existing guardian redirect in the camp home is the first rule. It moves into
 - No separate logins per home.
 - No new access levels. Homes do not change what a person can do.
 - No guardian or camper access through staff homes.
+
+### Built after the owner's answers (P1, P2)
+
+- **P1. Teacher sidebar is My classes alone.** `navFor` in `layers/shared/src/camp/navItems.ts` shows only `teachingOnly` items in the teaching view. Home, Sessions and On site are hidden for a teacher. Test: `layers/shared/src/camp/__tests__/teacherNav.test.ts`.
+- **P2. A guardian with viewer access lands on family.** The family rule is a guardian link with no staff-level access in any camp (was: no camp access at all). Teacher still outranks family in the order, so a guardian who teaches goes to the teacher home. Test: `libs/domain/test/homes.test.ts`.
+- **Not yet done:** the guardian redirect that lives on `v0.5/feat/parent-portal-ui` (D1). It comes out when that branch merges, so the resolver alone decides where people land.
