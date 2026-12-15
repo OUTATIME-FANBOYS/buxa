@@ -6,7 +6,8 @@ import { NotConfigured } from '@/components/components/shared/auth';
 import { SignInForm } from '@/components/components/shared/auth';
 import { MAINTENANCE_PATH, isServiceRefused } from '@buxa/server/shared/availability';
 import { getSession } from '@buxa/server/shared/session/index';
-import { safeNext } from '@buxa/shared/invites/invitePath';
+import { landingPath } from '@buxa/server/composers/shared/home/landingPath';
+import { explicitNext, safeNext } from '@buxa/shared/invites/invitePath';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -32,10 +33,12 @@ export default async function Page({
     redirect(MAINTENANCE_PATH);
   }
   const { next, email } = await searchParams;
-  const nextPath = safeNext(typeof next === 'string' ? next : null);
-  if (await getSession()) {
-    redirect(nextPath);
+  const explicit = explicitNext(typeof next === 'string' ? next : null);
+  const session = await getSession();
+  if (session) {
+    redirect(explicit ?? (await landingPath(session)));
   }
+  const nextPath = safeNext(typeof next === 'string' ? next : null);
   const address = prefillEmail(typeof email === 'string' ? email : null);
 
   return (
