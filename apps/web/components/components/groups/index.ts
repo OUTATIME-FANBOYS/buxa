@@ -4,6 +4,7 @@ export * from './AutoPlaceDialog';
 export * from './CapacityRing';
 export * from './GroupColumn';
 export * from './GroupDialog';
+export * from './SetUpGroupsDialog';
 export * from './GroupsTable';
 export * from './PersonRow';
 export * from './PlaceButton';

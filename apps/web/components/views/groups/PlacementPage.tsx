@@ -4,7 +4,7 @@ import { can } from '@buxa/domain';
 import { groupsPath } from '@buxa/shared/config/routes';
 import { Empty, PageHeader } from '@/components/components';
 import { buttonClassName } from '@/components/atoms';
-import { AssignBoard, AutoPlaceButton, GroupDialog } from '@/components/components/groups';
+import { AssignBoard, AutoPlaceButton, GroupDialog, SetUpGroupsButton } from '@/components/components/groups';
 import { currentActor, loadSessionGroups } from '@buxa/server/composers/index.server';
 import { SessionNav } from './SessionNav';
 
@@ -65,6 +65,7 @@ export async function PlacementPage({ sessionId }: { sessionId: string }) {
       <SessionNav sessionId={session.id} sessionName={session.name} current="placement" />
       <PageHeader title="Placement" subtitle={`${session.name} · who is in which group and room`} actions={actions} />
       {!canManage && <p className="muted">Only staff can place or move people.</p>}
+      {groups.length === 0 && canManage && <SetUpGroupsButton sessionId={session.id} />}
       {needsGroupsAndRooms && canManage && (
         <p className="muted">
           Set up at least one group and one room first on the{' '}

@@ -334,3 +334,20 @@
 .review-note__body {
   margin: 0;
 }
+
+/* Set up groups (first time): one bordered block per group, with its own remove action. */
+.set-up-row {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.set-up-row__title {
+  font-weight: 600;
+  padding: 0 var(--s1);
+}
