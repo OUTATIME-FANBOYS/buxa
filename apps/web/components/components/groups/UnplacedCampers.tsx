@@ -5,6 +5,7 @@ import { matchesPersonName } from '@buxa/shared';
 import { Pagination, SearchField } from '@/components/atoms';
 import type { AssignChoices } from './AssignDialog';
 import { PlaceButton } from './PlaceButton';
+import { AutoPlaceButton } from './AutoPlaceDialog';
 
 export interface UnplacedPerson {
   id: string;
@@ -29,6 +30,7 @@ export function UnplacedCampers({ people, choices }: { people: readonly Unplaced
           Campers not placed yet
         </h2>
         {choices && <PlaceButton choices={choices} label="Place" icon="user-plus" variant="primary" size="sm" />}
+        {choices && people.length > 0 && <AutoPlaceButton sessionId={choices.sessionId} campers={people} />}
       </div>
       {people.length === 0 ? (
         <p className="muted">Every camper is placed.</p>

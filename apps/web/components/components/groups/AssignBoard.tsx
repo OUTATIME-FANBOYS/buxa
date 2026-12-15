@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import type { Assignment, Group, Room } from '@buxa/contracts';
+import { groupsPath } from '@buxa/shared/config/routes';
 import { ratioText } from './GroupsTable';
 import { ServerActionButton } from '@/components/components/shared';
 import type { AssignChoices } from './AssignDialog';
@@ -39,7 +41,13 @@ export function AssignBoard({
     <div className="assign-layout">
       <div className="stack assign-layout__groups">
         {groups.length === 0 && (
-          <p className="muted">No groups yet. Create a group on the Groups and rooms page first.</p>
+          <p className="muted">
+            No groups yet. Create one on the{' '}
+            <Link className="link" href={groupsPath(sessionId)}>
+              Groups and rooms page
+            </Link>
+            .
+          </p>
         )}
         {groups.map(group => {
           const members = assignments.filter(a => a.groupId === group.id);

@@ -82,7 +82,10 @@ export const registrationDocumentPath = (fileId: string): string =>
 /** A session's groups and rooms page (phase 4). Needs classes:manage to change them; everyone reads them. */
 export const groupsPath = (sessionId: string): string => `${sessionPath(sessionId)}/groups`;
 
-/** A session's assign page: groups with their members, and a way to place or move a person. Needs classes:manage to change. */
+/** A session's placement board: the groups with their members, the campers not placed yet, and the place and auto-place actions. Needs classes:manage to change. */
+export const placementPath = (sessionId: string): string => `${sessionPath(sessionId)}/placement`;
+
+/** The old assign page. It now redirects to the placement board; kept only so old links land on the right screen. */
 export const assignPath = (sessionId: string): string => `${sessionPath(sessionId)}/assign`;
 
 /** A session's roster as a printable page (phase 4). Needs the same read as the Groups and Assign screens. */
