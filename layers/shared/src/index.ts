@@ -81,6 +81,7 @@ export * from './classes/parse';
 export * from './classes/seriesDays';
 export * from './groups/parse';
 export * from './groups/placementPreview';
+export * from './groups/autoPlacement';
 export * from './groups/searchPeople';
 export * from './classes/sessionDatesPreview';
 export * from './classes/sessionDeletion';

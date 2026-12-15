@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Series } from '@buxa/contracts';
-import { assignPath, sessionPath } from '@/config/routes';
+import { placementPath, sessionPath } from '@/config/routes';
 import { Icon } from '@/components/atoms';
 import { Menu, ServerActionButton } from '@/components/components/shared';
 import { EditSeriesButton, type InstructorChoice } from './forms';
@@ -49,7 +49,7 @@ export function ClassRowMenu({
             icon: 'users',
             href: `${sessionHref}?class=${encodeURIComponent(series.anchorClassId)}#enrolments`,
           },
-          { label: 'Assign people', icon: 'user-plus', href: assignPath(sessionId) },
+          { label: 'Assign people', icon: 'user-plus', href: placementPath(sessionId) },
           canEdit && { label: 'Edit', icon: 'edit', onSelect: () => setDialog('edit') },
           canManage && { label: 'Delete class', icon: 'trash', danger: true, onSelect: () => setDialog('delete') },
         ]}

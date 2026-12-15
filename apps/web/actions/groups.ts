@@ -5,6 +5,10 @@ import { saveGroupAction as saveGroupActionImpl } from '@buxa/server/composers/o
 import { saveRoomAction as saveRoomActionImpl } from '@buxa/server/composers/operations/groups/saveRoomAction';
 import { previewPlacementAction as previewPlacementActionImpl } from '@buxa/server/composers/operations/groups/previewPlacementAction';
 import { unassignAction as unassignActionImpl } from '@buxa/server/composers/operations/groups/unassignAction';
+import {
+  applyAutoPlacementAction as applyAutoPlacementActionImpl,
+  suggestAutoPlacementAction as suggestAutoPlacementActionImpl,
+} from '@buxa/server/composers/operations/groups/autoPlaceAction';
 
 // Server action wrappers for the groups, rooms and assign screens. Client components import this module, never @buxa/server. Next.js
 // allows only async functions to be exported from a 'use server' file, so each action is wrapped rather than re-exported.
@@ -27,4 +31,12 @@ export async function previewPlacementAction(...args: Parameters<typeof previewP
 
 export async function unassignAction(...args: Parameters<typeof unassignActionImpl>) {
   return unassignActionImpl(...args);
+}
+
+export async function suggestAutoPlacementAction(...args: Parameters<typeof suggestAutoPlacementActionImpl>) {
+  return suggestAutoPlacementActionImpl(...args);
+}
+
+export async function applyAutoPlacementAction(...args: Parameters<typeof applyAutoPlacementActionImpl>) {
+  return applyAutoPlacementActionImpl(...args);
 }

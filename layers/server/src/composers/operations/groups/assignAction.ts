@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { briefRefusal, isUuid, type AssignRole } from '@buxa/domain';
-import { assignPath } from '@buxa/shared/config/routes';
+import { placementPath } from '@buxa/shared/config/routes';
 import {
   assignInputsForm,
   chosenPersonIds,
@@ -91,7 +91,7 @@ export async function assignAction(_previous: ActionState, form: FormData): Prom
     return expectedFailure(error, 'Could not place this person.');
   } finally {
     if (placed.length > 0) {
-      revalidatePath(assignPath(sessionId));
+      revalidatePath(placementPath(sessionId));
     }
   }
 
