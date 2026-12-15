@@ -94,7 +94,9 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0021_camp_assistant.sql',
       '0022_task_child_mentions.sql',
       '0023_parent_portal.sql',
-      '0024_guardian_camp_timezone.sql',
+      '0024_org_default_ratio.sql',
+      '0025_agent_proposals.sql',
+      '0027_guardian_camp_timezone.sql',
     ]);
   });
 

@@ -10,7 +10,7 @@ import { diffDays, today } from '@buxa/shared';
 import type { Task } from '@buxa/shared';
 
 export function MyTasks() {
-  const { s, me, wsTasks, kindOf, projects, readOnly } = useStore();
+  const { s, me, wsTasks, kindOf, projects, canEditProject } = useStore();
   const [q, setQ] = useState('');
   const [show, setShow] = useState<'open' | 'done' | 'all'>('open');
   const mine = useMemo(
@@ -79,7 +79,12 @@ export function MyTasks() {
                   <h2 className={`group-title ${g.name === 'Overdue' ? 'text-crit' : ''}`}>
                     {g.name} <span className="count">{g.tasks.length}</span>
                   </h2>
-                  <ListView tasks={g.tasks} projects={projects} readOnly={readOnly} showProject />
+                  <ListView
+                    tasks={g.tasks}
+                    projects={projects}
+                    isReadOnly={t => !canEditProject(t.boardId)}
+                    showProject
+                  />
                 </section>
               ))}
           {show !== 'open' && done.length > 0 && (
@@ -87,7 +92,7 @@ export function MyTasks() {
               <h2 className="group-title">
                 Completed <span className="count">{done.length}</span>
               </h2>
-              <ListView tasks={done} projects={projects} readOnly={readOnly} showProject />
+              <ListView tasks={done} projects={projects} isReadOnly={t => !canEditProject(t.boardId)} showProject />
             </section>
           )}
           {show === 'open' && open.length === 0 && (
