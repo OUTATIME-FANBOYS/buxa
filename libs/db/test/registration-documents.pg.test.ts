@@ -97,6 +97,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0024_org_default_ratio.sql',
       '0025_agent_proposals.sql',
       '0026_project_summaries.sql',
+      '0027_guardian_camp_timezone.sql',
     ]);
   });
 
