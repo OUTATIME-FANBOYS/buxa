@@ -13,3 +13,4 @@ export * from './RosterSheet';
 export * from './PersonPicker';
 export * from './StaffRow';
 export * from './UnplacedCampers';
+export * from './RosterMenu';

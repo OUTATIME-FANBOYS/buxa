@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
 import { can } from '@buxa/domain';
-import { Button } from '@/components/atoms';
-import { rosterCsvPath, rosterPrintPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
-import { GroupDialog, GroupsTable, RoomDialog, RoomsTable } from '@/components/components/groups';
+import { GroupDialog, GroupsTable, RoomDialog, RoomsTable, RosterMenu } from '@/components/components/groups';
 import { currentActor, loadSessionGroups } from '@buxa/server/composers/index.server';
 import { SessionNav } from './SessionNav';
 
@@ -41,12 +39,7 @@ export async function GroupsPage({ sessionId }: { sessionId: string }) {
         subtitle={`${session.name}, ${dates}`}
         actions={
           <>
-            <Button variant="secondary" size="header" href={rosterCsvPath(session.id)} download>
-              Export roster (CSV)
-            </Button>
-            <Button variant="secondary" size="header" href={rosterPrintPath(session.id)}>
-              Printable roster
-            </Button>
+            <RosterMenu sessionId={session.id} />
             {canManage && (
               <>
                 <RoomDialog sessionId={session.id} />
