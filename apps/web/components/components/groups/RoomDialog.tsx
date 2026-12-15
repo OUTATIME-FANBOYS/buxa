@@ -15,7 +15,19 @@ const FORM_ID = 'room-form';
  * The New room button, or the Edit button on a room's row. A room is booked for this session: its name, where it is, and how many
  * campers it holds. Two sessions that share a day cannot both use a room with the same name and location.
  */
-export function RoomDialog({ sessionId, room }: { sessionId: string; room?: Room }) {
+export function RoomDialog({
+  sessionId,
+  room,
+  locations = [],
+  usedBy = [],
+}: {
+  sessionId: string;
+  room?: Room;
+  /** The locations the rooms of this session already use, offered as suggestions. A new one is typed in. */
+  locations?: readonly string[];
+  /** The groups that last used this room in the session, shown in the dialog. */
+  usedBy?: readonly string[];
+}) {
   const [open, setOpen] = useState(false);
   const { toast } = useUi();
   const close = useCallback(() => setOpen(false), []);
@@ -52,7 +64,16 @@ export function RoomDialog({ sessionId, room }: { sessionId: string; room?: Room
           New room
         </Button>
       )}
-      {open && <RoomPopUp sessionId={sessionId} room={room} onCancel={close} onSaved={saved} />}
+      {open && (
+        <RoomPopUp
+          sessionId={sessionId}
+          room={room}
+          locations={locations}
+          usedBy={usedBy}
+          onCancel={close}
+          onSaved={saved}
+        />
+      )}
     </>
   );
 }
@@ -60,14 +81,19 @@ export function RoomDialog({ sessionId, room }: { sessionId: string; room?: Room
 function RoomPopUp({
   sessionId,
   room,
+  locations,
+  usedBy,
   onCancel,
   onSaved,
 }: {
   sessionId: string;
   room?: Room;
+  locations: readonly string[];
+  usedBy: readonly string[];
   onCancel: () => void;
   onSaved: (message: string) => void;
 }) {
+  const locationListId = 'room-location-names';
   const [state, formAction, pending] = useActionState(saveRoomAction, idle);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -105,6 +131,11 @@ function RoomPopUp({
           maxLength={120}
           autoComplete="off"
         />
+        <datalist id={locationListId}>
+          {[...new Set(locations)].map(location => (
+            <option key={location} value={location} />
+          ))}
+        </datalist>
         <TextField
           label="Location"
           name="location"
@@ -112,7 +143,8 @@ function RoomPopUp({
           defaultValue={room?.location ?? ''}
           error={fieldError(state, 'location')}
           maxLength={120}
-          hint="For example, North site or Lodge."
+          inputProps={{ list: locationListId }}
+          hint="Choose a location the session already uses, or type a new one."
         />
         <TextField
           label="Capacity (campers)"
@@ -122,6 +154,13 @@ function RoomPopUp({
           defaultValue={room ? String(room.capacity) : ''}
           error={fieldError(state, 'capacity')}
         />
+        {room && (
+          <p className="muted room-dialog__used">
+            {usedBy.length === 0
+              ? 'No group uses this room in this session yet.'
+              : `Used by ${usedBy.join(', ')} in this session.`}
+          </p>
+        )}
         <ActionMessage state={state} />
       </form>
     </FormPopUp>

@@ -42,7 +42,7 @@ export async function GroupsPage({ sessionId }: { sessionId: string }) {
             <RosterMenu sessionId={session.id} />
             {canManage && (
               <>
-                <RoomDialog sessionId={session.id} />
+                <RoomDialog sessionId={session.id} locations={rooms.map(room => room.location)} />
                 <GroupDialog sessionId={session.id} />
               </>
             )}
@@ -65,7 +65,7 @@ export async function GroupsPage({ sessionId }: { sessionId: string }) {
         <p className="muted">
           A room is booked for this session. Two sessions that share a day cannot use the same room.
         </p>
-        <RoomsTable sessionId={session.id} rooms={rooms} canManage={canManage} />
+        <RoomsTable sessionId={session.id} rooms={rooms} groups={groups} canManage={canManage} />
       </section>
     </div>
   );
