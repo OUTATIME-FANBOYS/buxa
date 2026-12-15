@@ -30,11 +30,11 @@ export default async function Page({ params }: { params: Promise<{ token: string
   }
 
   return (
-    <main className="auth">
-      <div className="auth-card">
+    <div className="parent-page">
+      <section className="panel">
         <h1>This link is no longer valid</h1>
         <p className="muted">Ask the camp for a new link.</p>
-      </div>
-    </main>
+      </section>
+    </div>
   );
 }

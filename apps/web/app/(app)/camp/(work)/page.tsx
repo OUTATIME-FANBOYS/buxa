@@ -6,7 +6,10 @@ import { getCurrentCamp, requireSession } from '@buxa/server/shared/session/inde
 
 export const metadata: Metadata = { title: 'Home' };
 
-/** Home: the camp's dashboard. With no camp yet, first-run setup comes first. */
+/**
+ * Home: the camp's dashboard. With no camp yet: a guardian (a login with a guardian link) goes to their family area, and anyone else
+ * sees first-run setup. A person with a camp always lands here.
+ */
 export default async function Page() {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
