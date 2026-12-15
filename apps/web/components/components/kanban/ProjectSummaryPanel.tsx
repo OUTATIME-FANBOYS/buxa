@@ -4,18 +4,7 @@ import { useState, useTransition } from 'react';
 import { useStore } from '@buxa/middleware/providers/providers';
 import { generateProjectSummaryAction } from '@/actions/kanban';
 import { Button } from '@/components/atoms';
-import type { StoredProjectSummary } from '@buxa/server/projectSummary/ProjectSummaryRepository';
-
-/** When the summary was written, as the screen shows it. The time is read in the browser's own zone. */
-function generatedLabel(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
+import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
 
 /**
  * The project's summary: the latest stored summary, what moved, what is blocked and what is due, written by the summary agent. Any
@@ -27,10 +16,10 @@ export function ProjectSummaryPanel({
   initial,
 }: {
   projectId: string;
-  initial: readonly StoredProjectSummary[];
+  initial: readonly ProjectSummaryView[];
 }) {
   const { readOnly } = useStore();
-  const [latest, setLatest] = useState<StoredProjectSummary | null>(initial[0] ?? null);
+  const [latest, setLatest] = useState<ProjectSummaryView | null>(initial[0] ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -62,7 +51,7 @@ export function ProjectSummaryPanel({
           <p className="muted small">
             Written by the {body.producedBy.name} on{' '}
             <time dateTime={latest.generatedAt} suppressHydrationWarning>
-              {generatedLabel(latest.generatedAt)}
+              {latest.generatedLabel}
             </time>
             . It covers {body.periods.moved} for what moved and {body.periods.due} for what is due.
           </p>

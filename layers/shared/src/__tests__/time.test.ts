@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCampDateTime, formatCampTime, isValidTimeZone, resolveViewerZone } from '../time';
+import { formatCampDateTime, formatCampTime, formatCampZoneLabel, isValidTimeZone, resolveViewerZone } from '../time';
 
 // 08:12 UTC in November: London is on GMT (same clock), Kolkata is +05:30, Auckland is on daylight time (+13:00).
 const instant = '2026-11-13T08:12:00Z';
@@ -54,6 +54,25 @@ describe('formatCampDateTime', () => {
   it('shows the camp-local day and a 12-hour time', () => {
     expect(formatCampDateTime('2026-11-13T20:30:00Z', 'Asia/Kolkata', '12h')).toBe('14 Nov, 2:00 AM');
     expect(formatCampDateTime('2026-11-13T12:00:00Z', 'UTC', '12h')).toBe('13 Nov, 12:00 PM');
+  });
+});
+
+describe('generated time in the camp zone', () => {
+  // 03:05 UTC on 8 Dec: Sydney is on daylight time (+11:00), Los Angeles is on standard time (-08:00).
+  const generated = '2026-12-08T03:05:00Z';
+
+  it('gets the camp clock time for two camp zones, whatever the zone of the process or browser', () => {
+    expect(formatCampDateTime(generated, 'Australia/Sydney', '24h', { withYear: true })).toBe('8 Dec 2026, 14:05');
+    expect(formatCampDateTime(generated, 'America/Los_Angeles', '24h', { withYear: true })).toBe('7 Dec 2026, 19:05');
+  });
+
+  it('shows the zone abbreviation for the camp zone at that instant', () => {
+    expect(formatCampZoneLabel(generated, 'America/Los_Angeles')).toBe('PST');
+    expect(formatCampZoneLabel(generated, 'Australia/Sydney')).toMatch(/^GMT\+11$|^AEDT$/);
+  });
+
+  it('keeps the day-and-time format without a year unless asked for one', () => {
+    expect(formatCampDateTime(generated, 'Australia/Sydney', '24h')).toBe('8 Dec, 14:05');
   });
 });
 
