@@ -1,13 +1,22 @@
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
-import type { Actor } from '@buxa/domain';
+import type { Actor, AssignmentDecision } from '@buxa/domain';
 import type { GroupInput, RoomInput } from '@buxa/contracts';
-import type { AssignRequest, AssignmentRule, GroupRepository, UnassignRequest, Unassigned } from './GroupRepository';
+import type {
+  AssignRequest,
+  AssignmentRule,
+  GroupRepository,
+  PlacementDates,
+  UnassignRequest,
+  Unassigned,
+} from './GroupRepository';
 import type { Assignment, Group, Room } from './GroupRepository';
 import { assignInTransaction } from './PgAssign';
 import { unassignInTransaction } from './PgUnassign';
+import { previewInTransaction } from './PgAssign';
 import {
   listAssignmentRows,
+  placementDateRows,
   listGroupRows,
   listRoomRows,
   requireAssignment,
@@ -78,5 +87,18 @@ export class PgGroupRepository implements GroupRepository {
 
   unassign(actor: Actor, request: UnassignRequest): Promise<Unassigned> {
     return withOrg(this.pool, actor.userId, actor.orgId, db => unassignInTransaction(db, actor, request));
+  }
+
+  previewPlacements(
+    actor: Actor,
+    sessionId: string,
+    requests: readonly AssignRequest[],
+    rule: AssignmentRule,
+  ): Promise<AssignmentDecision[]> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => previewInTransaction(db, sessionId, requests, rule));
+  }
+
+  placementDates(actor: Actor, sessionId: string, personIds: readonly string[]): Promise<PlacementDates> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => placementDateRows(db, sessionId, personIds));
   }
 }
