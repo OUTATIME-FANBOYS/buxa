@@ -44,19 +44,19 @@ The existing guardian redirect in the camp home is the first rule. It moves into
 ## Build order
 
 1. **Home resolver.** One function, tested as a pure rule, used by sign-in and the camp home. Reuses the guardian redirect. **Built** in commit `db000264`.
-2. **Teacher home.** Lands on My classes with the teaching navigation. Reuses existing pages and `teachingOnly` items. **Built** in this step's commit (see the Step 2 entry below).
+2. **Teacher home.** Lands on My classes with the teaching navigation. Reuses existing pages and `teachingOnly` items. **Built** in commit `6c7caa09`.
 3. **Organizer.** A navigation preset on the camp home. No new pages.
 4. **Volunteer home.** Blocked on the decisions below.
 
 ## Build log
 
-### Step 1: home resolver (built)
+### Step 1: home resolver (built in `db000264`)
 
 - Pure resolver: `libs/domain/src/homes/resolveHome.ts`. `resolveHome(facts, volunteerLive?)` returns one `Home`. `qualifyingHomes` returns the homes that qualify, in table order. Tests: `libs/domain/test/homes.test.ts` (one case per rule, the tie-break and preference).
 - Facts loader and landing: `layers/server/src/composers/shared/home/landingPath.ts`. `landingPath(session)` is the one place that decides where a signed-in person lands. Used by sign-in (`composers/shared/auth/signIn.ts`, and the sign-in page when already signed in) and the camp home (`apps/web/app/(app)/camp/(work)/page.tsx`).
 - An explicit `next` (an invite or parent link) still wins. `explicitNext` in `layers/shared/src/invites/invitePath.ts` returns it or null; `safeNext` keeps its old meaning for the form.
 
-### Step 2: teacher home (built)
+### Step 2: teacher home (built in `6c7caa09`)
 
 - A teacher lands on My classes (`ROUTES.myClasses`, the existing page). `landingPath` sends a `teacher` home there only when the camp the person is working in is in the teaching view (`teachingViewOf`). Otherwise they land on the camp home. Sign-in and the camp home both use it.
 - The role label is `Teacher` (`libs/domain/src/roles/roles.ts`). The key `instructor` is unchanged. Visible text that names the role is changed too: the class table heading and empty text, the session summary note, the class instructor picker, the invite heading, and the People subtitle. Code names, CSS classes, AI tool descriptions and comments keep "instructor".
