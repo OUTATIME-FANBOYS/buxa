@@ -33,7 +33,7 @@ function mount() {
   act(() => {
     root.render(
       <UiProvider Dialog={ConfirmDialog}>
-        <SetUpGroupsButton sessionId={SESSION_ID} />
+        <SetUpGroupsButton sessionId={SESSION_ID} roomNames={['Lake Cabin']} />
       </UiProvider>,
     );
   });
