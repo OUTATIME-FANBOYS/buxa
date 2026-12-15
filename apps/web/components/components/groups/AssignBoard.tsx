@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import type { Assignment, Group, Room } from '@buxa/contracts';
-import { groupsPath } from '@buxa/shared/config/routes';
-import { ratioText } from './GroupsTable';
 import { ServerActionButton } from '@/components/components/shared';
 import type { AssignChoices } from './AssignDialog';
-import { UnplacedCampers } from './UnplacedCampers';
+import { GroupColumn, type GroupMember } from './GroupColumn';
+import { PlaceButton } from './PlaceButton';
+import { StaffRow } from './StaffRow';
+import { UnplacedCampers, type UnplacedPerson } from './UnplacedCampers';
 
 export interface BoardPerson {
   id: string;
@@ -12,9 +12,9 @@ export interface BoardPerson {
 }
 
 /**
- * Each group as a table of the people placed in it: name, role and room, and (for staff) the Unassign icon at the right end of the
- * row. The campers not placed yet sit beside them: a 60/40 split on a desktop, stacked on a phone. The Place button in that card's
- * header is what adds people. A ratio override is shown under the person it applies to, with its reason.
+ * The placement board: the campers not placed yet on the left, one column per group beside them, and the staff line under the
+ * columns. Every piece is one of the reusable components (GroupColumn, UnplacedCampers, StaffRow, CapacityRing, PersonRow), so the
+ * board only decides what goes where. Unassign is shown on each placed person only to people who may change placements.
  */
 export function AssignBoard({
   sessionId,
@@ -23,96 +23,69 @@ export function AssignBoard({
   rooms,
   assignments,
   unplaced,
+  staff,
   choices,
 }: {
   sessionId: string;
-  /** True when the viewer may place or move people (classes:manage). Only then is each member's Unassign button shown. */
+  /** True when the viewer may place or move people (classes:manage). */
   canManage: boolean;
   groups: readonly Group[];
   rooms: readonly Room[];
   assignments: readonly Assignment[];
-  unplaced: readonly BoardPerson[];
-  /** Given only to people who may place: it turns on the Place button in the campers not placed yet card's header. */
+  unplaced: readonly UnplacedPerson[];
+  staff: readonly BoardPerson[];
+  /** Given only to people who may place: it turns on the Place actions. */
   choices?: AssignChoices;
 }) {
-  const roomName = (id: string): string => rooms.find(r => r.id === id)?.name ?? 'Unknown room';
+  const roomName = (id: string | null): string | null => (id ? (rooms.find(r => r.id === id)?.name ?? null) : null);
+  const placedStaffIds = new Set(assignments.filter(a => a.role === 'staff').map(a => a.personId));
+  const unplacedStaff = staff.filter(s => !placedStaffIds.has(s.id));
 
   return (
-    <div className="assign-layout">
-      <div className="stack assign-layout__groups">
-        {groups.length === 0 && (
-          <p className="muted">
-            No groups yet. Create one on the{' '}
-            <Link className="link" href={groupsPath(sessionId)}>
-              Groups and rooms page
-            </Link>
-            .
-          </p>
-        )}
-        {groups.map(group => {
-          const members = assignments.filter(a => a.groupId === group.id);
+    <div className="placement-board">
+      <UnplacedCampers people={unplaced} groups={groups} rooms={rooms} choices={choices} />
+      {groups.length === 0 && (
+        <p className="muted placement-board__empty">No groups yet. Use New group to add the first one.</p>
+      )}
+      {groups.map(group => {
+        const placed = assignments.filter(a => a.groupId === group.id);
+        const campers: GroupMember[] = placed
+          .filter(a => a.role === 'camper')
+          .map(a => ({
+            id: a.personId,
+            name: a.personName,
+            action: canManage ? (
+              <ServerActionButton
+                variant="unassign"
+                sessionId={sessionId}
+                personId={a.personId}
+                personName={a.personName}
+                groupName={group.name}
+              />
+            ) : undefined,
+          }));
+        const staffNames = placed.filter(a => a.role === 'staff').map(a => a.personName);
 
-          return (
-            <section key={group.id} className="panel stack" aria-labelledby={`group-${group.id}`}>
-              <h2 id={`group-${group.id}`} className="people-subheading">
-                {group.name}
-              </h2>
-              <p className="muted">
-                {group.campers} of {group.capacity} campers, {group.staff} staff, ratio {ratioText(group)}
-              </p>
-              {members.length === 0 ? (
-                <p className="muted">No one placed here yet.</p>
-              ) : (
-                <div className="table-wrap">
-                  <table className="table assign-table">
-                    <caption className="sr-only">People in {group.name}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Person</th>
-                        <th scope="col">Role and room</th>
-                        {canManage && (
-                          <th scope="col">
-                            <span className="sr-only">Actions</span>
-                          </th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {members.map(a => (
-                        <tr key={a.id}>
-                          <th scope="row" className="assign-table__name">
-                            {a.personName}
-                            {a.overrideReason && <span className="muted">Ratio overridden: {a.overrideReason}</span>}
-                          </th>
-                          <td>
-                            {a.role === 'staff' ? 'Staff' : 'Camper'}, {roomName(a.roomId)}
-                          </td>
-                          {canManage && (
-                            <td className="classes-actions-cell">
-                              <div className="classes-row-actions">
-                                <ServerActionButton
-                                  variant="unassign"
-                                  sessionId={sessionId}
-                                  personId={a.personId}
-                                  personName={a.personName}
-                                  groupName={group.name}
-                                />
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
-      <div className="assign-layout__unplaced">
-        <UnplacedCampers people={unplaced} choices={choices} />
-      </div>
+        return (
+          <GroupColumn
+            key={group.id}
+            group={group}
+            roomName={roomName(group.lastRoomId)}
+            staffNames={staffNames}
+            members={campers}
+          />
+        );
+      })}
+      <StaffRow
+        placed={staff.length - unplacedStaff.length}
+        unplaced={unplacedStaff.length}
+        names={staff.filter(s => placedStaffIds.has(s.id)).map(s => s.name)}
+        action={
+          choices && unplacedStaff.length > 0 ? (
+            <PlaceButton choices={choices} label="Place in a group" icon="user-plus" />
+          ) : undefined
+        }
+      />
     </div>
   );
 }

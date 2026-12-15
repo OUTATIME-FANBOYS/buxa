@@ -3,21 +3,22 @@ import { notFound } from 'next/navigation';
 import { can } from '@buxa/domain';
 import { groupsPath } from '@buxa/shared/config/routes';
 import { Empty, PageHeader } from '@/components/components';
-import { AssignBoard } from '@/components/components/groups';
+import { buttonClassName } from '@/components/atoms';
+import { AssignBoard, AutoPlaceButton, GroupDialog } from '@/components/components/groups';
 import { currentActor, loadSessionGroups } from '@buxa/server/composers/index.server';
 import { SessionNav } from './SessionNav';
 
 /**
- * A session's assign page: each group with the people in it and their room, and the campers not placed yet. Staff and above see the
- * Place button in the campers not placed yet card; a viewer sees the board only. Every rule (capacity, age, ratio, room use) runs on the server when a person is
- * placed, and a refusal is shown under the form.
+ * A session's placement page: the campers not placed yet, one column per group with its room and ring, and the staff line. Staff and
+ * above can place people and add groups; a viewer sees the board only. Every rule (capacity, age, ratio, room use) runs on the server
+ * when a person is placed, and a refusal is shown in the dialog or the message line.
  */
 export async function PlacementPage({ sessionId }: { sessionId: string }) {
   const actor = await currentActor();
   if (!actor) {
     notFound();
   }
-  const loaded = await loadSessionGroups(actor, sessionId);
+  const loaded = await loadSessionGroups(actor, sessionId, { fittingGroups: true });
   if (!loaded.ok) {
     if (loaded.reason === 'not-found') {
       notFound();
@@ -37,10 +38,31 @@ export async function PlacementPage({ sessionId }: { sessionId: string }) {
   const needsGroupsAndRooms = groups.length === 0 || rooms.length === 0;
   const choices = { sessionId: session.id, campers, staff, groups, rooms };
 
+  const actions = canManage ? (
+    <>
+      <Link
+        className={buttonClassName({ variant: 'glass', size: 'sm', iconOnly: true })}
+        href={groupsPath(session.id)}
+        aria-label="Groups and rooms"
+      >
+        ···
+      </Link>
+      <GroupDialog sessionId={session.id} />
+      {unplaced.length > 0 && (
+        <AutoPlaceButton
+          sessionId={session.id}
+          campers={unplaced}
+          label={`Auto-place ${unplaced.length} ${unplaced.length === 1 ? 'camper' : 'campers'}`}
+          variant="primary"
+        />
+      )}
+    </>
+  ) : undefined;
+
   return (
     <div className="page">
       <SessionNav sessionId={session.id} sessionName={session.name} current="placement" />
-      <PageHeader title="Placement" subtitle={`${session.name}. Each camper has one place in this session.`} />
+      <PageHeader title="Placement" subtitle={`${session.name} · who is in which group and room`} actions={actions} />
       {!canManage && <p className="muted">Only staff can place or move people.</p>}
       {needsGroupsAndRooms && canManage && (
         <p className="muted">
@@ -58,6 +80,7 @@ export async function PlacementPage({ sessionId }: { sessionId: string }) {
         rooms={rooms}
         assignments={assignments}
         unplaced={unplaced}
+        staff={staff}
         choices={canManage ? choices : undefined}
       />
     </div>

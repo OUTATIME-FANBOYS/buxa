@@ -173,17 +173,29 @@ export function AutoPlaceButton({
   sessionId,
   campers,
   onDone,
+  label = 'Auto-place',
+  variant = 'glass',
 }: {
   sessionId: string;
   campers: readonly AutoPlaceCamper[];
   onDone?: (message: string) => void;
+  /** The button's text. The placement page shows the count, e.g. "Auto-place 8 campers". */
+  label?: string;
+  variant?: 'glass' | 'primary';
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button variant="glass" size="sm" type="button" icon="wand" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Auto-place
+      <Button
+        variant={variant}
+        size="sm"
+        type="button"
+        icon="wand"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {label}
       </Button>
       {open && (
         <AutoPlaceDialog

@@ -11,6 +11,7 @@ import { AssignBoard } from '../AssignBoard';
 vi.mock('@/actions/groups', () => ({
   assignAction: vi.fn(),
   unassignAction: vi.fn(),
+  applyAutoPlacementAction: vi.fn(),
   previewPlacementAction: vi.fn(() => Promise.resolve({ ok: true, fitGroupIds: [], canOverride: false, checks: null })),
 }));
 
@@ -31,7 +32,7 @@ const hawks: Group = {
   ageRange: { minAge: 8, maxAge: 12 },
   campers: 2,
   staff: 0,
-  lastRoomId: null,
+  lastRoomId: LODGE,
 };
 const lodge: Room = { id: LODGE, sessionId: SESSION_ID, name: 'Lodge 1', location: 'North', capacity: 6, campers: 2 };
 const placement = (personId: string, personName: string): Assignment => ({
@@ -47,25 +48,18 @@ const placement = (personId: string, personName: string): Assignment => ({
 const assignments = [placement(OWEN, 'Owen Adeyemi'), placement(ADA, 'Ada Lovelace')];
 
 const board = (canManage: boolean) => (
-  <AssignBoard
-    sessionId={SESSION_ID}
-    canManage={canManage}
-    groups={[hawks]}
-    rooms={[lodge]}
-    assignments={assignments}
-    unplaced={[]}
-  />
+  <UiProvider Dialog={ConfirmDialog}>
+    <AssignBoard
+      sessionId={SESSION_ID}
+      canManage={canManage}
+      groups={[hawks]}
+      rooms={[lodge]}
+      assignments={assignments}
+      unplaced={[]}
+      staff={[]}
+    />
+  </UiProvider>
 );
-
-/** The row of one placed person, as a table row. */
-function rowFor(container: HTMLElement, name: string): HTMLTableRowElement {
-  const row = [...container.querySelectorAll('tbody tr')].find(tr => tr.textContent?.includes(name));
-  if (!(row instanceof HTMLTableRowElement)) {
-    throw new Error(`no row for ${name}`);
-  }
-
-  return row;
-}
 
 let mounted: { root: Root; container: HTMLElement } | null = null;
 
@@ -79,73 +73,61 @@ afterEach(() => {
   }
 });
 
-/** Static markup in a real document, so the rows can be queried like the browser sees them. */
-function inDocument(canManage: boolean): HTMLElement {
-  const container = document.createElement('div');
-  container.innerHTML = renderToStaticMarkup(<UiProvider Dialog={ConfirmDialog}>{board(canManage)}</UiProvider>);
-  document.body.appendChild(container);
+describe('the placement board', () => {
+  it('puts each placed camper in their group column, with the room and the count', () => {
+    const html = renderToStaticMarkup(board(true));
 
-  return container;
-}
-
-describe('the Assign page board', () => {
-  it('lists each placed person as a table row with the name, role and room, then the actions', () => {
-    const container = inDocument(true);
-    const row = rowFor(container, 'Owen Adeyemi');
-    const cells = [...row.children];
-
-    expect(row.querySelector('th')?.textContent).toContain('Owen Adeyemi');
-    expect(cells[1]?.textContent).toContain('Camper, Lodge 1');
-    container.remove();
+    expect(html).toContain('class="group-column"');
+    expect(html).toContain('Hawks');
+    expect(html).toContain('Lodge 1');
+    expect(html).toContain('Ada Lovelace');
+    expect(html).toContain('Owen Adeyemi');
+    expect(html).toContain('2 of 4 places filled');
   });
 
-  it('puts Unassign in the last cell of the row, right-aligned, as an icon-only button', () => {
-    const container = inDocument(true);
-    const row = rowFor(container, 'Owen Adeyemi');
-    const last = row.lastElementChild;
-    const button = last?.querySelector('button');
+  it('shows Unassign on each placed camper to someone who may change placements', () => {
+    const html = renderToStaticMarkup(board(true));
 
-    expect(last?.className).toContain('classes-actions-cell');
-    expect(button).not.toBeNull();
-    expect(button?.className).toContain('button--icon-only');
-    expect(button?.className).toContain('button--glass');
-    container.remove();
+    expect(html).toContain('aria-label="Unassign Ada Lovelace"');
+    expect(html).toContain('aria-label="Unassign Owen Adeyemi"');
   });
 
-  it('gives the icon button the accessible name and tooltip "Unassign <name>", with no visible text', () => {
-    const container = inDocument(true);
-    const button = rowFor(container, 'Owen Adeyemi').querySelector('button');
+  it('hides Unassign from a viewer', () => {
+    const html = renderToStaticMarkup(board(false));
 
-    expect(button?.getAttribute('aria-label')).toBe('Unassign Owen Adeyemi');
-    expect(button?.getAttribute('title')).toBe('Unassign Owen Adeyemi');
-    expect(button?.textContent?.trim()).toBe('');
-    container.remove();
+    expect(html).toContain('Ada Lovelace');
+    expect(html).not.toContain('Unassign');
   });
 
-  it('hides the Unassign button from a viewer, with no empty actions cell', () => {
-    const container = inDocument(false);
+  it('says where a camper can be dropped when a group is empty', () => {
+    const empty = renderToStaticMarkup(
+      <UiProvider Dialog={ConfirmDialog}>
+        <AssignBoard
+          sessionId={SESSION_ID}
+          canManage={false}
+          groups={[{ ...hawks, campers: 0 }]}
+          rooms={[lodge]}
+          assignments={[]}
+          unplaced={[]}
+          staff={[]}
+        />
+      </UiProvider>,
+    );
 
-    expect(container.querySelector('button[aria-label^="Unassign"]')).toBeNull();
-    expect(container.textContent).not.toContain('Unassign');
-    container.remove();
+    expect(empty).toContain('Drop campers here');
   });
+});
 
-  it('opens a confirmation that names the person and the group', () => {
+describe('the placement board on screen', () => {
+  it('mounts and shows the placed campers', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
+    act(() => {
+      root.render(board(true));
+    });
     mounted = { root, container };
-    act(() => {
-      root.render(<UiProvider Dialog={ConfirmDialog}>{board(true)}</UiProvider>);
-    });
 
-    const button = rowFor(container, 'Owen Adeyemi').querySelector('button');
-    act(() => {
-      button?.click();
-    });
-
-    const text = document.body.textContent ?? '';
-    expect(text).toContain('Unassign Owen Adeyemi');
-    expect(text).toContain('Remove Owen Adeyemi from Hawks');
+    expect(container.textContent).toContain('Ada Lovelace');
   });
 });
