@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
-import { childSchedule } from '@buxa/server/guardian/guardianPortal';
+import { childSchedule } from '../guardianPortal';
 
 /*
  * The guardian's schedule: the class meetings a child is enrolled in, read through row-level security as the restricted app role.

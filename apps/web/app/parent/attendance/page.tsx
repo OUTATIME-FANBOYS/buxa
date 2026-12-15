@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/components/shared/PageHeader';
-import { Pill } from '@/components/elements';
+import { PageHeader, Pill } from '@/components/components';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { childCheckIns, guardedCamps, guardedChildren } from '@buxa/server/guardian/guardianPortal';

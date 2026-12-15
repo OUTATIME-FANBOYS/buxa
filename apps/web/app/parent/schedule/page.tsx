@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageHeader } from '@/components/components/shared/PageHeader';
-import { Pill } from '@/components/elements';
+import { PageHeader, Pill } from '@/components/components';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import {

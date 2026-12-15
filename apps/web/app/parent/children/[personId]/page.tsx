@@ -14,7 +14,7 @@ import {
   timeRange,
 } from '../../parentView';
 import { BadgeCard } from '@/components/components/people/badge';
-import { Pill } from '@/components/elements';
+import { Pill } from '@/components/components';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { badgeCipher } from '@buxa/server/credentials/badgeCipher';

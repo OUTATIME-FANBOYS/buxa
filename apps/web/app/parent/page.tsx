@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { guardedCamps, guardedChildren } from '@buxa/server/guardian/guardianPortal';
-import { PageHeader } from '@/components/components/shared/PageHeader';
-import { Pill } from '@/components/elements';
+import { PageHeader, Pill } from '@/components/components';
 
 export const metadata: Metadata = { title: 'Your children' };
 
