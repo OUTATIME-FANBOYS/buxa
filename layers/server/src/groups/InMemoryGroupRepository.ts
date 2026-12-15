@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { STAFF_ROLES, type Actor, type AssignRole, type AuditAction, type AgeRange, type RoomUse } from '@buxa/domain';
+import {
+  STAFF_ROLES,
+  type Actor,
+  type AssignmentDecision,
+  type AssignRole,
+  type AuditAction,
+  type AgeRange,
+  type RoomUse,
+} from '@buxa/domain';
 import { nameKey, settle } from '@buxa/domain';
 import type { Assignment, Group, GroupInput, Room, RoomInput } from '@buxa/contracts';
 import type {
@@ -7,9 +15,11 @@ import type {
   AssignmentRule,
   GatheredAssignmentFacts,
   GroupRepository,
+  PlacementDates,
   UnassignRequest,
   Unassigned,
 } from './GroupRepository';
+import { decidePlacements, type PreviewRead } from './PlacementPreview';
 import {
   AssignmentConflictError,
   AssignmentRefusedError,
@@ -78,6 +88,8 @@ interface AssignmentRecord {
   roomId: string;
   active: boolean;
   overrideReason: string | null;
+  /** When the record last changed, as a counter: the largest is the most recent (the store's updated_at). */
+  touched: number;
 }
 
 const STAFF: readonly string[] = STAFF_ROLES;
@@ -94,6 +106,7 @@ export class InMemoryGroupRepository implements GroupRepository {
   private readonly groups = new Map<string, GroupRecord>();
   private readonly rooms = new Map<string, RoomRecord>();
   private readonly assignments = new Map<string, AssignmentRecord>();
+  private clock = 0;
 
   /** Test setup: a session in a camp. */
   seedSession(session: Partial<InMemorySession> & { orgId: string }): InMemorySession {
@@ -224,32 +237,13 @@ export class InMemoryGroupRepository implements GroupRepository {
 
   assign(actor: Actor, request: AssignRequest, rule: AssignmentRule): Promise<Assignment> {
     return settle(() => {
-      const session = this.requireSession(actor.orgId, request.sessionId);
-      if (session.startsOn === null || session.endsOn === null) {
-        throw new SessionUndatedError();
-      }
-      const days = { startsOn: session.startsOn, endsOn: session.endsOn };
-      const person = this.people.get(request.personId);
-      if (!person || person.orgId !== actor.orgId) {
-        throw new PersonNotFoundError();
-      }
-      const group = this.groups.get(request.groupId);
-      if (!group || group.orgId !== actor.orgId || group.sessionId !== request.sessionId) {
-        throw new GroupNotFoundError();
-      }
-      const room = this.rooms.get(request.roomId);
-      if (!room || room.orgId !== actor.orgId || room.sessionId !== request.sessionId) {
-        throw new RoomNotFoundError();
-      }
-      const current = [...this.assignments.values()].find(
-        a => a.active && a.sessionId === request.sessionId && a.personId === request.personId,
-      );
-
-      const decision = rule(this.gather(actor.orgId, days, request, person, group, room));
+      const read = this.read(actor.orgId, request);
+      const decision = rule(read.facts);
       if (decision.kind === 'refuse') {
         throw new AssignmentRefusedError(decision);
       }
 
+      const current = read.current;
       const overrideReason = decision.overrode?.reason ?? null;
       const record = current ?? this.insertRecord(actor.orgId, request, overrideReason);
       if (current) {
@@ -260,6 +254,7 @@ export class InMemoryGroupRepository implements GroupRepository {
           roomId: request.roomId,
           role: request.role,
           overrideReason,
+          touched: this.stamp(),
         });
         if (moved) {
           this.audit.push({ action: 'assignment.move', entityId: current.id, data: { sessionId: request.sessionId } });
@@ -279,6 +274,33 @@ export class InMemoryGroupRepository implements GroupRepository {
     });
   }
 
+  previewPlacements(
+    actor: Actor,
+    sessionId: string,
+    requests: readonly AssignRequest[],
+    rule: AssignmentRule,
+  ): Promise<AssignmentDecision[]> {
+    return settle(() => {
+      this.requireSession(actor.orgId, sessionId);
+      const reads: PreviewRead[] = requests.map(request => this.read(actor.orgId, request));
+
+      return decidePlacements(reads, rule);
+    });
+  }
+
+  placementDates(actor: Actor, sessionId: string, personIds: readonly string[]): Promise<PlacementDates> {
+    return settle(() => {
+      const session = this.requireSession(actor.orgId, sessionId);
+      const dates = personIds.flatMap(personId => {
+        const person = this.people.get(personId);
+
+        return person && person.orgId === actor.orgId ? [{ personId, dateOfBirth: person.dateOfBirth }] : [];
+      });
+
+      return { startsOn: session.startsOn, dates };
+    });
+  }
+
   unassign(actor: Actor, request: UnassignRequest): Promise<Unassigned> {
     return settle(() => {
       this.requireSession(actor.orgId, request.sessionId);
@@ -293,6 +315,7 @@ export class InMemoryGroupRepository implements GroupRepository {
         throw new NotAssignedError();
       }
       current.active = false;
+      current.touched = this.stamp();
       this.audit.push({
         action: 'assignment.unassign',
         entityId: current.id,
@@ -319,6 +342,7 @@ export class InMemoryGroupRepository implements GroupRepository {
       roomId: request.roomId,
       active: true,
       overrideReason,
+      touched: this.stamp(),
     };
     if (
       [...this.assignments.values()].some(
@@ -330,6 +354,46 @@ export class InMemoryGroupRepository implements GroupRepository {
     this.assignments.set(record.id, record);
 
     return record;
+  }
+
+  private stamp(): number {
+    this.clock += 1;
+
+    return this.clock;
+  }
+
+  /**
+   * What a placement reads before the rule runs: the session (undated sessions refuse), the person, the group, the room, the
+   * person's current placement, and the facts. Throws the same errors as a placement. The placement and the dry run both use it.
+   */
+  private read(orgId: string, request: AssignRequest): PreviewRead & { current: AssignmentRecord | null } {
+    const session = this.requireSession(orgId, request.sessionId);
+    if (session.startsOn === null || session.endsOn === null) {
+      throw new SessionUndatedError();
+    }
+    const days = { startsOn: session.startsOn, endsOn: session.endsOn };
+    const person = this.people.get(request.personId);
+    if (!person || person.orgId !== orgId) {
+      throw new PersonNotFoundError();
+    }
+    const group = this.groups.get(request.groupId);
+    if (!group || group.orgId !== orgId || group.sessionId !== request.sessionId) {
+      throw new GroupNotFoundError();
+    }
+    const room = this.rooms.get(request.roomId);
+    if (!room || room.orgId !== orgId || room.sessionId !== request.sessionId) {
+      throw new RoomNotFoundError();
+    }
+    const current =
+      [...this.assignments.values()].find(
+        a => a.active && a.sessionId === request.sessionId && a.personId === request.personId,
+      ) ?? null;
+
+    return {
+      request,
+      facts: this.gather(orgId, days, request, person, group, room),
+      current,
+    };
   }
 
   /** The facts the rule needs. Counts exclude the person being placed, so a move is judged as a fresh placement. */
@@ -420,6 +484,10 @@ export class InMemoryGroupRepository implements GroupRepository {
   private groupView(g: GroupRecord): Group {
     const active = [...this.assignments.values()].filter(a => a.active && a.groupId === g.id);
 
+    const latest = [...this.assignments.values()]
+      .filter(a => a.groupId === g.id)
+      .sort((a, b) => b.touched - a.touched)[0];
+
     return {
       id: g.id,
       sessionId: g.sessionId,
@@ -429,6 +497,7 @@ export class InMemoryGroupRepository implements GroupRepository {
       ageRange: g.ageRange,
       campers: active.filter(a => a.role === 'camper').length,
       staff: active.filter(a => a.role === 'staff').length,
+      lastRoomId: latest?.roomId ?? null,
     };
   }
 

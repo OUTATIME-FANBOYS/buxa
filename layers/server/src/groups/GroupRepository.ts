@@ -1,4 +1,4 @@
-import type { Actor, AssignmentDecision, AssignmentFacts, AssignRole } from '@buxa/domain';
+import type { Actor, AssignmentDecision, AssignmentFacts, AssignRole, LocalDate } from '@buxa/domain';
 import type { Assignment, Group, GroupInput, Room, RoomInput } from '@buxa/contracts';
 
 export type { Assignment, Group, Room } from '@buxa/contracts';
@@ -70,4 +70,26 @@ export interface GroupRepository {
    * NotAssignedError, AssignmentConflictError.
    */
   unassign(actor: Actor, request: UnassignRequest): Promise<Unassigned>;
+  /**
+   * The dry run of `assign`: the same facts, the same rule, and the same order (each allowed placement counts for the ones after
+   * it, see PlacementPreview.ts). Reads only: it takes no locks and writes nothing. Returns one decision per request, in order.
+   * Throws SessionNotFoundError, SessionUndatedError, PersonNotFoundError, GroupNotFoundError, RoomNotFoundError.
+   */
+  previewPlacements(
+    actor: Actor,
+    sessionId: string,
+    requests: readonly AssignRequest[],
+    rule: AssignmentRule,
+  ): Promise<AssignmentDecision[]>;
+  /**
+   * The session's first day and the date of birth of each of these people who is in the camp, for the age check on the group list.
+   * Read from the record itself, so it does not depend on what the viewer may see. Throws SessionNotFoundError.
+   */
+  placementDates(actor: Actor, sessionId: string, personIds: readonly string[]): Promise<PlacementDates>;
+}
+
+/** The session's first camp day (null while it is undated) and each person's date of birth (null when unknown). */
+export interface PlacementDates {
+  startsOn: LocalDate | null;
+  dates: { personId: string; dateOfBirth: LocalDate | null }[];
 }

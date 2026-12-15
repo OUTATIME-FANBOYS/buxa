@@ -15,8 +15,8 @@ export interface UnplacedPerson {
  * The campers not placed yet: a header line with the Place button, then a search box above the list, shown ten to a page with
  * Previous and Next under it. The search filters the whole list by name as the user types (ignoring case and accents), then the
  * matches are paged. Typing a new search returns to page 1. Clearing the search shows everyone again.
- * With `choices` (only for people who may place), the header's Place button opens the Place or move pop-up with nobody chosen. The
- * rows carry no buttons: every placement goes through that one pop-up, the same action and rules as before.
+ * With `choices` (only for people who may place), the header's Place button opens the Place dialog with nobody chosen. The
+ * rows carry no buttons: every placement goes through that one dialog, the same action and rules.
  */
 export function UnplacedCampers({ people, choices }: { people: readonly UnplacedPerson[]; choices?: AssignChoices }) {
   const [query, setQuery] = useState('');

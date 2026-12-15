@@ -95,5 +95,10 @@ export const AUDIT_ACTIONS = [
   'assistant.refuse',
   'assistant.kill_switch',
   'assistant.read',
+  'proposal.created',
+  'proposal.approved',
+  'proposal.rejected',
+  'proposal.applied',
+  'proposal.expired',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

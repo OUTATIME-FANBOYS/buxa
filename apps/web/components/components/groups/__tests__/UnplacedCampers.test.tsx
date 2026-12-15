@@ -181,7 +181,7 @@ describe('the campers not placed yet', () => {
       container.querySelector<HTMLButtonElement>('.unplaced-head button')?.click();
     });
 
-    expect(document.body.textContent).toContain('Place or move a person');
+    expect(document.body.textContent).toContain('Place people');
     expect(document.body.querySelectorAll('.session-tag')).toHaveLength(0);
   });
 

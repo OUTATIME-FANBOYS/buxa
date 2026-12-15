@@ -4,6 +4,7 @@ import {
   RoomInputSchema,
   UnassignInputSchema,
   type AssignInput,
+  type AssignRole,
   type GroupInput,
   type RoomInput,
   type UnassignInput,
@@ -19,7 +20,7 @@ import { WHOLE_NUMBER } from '../classes/copy';
 
 const CHECK = 'Check the highlighted fields.';
 
-/** The field key a ratio refusal is reported under. The assign form reads it to offer the admin's override in a pop-up. */
+/** The field key a ratio refusal is reported under. The place dialog reads it to ask an admin for the override reason. */
 export const RATIO_REFUSAL_KEY = 'ratio';
 
 /** An optional whole number: blank is null; text that is not a whole number is reported against the field. */
@@ -114,28 +115,28 @@ function personIdsWithPrefix(fieldErrors: FieldErrors | undefined, prefix: strin
 }
 
 /**
- * The placements a form asks for: one per chosen person (the `personId` fields), all in the same group and room, with the same role
- * and the optional ratio override reason. Each one is checked on its own by the service. A repeated person counts once.
+ * The placements a form asks for: one per chosen person (the `personId` fields), all in the same group and room, with the optional
+ * ratio override reason. The role is not on the form: the caller reads each person's role from their record and passes it in. A
+ * person with no role in the map is left out here (the caller names them). A repeated person counts once. Each placement is checked
+ * on its own by the service.
  */
-export function assignInputsForm(form: FormData): PersonParsed<AssignInput[]> {
+export function assignInputsForm(form: FormData, roles: ReadonlyMap<string, AssignRole>): PersonParsed<AssignInput[]> {
   const reason = field(form, 'overrideReason').trim();
-  const personIds = [
-    ...new Set(
-      form
-        .getAll('personId')
-        .flatMap(value => (typeof value === 'string' && value.trim() !== '' ? [value.trim()] : [])),
-    ),
-  ];
+  const personIds = chosenPersonIds(form);
   if (personIds.length === 0) {
     return { ok: false, state: failure('Choose a person.', { personId: 'Choose a person.' }) };
   }
 
   const inputs: AssignInput[] = [];
   for (const personId of personIds) {
+    const role = roles.get(personId);
+    if (role === undefined) {
+      continue;
+    }
     const parsed = parseWith<AssignInput>(AssignInputSchema, {
       sessionId: field(form, 'sessionId'),
       personId,
-      role: field(form, 'role'),
+      role,
       groupId: field(form, 'groupId'),
       roomId: field(form, 'roomId'),
       ...(reason ? { override: { reason } } : {}),
@@ -147,6 +148,17 @@ export function assignInputsForm(form: FormData): PersonParsed<AssignInput[]> {
   }
 
   return { ok: true, data: inputs };
+}
+
+/** The people a form chooses, in the order they were added, each once. */
+export function chosenPersonIds(form: FormData): string[] {
+  return [
+    ...new Set(
+      form
+        .getAll('personId')
+        .flatMap(value => (typeof value === 'string' && value.trim() !== '' ? [value.trim()] : [])),
+    ),
+  ];
 }
 
 /** An unassign: the session and the person. The group and room come from the person's placement. */

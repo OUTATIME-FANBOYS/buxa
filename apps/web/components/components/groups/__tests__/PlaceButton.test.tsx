@@ -7,7 +7,11 @@ import { ConfirmDialog } from '@/components/components';
 import { PlaceButton } from '../PlaceButton';
 import type { AssignChoices } from '../AssignDialog';
 
-vi.mock('@/actions/groups', () => ({ assignAction: vi.fn(), unassignAction: vi.fn() }));
+vi.mock('@/actions/groups', () => ({
+  assignAction: vi.fn(),
+  unassignAction: vi.fn(),
+  previewPlacementAction: vi.fn(() => Promise.resolve({ ok: true, fitGroupIds: [], canOverride: false, checks: null })),
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -66,10 +70,10 @@ describe('PlaceButton', () => {
   it('opens the Place or move pop-up when clicked', () => {
     const container = mount(<PlaceButton choices={choices} personId={ADA} />);
 
-    expect(document.body.textContent).not.toContain('Place or move a person');
+    expect(document.body.textContent).not.toContain('Place people');
     act(() => {
       container.querySelector('button')?.click();
     });
-    expect(document.body.textContent).toContain('Place or move a person');
+    expect(document.body.textContent).toContain('Place 1 camper');
   });
 });

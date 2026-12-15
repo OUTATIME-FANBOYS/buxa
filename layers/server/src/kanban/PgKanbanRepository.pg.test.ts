@@ -32,6 +32,12 @@ async function createFixture(pool: pg.Pool): Promise<KanbanFixture & { viewer: A
   await addMember(pool, orgA, viewerA, 'viewer');
   await addMember(pool, orgA, adminA, 'admin');
   await addMember(pool, orgB, ownerB, 'owner');
+  const camperId = (
+    await pool.query<{ id: string }>(
+      `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone) VALUES ($1, 'Mia', 'Park', '2016-03-01', '+1 555 0100') RETURNING id`,
+      [orgA],
+    )
+  ).rows[0].id;
 
   return {
     repo: new PgKanbanRepository(pool),
@@ -42,6 +48,7 @@ async function createFixture(pool: pg.Pool): Promise<KanbanFixture & { viewer: A
     viewer: { userId: viewerA, orgId: orgA, role: 'viewer' },
     admin: { userId: adminA, orgId: orgA, role: 'admin' },
     secondOwner: { userId: secondOwnerA, orgId: orgA, role: 'owner' },
+    camperId,
     close: async () => {
       await pool.query('DELETE FROM orgs WHERE id = ANY($1::uuid[])', [[orgA, orgB]]);
     },

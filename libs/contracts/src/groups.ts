@@ -55,6 +55,8 @@ export const GroupSchema = z.object({
   campers: z.number().int(),
   /** Active staff in the group. */
   staff: z.number().int(),
+  /** The room of the group's most recent placement (moves count), or null when no one has been placed in it. The default room for the next one. */
+  lastRoomId: z.string().nullable(),
 });
 export type Group = z.infer<typeof GroupSchema>;
 

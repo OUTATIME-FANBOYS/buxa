@@ -7,9 +7,9 @@ import { Button } from '@/components/atoms';
 import { AssignPopUp, type AssignChoices } from './AssignDialog';
 
 export interface PlaceButtonProps {
-  /** The people and the groups and rooms the Place or move pop-up offers. */
+  /** The people and the groups and rooms the Place dialog offers. */
   choices: AssignChoices;
-  /** A camper to preselect (a row's Place button). Omitted when the button opens the pop-up with nobody chosen. */
+  /** A camper to preselect (a row's Place button). Omitted when the button opens the dialog with nobody chosen. */
   personId?: string;
   /** The button's text. */
   label?: string;
@@ -25,8 +25,8 @@ export interface PlaceButtonProps {
 }
 
 /**
- * The one Place action. It renders the app's Button and owns the Place or move pop-up it opens. A success shows a toast and closes
- * the pop-up. Whoever renders it checks the permission first (`classes:manage`): this component does not check it.
+ * The one Place action. It renders the app's Button and owns the Place dialog it opens. A success shows a toast and closes
+ * the dialog. Whoever renders it checks the permission first (`classes:manage`): this component does not check it.
  */
 export function PlaceButton({
   choices,
