@@ -38,7 +38,7 @@ vi.mock('@buxa/server/composers/admin/people/camp', () => ({
     ),
 }));
 const { GroupsPage } = await import('@/components/views/groups/GroupsPage');
-const { AssignPage } = await import('@/components/views/groups/AssignPage');
+const { PlacementPage } = await import('@/components/views/groups/PlacementPage');
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const HAWKS = '22222222-2222-4222-8222-222222222222';
@@ -127,9 +127,9 @@ describe('the groups page', () => {
   });
 });
 
-describe('the assign page', () => {
+describe('the placement page', () => {
   it('shows each group with its members and the campers not placed yet', async () => {
-    const html = render(await AssignPage({ sessionId: SESSION_ID }));
+    const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
     expect(html).toContain('Ada Lovelace');
     expect(html).toContain('Campers not placed yet');
@@ -137,7 +137,7 @@ describe('the assign page', () => {
   });
 
   it('offers one Place button, in the header of the campers not placed yet, to staff', async () => {
-    const html = render(await AssignPage({ sessionId: SESSION_ID }));
+    const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
     expect(html).toMatch(/class="unplaced-head"[\s\S]*?>Place<\//);
     expect(html).not.toContain('Place or move');
@@ -145,7 +145,7 @@ describe('the assign page', () => {
   });
 
   it('puts the groups and the campers not placed yet in the two-column layout', async () => {
-    const html = render(await AssignPage({ sessionId: SESSION_ID }));
+    const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
     expect(html).toContain('class="assign-layout"');
     expect(html).toContain('assign-layout__groups');
@@ -153,19 +153,19 @@ describe('the assign page', () => {
   });
 
   it('shows the Unassign button on each member to staff only', async () => {
-    const staffHtml = render(await AssignPage({ sessionId: SESSION_ID }));
+    const staffHtml = render(await PlacementPage({ sessionId: SESSION_ID }));
     expect(staffHtml).toContain('aria-label="Unassign Ada Lovelace"');
 
     session.role = 'viewer';
-    expect(render(await AssignPage({ sessionId: SESSION_ID }))).not.toContain('Unassign');
+    expect(render(await PlacementPage({ sessionId: SESSION_ID }))).not.toContain('Unassign');
 
     session.role = 'teacher';
-    expect(render(await AssignPage({ sessionId: SESSION_ID }))).not.toContain('Unassign');
+    expect(render(await PlacementPage({ sessionId: SESSION_ID }))).not.toContain('Unassign');
   });
 
   it('lets a viewer see the board but not place anyone', async () => {
     session.role = 'viewer';
-    const html = render(await AssignPage({ sessionId: SESSION_ID }));
+    const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
     expect(html).toContain('Ada Lovelace');
     expect(html).not.toContain('Place or move');

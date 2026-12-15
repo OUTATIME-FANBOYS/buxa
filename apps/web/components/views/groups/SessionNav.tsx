@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { ROUTES, assignPath, groupsPath, sessionPath } from '@/config/routes';
+import { ROUTES, groupsPath, placementPath, sessionPath } from '@/config/routes';
 import { Button } from '@/components/atoms';
 
-/** The session's breadcrumb, and the links between its Groups and rooms page and its Assign page. */
+/** The session's breadcrumb, and the links between its Groups and rooms page and its Placement board. */
 export function SessionNav({
   sessionId,
   sessionName,
@@ -10,7 +10,7 @@ export function SessionNav({
 }: {
   sessionId: string;
   sessionName: string;
-  current: 'groups' | 'assign';
+  current: 'groups' | 'placement';
 }) {
   return (
     <>
@@ -22,7 +22,7 @@ export function SessionNav({
         <Link className="link" href={sessionPath(sessionId)}>
           {sessionName}
         </Link>{' '}
-        / {current === 'groups' ? 'Groups and rooms' : 'Assign people'}
+        / {current === 'groups' ? 'Groups and rooms' : 'Placement'}
       </nav>
       <nav aria-label="Session pages" className="classes-actions">
         <Button
@@ -34,12 +34,12 @@ export function SessionNav({
           Groups and rooms
         </Button>
         <Button
-          variant={current === 'assign' ? 'primary' : 'glass'}
+          variant={current === 'placement' ? 'primary' : 'glass'}
           size="sm"
-          href={assignPath(sessionId)}
-          aria-current={current === 'assign' ? 'page' : undefined}
+          href={placementPath(sessionId)}
+          aria-current={current === 'placement' ? 'page' : undefined}
         >
-          Assign people
+          Placement
         </Button>
       </nav>
     </>

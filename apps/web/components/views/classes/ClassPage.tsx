@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { can, isUuid } from '@buxa/domain';
-import { ROUTES, assignPath, groupsPath } from '@/config/routes';
+import { ROUTES, placementPath, groupsPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
 import { currentActor, loadPeopleWithRole, loadSessionPage } from '@buxa/server/composers/index.server';
 import { FORBIDDEN_READ, resolveSessionTab, visibleSessionTabs } from '@buxa/shared';
@@ -96,7 +96,7 @@ export async function ClassPage({
               <Button variant="glass" size="sm" href={groupsPath(session.id)} icon="users">
                 Groups and rooms
               </Button>
-              <Button variant="glass" size="sm" href={assignPath(session.id)} icon="user-plus">
+              <Button variant="glass" size="sm" href={placementPath(session.id)} icon="user-plus">
                 Assign people
               </Button>
               <NewClassButton sessionId={session.id} sessionName={session.name} instructors={instructorChoices} />

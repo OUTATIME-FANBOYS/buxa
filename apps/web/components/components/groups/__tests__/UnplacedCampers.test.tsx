@@ -161,15 +161,16 @@ describe('the campers not placed yet', () => {
     expect(container.querySelector('.unplaced-head button')).toBeNull();
   });
 
-  it('shows one Place button in the card header, beside the title and above the search', () => {
+  it('shows Place and Auto-place in the card header, beside the title and above the search', () => {
     const container = mountWithChoices(people);
     const header = container.querySelector('.unplaced-head');
     if (!header) {
       throw new Error('no header line');
     }
 
-    expect(container.querySelectorAll('.unplaced-head button')).toHaveLength(1);
+    expect(container.querySelectorAll('.unplaced-head button')).toHaveLength(2);
     expect(header.querySelector('button')?.textContent).toBe('Place');
+    expect(container.querySelectorAll('.unplaced-head button')[1]?.textContent).toBe('Auto-place');
     expect(header.querySelector('h2')?.textContent).toBe('Campers not placed yet');
     expect(header.compareDocumentPosition(searchBox(container)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -199,7 +200,7 @@ describe('the campers not placed yet', () => {
     type(searchBox(container), 'camper 2');
 
     expect(shownNames(container)).toEqual(['Camper 2', 'Camper 20', 'Camper 21', 'Camper 22', 'Camper 23']);
-    expect(container.querySelectorAll('.unplaced-head button')).toHaveLength(1);
+    expect(container.querySelectorAll('.unplaced-head button')).toHaveLength(2);
   });
 });
 
