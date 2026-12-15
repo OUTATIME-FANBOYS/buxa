@@ -100,7 +100,7 @@ function RangePane({
 
   return (
     <div role="menu" aria-label="Date range" data-menu-flyout className="filter-values filter-range">
-      <ValueRow checked={from === '' && to === ''} onClick={onAll} className="filter-range-all">
+      <ValueRow checked={from === '' && to === ''} onClick={onAll}>
         All
       </ValueRow>
       <DatePicker label="From" value={start} onChange={next => setStart(next ?? '')} isRequired />
@@ -116,24 +116,14 @@ function RangePane({
  * One value in a filter flyout, drawn like the Appearance menu's choices: the label on the left, a check mark on the applied one.
  * The label truncates with "..." when it is wider than the flyout, so a long name never scrolls the list sideways.
  */
-function ValueRow({
-  checked,
-  onClick,
-  className,
-  children,
-}: {
-  checked: boolean;
-  onClick: () => void;
-  className?: string;
-  children: string;
-}) {
+function ValueRow({ checked, onClick, children }: { checked: boolean; onClick: () => void; children: string }) {
   return (
     <Button
       variant="ghost"
       type="button"
       role="menuitemradio"
       aria-checked={checked}
-      className={`filter-value ${CHOICE}${className ? ` ${className}` : ''}`}
+      className={`filter-value ${CHOICE}`}
       onClick={onClick}
     >
       <span className="filter-value-label">{children}</span>

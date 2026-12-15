@@ -66,15 +66,9 @@
   margin: var(--s1);
   font-size: var(--fs-s);
 }
-/* In the date range, All is a bordered row like the From and To fields: the same grey edge, and no fill when it is the applied choice.
-   The check mark carries the selection, so the row stays quiet next to the dates. */
-.filter-range > .filter-range-all {
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-1);
-  background: transparent;
-}
-.filter-range > .filter-range-all[aria-checked='true'] {
-  background: transparent;
+/* In the date range, All lines up with the From and To fields: its label starts at the same left edge. */
+.filter-range > .filter-value {
+  padding-inline: 0 !important;
 }
 .filter-range {
   gap: var(--s2);
