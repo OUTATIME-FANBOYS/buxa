@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
+import type { Group } from '@buxa/contracts';
 import type { AutoPlaceResult, AutoPlacementRow, AutoPlacementState } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { applyAutoPlacementAction, suggestAutoPlacementAction } from '@/actions/groups';
 import { FormPopUp } from '@/components/components';
 import { Button } from '@/components/atoms';
-import { Pill } from '@/components/elements';
+import { PlanGroupCard } from './PlanGroupCard';
+import { ReviewNote } from './ReviewNote';
 
 const FORM_ID = 'auto-place-form';
 
@@ -16,39 +18,37 @@ export interface AutoPlaceCamper {
 }
 
 /**
- * Auto-place: suggests a group and room for each camper not placed yet, then places the ones staff keep ticked. The suggestions and
- * their checks come from the server; the dialog shows them and sends back only the rows it is told are ready. Each placement is
- * checked again when it is written, so a row that stopped being valid is refused and named, not placed.
+ * Auto-place: suggests a group and room for each camper not placed yet, shows what each group looks like after, and places every
+ * camper the server marks ready once staff confirm. Nothing is saved until then. A camper who cannot be placed is named with the reason
+ * and left for a manual Place. Each placement is checked again when it is written, so a row that stopped being valid is refused.
  */
 export function AutoPlaceDialog({
   sessionId,
   campers,
+  groups,
   onCancel,
   onDone,
 }: {
   sessionId: string;
   campers: readonly AutoPlaceCamper[];
+  /** The session's groups as they are now, so each card can show the count before and after. */
+  groups: readonly Group[];
   onCancel: () => void;
   onDone: (message: string) => void;
 }) {
   const [state, setState] = useState<AutoPlacementState | null>(null);
-  const [kept, setKept] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<AutoPlaceResult | null>(null);
   const [pending, startTransition] = useTransition();
   const { toast } = useUi();
 
-  // Keyed on the ids, not the array: a parent re-render with the same campers must not fetch again or reset the ticks.
+  // Keyed on the ids, not the array: a parent re-render with the same campers must not fetch again.
   const idsKey = campers.map(c => c.id).join(',');
 
   useEffect(() => {
     let live = true;
     void suggestAutoPlacementAction(sessionId, idsKey ? idsKey.split(',') : []).then(next => {
-      if (!live) {
-        return;
-      }
-      setState(next);
-      if (next.ok) {
-        setKept(new Set(next.rows.filter(r => r.ready).map(r => r.personId)));
+      if (live) {
+        setState(next);
       }
     });
 
@@ -57,28 +57,16 @@ export function AutoPlaceDialog({
     };
   }, [sessionId, idsKey]);
 
-  const rows: AutoPlacementRow[] = state?.ok ? state.rows : [];
-  const readyCount = rows.filter(r => r.ready).length;
-  const chosen = rows.filter(r => r.ready && kept.has(r.personId));
-
-  function toggle(personId: string) {
-    setKept(current => {
-      const next = new Set(current);
-      if (next.has(personId)) {
-        next.delete(personId);
-      } else {
-        next.add(personId);
-      }
-
-      return next;
-    });
-  }
+  const rows: AutoPlacementRow[] = useMemo(() => (state?.ok ? state.rows : []), [state]);
+  const ready = rows.filter(r => r.ready);
+  const notReady = rows.filter(r => !r.ready);
+  const cards = useMemo(() => planCards(ready, groups), [ready, groups]);
 
   function place() {
     startTransition(async () => {
       const outcome = await applyAutoPlacementAction(
         sessionId,
-        chosen.map(r => ({ personId: r.personId, groupId: r.groupId ?? '', roomId: r.roomId ?? '' })),
+        ready.map(r => ({ personId: r.personId, groupId: r.groupId ?? '', roomId: r.roomId ?? '' })),
       );
       setResult(outcome);
       if (outcome.placed > 0) {
@@ -90,14 +78,14 @@ export function AutoPlaceDialog({
 
   return (
     <FormPopUp
-      title="Auto-place campers"
-      intro="Each camper gets the group their age fits with the most space, and a room. Tick the ones to place. Every placement is checked again when it is saved."
+      title={`Auto-place ${ready.length} ${ready.length === 1 ? 'camper' : 'campers'}`}
+      intro="Nothing is saved until you confirm. You can move anyone afterwards."
       formId={FORM_ID}
-      submitLabel={chosen.length === 1 ? 'Place 1 camper' : `Place ${chosen.length} campers`}
+      submitLabel={`Place ${ready.length} ${ready.length === 1 ? 'camper' : 'campers'}`}
       pendingLabel="Placing..."
       submitIcon="user-plus"
       pending={pending}
-      submitDisabled={chosen.length === 0 || !state?.ok}
+      submitDisabled={ready.length === 0 || !state?.ok}
       onCancel={onCancel}
     >
       <form
@@ -115,49 +103,25 @@ export function AutoPlaceDialog({
           </p>
         )}
         {state?.ok && rows.length === 0 && <p className="muted">No campers to place.</p>}
-        {state?.ok && rows.length > 0 && (
-          <>
-            <p className="muted">
-              {readyCount} of {rows.length} ready to place.
-            </p>
-            <div className="table-wrap">
-              <table className="table">
-                <caption className="sr-only">Suggested placements</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <span className="sr-only">Place</span>
-                    </th>
-                    <th scope="col">Camper</th>
-                    <th scope="col">Group</th>
-                    <th scope="col">Room</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(row => (
-                    <tr key={row.personId}>
-                      <td>
-                        {row.ready ? (
-                          <input
-                            type="checkbox"
-                            aria-label={`Place ${row.name}`}
-                            checked={kept.has(row.personId)}
-                            onChange={() => toggle(row.personId)}
-                          />
-                        ) : null}
-                      </td>
-                      <th scope="row">{row.name}</th>
-                      <td>{row.groupName ?? 'None'}</td>
-                      <td>{row.roomName ?? 'None'}</td>
-                      <td>{row.ready ? <Pill tone="ok">Ready</Pill> : <span className="muted">{row.message}</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+        {cards.map(card => (
+          <PlanGroupCard
+            key={card.groupId}
+            name={card.name}
+            before={card.before}
+            after={card.after}
+            capacity={card.capacity}
+            names={card.names}
+          />
+        ))}
+        {notReady.map(row => (
+          <ReviewNote key={row.personId} name={row.name}>
+            {row.message}
+          </ReviewNote>
+        ))}
+        <p className="muted">
+          Matched by age, then the group with the most space. Each camper goes to their group&apos;s room. Capacity, age
+          and staff ratio are checked for each camper.
+        </p>
         {result && !result.ok && (
           <p role="alert" className="field-error">
             {result.message}
@@ -168,27 +132,67 @@ export function AutoPlaceDialog({
   );
 }
 
-/** The header button on the campers not placed yet card. It opens the auto-place dialog for the campers listed. */
+/** One card per group the ready campers go to: its count before, after, its capacity, and the names going in. */
+function planCards(ready: readonly AutoPlacementRow[], groups: readonly Group[]) {
+  const byGroup = new Map<string, AutoPlacementRow[]>();
+  for (const row of ready) {
+    if (row.groupId) {
+      byGroup.set(row.groupId, [...(byGroup.get(row.groupId) ?? []), row]);
+    }
+  }
+
+  return groups
+    .filter(group => byGroup.has(group.id))
+    .map(group => {
+      const going = byGroup.get(group.id) ?? [];
+
+      return {
+        groupId: group.id,
+        name: group.name,
+        before: group.campers,
+        after: group.campers + going.length,
+        capacity: group.capacity,
+        names: going.map(r => r.name),
+      };
+    });
+}
+
+/** The header button on the campers not placed yet. It opens the auto-place dialog for the campers listed. */
 export function AutoPlaceButton({
   sessionId,
   campers,
+  groups,
   onDone,
+  label = 'Auto-place',
+  variant = 'glass',
 }: {
   sessionId: string;
   campers: readonly AutoPlaceCamper[];
+  groups: readonly Group[];
   onDone?: (message: string) => void;
+  /** The button's text. The placement page shows the count, e.g. "Auto-place 8 campers". */
+  label?: string;
+  variant?: 'glass' | 'primary';
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button variant="glass" size="sm" type="button" icon="wand" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Auto-place
+      <Button
+        variant={variant}
+        size="sm"
+        type="button"
+        icon="wand"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {label}
       </Button>
       {open && (
         <AutoPlaceDialog
           sessionId={sessionId}
           campers={campers}
+          groups={groups}
           onCancel={() => setOpen(false)}
           onDone={message => {
             setOpen(false);

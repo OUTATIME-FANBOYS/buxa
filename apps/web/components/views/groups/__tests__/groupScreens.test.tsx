@@ -12,7 +12,13 @@ import { FormRefusal } from '@/components/components/groups/AssignDialog';
 // blockedOverlap.test.tsx: the runtime and the signed-in actor are replaced, the rest is real.
 const services = vi.hoisted(() => ({
   classes: { getSession: vi.fn() },
-  groups: { listGroups: vi.fn(), listRooms: vi.fn(), listAssignments: vi.fn(), assign: vi.fn() },
+  groups: {
+    listGroups: vi.fn(),
+    listRooms: vi.fn(),
+    listAssignments: vi.fn(),
+    assign: vi.fn(),
+    groupsFittingAges: vi.fn(() => Promise.resolve({ ok: true, value: [] })),
+  },
   people: { list: vi.fn() },
 }));
 const session = vi.hoisted<{ role: Role | 'teacher' | null }>(() => ({ role: 'staff' }));
@@ -132,24 +138,24 @@ describe('the placement page', () => {
     const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
     expect(html).toContain('Ada Lovelace');
-    expect(html).toContain('Campers not placed yet');
+    expect(html).toContain('Unplaced campers');
     expect(html).toContain('Grace Hopper');
   });
 
-  it('offers one Place button, in the header of the campers not placed yet, to staff', async () => {
+  it('gives staff the tick boxes and the Place selected action for the campers not placed yet', async () => {
     const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
-    expect(html).toMatch(/class="unplaced-head"[\s\S]*?>Place<\//);
+    expect(html).toContain('aria-label="Select Grace Hopper"');
+    expect(html).toContain('Auto-place');
     expect(html).not.toContain('Place or move');
-    expect(html).not.toContain('aria-label="Place Ada Lovelace"');
   });
 
-  it('puts the groups and the campers not placed yet in the two-column layout', async () => {
+  it('lays the board out as the unplaced panel beside one column per group', async () => {
     const html = render(await PlacementPage({ sessionId: SESSION_ID }));
 
-    expect(html).toContain('class="assign-layout"');
-    expect(html).toContain('assign-layout__groups');
-    expect(html).toContain('assign-layout__unplaced');
+    expect(html).toContain('class="placement-board"');
+    expect(html).toContain('class="unplaced-panel"');
+    expect(html).toContain('class="group-column"');
   });
 
   it('shows the Unassign button on each member to staff only', async () => {
