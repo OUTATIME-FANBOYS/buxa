@@ -4,6 +4,8 @@ import { assignAction as assignActionImpl } from '@buxa/server/composers/operati
 import { saveGroupAction as saveGroupActionImpl } from '@buxa/server/composers/operations/groups/saveGroupAction';
 import { saveRoomAction as saveRoomActionImpl } from '@buxa/server/composers/operations/groups/saveRoomAction';
 import { setUpGroupsAction as setUpGroupsActionImpl } from '@buxa/server/composers/operations/groups/setUpGroupsAction';
+import { deleteGroupAction as deleteGroupActionImpl } from '@buxa/server/composers/operations/groups/deleteGroupAction';
+import { deleteRoomAction as deleteRoomActionImpl } from '@buxa/server/composers/operations/groups/deleteRoomAction';
 import { previewPlacementAction as previewPlacementActionImpl } from '@buxa/server/composers/operations/groups/previewPlacementAction';
 import { unassignAction as unassignActionImpl } from '@buxa/server/composers/operations/groups/unassignAction';
 import {
@@ -24,6 +26,14 @@ export async function saveRoomAction(...args: Parameters<typeof saveRoomActionIm
 
 export async function setUpGroupsAction(...args: Parameters<typeof setUpGroupsActionImpl>) {
   return setUpGroupsActionImpl(...args);
+}
+
+export async function deleteGroupAction(...args: Parameters<typeof deleteGroupActionImpl>) {
+  return deleteGroupActionImpl(...args);
+}
+
+export async function deleteRoomAction(...args: Parameters<typeof deleteRoomActionImpl>) {
+  return deleteRoomActionImpl(...args);
 }
 
 export async function assignAction(...args: Parameters<typeof assignActionImpl>) {

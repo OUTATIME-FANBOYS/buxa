@@ -18,18 +18,21 @@ export function RosterSheet({
   dates,
   roster,
   actions,
+  scopeLabel,
 }: {
   sessionName: string;
   dates: string;
   roster: Roster;
   actions?: ReactNode;
+  /** Names the part of the session this sheet shows, such as "Hawks" or "Lake Cabin". Empty for the whole session. */
+  scopeLabel?: string;
 }) {
   return (
     <article className="roster-sheet">
       <header className="roster-sheet-head">
         <div className="roster-sheet-title">
           <h1>Roster: {sessionName}</h1>
-          <p className="muted">{dates}</p>
+          <p className="muted">{scopeLabel ? `${scopeLabel} · ${dates}` : dates}</p>
         </div>
         {actions}
       </header>

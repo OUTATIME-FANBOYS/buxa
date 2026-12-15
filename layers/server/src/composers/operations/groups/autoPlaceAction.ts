@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { isUuid, planAutoPlacement, type Actor } from '@buxa/domain';
 import { placementPath } from '@buxa/shared/config/routes';
-import type { AutoPlaceResult, AutoPlacementRow, AutoPlacementState } from '@buxa/shared';
+import type { AutoPlaceReason, AutoPlaceResult, AutoPlacementRow, AutoPlacementState } from '@buxa/shared';
 import type { GroupService } from '../../../groups/GroupService';
 import { getRuntime } from '../../../shared/runtime';
 import { isHttpError } from '../../../shared/http/errors';
@@ -62,7 +62,7 @@ export async function suggestAutoPlacementAction(sessionId: string, personIds: s
     const roomName = new Map(rooms.map(r => [r.id, r.name] as const));
 
     // One dry run per (group, room) pair the plan uses, so the server checks exactly what the rows will place.
-    const checked = new Map<string, Map<string, { ready: boolean; message: string }>>();
+    const checked = new Map<string, Map<string, { ready: boolean; message: string; reason: AutoPlaceReason }>>();
     const pairs = new Map<string, { groupId: string; roomId: string; personIds: string[] }>();
     for (const row of plan) {
       if (row.groupId && row.roomId) {
@@ -82,10 +82,14 @@ export async function suggestAutoPlacementAction(sessionId: string, personIds: s
       if (!preview.ok) {
         return { ok: false, message: preview.failure.message };
       }
-      const byPerson = new Map<string, { ready: boolean; message: string }>();
+      const byPerson = new Map<string, { ready: boolean; message: string; reason: AutoPlaceReason }>();
       for (const item of preview.value.items) {
         const check = checkOf(item, names.get(item.personId) ?? 'A person');
-        byPerson.set(item.personId, { ready: check.kind === 'ok', message: check.message });
+        byPerson.set(item.personId, {
+          ready: check.kind === 'ok',
+          message: check.message,
+          reason: check.kind === 'ok' ? 'other' : check.kind,
+        });
       }
       checked.set(key, byPerson);
     }
@@ -100,10 +104,10 @@ export async function suggestAutoPlacementAction(sessionId: string, personIds: s
         roomName: row.roomId ? (roomName.get(row.roomId) ?? null) : null,
       };
       if (!row.groupId) {
-        return { ...base, ready: false, message: 'No group fits their age with space left.' };
+        return { ...base, ready: false, message: 'No group fits their age with space left.', reason: 'no-group' };
       }
       if (!row.roomId) {
-        return { ...base, ready: false, message: 'No room has space for them.' };
+        return { ...base, ready: false, message: 'No room has space for them.', reason: 'no-room' };
       }
       const check = checked.get(`${row.groupId}:${row.roomId}`)?.get(row.personId);
 
@@ -111,6 +115,7 @@ export async function suggestAutoPlacementAction(sessionId: string, personIds: s
         ...base,
         ready: check?.ready ?? false,
         message: check?.ready ? '' : (check?.message ?? 'Could not check this placement.'),
+        reason: check?.ready ? null : (check?.reason ?? 'other'),
       };
     });
 

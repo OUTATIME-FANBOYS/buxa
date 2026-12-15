@@ -62,7 +62,9 @@ export async function PlacementPage({ sessionId }: { sessionId: string }) {
       <SessionNav sessionId={session.id} sessionName={session.name} current="placement" />
       <PageHeader title="Placement" subtitle={`${session.name} · who is in which group and room`} actions={actions} />
       {!canManage && <p className="muted">Only staff can place or move people.</p>}
-      {groups.length === 0 && canManage && <SetUpGroupsButton sessionId={session.id} />}
+      {groups.length === 0 && canManage && (
+        <SetUpGroupsButton sessionId={session.id} roomNames={rooms.map(room => room.name)} />
+      )}
       {needsGroupsAndRooms && canManage && (
         <p className="muted">
           Set up at least one group and one room first on the{' '}

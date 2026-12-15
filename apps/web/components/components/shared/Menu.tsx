@@ -136,9 +136,12 @@ export function Menu({
   footer = [],
   triggerVariant = 'secondary',
   triggerSize = 'md',
+  iconOnly = true,
 }: {
   label: string;
   trigger: ReactNode;
+  /** The trigger is a round icon button by default. Set false for a text trigger, such as "Roster" with its chevron. */
+  iconOnly?: boolean;
   /** The trigger's button style: a table row's ⋯ uses the glass variant to match the buttons beside it. */
   triggerVariant?: ButtonVariant;
   triggerSize?: ButtonSize;
@@ -264,7 +267,7 @@ export function Menu({
       {/* onPress stops the press from reaching a card or row the menu sits in, as the old stopPropagation did. */}
       <Button
         ref={btn}
-        iconOnly
+        iconOnly={iconOnly}
         variant={triggerVariant}
         size={triggerSize}
         className={className}

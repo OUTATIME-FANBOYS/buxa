@@ -20,7 +20,7 @@ interface GroupRow {
  * Add another group adds a row; Create N groups posts every row. A row with a problem stops the whole set-up and the message names it,
  * so nothing is created from a half-checked list. The rooms are set up on the Groups and rooms page.
  */
-export function SetUpGroupsButton({ sessionId }: { sessionId: string }) {
+export function SetUpGroupsButton({ sessionId, roomNames }: { sessionId: string; roomNames: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
@@ -36,20 +36,23 @@ export function SetUpGroupsButton({ sessionId }: { sessionId: string }) {
       >
         Set up groups
       </Button>
-      {open && <SetUpGroupsPopUp sessionId={sessionId} onCancel={close} onDone={close} />}
+      {open && <SetUpGroupsPopUp sessionId={sessionId} roomNames={roomNames} onCancel={close} onDone={close} />}
     </>
   );
 }
 
 function SetUpGroupsPopUp({
   sessionId,
+  roomNames,
   onCancel,
   onDone,
 }: {
   sessionId: string;
+  roomNames: readonly string[];
   onCancel: () => void;
   onDone: () => void;
 }) {
+  const roomListId = 'set-up-room-names';
   const [state, formAction, pending] = useActionState<ActionState, FormData>(setUpGroupsAction, idle);
   const [rows, setRows] = useState<GroupRow[]>([{ id: 1 }]);
   const nextId = useRef(2);
@@ -78,6 +81,11 @@ function SetUpGroupsPopUp({
     >
       <form id={FORM_ID} action={formAction} className="stack">
         <HiddenField name="sessionId" value={sessionId} />
+        <datalist id={roomListId}>
+          {roomNames.map(name => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         {rows.map((row, index) => (
           <fieldset key={row.id} className="set-up-row">
             <legend className="set-up-row__title">Group {index + 1}</legend>
@@ -91,6 +99,14 @@ function SetUpGroupsPopUp({
             />
             <TextField label="Youngest age" name="ageMin" inputMode="numeric" hint="Optional." />
             <TextField label="Oldest age" name="ageMax" inputMode="numeric" />
+            <TextField
+              label="Room"
+              name="room"
+              inputProps={{ list: roomListId }}
+              autoComplete="off"
+              maxLength={120}
+              hint="Optional. A room the session has is used; a new name creates the room."
+            />
             {rows.length > 1 && (
               <Button
                 variant="ghost"

@@ -1,13 +1,17 @@
 import 'server-only';
+import { narrowRoster, type RosterScope } from '@buxa/domain';
 import { rosterCsv, rosterFileName, BYTE_ORDER_MARK, csvHeaders, plainText } from '@buxa/shared';
 import { currentActor } from '../../admin/people/camp';
 import { loadRoster } from './loadRoster';
 
 /**
- * The CSV download of a session's roster. Permission is the roster load's (the same reads as the Groups and Assign screens). A
- * byte-order mark is written first so spreadsheet programs read accented names correctly.
+ * The CSV download of a session's roster, or of one group or room in it. Permission is the roster load's (the same reads as the
+ * Groups and Assign screens). A byte-order mark is written first so spreadsheet programs read accented names correctly.
  */
-export async function rosterCsvResponse(sessionId: string): Promise<Response> {
+export async function rosterCsvResponse(
+  sessionId: string,
+  scope: RosterScope = { kind: 'session' },
+): Promise<Response> {
   const actor = await currentActor();
   if (!actor) {
     return plainText('Choose a camp first.', 404);
@@ -19,7 +23,7 @@ export async function rosterCsvResponse(sessionId: string): Promise<Response> {
       : plainText('That session was not found.', 404);
   }
 
-  return new Response(`${BYTE_ORDER_MARK}${rosterCsv(loaded.value.roster)}`, {
+  return new Response(`${BYTE_ORDER_MARK}${rosterCsv(narrowRoster(loaded.value.roster, scope))}`, {
     status: 200,
     headers: csvHeaders(rosterFileName(loaded.value.session.name)),
   });

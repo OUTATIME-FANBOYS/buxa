@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { decideAssignment, type Actor, type AssignmentOptions } from '@buxa/domain';
 import type { AssignmentRule, AssignRequest, GroupRepository } from './GroupRepository';
-import { AssignmentRefusedError, NameTakenError, NotAssignedError, PersonNotFoundError } from './errors';
+import {
+  AssignmentRefusedError,
+  GroupInUseError,
+  NameTakenError,
+  NotAssignedError,
+  PersonNotFoundError,
+  RoomInUseError,
+} from './errors';
 
 /** What a contract run needs from an adapter: its repository, an owner actor, and ways to seed a session and a person. */
 export interface GroupFixture {
@@ -340,6 +347,39 @@ export function groupRepositoryContract(factory: () => Promise<GroupFixture>): v
           rule,
         ),
       ).rejects.toBeInstanceOf(PersonNotFoundError);
+    });
+
+    it('deletes an unused group and room', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 4,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+
+      await fx.repo.deleteGroup(fx.actor, group.id);
+      await fx.repo.deleteRoom(fx.actor, room.id);
+
+      expect(await fx.repo.listGroups(fx.actor.userId, fx.actor.orgId, sessionId)).toEqual([]);
+      expect(await fx.repo.listRooms(fx.actor.userId, fx.actor.orgId, sessionId)).toEqual([]);
+    });
+
+    it('refuses to delete a group or room that a placement ever used', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const personId = await fx.person({ dateOfBirth: '2019-01-01' });
+      const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 4,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      await fx.repo.assign(fx.actor, request({ sessionId, personId, groupId: group.id, roomId: room.id }), rule);
+
+      await expect(fx.repo.deleteGroup(fx.actor, group.id)).rejects.toBeInstanceOf(GroupInUseError);
+      await expect(fx.repo.deleteRoom(fx.actor, room.id)).rejects.toBeInstanceOf(RoomInUseError);
     });
   });
 }

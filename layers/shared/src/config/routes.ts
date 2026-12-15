@@ -89,10 +89,11 @@ export const placementPath = (sessionId: string): string => `${sessionPath(sessi
 export const assignPath = (sessionId: string): string => `${sessionPath(sessionId)}/assign`;
 
 /** A session's roster as a printable page (phase 4). Needs the same read as the Groups and Assign screens. */
-export const rosterPrintPath = (sessionId: string): string => `${sessionPath(sessionId)}/roster`;
+/** The printable roster. `query` is a scope query from `rosterScopeQuery` (`?group=…` or `?room=…`), empty for the whole session. */
+export const rosterPrintPath = (sessionId: string, query = ''): string => `${sessionPath(sessionId)}/roster${query}`;
 
 /** A session's roster as a CSV download (phase 4). Needs the same read as the Groups and Assign screens. */
-export const rosterCsvPath = (sessionId: string): string => `${sessionPath(sessionId)}/roster.csv`;
+export const rosterCsvPath = (sessionId: string, query = ''): string => `${sessionPath(sessionId)}/roster.csv${query}`;
 
 /** The page that adds a class to a session. */
 
