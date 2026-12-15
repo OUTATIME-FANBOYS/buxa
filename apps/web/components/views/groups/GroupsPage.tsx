@@ -39,7 +39,7 @@ export async function GroupsPage({ sessionId }: { sessionId: string }) {
         subtitle={`${session.name}, ${dates}`}
         actions={
           <>
-            <RosterMenu sessionId={session.id} />
+            <RosterMenu sessionId={session.id} groups={groups} rooms={rooms} />
             {canManage && (
               <>
                 <RoomDialog sessionId={session.id} locations={rooms.map(room => room.location)} />
