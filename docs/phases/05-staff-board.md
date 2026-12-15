@@ -18,7 +18,7 @@ Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 5, not in 
 4. **No real personal data in tasks** until the privacy review is complete. Tasks must not hold children's names or medical notes (guidance shown in the task form).
 5. **Projects work like Trello boards.** A project is private by default. The person who creates it picks the people who can see it, and they can add or remove members later.
 6. **Who sees what.** Owners see the projects they have the board permission for. Admins see every project in the camp. Staff and viewers see only the projects they are members of.
-7. **Outside people can be members.** A member may be someone who is not yet in the camp. Adding them creates a login for them. The flow for outside people (for example a participant flow) is decided later, but the project model must allow it.
+7. **Outside people can be members.** A member may be someone who is not yet in the camp. Inviting them creates their person record and an invite email (expires in 7 days, works once). They sign up with the invite's email address (no login is created by the invite), then open the invite link, which links their login to the person and adds the project membership. The flow for outside people (for example a participant flow) is decided later, but the project model must allow it.
 8. **Concurrent edits are refused, not merged.** Each task has a version. A save from a stale version is refused, and the person reloads. The board refreshes in the background when something changes.
 
 ## Acceptance criteria
