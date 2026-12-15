@@ -1,4 +1,5 @@
 export * from './roles';
+export * from './homes';
 export * from './permissions';
 export * from './permissionCategories';
 export * from './childData';

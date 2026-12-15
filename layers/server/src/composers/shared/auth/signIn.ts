@@ -1,13 +1,15 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { safeNext } from '@buxa/shared/invites/invitePath';
+import { explicitNext } from '@buxa/shared/invites/invitePath';
 import { text } from '@buxa/shared';
 import { failure, type ActionState } from '@buxa/shared';
 import { isServiceRefused } from '../../../shared/availability';
 import { requestSessionClient } from '../../../shared/session/nextClient';
 import { parseSignIn } from '@buxa/shared';
 import { MAINTENANCE_MESSAGE, describeSignInError } from '@buxa/shared';
+import { getSession } from '../../../shared/session/index';
+import { landingPath } from '../home/landingPath';
 
 /** Signs in with email and password. The session lands in HttpOnly cookies; the browser never sees a token. */
 export async function signIn(_previous: ActionState, formData: FormData): Promise<ActionState> {
@@ -27,6 +29,6 @@ export async function signIn(_previous: ActionState, formData: FormData): Promis
   if (error) {
     return failure(describeSignInError(error.message));
   }
-  // An invite link sends the person back to it after sign-in; any other value goes to the camp home.
-  redirect(safeNext(text(formData, 'next')));
+  // An invite or parent link sends the person back to it after sign-in. Without one, they go to their home (docs/plans/portals.md).
+  redirect(explicitNext(text(formData, 'next')) ?? (await landingPath(await getSession())));
 }
