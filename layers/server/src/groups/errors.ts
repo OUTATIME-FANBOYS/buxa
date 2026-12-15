@@ -46,6 +46,24 @@ export class PersonNotFoundError extends Error {
   }
 }
 
+/** A group cannot be deleted while any assignment (active or ended) refers to it. */
+export class GroupInUseError extends Error {
+  readonly kind = 'group-in-use';
+  constructor() {
+    super('Group in use');
+    this.name = 'GroupInUseError';
+  }
+}
+
+/** A room cannot be deleted while any assignment (active or ended) refers to it. */
+export class RoomInUseError extends Error {
+  readonly kind = 'room-in-use';
+  constructor() {
+    super('Room in use');
+    this.name = 'RoomInUseError';
+  }
+}
+
 /** A group or room name is already used in this session (names are unique per session, ignoring case). */
 export class NameTakenError extends Error {
   readonly kind = 'name-taken';
@@ -101,6 +119,8 @@ export const isSessionUndated = (e: unknown): e is SessionUndatedError => isGrou
 export const isGroupNotFound = (e: unknown): e is GroupNotFoundError => isGroupError(e, 'group-not-found');
 export const isRoomNotFound = (e: unknown): e is RoomNotFoundError => isGroupError(e, 'room-not-found');
 export const isPersonNotFound = (e: unknown): e is PersonNotFoundError => isGroupError(e, 'person-not-found');
+export const isGroupInUse = (e: unknown): e is GroupInUseError => isGroupError(e, 'group-in-use');
+export const isRoomInUse = (e: unknown): e is RoomInUseError => isGroupError(e, 'room-in-use');
 export const isNameTaken = (e: unknown): e is NameTakenError => isGroupError(e, 'name-taken');
 export const isCapacityBelowPlaced = (e: unknown): e is CapacityBelowPlacedError =>
   isGroupError(e, 'capacity-below-placed');

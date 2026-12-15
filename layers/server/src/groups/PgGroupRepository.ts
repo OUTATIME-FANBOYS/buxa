@@ -24,6 +24,7 @@ import {
   requireRoom,
 } from './PgGroupQueries';
 import { insertGroup, insertRoom, updateGroupRow, updateRoomRow } from './PgGroupWrites';
+import { deleteGroupRow, deleteRoomRow } from './PgGroupDeletes';
 
 /**
  * Postgres adapter for groups, rooms and assignments. Every call runs in withOrg (row-level security), and every write writes its
@@ -75,6 +76,14 @@ export class PgGroupRepository implements GroupRepository {
 
       return requireRoom(db, roomId);
     });
+  }
+
+  deleteGroup(actor: Actor, groupId: string): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => deleteGroupRow(db, actor, groupId));
+  }
+
+  deleteRoom(actor: Actor, roomId: string): Promise<void> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => deleteRoomRow(db, actor, roomId));
   }
 
   assign(actor: Actor, request: AssignRequest, rule: AssignmentRule): Promise<Assignment> {

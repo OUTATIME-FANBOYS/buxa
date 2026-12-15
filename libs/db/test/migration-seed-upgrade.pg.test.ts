@@ -140,6 +140,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0025_agent_proposals.sql',
       '0026_project_summaries.sql',
       '0027_guardian_camp_timezone.sql',
+      '0028_groups_rooms_delete.sql',
     ]);
   });
 

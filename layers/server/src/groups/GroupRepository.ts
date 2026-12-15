@@ -56,6 +56,10 @@ export interface GroupRepository {
   createRoom(actor: Actor, sessionId: string, input: RoomInput): Promise<Room>;
   /** Audits `room.update` when a value changed. Throws RoomNotFoundError, NameTakenError, CapacityBelowPlacedError. */
   updateRoom(actor: Actor, roomId: string, input: RoomInput): Promise<Room>;
+  /** Audits `group.delete`. Throws GroupNotFoundError, GroupInUseError when any assignment (active or ended) refers to it. */
+  deleteGroup(actor: Actor, groupId: string): Promise<void>;
+  /** Audits `room.delete`. Throws RoomNotFoundError, RoomInUseError when any assignment (active or ended) refers to it. */
+  deleteRoom(actor: Actor, roomId: string): Promise<void>;
   /**
    * The only place that checks and places a person. In one transaction, under locks taken in a fixed order (person, group, room):
    * gathers the facts, runs `rule`, and on `allow` writes the placement (a new assignment, or a move of an existing one in this

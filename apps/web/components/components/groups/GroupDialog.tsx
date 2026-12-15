@@ -4,7 +4,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from 'react'
 import type { Group } from '@buxa/contracts';
 import { fieldError, idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
-import { saveGroupAction } from '@/actions/groups';
+import { deleteGroupAction, saveGroupAction } from '@/actions/groups';
 import { FormPopUp } from '@/components/components';
 import { HiddenField, TextField, Button } from '@/components/atoms';
 import { ActionMessage } from '@/components/components/classes/forms';
@@ -70,12 +70,40 @@ function GroupPopUp({
 }) {
   const [state, formAction, pending] = useActionState(saveGroupAction, idle);
   const formRef = useRef<HTMLFormElement>(null);
+  const { confirm } = useUi();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (state.status === 'success') {
       onSaved(state.message ?? 'Group saved.');
     }
   }, [state, onSaved]);
+
+  /** Asks first, then deletes. The server refuses a group any placement ever used, and its message stays in the dialog. */
+  async function remove(groupId: string) {
+    const confirmed = await confirm({
+      title: 'Delete this group?',
+      body: 'Its name is freed for reuse. This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    setDeleting(true);
+    setDeleteMessage(null);
+    const data = new FormData();
+    data.set('sessionId', sessionId);
+    data.set('groupId', groupId);
+    const outcome = await deleteGroupAction(idle, data);
+    setDeleting(false);
+    if (outcome.status === 'success') {
+      onSaved(outcome.message ?? 'Group deleted.');
+    } else {
+      setDeleteMessage(outcome.status === 'error' ? outcome.message : 'Could not delete the group.');
+    }
+  }
 
   // A field error moves focus to the first invalid field, so the person can correct it without searching the page.
   useEffect(() => {
@@ -137,6 +165,26 @@ function GroupPopUp({
           defaultValue={group?.ageRange ? String(group.ageRange.maxAge) : ''}
           error={fieldError(state, 'ageMax')}
         />
+        {group && (
+          <div className="room-dialog__delete">
+            <Button
+              variant="danger-soft"
+              size="sm"
+              type="button"
+              icon="trash"
+              disabled={deleting}
+              onClick={() => void remove(group.id)}
+            >
+              {deleting ? 'Deleting...' : 'Delete group'}
+            </Button>
+            <p className="muted">A group that anyone was ever placed in cannot be deleted.</p>
+            {deleteMessage && (
+              <p role="alert" className="field-error">
+                {deleteMessage}
+              </p>
+            )}
+          </div>
+        )}
         <ActionMessage state={state} />
       </form>
     </FormPopUp>

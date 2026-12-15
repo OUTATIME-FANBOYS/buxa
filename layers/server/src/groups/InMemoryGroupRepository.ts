@@ -31,6 +31,8 @@ import {
   PersonNotFoundError,
   RoomNotFoundError,
   SessionNotFoundError,
+  GroupInUseError,
+  RoomInUseError,
 } from './errors';
 
 /** A session (the app's time-range row) as the in-memory store keeps it: the ids and times the rules read. */
@@ -232,6 +234,42 @@ export class InMemoryGroupRepository implements GroupRepository {
       });
 
       return this.roomView(room);
+    });
+  }
+
+  deleteGroup(actor: Actor, groupId: string): Promise<void> {
+    return settle(() => {
+      const group = this.groups.get(groupId);
+      if (!group || group.orgId !== actor.orgId) {
+        throw new GroupNotFoundError();
+      }
+      if ([...this.assignments.values()].some(a => a.groupId === groupId)) {
+        throw new GroupInUseError();
+      }
+      this.groups.delete(groupId);
+      this.audit.push({
+        action: 'group.delete',
+        entityId: groupId,
+        data: { sessionId: group.sessionId, name: group.name },
+      });
+    });
+  }
+
+  deleteRoom(actor: Actor, roomId: string): Promise<void> {
+    return settle(() => {
+      const room = this.rooms.get(roomId);
+      if (!room || room.orgId !== actor.orgId) {
+        throw new RoomNotFoundError();
+      }
+      if ([...this.assignments.values()].some(a => a.roomId === roomId)) {
+        throw new RoomInUseError();
+      }
+      this.rooms.delete(roomId);
+      this.audit.push({
+        action: 'room.delete',
+        entityId: roomId,
+        data: { sessionId: room.sessionId, name: room.name },
+      });
     });
   }
 

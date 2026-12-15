@@ -4,7 +4,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from 'react'
 import type { Room } from '@buxa/contracts';
 import { fieldError, idle } from '@buxa/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
-import { saveRoomAction } from '@/actions/groups';
+import { deleteRoomAction, saveRoomAction } from '@/actions/groups';
 import { FormPopUp } from '@/components/components';
 import { HiddenField, TextField, Button } from '@/components/atoms';
 import { ActionMessage } from '@/components/components/classes/forms';
@@ -96,12 +96,40 @@ function RoomPopUp({
   const locationListId = 'room-location-names';
   const [state, formAction, pending] = useActionState(saveRoomAction, idle);
   const formRef = useRef<HTMLFormElement>(null);
+  const { confirm } = useUi();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (state.status === 'success') {
       onSaved(state.message ?? 'Room saved.');
     }
   }, [state, onSaved]);
+
+  /** Asks first, then deletes. The server refuses a room any placement ever used, and its message stays in the dialog. */
+  async function remove(roomId: string) {
+    const confirmed = await confirm({
+      title: 'Delete this room?',
+      body: 'Its name is freed for reuse. This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    setDeleting(true);
+    setDeleteMessage(null);
+    const data = new FormData();
+    data.set('sessionId', sessionId);
+    data.set('roomId', roomId);
+    const outcome = await deleteRoomAction(idle, data);
+    setDeleting(false);
+    if (outcome.status === 'success') {
+      onSaved(outcome.message ?? 'Room deleted.');
+    } else {
+      setDeleteMessage(outcome.status === 'error' ? outcome.message : 'Could not delete the room.');
+    }
+  }
 
   useEffect(() => {
     if (state.status === 'error' && state.fieldErrors) {
@@ -160,6 +188,26 @@ function RoomPopUp({
               ? 'No group uses this room in this session yet.'
               : `Used by ${usedBy.join(', ')} in this session.`}
           </p>
+        )}
+        {room && (
+          <div className="room-dialog__delete">
+            <Button
+              variant="danger-soft"
+              size="sm"
+              type="button"
+              icon="trash"
+              disabled={deleting}
+              onClick={() => void remove(room.id)}
+            >
+              {deleting ? 'Deleting...' : 'Delete room'}
+            </Button>
+            <p className="muted">A room that anyone was ever placed in cannot be deleted.</p>
+            {deleteMessage && (
+              <p role="alert" className="field-error">
+                {deleteMessage}
+              </p>
+            )}
+          </div>
         )}
         <ActionMessage state={state} />
       </form>

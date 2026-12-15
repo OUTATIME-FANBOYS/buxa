@@ -383,3 +383,15 @@
   margin: var(--s2) 0 0;
   padding-left: var(--s4);
 }
+
+/* Edit group and Edit room: the delete action sits under the fields, apart from Save, with its reason beneath it. */
+.room-dialog__delete {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.room-dialog__delete p {
+  margin: 0;
+}

@@ -17,7 +17,9 @@ import {
   isAssignmentConflict,
   isAssignmentRefused,
   isCapacityBelowPlaced,
+  isGroupInUse,
   isGroupNotFound,
+  isRoomInUse,
   isNameTaken,
   isNotAssigned,
   isPersonNotFound,
@@ -65,6 +67,10 @@ export interface GroupService {
   updateGroup(actor: Actor, groupId: string, input: GroupInput): Promise<GroupOutcome<Group>>;
   createRoom(actor: Actor, sessionId: string, input: RoomInput): Promise<GroupOutcome<Room>>;
   updateRoom(actor: Actor, roomId: string, input: RoomInput): Promise<GroupOutcome<Room>>;
+  /** Deletes a group no assignment refers to. Refused with `group_in_use` otherwise, so an ended placement's history stays whole. */
+  deleteGroup(actor: Actor, groupId: string): Promise<GroupOutcome<void>>;
+  /** Deletes a room no assignment refers to. Refused with `room_in_use` otherwise. */
+  deleteRoom(actor: Actor, roomId: string): Promise<GroupOutcome<void>>;
   /** Places a person, or moves them within the session. Every rule runs; a refusal comes back with its reason. */
   assign(actor: Actor, input: AssignInput): Promise<GroupOutcome<Assignment>>;
   /** Ends a person's active placement in the session. Refused with `not_assigned` when there is none. Needs classes:manage. */
@@ -127,6 +133,18 @@ export function createGroupService({ repo }: GroupServiceDeps): GroupService {
       assertAllowed(actor, 'classes:manage');
 
       return attempt(() => repo.updateRoom(actor, roomId, input));
+    },
+
+    async deleteGroup(actor, groupId) {
+      assertAllowed(actor, 'classes:manage');
+
+      return attempt(() => repo.deleteGroup(actor, groupId));
+    },
+
+    async deleteRoom(actor, roomId) {
+      assertAllowed(actor, 'classes:manage');
+
+      return attempt(() => repo.deleteRoom(actor, roomId));
     },
 
     async assign(actor, input) {
@@ -241,6 +259,20 @@ function failureOf(error: unknown): GroupFailure | null {
   }
   if (isRoomNotFound(error)) {
     return { reason: 'room_not_found', message: 'That room no longer exists.' };
+  }
+  if (isGroupInUse(error)) {
+    return {
+      reason: 'group_in_use',
+      message:
+        'This group has people placed in it, now or before. It cannot be deleted; delete it only when it was never used.',
+    };
+  }
+  if (isRoomInUse(error)) {
+    return {
+      reason: 'room_in_use',
+      message:
+        'This room has people placed in it, now or before. It cannot be deleted; delete it only when it was never used.',
+    };
   }
   if (isPersonNotFound(error)) {
     return { reason: 'person_not_found', message: 'That person does not exist in this camp.' };
