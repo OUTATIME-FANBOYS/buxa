@@ -11,23 +11,23 @@ Status: plan, agreed in principle. Built in order below. Phase 5 (staff board) a
 
 ## Decisions
 
-| # | Decision | Source |
-| --- | --- | --- |
-| P1 | Instructor is called **Teacher** in the app. The role key stays `instructor`. | Owner, this plan |
-| P2 | Organizer is an admin-level view: an organizer uses the camp (admin) home, with planning items first. No separate organizer area. | Owner, this plan |
-| P3 | A volunteer (role `participant`) sees their **shifts**, their **own check-ins**, and **their groups**. | Owner, this plan |
-| P4 | Logins come from invites that carry the access level and the person roles. | Recommendation, accepted in principle |
-| P5 | Campers under 18 get no login. Student volunteers (`camper` + `participant`) use the volunteer home. | ROLES.md, owner |
-| P6 | Homes reuse the camp shell and its navigation filter (`teachingOnly` and similar), not copies of pages. | Recommendation |
+| #   | Decision                                                                                                                          | Source                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| P1  | Instructor is called **Teacher** in the app. The role key stays `instructor`.                                                     | Owner, this plan                      |
+| P2  | Organizer is an admin-level view: an organizer uses the camp (admin) home, with planning items first. No separate organizer area. | Owner, this plan                      |
+| P3  | A volunteer (role `participant`) sees their **shifts**, their **own check-ins**, and **their groups**.                            | Owner, this plan                      |
+| P4  | Logins come from invites that carry the access level and the person roles.                                                        | Recommendation, accepted in principle |
+| P5  | Campers under 18 get no login. Student volunteers (`camper` + `participant`) use the volunteer home.                              | ROLES.md, owner                       |
+| P6  | Homes reuse the camp shell and its navigation filter (`teachingOnly` and similar), not copies of pages.                           | Recommendation                        |
 
 ## Homes
 
-| Home | Who | Lands on | Navigation |
-| --- | --- | --- | --- |
-| Camp | owner, admin, staff, organizer | Camp home | Full camp navigation, planning items first for organizers |
-| Teacher | instructor (teaching access) | My classes | Teaching items only (`teachingOnly`) |
-| Volunteer | participant | Shifts | Shifts, My check-ins, My groups |
-| Family | guardian, no camp access | Your children | Family area at `/parent` (exists) |
+| Home      | Who                            | Lands on      | Navigation                                                |
+| --------- | ------------------------------ | ------------- | --------------------------------------------------------- |
+| Camp      | owner, admin, staff, organizer | Camp home     | Full camp navigation, planning items first for organizers |
+| Teacher   | instructor (teaching access)   | My classes    | Teaching items only (`teachingOnly`)                      |
+| Volunteer | participant                    | Shifts        | Shifts, My check-ins, My groups                           |
+| Family    | guardian, no camp access       | Your children | Family area at `/parent` (exists)                         |
 
 ## Resolver rules
 
@@ -43,8 +43,8 @@ The existing guardian redirect in the camp home is the first rule. It moves into
 
 ## Build order
 
-1. **Home resolver.** One function, tested as a pure rule, used by sign-in and the camp home. Reuses the guardian redirect. **Built** in commit `STEP1_HASH`.
-2. **Teacher home.** Lands on My classes with the teaching navigation. Reuses existing pages and `teachingOnly` items. Not yet built.
+1. **Home resolver.** One function, tested as a pure rule, used by sign-in and the camp home. Reuses the guardian redirect. **Built** in commit `db000264`.
+2. **Teacher home.** Lands on My classes with the teaching navigation. Reuses existing pages and `teachingOnly` items. **Built** in this step's commit (see the Step 2 entry below).
 3. **Organizer.** A navigation preset on the camp home. No new pages.
 4. **Volunteer home.** Blocked on the decisions below.
 
@@ -55,6 +55,17 @@ The existing guardian redirect in the camp home is the first rule. It moves into
 - Pure resolver: `libs/domain/src/homes/resolveHome.ts`. `resolveHome(facts, volunteerLive?)` returns one `Home`. `qualifyingHomes` returns the homes that qualify, in table order. Tests: `libs/domain/test/homes.test.ts` (one case per rule, the tie-break and preference).
 - Facts loader and landing: `layers/server/src/composers/shared/home/landingPath.ts`. `landingPath(session)` is the one place that decides where a signed-in person lands. Used by sign-in (`composers/shared/auth/signIn.ts`, and the sign-in page when already signed in) and the camp home (`apps/web/app/(app)/camp/(work)/page.tsx`).
 - An explicit `next` (an invite or parent link) still wins. `explicitNext` in `layers/shared/src/invites/invitePath.ts` returns it or null; `safeNext` keeps its old meaning for the form.
+
+### Step 2: teacher home (built)
+
+- A teacher lands on My classes (`ROUTES.myClasses`, the existing page). `landingPath` sends a `teacher` home there only when the camp the person is working in is in the teaching view (`teachingViewOf`). Otherwise they land on the camp home. Sign-in and the camp home both use it.
+- The role label is `Teacher` (`libs/domain/src/roles/roles.ts`). The key `instructor` is unchanged. Visible text that names the role is changed too: the class table heading and empty text, the session summary note, the class instructor picker, the invite heading, and the People subtitle. Code names, CSS classes, AI tool descriptions and comments keep "instructor".
+- Tests: `layers/server/src/composers/shared/home/__tests__/landingPath.test.ts` (teacher routing, the mixed-camp cases), `layers/server/src/composers/shared/auth/__tests__/signIn.test.ts`, and the existing `layers/shared/src/camp/__tests__/teacherNav.test.ts`.
+
+### Decisions made while building step 2 (not in the plan; the owner should confirm)
+
+- **D10. The teaching sidebar is unchanged.** The plan and the step brief say the teacher navigation shows only teaching items (`teachingOnly`). The existing `teacherNav.test.ts` already defines the teaching sidebar as Home, Sessions, My classes and On site, and only My classes is `teachingOnly`. Removing Home, Sessions and On site would change a tested decision, so I did not. The owner should say whether the teacher sidebar is My classes alone.
+- **D11. Mixed camps.** A person with teacher access in one camp and viewer access (no teaching) in another lands on My classes only when the selected camp is one they teach in. The resolver itself is person-level (rule 2 applies across camps).
 
 ### Decisions made while building step 1 (not in the plan; the owner should confirm)
 
@@ -67,7 +78,6 @@ The existing guardian redirect in the camp home is the first rule. It moves into
 - **D7. The teacher home lands on camp in step 1.** The resolver already returns `teacher`. Step 1 does not route it, so teachers still land on camp until step 2.
 - **D8. Camp switching is not wired.** The plan says the resolver runs again on a camp switch. The camp switcher is unchanged in this step, and no control was added.
 - **D9. Sign-up is not changed.** After sign-up a guardian reaches `/camp`, and the camp home sends them to the family area through the resolver.
-
 
 ## Open decisions (volunteer)
 

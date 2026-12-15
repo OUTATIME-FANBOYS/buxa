@@ -247,7 +247,7 @@ describe('ClassPage (one session and its classes)', () => {
     expect(html).toContain('Ivy Chen</td>');
   });
 
-  it('shows the instructor names in the Instructors column, and None yet for a class with none', async () => {
+  it('shows the teacher names in the Teacher column, and None yet for a class with none', async () => {
     const unstaffed: Class = {
       ...full,
       id: '77777777-7777-4777-8777-777777777777',
@@ -258,7 +258,7 @@ describe('ClassPage (one session and its classes)', () => {
     services.classes.listSeries.mockResolvedValue({ ok: true, value: seriesOf([full, unstaffed]) });
     const html = render(await ClassPage({ classId: SESSION_ID, searchParams: {} }));
     expect(html).toContain('Ivy Chen</td>');
-    expect(html).toContain('No instructor');
+    expect(html).toContain('No teacher');
   });
 
   it('has no Teachers section, for staff or an admin', async () => {

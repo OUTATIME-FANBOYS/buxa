@@ -65,7 +65,7 @@ export function ClassesTable({
             <th scope="col">Class</th>
             <th scope="col">Schedule</th>
             <th scope="col">Location</th>
-            <th scope="col">Instructor</th>
+            <th scope="col">Teacher</th>
             <th scope="col">Capacity</th>
             <th scope="col">
               <span className="sr-only">Actions</span>
@@ -109,7 +109,7 @@ export function ClassesTable({
                   {s.instructors.length === 0 ? (
                     <>
                       <Pill tone="warn" size="sm">
-                        No instructor
+                        No teacher
                       </Pill>
                     </>
                   ) : (

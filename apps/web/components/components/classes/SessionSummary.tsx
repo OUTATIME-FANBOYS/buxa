@@ -80,7 +80,7 @@ export function SessionSummary({ session, series }: { session: Session; series: 
           <p className="summary-value">
             {missing} {missing === 1 ? 'class' : 'classes'}
           </p>
-          <p className="muted small">{missing === 1 ? 'has' : 'have'} no instructor yet</p>
+          <p className="muted small">{missing === 1 ? 'has' : 'have'} no teacher yet</p>
         </section>
       )}
     </div>
