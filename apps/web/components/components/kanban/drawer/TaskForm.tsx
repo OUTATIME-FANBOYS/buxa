@@ -28,11 +28,15 @@ interface TaskFormProps {
 
 /** The task drawer's content: header, title, properties, description, then (for a saved task) subtasks, files and discussion. */
 export function TaskForm({ task, projects, defaults, chooseProject = false, onClose }: TaskFormProps) {
-  const { readOnly: ro, members, userById } = useStore();
+  const { readOnly, canEditProject, members, userById } = useStore();
   const { confirm } = useUi();
   const cmd = useTaskCommands();
   const d = useTaskDraft(task, projects, defaults);
   const showProjectField = !task && chooseProject;
+  // A saved task is read-only when its project is not editable by this person; a new one only when the camp is (a project is chosen
+  // from the editable ones below).
+  const ro = task ? !canEditProject(task.boardId) : readOnly;
+  const choices = projects.filter(p => canEditProject(p.id));
   const del = async () => {
     if (
       task &&
@@ -81,7 +85,7 @@ export function TaskForm({ task, projects, defaults, chooseProject = false, onCl
                     d.chooseProject(value);
                   }
                 }}
-                options={projects.map(p => ({ value: p.id, label: p.name }))}
+                options={choices.map(p => ({ value: p.id, label: p.name }))}
               />
             )}
             <div className="drawer-title buxa:grid buxa:gap-[var(--s1)]">

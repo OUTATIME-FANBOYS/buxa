@@ -19,6 +19,13 @@ type LoadStatus = 'loading' | 'ready' | 'failed';
 
 /** How often the open board's change marker is checked, in milliseconds. */
 export const BOARD_POLL_MS = 20_000;
+/** The longest wait between checks after failed reads. A failure doubles the wait from BOARD_POLL_MS, up to this. */
+export const BOARD_MAX_BACKOFF_MS = 5 * 60_000;
+
+/** The wait before the next check after `failures` failed reads in a row (none when there were none). */
+export function boardPollDelay(failures: number): number {
+  return failures === 0 ? BOARD_POLL_MS : Math.min(BOARD_POLL_MS * 2 ** failures, BOARD_MAX_BACKOFF_MS);
+}
 
 interface Ctx {
   s: BoardState;
@@ -113,46 +120,61 @@ export function StoreProvider({
     }
     let live = true;
     let inFlight = false;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const visible = () => document.visibilityState === 'visible';
-    // One poll: read the marker, and reload the board only when its revision is one the store has not seen. A failed read is
-    // ignored, and the next tick tries again.
+    // One timer at a time: every check, whatever started it, replaces the pending one.
+    const schedule = (ms: number) => {
+      clearTimeout(timer);
+      timer = live ? setTimeout(() => void check(), ms) : undefined;
+    };
+    // One check: read the marker, and reload the board only when its revision is one the store has not seen. A failed read is not
+    // shown; the next check waits longer (boardPollDelay), and a good read starts the short wait again.
     const check = async () => {
-      if (!live || inFlight || !visible() || holds.current > 0) {
+      if (!live || inFlight) {
+        return;
+      }
+      if (!visible() || holds.current > 0) {
+        schedule(BOARD_POLL_MS);
+
         return;
       }
       inFlight = true;
+      let ok = false;
       try {
         const marker = await host.api.loadBoardChanges(boardId);
-        if (!live || !marker.ok) {
-          return;
-        }
-        const last = seen.current.get(boardId);
-        if (last === undefined) {
-          seen.current.set(boardId, marker.value.revision);
-
-          return;
-        }
-        if (marker.value.revision !== last && holds.current === 0) {
-          await openBoard(host, boardId);
+        if (live && marker.ok) {
+          ok = true;
+          const last = seen.current.get(boardId);
+          if (last === undefined) {
+            seen.current.set(boardId, marker.value.revision);
+          } else if (marker.value.revision !== last && holds.current === 0) {
+            await openBoard(host, boardId);
+          }
         }
       } catch {
-        // A transient failure is not shown; the next tick tries again.
+        // A transient failure is not shown; the next check tries again, after a longer wait.
       } finally {
         inFlight = false;
       }
+      failures = ok ? 0 : failures + 1;
+      schedule(boardPollDelay(failures));
     };
-    const timer = setInterval(() => void check(), BOARD_POLL_MS);
-    const onVisibilityChange = () => {
+    // The first check is the one after the timer; a return to the window or the tab checks straight away.
+    schedule(BOARD_POLL_MS);
+    const onReturn = () => {
       if (visible()) {
         void check();
       }
     };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
 
     return () => {
       live = false;
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
     };
   }, [host, boardId, status]);
 
@@ -175,6 +197,19 @@ export function useStore() {
   return useMemo(() => {
     const view = deriveView(s, campRole, meId);
 
-    return { s, actions, status, holdRefresh, ...view, readOnly: archived || view.readOnly };
+    // An archived camp is read-only for everyone, so each write check below starts from `archived`.
+    const canEditProject = (boardId: string | null | undefined) => !archived && view.canEditProject(boardId);
+
+    return {
+      s,
+      actions,
+      status,
+      holdRefresh,
+      ...view,
+      archived,
+      readOnly: archived || view.readOnly,
+      canEditProject,
+      canManageBoards: !archived && view.canManageBoards,
+    };
   }, [s, actions, status, meId, campRole, archived, holdRefresh]);
 }

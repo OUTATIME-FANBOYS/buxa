@@ -19,7 +19,7 @@ import type { Project } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
 
 export function Projects() {
-  const { s, actions, projects, wsTasks, kindOf, userById, readOnly } = useStore();
+  const { s, actions, projects, wsTasks, kindOf, userById, canManageBoards } = useStore();
   const { confirm, toast } = useUi();
   const router = useRouter();
   const [dlg, setDlg] = useState<{ project?: Project } | null>(null);
@@ -48,7 +48,7 @@ export function Projects() {
             {projects.length} project{projects.length === 1 ? '' : 's'}
           </p>
         </div>
-        {!readOnly && (
+        {canManageBoards && (
           <div className="page-actions">
             <Button variant="primary" size="header" icon="plus" onClick={() => setDlg({})}>
               New project
@@ -62,7 +62,7 @@ export function Projects() {
           title="Start your first project"
           body="Each project gets its own Kanban board."
           action={
-            !readOnly ? (
+            canManageBoards ? (
               <Button variant="primary" icon="plus" onClick={() => setDlg({})}>
                 New project
               </Button>
@@ -88,18 +88,26 @@ export function Projects() {
                       {p.name}
                     </Link>
                   </h2>
-                  {!readOnly && (
-                    <Menu
-                      label={`Actions for ${p.name}`}
-                      trigger={<Icon name="more" />}
-                      items={[
-                        { label: 'Open board', icon: 'kanban', onSelect: () => router.push(boardPath(p.id)) },
-                        { label: 'Edit details', icon: 'edit', onSelect: () => setDlg({ project: p }) },
-                        { label: '', divider: true, onSelect() {} },
-                        { label: 'Delete project', icon: 'trash', danger: true, onSelect: () => void del(p) },
-                      ]}
-                    />
-                  )}
+
+                  <Menu
+                    label={`Actions for ${p.name}`}
+                    trigger={<Icon name="more" />}
+                    items={[
+                      { label: 'Open board', icon: 'kanban', onSelect: () => router.push(boardPath(p.id)) },
+                      ...(canManageBoards
+                        ? [
+                            { label: 'Edit details', icon: 'edit', onSelect: () => setDlg({ project: p }) },
+                            { label: '', divider: true, onSelect() {} },
+                            {
+                              label: 'Delete project',
+                              icon: 'trash',
+                              danger: true,
+                              onSelect: () => void del(p),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </div>
                 <div>
                   <Pill tone={HEALTH_TONE[h]}>{HEALTH_LABEL[h]}</Pill>
