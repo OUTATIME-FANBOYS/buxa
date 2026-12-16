@@ -5,7 +5,7 @@ import { useStore } from '@buxa/middleware/providers/providers';
 import { generateProjectSummaryAction } from '@/actions/kanban';
 import { Button, Icon } from '@/components/atoms';
 import { Pill } from '@/components/elements';
-import { Dialog } from '@/components/components/shared/Dialog';
+import { Dialog } from '@/components/components/shared';
 import type { ProjectSummaryBody, SummarySection } from '@buxa/domain';
 import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
 
