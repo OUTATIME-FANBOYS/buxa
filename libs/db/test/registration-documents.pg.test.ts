@@ -99,6 +99,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0026_project_summaries.sql',
       '0027_guardian_camp_timezone.sql',
       '0028_groups_rooms_delete.sql',
+      '0029_accept_invite_org_id.sql',
     ]);
   });
 

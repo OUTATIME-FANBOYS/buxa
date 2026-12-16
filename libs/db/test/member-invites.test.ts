@@ -24,6 +24,7 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
   let staff = '';
   let ann = '';
   let bo = '';
+  let cy = '';
 
   beforeAll(async () => {
     await migrate(pool);
@@ -65,7 +66,7 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
 
   afterAll(async () => {
     await pool.query<Row>('DELETE FROM orgs WHERE id = $1', [org]);
-    await pool.query<Row>('DELETE FROM users WHERE id = ANY($1)', [[staff, ann, bo]]);
+    await pool.query<Row>('DELETE FROM users WHERE id = ANY($1)', [[staff, ann, bo, cy].filter(Boolean)]);
     await pool.end();
   });
 
@@ -111,6 +112,37 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
       [org, ann],
     );
     expect(roles.rows).toEqual([{ role: 'instructor' }]);
+  });
+
+  it('links an existing person with the invited email instead of creating a second one (migration 0029)', async () => {
+    const cyEmail = `cy-${tag}@b.test`;
+    const cyHash = newHash();
+    cy = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO users(email, name, first_name) VALUES ($1, 'Cy', 'Cy') RETURNING id`,
+        [cyEmail],
+      )
+    ).rows[0].id;
+    await pool.query<Row>(
+      `INSERT INTO people(org_id, given_name, family_name, email, phone, date_of_birth) VALUES ($1, 'Cy', 'Parent', $2, '+1 555 0102', '1980-02-02')`,
+      [org, cyEmail],
+    );
+    await pool.query<Row>(
+      `INSERT INTO member_invites(org_id, email, name, role, token_hash, created_by, phone, date_of_birth)
+       VALUES ($1, $2, 'Cy Parent', 'viewer', $3, $4, '+1 555 0102', '1980-02-02')`,
+      [org, cyEmail, cyHash, staff],
+    );
+
+    const joined = await withOrg(pool, cy, null, db =>
+      db.query<{ org_id: string; org_name: string }>('SELECT org_id, org_name FROM buxa_accept_invite($1)', [cyHash]),
+    );
+
+    expect(joined.rows).toEqual([{ org_id: org, org_name: 'Invite Camp' }]);
+    const linked = await pool.query<{ user_id: string }>(
+      'SELECT user_id FROM people WHERE org_id = $1 AND email = $2',
+      [org, cyEmail],
+    );
+    expect(linked.rows).toEqual([{ user_id: cy }]);
   });
 
   it('refuses a second use of the same invite with the generic reason', async () => {
