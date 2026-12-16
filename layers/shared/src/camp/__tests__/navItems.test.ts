@@ -17,7 +17,7 @@ describe('the sidebar groups', () => {
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
       ['Home'],
-      ['Sessions', 'My classes', 'Registration', 'Attendance', 'Check-in', 'On site'],
+      ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar'],
       ['People', 'Team access', 'Reports'],
     ]);
@@ -80,7 +80,8 @@ describe('navFor', () => {
     // Reports needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
       const expected = CAMP_NAV.filter(
-        item => !item.teachingOnly && (!item.requires || roleAllows(role, item.requires)),
+        item =>
+          !item.teachingOnly && item.checkInAccess !== true && (!item.requires || roleAllows(role, item.requires)),
       ).map(item => item.href);
       expect(hrefs(role)).toEqual(expected);
     }
@@ -92,6 +93,7 @@ describe('navFor', () => {
       CAMP_NAV.filter(
         item =>
           !item.teachingOnly &&
+          item.checkInAccess !== true &&
           (!item.requires || roleAllows('viewer', item.requires)) &&
           !attendance.includes(item.href),
       ).map(item => item.href),

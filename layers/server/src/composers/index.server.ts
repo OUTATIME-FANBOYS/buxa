@@ -38,6 +38,7 @@ export * from './admin/people/revokeMembershipAction';
 export * from './admin/people/unlinkHouseholdAction';
 export * from './admin/people/updatePersonAction';
 export * from './operations/classes/load';
+export * from './operations/classes/loadMyStudents';
 export * from './operations/classes/errorReportResponse';
 export * from './operations/groups/loadGroupsPage';
 export * from './operations/classes/templateResponse';

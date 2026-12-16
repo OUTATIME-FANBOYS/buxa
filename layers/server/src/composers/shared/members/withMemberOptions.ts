@@ -1,4 +1,4 @@
-import { isTeachingView, type Actor } from '@buxa/domain';
+import { authorize, isTeachingView, type Actor } from '@buxa/domain';
 import { getRuntime } from '../../../shared/runtime';
 
 /**
@@ -25,4 +25,16 @@ export async function withMemberOptions(actor: Actor | null): Promise<Actor | nu
 /** Whether the actor is in the teaching view (for the sidebar). False with no actor, so a visitor without a camp sees none of it. */
 export async function teachingViewOf(actor: Actor | null): Promise<boolean> {
   return actor !== null && isTeachingView(await withMemberOptions(actor));
+}
+
+/**
+ * Whether a teacher in the teaching view has check-in (the teacher.check_in_out option), which gives the Students page and its list.
+ * Takes an actor with its options loaded (withMemberOptions). The same check the Students service makes, for the sidebar.
+ */
+export function checkInAccessOf(actor: Actor | null): boolean {
+  return (
+    actor !== null &&
+    isTeachingView(actor) &&
+    authorize(actor, 'attendance:record', { orgId: actor.orgId, assignedToClass: true }).allow
+  );
 }

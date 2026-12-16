@@ -11,6 +11,8 @@ interface Props {
   teaching?: boolean;
   /** True when a teacher in the teaching view has project access (the projects.read option), so the Work items show. */
   projectAccess?: boolean;
+  /** True when a teacher in the teaching view has check-in, so the Students item shows. */
+  checkInAccess?: boolean;
   topBarStart?: ReactNode;
   /** Whatever the work pages need at the end of the top bar: search, save state, notifications, account. */
   topBarEnd?: ReactNode;
@@ -24,6 +26,7 @@ export function WorkFrame({
   role,
   teaching = false,
   projectAccess = false,
+  checkInAccess = false,
   topBarStart,
   topBarEnd,
   archived = false,
@@ -31,7 +34,7 @@ export function WorkFrame({
 }: Props) {
   return (
     <Shell
-      nav={navGroupsFor(role === null ? null : { role, teaching, projectAccess })}
+      nav={navGroupsFor(role === null ? null : { role, teaching, projectAccess, checkInAccess })}
       brandHref={ROUTES.camp}
       topBarStart={topBarStart}
       topBarEnd={topBarEnd}

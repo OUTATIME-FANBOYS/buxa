@@ -53,4 +53,46 @@ describe('teaching view sidebar', () => {
     expect(labels).toContain('Sessions');
     expect(labels).toContain('My tasks');
   });
+
+  describe('Students (check-in)', () => {
+    const labelsOf = (viewer: Parameters<typeof navGroupsFor>[0]) =>
+      navGroupsFor(viewer).flatMap(g => g.items.map(i => i.label));
+
+    it('is shown to a teacher with check-in, after My classes', () => {
+      expect(labelsOf({ ...teaching, checkInAccess: true })).toEqual(['My classes', 'Students']);
+    });
+
+    it('is not shown to a teacher without check-in (no item, the page is not reachable from the sidebar)', () => {
+      expect(labelsOf({ ...teaching, checkInAccess: false })).toEqual(['My classes']);
+      expect(labelsOf(teaching)).toEqual(['My classes']);
+    });
+
+    it('is shown with project access too, and the project items keep their own gate', () => {
+      expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: true })).toEqual([
+        'My classes',
+        'Students',
+        'My tasks',
+        'Projects',
+        'Boards',
+        'Calendar',
+      ]);
+      expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: false })).toEqual(['My classes', 'Students']);
+    });
+
+    it('is never shown to a non-teacher, whatever the flag says (staff keep Attendance, not Students)', () => {
+      for (const role of ['owner', 'admin', 'staff', 'viewer'] as const) {
+        expect(labelsOf({ role, teaching: false, checkInAccess: true })).not.toContain('Students');
+      }
+      expect(labelsOf(null)).not.toContain('Students');
+    });
+
+    it('a teacher never sees Reports or Help, even with check-in and project access', () => {
+      const labels = labelsOf({ ...teaching, checkInAccess: true, projectAccess: true });
+      expect(labels).not.toContain('Reports');
+      expect(labels).not.toContain('Help');
+      expect(labels).not.toContain('Team access');
+      expect(labels).not.toContain('People');
+      expect(labels).not.toContain('Attendance');
+    });
+  });
 });

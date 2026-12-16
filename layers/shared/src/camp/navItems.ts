@@ -19,6 +19,11 @@ export interface NavItem {
   teachingOnly?: boolean;
   /** In the teaching view, shown only to a teacher the admin gave project access (the projects.read option). Elsewhere, shown as normal. */
   projectAccess?: boolean;
+  /**
+   * In the teaching view, shown only to a teacher with check-in (the teacher.check_in_out option). Elsewhere, hidden: staff have
+   * Attendance instead. Like projectAccess, the item carries the option's flag and the viewer says whether it holds it.
+   */
+  checkInAccess?: boolean;
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
 }
@@ -41,6 +46,8 @@ export interface NavViewer {
   role: Role;
   teaching?: boolean;
   projectAccess?: boolean;
+  /** `checkInAccess` is true when a teaching-view person holds the check-in option (teacher.check_in_out). */
+  checkInAccess?: boolean;
 }
 
 /** The one sidebar, defined once. Groups appear in this order, and so do their items. */
@@ -58,6 +65,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
       // The Sessions entry is the list of sessions (a date range each, holding classes). Its address stays /camp/sessions.
       { href: ROUTES.sessions, label: 'Sessions', icon: 'calendar', requires: 'events:read' },
       { href: ROUTES.myClasses, label: 'My classes', icon: 'calendar-days', teachingOnly: true },
+      { href: ROUTES.students, label: 'Students', icon: 'users', checkInAccess: true },
       {
         href: ROUTES.registration,
         label: 'Registration',
@@ -112,15 +120,17 @@ export const CAMP_NAV: readonly NavItem[] = CAMP_NAV_GROUPS.flatMap(group => gro
 export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAMP_NAV): readonly NavItem[] =>
   items.filter(item => {
     if (viewer === null) {
-      return !item.requires && !item.teachingOnly;
+      return !item.requires && !item.teachingOnly && item.checkInAccess !== true;
     }
     const teaching = viewer.teaching === true;
 
-    // The teaching view shows its own items, plus the project items when the teacher has project access.
-    // Everyone else sees every item that is not teaching-only.
-    const inView = teaching
-      ? item.teachingOnly === true || (item.projectAccess === true && viewer.projectAccess === true)
-      : !item.teachingOnly;
+    // The teaching view shows its own items, plus the project items when the teacher has project access, and the Students item
+    // when it has check-in. Everyone else sees every item that is not teaching-only or check-in-only.
+    const teachingItemInView =
+      item.checkInAccess === true
+        ? viewer.checkInAccess === true
+        : item.teachingOnly === true || (item.projectAccess === true && viewer.projectAccess === true);
+    const inView = teaching ? teachingItemInView : !item.teachingOnly && item.checkInAccess !== true;
 
     return inView && (!item.requires || roleAllows(viewer.role, item.requires, teaching));
   });

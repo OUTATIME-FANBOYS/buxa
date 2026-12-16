@@ -23,6 +23,7 @@ import {
   type Session,
   type SessionDeleteImpact,
   type SessionEditInput,
+  type TeacherStudent,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
 import type { CampWaitlistEntry, ClassRecord, ClassRepository } from './ClassRepository';
@@ -141,6 +142,12 @@ export interface ClassService {
   updateClass(actor: Actor, classId: string, input: ClassInput): Promise<Outcome<Class>>;
   deleteClass(actor: Actor, classId: string): Promise<Outcome<null>>;
   listEnrolments(actor: Actor, classId: string): Promise<Outcome<Enrolment[]>>;
+  /**
+   * The campers enrolled (not waitlisted or cancelled) in the teacher's own classes, one row per enrolment, with only the name, the
+   * class and the id. Needs attendance:record with the check-in option (the Students page is check-in only), and each class is read
+   * through people:read with assignedToClass. A person who is not a teacher gets an empty list. Throws 403 without the option.
+   */
+  listMyStudents(actor: Actor): Promise<Omit<TeacherStudent, 'onSite'>[]>;
   /**
    * Every waitlisted camper in the camp, by class and then in the order they joined, for the camp-wide holds screen. Needs
    * registration:read (the same people who can read registration). Read only.
@@ -714,6 +721,28 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
       });
 
       return attempt(() => repo.listEnrolments(actor.userId, actor.orgId, classId), await timezoneOf(actor));
+    },
+
+    async listMyStudents(actor) {
+      const scope = await teacherScopeOf(repo, actor);
+      if (scope === null) {
+        return [];
+      }
+      // The check-in option is what gives a teacher the Students page at all (attendance:record, in its own classes only).
+      assertAllowed(actor, 'attendance:record', { assignedToClass: true });
+      const perClass = await Promise.all(
+        [...scope.classIds].map(classId => {
+          assertAllowed(actor, 'people:read', { orgId: actor.orgId, assignedToClass: scope.classIds.has(classId) });
+
+          return repo.listEnrolments(actor.userId, actor.orgId, classId);
+        }),
+      );
+
+      return perClass
+        .flat()
+        .filter(e => e.status === 'enrolled')
+        .map(e => ({ camperId: e.camperId, camperName: e.camperName, classId: e.classId, className: e.className }))
+        .sort((a, b) => a.className.localeCompare(b.className) || a.camperName.localeCompare(b.camperName));
     },
 
     async listCampWaitlists(actor) {
