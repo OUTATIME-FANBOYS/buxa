@@ -28,7 +28,9 @@ export async function loadTeacherOptions(actor: Actor, members: readonly Member[
     return [];
   }
   const on = new Set(
-    (await getRuntime().repositories.users.memberOptionsIn(actor.userId, actor.orgId)).map(o => `${o.userId}|${o.option}`),
+    (await getRuntime().repositories.users.memberOptionsIn(actor.userId, actor.orgId)).map(
+      o => `${o.userId}|${o.option}`,
+    ),
   );
 
   return editable.map(pair => ({ ...pair, on: on.has(`${pair.userId}|${pair.option}`) }));
