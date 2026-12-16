@@ -22,6 +22,11 @@ export interface SummaryTask {
   dueOn: string | null;
   /** True when the task is finished (completed, or in a column of kind 'done'). Finished tasks are never listed as blocked or due. */
   done: boolean;
+  /**
+   * The camp-local day the task entered its current column: its latest move into that column, or the day it was created when it
+   * was never moved. Omitted when the caller did not read it; days-in-column evidence then leaves the task out.
+   */
+  columnSince?: string | null;
 }
 
 /** One line of the activity log for a task moving to a column. */

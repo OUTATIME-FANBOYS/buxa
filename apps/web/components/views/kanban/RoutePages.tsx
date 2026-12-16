@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import type { CampHome } from '@buxa/shared/camp/campHomeTypes';
+import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
 import { ROUTES, boardPath } from '@/config/routes';
 import { Empty } from '@/components/components';
 import { useStore } from '@buxa/middleware/providers/providers';
@@ -59,8 +60,8 @@ export function BoardsPage() {
   );
 }
 
-export function BoardRoutePage({ boardId }: { boardId: string }) {
-  return <BoardPage boardId={boardId} />;
+export function BoardRoutePage({ boardId, summaries }: { boardId: string; summaries?: readonly ProjectSummaryView[] }) {
+  return <BoardPage boardId={boardId} summaries={summaries} />;
 }
 
 export function CalendarPage() {

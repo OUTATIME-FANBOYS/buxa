@@ -1,5 +1,5 @@
 import type { Actor } from '@buxa/domain';
-import { buildProjectSummary, SUMMARY_AGENT_KEY } from '@buxa/domain';
+import { buildProjectSummary, computeSummaryFacts, SUMMARY_AGENT_KEY } from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
 import { forbidden, notFound } from '../shared/http/errors';
 import type { ProjectSummaryRepository, StoredProjectSummary } from './ProjectSummaryRepository';
@@ -35,7 +35,7 @@ export function createProjectSummaryService(deps: { repo: ProjectSummaryReposito
       const stored = await repo.store(actor, {
         projectId,
         agentKey: SUMMARY_AGENT_KEY,
-        body: buildProjectSummary(input),
+        body: { ...buildProjectSummary(input), facts: computeSummaryFacts(input) },
       });
       if (!stored) {
         throw notFound('Project not found');

@@ -126,10 +126,10 @@ describe.skipIf(!url)('project summary repository on Postgres (migration 0026)',
     expect(text).not.toContain('SECRET-');
   });
 
-  it('the input has no task fields beyond the four the agent may read', async () => {
+  it('the input has no task fields beyond the five the agent may read', async () => {
     const input = await repo.readInput(as(editor), boardId);
     for (const task of input?.tasks ?? []) {
-      expect(Object.keys(task).sort()).toEqual(['columnName', 'done', 'dueOn', 'title']);
+      expect(Object.keys(task).sort()).toEqual(['columnName', 'columnSince', 'done', 'dueOn', 'title']);
     }
   });
 
