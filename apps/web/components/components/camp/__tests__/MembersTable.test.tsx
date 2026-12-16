@@ -49,12 +49,34 @@ describe('MembersTable', () => {
     expect(none).not.toContain('type="checkbox"');
 
     const withSwitch = renderToStaticMarkup(
-      <MembersTable members={rows} showEmail={false} teacherOptions={[{ userId: 'm-t', on: true }]} />,
+      <MembersTable
+        members={rows}
+        showEmail={false}
+        teacherOptions={[{ userId: 'm-t', option: 'teacher.check_in_out', on: true }]}
+      />,
     );
     expect(withSwitch).toContain('Check-in and check-out');
+    expect(withSwitch).not.toContain('Project boards');
     expect(withSwitch.match(/type="checkbox"/g)).toHaveLength(1);
-    expect(withSwitch).toContain('Check in and out, for');
+    expect(withSwitch).toContain('Check-in and check-out, for');
     expect(withSwitch).toMatch(/type="checkbox"[^>]*checked/);
+  });
+
+  it('shows a Project boards column with its own switch for each teacher the reader may allow', () => {
+    const rows = [
+      { id: 'm-t', name: 'Tess Teacher', role: 'viewer', instructor: true, expiresAt: null },
+    ] as unknown as Member[];
+    const html = renderToStaticMarkup(
+      <MembersTable
+        members={rows}
+        showEmail={false}
+        teacherOptions={[{ userId: 'm-t', option: 'projects.read', on: false }]}
+      />,
+    );
+    expect(html).toContain('Project boards');
+    expect(html).not.toContain('Check-in and check-out');
+    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+    expect(html).toContain('Project boards, for');
   });
 
   describe('team access expiry pills', () => {

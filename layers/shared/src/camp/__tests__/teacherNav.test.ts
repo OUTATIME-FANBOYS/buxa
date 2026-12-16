@@ -12,6 +12,26 @@ describe('teaching view sidebar', () => {
     expect(groups.map(g => g.label)).toEqual(['Operations']);
   });
 
+  it('with project access (the projects.read option), adds the Work items and keeps every other teaching item hidden', () => {
+    const groups = navGroupsFor({ ...teaching, projectAccess: true });
+    const labels = groups.flatMap(g => g.items.map(i => i.label));
+    expect(labels).toEqual(['My classes', 'My tasks', 'Projects', 'Boards', 'Calendar']);
+    expect(groups.map(g => g.label)).toEqual(['Operations', 'Work']);
+    expect(labels).not.toContain('Admin');
+    expect(labels).not.toContain('Attendance');
+  });
+
+  it('a teacher without project access keeps the class-only sidebar even when the flag is false', () => {
+    const labels = navGroupsFor({ ...teaching, projectAccess: false }).flatMap(g => g.items.map(i => i.label));
+    expect(labels).toEqual(['My classes']);
+  });
+
+  it('project access does not change the sidebar of anyone who is not teaching', () => {
+    const plain = navGroupsFor({ role: 'viewer', teaching: false, projectAccess: false });
+    const withFlag = navGroupsFor({ role: 'viewer', teaching: false, projectAccess: true });
+    expect(withFlag).toEqual(plain);
+  });
+
   it('shows My classes only in the teaching view', () => {
     for (const role of ['owner', 'admin', 'staff', 'viewer'] as const) {
       const labels = navGroupsFor({ role, teaching: false }).flatMap(g => g.items.map(i => i.label));

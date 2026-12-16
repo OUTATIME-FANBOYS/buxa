@@ -1,14 +1,27 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import type { MemberOption } from '@buxa/domain';
 import { Checkbox } from '@/components/atoms';
 import { setMemberOptionAction } from '@/actions/members';
 
 /**
- * The check-in and check-out switch for one teacher. It shows the new state at once and saves; a refused save puts the box back
- * and says why. The server checks members:set_options again, so this only shows what the server would accept.
+ * One teacher option switch (check-in, or project boards) for one teacher. It shows the new state at once and saves; a refused save puts
+ * the box back and says why. The server checks members:set_options again, so this only shows what the server would accept.
  */
-export function CheckInToggle({ userId, firstName, on }: { userId: string; firstName: string; on: boolean }) {
+export function TeacherOptionToggle({
+  userId,
+  option,
+  label,
+  firstName,
+  on,
+}: {
+  userId: string;
+  option: MemberOption;
+  label: string;
+  firstName: string;
+  on: boolean;
+}) {
   const [checked, setChecked] = useState(on);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -22,7 +35,7 @@ export function CheckInToggle({ userId, firstName, on }: { userId: string; first
           setChecked(next);
           setMessage(null);
           startTransition(async () => {
-            const state = await setMemberOptionAction({ userId, option: 'teacher.check_in_out', enabled: next });
+            const state = await setMemberOptionAction({ userId, option, enabled: next });
             if (state.status === 'error') {
               setChecked(!next);
               setMessage(state.message);
@@ -30,7 +43,9 @@ export function CheckInToggle({ userId, firstName, on }: { userId: string; first
           });
         }}
       >
-        <span className="sr-only">Check in and out, for {firstName}</span>
+        <span className="sr-only">
+          {label}, for {firstName}
+        </span>
       </Checkbox>
       {message && (
         <span role="alert" className="muted">

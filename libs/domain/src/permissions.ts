@@ -162,12 +162,16 @@ const ASSIGNED_CLASSES_ONLY: ReadonlySet<Action> = new Set([
 
 /**
  * Per-person options an admin turns on for an instructor in the teaching view (off by default). An option grants only the one action
- * it names; it is still inside the assigned-classes scope above. Stored per person in `member_options` (migration 0030). The stored
- * key keeps its old name, so existing rows still match.
+ * it names. `teacher.check_in_out` is still inside the assigned-classes scope above. `projects.read` (read every project board) is
+ * not: a full-time teacher who has it sees the boards the same way a viewer does, and a teacher without it sees only their classes.
+ * Stored per person in `member_options`; the CHECK on option_key lists these names (migration 0030).
  */
-export const MEMBER_OPTIONS = ['teacher.check_in_out'] as const;
+export const MEMBER_OPTIONS = ['teacher.check_in_out', 'projects.read'] as const;
 export type MemberOption = (typeof MEMBER_OPTIONS)[number];
-export const OPTION_ACTION: Record<MemberOption, Action> = { 'teacher.check_in_out': 'attendance:record' };
+export const OPTION_ACTION: Record<MemberOption, Action> = {
+  'teacher.check_in_out': 'attendance:record',
+  'projects.read': 'tasks:read',
+};
 
 /** The fields a teacher may change on a class it is assigned to. Every other class field needs classes:manage. */
 export const TEACHER_CLASS_FIELDS = ['name', 'description'] as const;

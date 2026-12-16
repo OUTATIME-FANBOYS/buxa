@@ -364,6 +364,18 @@ describe('member options: check-in and check-out for an instructor', () => {
     expect(can(on('viewer', ['teacher.check_in_out']), 'attendance:record', assigned)).toBe(false);
   });
 
+  it('projects.read lets a teacher read every project board, with no class scope, and nothing more', () => {
+    const withBoards = teaching(['projects.read']);
+    expect(can(withBoards, 'tasks:read', { orgId: ORG })).toBe(true);
+    expect(can(withBoards, 'tasks:update', { orgId: ORG })).toBe(false);
+    expect(can(withBoards, 'attendance:record', assigned)).toBe(false);
+  });
+
+  it('a teacher without projects.read cannot read the boards, so the work area sends them to their classes', () => {
+    expect(can(teaching(), 'tasks:read', { orgId: ORG })).toBe(false);
+    expect(can(teaching(['teacher.check_in_out']), 'tasks:read', { orgId: ORG })).toBe(false);
+  });
+
   it('every option names an action that exists', () => {
     for (const action of Object.values(OPTION_ACTION)) {
       expect(ACTIONS).toContain(action);

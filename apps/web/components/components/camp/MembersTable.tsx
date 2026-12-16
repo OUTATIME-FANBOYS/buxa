@@ -1,9 +1,16 @@
 import type { Member } from '@buxa/contracts';
+import { MEMBER_OPTIONS, type MemberOption } from '@buxa/domain';
 import { Avatar } from '@/components/elements';
 import { Pill } from '@/components/elements';
 import { ROLE_LABEL, ROLE_TONE, expiryDay, expiryState, fmt } from '@buxa/shared';
 import { firstNameOf } from '@buxa/shared/names';
-import { CheckInToggle } from './CheckInToggle';
+import { TeacherOptionToggle } from './TeacherOptionToggle';
+
+/** The column heading for each teacher option a reader may change. */
+const OPTION_LABEL: Record<MemberOption, string> = {
+  'teacher.check_in_out': 'Check-in and check-out',
+  'projects.read': 'Project boards',
+};
 
 /**
  * Team access that has ended shows "Expired"; access ending within 14 days shows its date. A later end, or none, shows nothing.
@@ -34,8 +41,8 @@ function AccessEnds({ expiresAt, now }: { expiresAt: string | null; now: Date })
 
 /**
  * Email is shown only where the reader may see it (admins and above); everyone else sees names and roles.
- * `teacherOptions` is given only to a reader who may change a teacher's options: it lists those teachers and whether check-in is on.
- * Teachers not in the list, and every other role, get no switch.
+ * `teacherOptions` is given only to a reader who may change a teacher's options: it lists each switch the reader may set, and whether it is on.
+ * A teacher and option not in the list, and every other role, get no switch. A column appears only for an option with at least one switch.
  */
 export function MembersTable({
   members,
@@ -44,10 +51,10 @@ export function MembersTable({
 }: {
   members: readonly Member[];
   showEmail: boolean;
-  teacherOptions?: readonly { userId: string; on: boolean }[];
+  teacherOptions?: readonly { userId: string; option: MemberOption; on: boolean }[];
 }) {
-  const withCheckIn = teacherOptions !== undefined && teacherOptions.length > 0;
-  const checkIn = new Map((teacherOptions ?? []).map(t => [t.userId, t.on]));
+  const shownOptions = MEMBER_OPTIONS.filter(option => (teacherOptions ?? []).some(t => t.option === option));
+  const switches = new Map((teacherOptions ?? []).map(t => [`${t.userId}|${t.option}`, t.on]));
   const now = new Date();
 
   return (
@@ -58,7 +65,9 @@ export function MembersTable({
             <th>Name</th>
             {showEmail && <th>Email</th>}
             <th>Role</th>
-            {withCheckIn && <th>Check-in and check-out</th>}
+            {shownOptions.map(option => (
+              <th key={option}>{OPTION_LABEL[option]}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -76,13 +85,23 @@ export function MembersTable({
                 </Pill>
                 <AccessEnds expiresAt={m.expiresAt} now={now} />
               </td>
-              {withCheckIn && (
-                <td>
-                  {checkIn.has(m.id) && (
-                    <CheckInToggle userId={m.id} firstName={firstNameOf(m.name)} on={checkIn.get(m.id) ?? false} />
-                  )}
-                </td>
-              )}
+              {shownOptions.map(option => {
+                const key = `${m.id}|${option}`;
+
+                return (
+                  <td key={option}>
+                    {switches.has(key) && (
+                      <TeacherOptionToggle
+                        userId={m.id}
+                        option={option}
+                        label={OPTION_LABEL[option]}
+                        firstName={firstNameOf(m.name)}
+                        on={switches.get(key) ?? false}
+                      />
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

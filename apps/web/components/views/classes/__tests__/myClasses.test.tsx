@@ -36,6 +36,11 @@ vi.mock('@buxa/server/composers/admin/people/camp', () => ({
     ),
 }));
 
+// The teacher's own badge (the section that shows on My classes). Empty here, so the class tests read the classes only.
+vi.mock('@buxa/server/composers/admin/people/loadProfileBadges', () => ({
+  loadProfileBadges: () => Promise.resolve({ campName: 'Camp Lake', badges: [] }),
+}));
+
 const { MyClasses } = await import('@/components/views/classes');
 
 const render = (node: ReactNode) => renderToStaticMarkup(<UiProvider Dialog={ConfirmDialog}>{node}</UiProvider>);
