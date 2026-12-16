@@ -53,6 +53,7 @@
 @import './features/kanban/filters.css';
 @import './features/kanban/board.css';
 @import './features/kanban/status.css';
+@import './features/kanban/summary.css';
 @import './components/table.css';
 @import './features/kanban/calendar.css';
 @import './features/kanban/timeline.css';

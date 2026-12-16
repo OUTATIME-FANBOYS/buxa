@@ -13,7 +13,8 @@ import { BoardView } from '@/components/components/kanban/board';
 import { CalendarView } from '@/components/components/kanban/board-views';
 import { ListView } from '@/components/components/kanban/board-views';
 import { TimelineView } from '@/components/components/kanban/board-views';
-import { FilterBar, ProjectSwitcher } from '@/components/components/kanban';
+import { FilterBar, ProjectSummaryButton, ProjectSwitcher } from '@/components/components/kanban';
+import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
 import { ProjectDialog, ShareProjectDialog } from '@/components/components/kanban/dialogs';
 import { emptyFilter, matchesFilter, sortTasks } from '@buxa/shared';
 import { diffDays, fmt, today } from '@buxa/shared';
@@ -23,7 +24,14 @@ import { ROUTES } from '@/config/routes';
 import { HEALTH_LABEL, HEALTH_TONE, healthOf, progressOf } from '@buxa/shared';
 import { requirePresent } from '@buxa/domain';
 
-export function BoardPage({ boardId }: { boardId?: string }) {
+export function BoardPage({
+  boardId,
+  summaries,
+}: {
+  boardId?: string;
+  /** The project's stored summaries, newest first. Absent when the person cannot see the project's summary. */
+  summaries?: readonly ProjectSummaryView[];
+}) {
   const router = useRouter();
   const { s, actions, project, projects, kindOf, members, archived, canEditProject, canManageBoards } = useStore();
   const { openTask } = useTaskDrawer();
@@ -110,6 +118,7 @@ export function BoardPage({ boardId }: { boardId?: string }) {
                 onClick={() => setEdit(true)}
               />
             )}
+            {target && summaries && <ProjectSummaryButton projectId={target.id} initial={summaries} />}
           </div>
           {target.description && <p className="muted clamp">{target.description}</p>}
           <div className="proj-meta">
@@ -129,20 +138,22 @@ export function BoardPage({ boardId }: { boardId?: string }) {
                     : `${left} days to ${fmt(requirePresent(target.deadline, 'target.deadline'))}`}
               </span>
             )}
-            <button
-              type="button"
-              className="avatars"
-              aria-label={`${members.length} members. Open sharing`}
-              onClick={openShare}
-            >
-              {members.slice(0, 5).map(m => (
-                <Avatar key={m.userId} user={m.user} size={24} />
-              ))}
-              {members.length > 5 && <span className="avatar avatar-more">+{members.length - 5}</span>}
-            </button>
-            <Button ref={shareButton} variant="ghost" size="sm" icon="users" onClick={() => openShare()}>
-              Share
-            </Button>
+            <div className="proj-people">
+              <button
+                type="button"
+                className="avatars"
+                aria-label={`${members.length} members. Open sharing`}
+                onClick={openShare}
+              >
+                {members.slice(0, 5).map(m => (
+                  <Avatar key={m.userId} user={m.user} size={24} />
+                ))}
+                {members.length > 5 && <span className="avatar avatar-more">+{members.length - 5}</span>}
+              </button>
+              <Button ref={shareButton} variant="ghost" size="sm" icon="users" onClick={() => openShare()}>
+                Share
+              </Button>
+            </div>
           </div>
         </div>
         <div className="page-actions">

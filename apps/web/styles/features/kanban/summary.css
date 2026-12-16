@@ -1,0 +1,129 @@
+/*
+ * Project summary drawer, opened from the sparkle button in the board header. The header carries the title, the period and the
+ * close control; the body holds the sections; the footer (Generate new summary) is pinned by the dialog. Loaded after status.css.
+ */
+
+/* The drawer panel keeps a margin above its header and below its footer, so the content does not touch the window edges. */
+/* The top margin is larger than the bottom, so the close button's focus ring is not cut off by the panel's top edge. */
+.summary-drawer {
+  padding-block: var(--s6) var(--s5);
+}
+
+/* The header: title and period on the left, close on the right, and a rule under it that separates it from the body. */
+.summary-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+
+.summary-drawer-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--fs-h);
+}
+
+.summary-drawer-icon {
+  color: var(--accent);
+}
+
+.summary-drawer-sub {
+  margin: var(--s1) 0 0;
+}
+
+/* The body: one column, the same gap between the sections. */
+.summary-drawer-body {
+  display: grid;
+  gap: var(--s5);
+  align-content: start;
+}
+
+/* Each section: a small uppercase label, then its rows or cards. */
+.summary-section {
+  display: grid;
+  gap: var(--s3);
+}
+
+.summary-section-heading {
+  margin: 0;
+  font-size: var(--fs-s);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.summary-items {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A task that moved: its title on the left, the move as a pill on the right, in a bordered card. */
+.summary-item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+
+.summary-item-title {
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A section with nothing in it: a status pill, then the one-line answer. */
+.summary-empty-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin: 0;
+}
+
+.summary-drawer-note {
+  margin: 0;
+}
+
+/* Evidence: each computed number is a disclosure. Opening it lists the tasks the number was counted from. */
+.summary-evidence {
+  display: grid;
+  gap: var(--s2);
+}
+
+.summary-evidence-item {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s2);
+}
+
+.summary-evidence-item > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  cursor: pointer;
+  font-size: var(--fs-b);
+}
+
+.summary-evidence-label {
+  color: var(--text-2);
+}
+
+.summary-evidence-tasks {
+  display: grid;
+  gap: var(--s1);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
