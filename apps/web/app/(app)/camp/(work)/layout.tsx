@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
+import { redirect } from 'next/navigation';
+import { authorize } from '@buxa/domain';
 import { AccountMenu } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
 import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
-import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { teachingViewOf, withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { ROUTES } from '@/config/routes';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
@@ -17,6 +20,13 @@ import { loadNotifications } from '@buxa/server/composers/shared/notifications/l
 export default async function WorkLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
+  // A teaching-view person without projects.read cannot load the boards. They go to My classes, the page for their own classes,
+  // instead of a board load that would fail. Project access also decides whether the sidebar shows the Work items.
+  const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
+  const projectAccess = actor !== null && authorize(actor, 'tasks:read', { orgId: actor.orgId }).allow;
+  if (camp && !projectAccess) {
+    redirect(ROUTES.myClasses);
+  }
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
@@ -30,6 +40,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
       <WorkFrame
         role={camp?.role ?? null}
         teaching={teaching}
+        projectAccess={projectAccess}
         archived={archived}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
