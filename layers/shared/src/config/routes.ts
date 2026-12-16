@@ -29,6 +29,8 @@ export const ROUTES = {
   sessions: '/camp/sessions',
   // A teacher's own classes, grouped by session. Read only; teachers only (anyone else gets not found).
   myClasses: '/camp/my-classes',
+  // A teacher's students: the campers enrolled in its classes, with whether each is on site. Needs the check-in option; teachers only.
+  students: '/camp/students',
   newSession: '/camp/sessions/new',
   sessionImport: '/camp/sessions/import',
   sessionImportTemplate: '/camp/sessions/import/template',

@@ -22,6 +22,8 @@ interface Props {
   notifications?: { items: readonly NotificationItem[]; unread: number };
   /** True in the teaching view (an instructor with viewer access): the sidebar shows its own class screens only. */
   teaching?: boolean;
+  /** True in the teaching view when the teacher has check-in (the Students item shows). */
+  checkInAccess?: boolean;
   children: ReactNode;
 }
 
@@ -36,11 +38,12 @@ export function CampFrame({
   archivedCamps = [],
   notifications = { items: [], unread: 0 },
   teaching = false,
+  checkInAccess = false,
   children,
 }: Props): CampFrameElement {
   return (
     <Shell
-      nav={navGroupsFor(current ? { role: current.role, teaching } : null)}
+      nav={navGroupsFor(current ? { role: current.role, teaching, checkInAccess } : null)}
       brandHref={ROUTES.camp}
       topBarStart={<CampSwitcher camps={camps} current={current} archivedCamps={archivedCamps} />}
       topBarEnd={

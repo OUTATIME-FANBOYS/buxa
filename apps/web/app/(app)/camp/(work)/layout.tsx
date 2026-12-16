@@ -7,7 +7,11 @@ import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
-import { teachingViewOf, withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
+import {
+  checkInAccessOf,
+  teachingViewOf,
+  withMemberOptions,
+} from '@buxa/server/composers/shared/members/withMemberOptions';
 import { ROUTES } from '@/config/routes';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
@@ -24,6 +28,8 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   // instead of a board load that would fail. Project access also decides whether the sidebar shows the Work items.
   const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
   const projectAccess = actor !== null && authorize(actor, 'tasks:read', { orgId: actor.orgId }).allow;
+  // The Students item needs check-in (the teacher.check_in_out option), read the same way as the server reads it.
+  const checkInAccess = checkInAccessOf(actor);
   if (camp && !projectAccess) {
     redirect(ROUTES.myClasses);
   }
@@ -41,6 +47,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
         role={camp?.role ?? null}
         teaching={teaching}
         projectAccess={projectAccess}
+        checkInAccess={checkInAccess}
         archived={archived}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={

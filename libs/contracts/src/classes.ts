@@ -281,6 +281,19 @@ export const EnrolmentSchema = z.object({
 });
 export type Enrolment = z.infer<typeof EnrolmentSchema>;
 
+/**
+ * One enrolled camper in one of a teacher's classes, for the teacher's Students page. Only the name, the class and whether the
+ * camper is on site now: no contact, age-alert, medical or notes field, so none of them can reach a teacher through this type.
+ */
+export const TeacherStudentSchema = z.object({
+  camperId: z.string(),
+  camperName: z.string(),
+  classId: z.string(),
+  className: z.string(),
+  onSite: z.boolean(),
+});
+export type TeacherStudent = z.infer<typeof TeacherStudentSchema>;
+
 /** An admin's reason for an override. Required whenever an override is sent. */
 export const OverrideInputSchema = z.object({
   reason: z.string().trim().min(1, 'Enter a reason.').max(500),
