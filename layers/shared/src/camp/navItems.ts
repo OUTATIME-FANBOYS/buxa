@@ -17,6 +17,8 @@ export interface NavItem {
   hiddenWhenTeaching?: boolean;
   /** Shown only in the teaching view, which shows nothing else (the teaching sidebar is My classes alone). */
   teachingOnly?: boolean;
+  /** In the teaching view, shown only to a teacher the admin gave project access (the projects.read option). Elsewhere, shown as normal. */
+  projectAccess?: boolean;
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
 }
@@ -27,12 +29,18 @@ export interface NavGroup {
   items: readonly NavItem[];
   /** Hidden in the teaching view, which sees its own class screens only. */
   hiddenWhenTeaching?: boolean;
+  /** In the teaching view, shown only to a teacher with project access. Its items must also be marked `projectAccess`. */
+  projectAccess?: boolean;
 }
 
-/** Who is looking at the sidebar: their access level, and whether they are in the teaching view (an instructor with viewer access). */
+/**
+ * Who is looking at the sidebar: their access level, and whether they are in the teaching view (an instructor with viewer access).
+ * `projectAccess` is true when a teaching-view person may read the project boards (the projects.read option).
+ */
 export interface NavViewer {
   role: Role;
   teaching?: boolean;
+  projectAccess?: boolean;
 }
 
 /** The one sidebar, defined once. Groups appear in this order, and so do their items. */
@@ -78,11 +86,12 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Work',
     hiddenWhenTeaching: true,
+    projectAccess: true,
     items: [
-      { href: ROUTES.tasks, label: 'My tasks', icon: 'tasks' },
-      { href: ROUTES.projects, label: 'Projects', icon: 'folder' },
-      { href: ROUTES.boards, label: 'Boards', icon: 'kanban', under: ROUTES.projects },
-      { href: ROUTES.calendar, label: 'Calendar', icon: 'calendar-clock', under: ROUTES.projects },
+      { href: ROUTES.tasks, label: 'My tasks', icon: 'tasks', projectAccess: true },
+      { href: ROUTES.projects, label: 'Projects', icon: 'folder', projectAccess: true },
+      { href: ROUTES.boards, label: 'Boards', icon: 'kanban', under: ROUTES.projects, projectAccess: true },
+      { href: ROUTES.calendar, label: 'Calendar', icon: 'calendar-clock', under: ROUTES.projects, projectAccess: true },
     ],
   },
   {
@@ -107,8 +116,11 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
     }
     const teaching = viewer.teaching === true;
 
-    // The teaching view shows its own items only; everyone else sees every item that is not teaching-only.
-    const inView = teaching ? item.teachingOnly === true : !item.teachingOnly;
+    // The teaching view shows its own items, plus the project items when the teacher has project access.
+    // Everyone else sees every item that is not teaching-only.
+    const inView = teaching
+      ? item.teachingOnly === true || (item.projectAccess === true && viewer.projectAccess === true)
+      : !item.teachingOnly;
 
     return inView && (!item.requires || roleAllows(viewer.role, item.requires, teaching));
   });
@@ -119,7 +131,14 @@ export const navGroupsFor = (
   groups: readonly NavGroup[] = CAMP_NAV_GROUPS,
 ): readonly NavGroup[] =>
   groups
-    .filter(group => !(viewer?.teaching === true && group.hiddenWhenTeaching === true))
+    .filter(
+      group =>
+        !(
+          viewer?.teaching === true &&
+          group.hiddenWhenTeaching === true &&
+          !(group.projectAccess === true && viewer.projectAccess === true)
+        ),
+    )
     .map(group => ({ label: group.label, items: navFor(viewer, group.items) }))
     .filter(group => group.items.length > 0);
 

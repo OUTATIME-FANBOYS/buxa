@@ -85,7 +85,7 @@ describe('Members: the check-in switch', () => {
     as('admin');
     orgs.listMembers.mockReturnValueOnce(withTeacher());
     const html = renderToStaticMarkup(await Members());
-    expect(html.match(/Check in and out, for/g)).toHaveLength(1);
+    expect(html.match(/Check-in and check-out, for/g)).toHaveLength(1);
     expect(html).toContain('Ana');
   });
 
@@ -93,7 +93,7 @@ describe('Members: the check-in switch', () => {
     as('owner');
     orgs.listMembers.mockReturnValueOnce(withTeacher());
     const html = renderToStaticMarkup(await Members());
-    expect(html.match(/Check in and out, for/g)).toHaveLength(1);
+    expect(html.match(/Check-in and check-out, for/g)).toHaveLength(1);
   });
 
   it('staff and viewers see no switch, even on a teacher', async () => {
@@ -101,7 +101,7 @@ describe('Members: the check-in switch', () => {
       as(role);
       orgs.listMembers.mockReturnValueOnce(withTeacher());
       const html = renderToStaticMarkup(await Members());
-      expect(html, role).not.toContain('Check in and out, for');
+      expect(html, role).not.toContain('Check-in and check-out, for');
       expect(html, role).not.toContain('type="checkbox"');
     }
   });
