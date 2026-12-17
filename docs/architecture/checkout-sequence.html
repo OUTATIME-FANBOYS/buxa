@@ -5312,7 +5312,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="293.825" y="368" width="183.6" height="18" rx="3" class="c-mask"/>
           <text x="385.625" y="378" class="t-edge-security" font-size="11" text-anchor="middle">POST check-out + collector</text>
         </g>
-        <text data-detail="context" x="319.25" y="406" class="t-muted" font-size="7"><tspan x="319.25" dy="0">Collector must be a guardian with</tspan><tspan x="319.25" dy="11">can_pickup</tspan></text>
+        <text data-detail="context" x="319.25" y="406" class="t-muted" font-size="7"><tspan x="319.25" dy="0">Collector must be a guardian with</tspan><tspan x="319.25" dy="11">can_pickup, or an admin overrides</tspan><tspan x="319.25" dy="11">with a reason</tspan></text>
         </g>
 
         <g data-edge-from="svc" data-edge-to="db" data-edge-label="close visit if still open" data-edge-key="8" data-edge-id="close-visit">
@@ -5627,7 +5627,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>A child leaves only after a guardian who may collect is chosen</li>
           <li>Adults check out without a collector</li>
-          <li>Check-out needs attendance:record, so viewers cannot check out</li>
+          <li>Check-out needs attendance:record: staff and above, or an instructor with the check-in option, for their own classes</li>
         </ul>
       </div>
 

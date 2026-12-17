@@ -11,4 +11,4 @@ package-lock.json
 docs/architecture/*.html
 
 # Generated archify diagram (hand-tuned HTML, not formatted)
-docs/phase-workflow.html
+docs/archive/phase-workflow.html
