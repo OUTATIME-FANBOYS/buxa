@@ -81,6 +81,23 @@ export interface AdminHome {
   tasks: TaskSummary | null;
 }
 
+/** The roster numbers for one class: how many campers, and their youngest and oldest ages. Names are not in this shape. */
+export interface ClassRoster {
+  classId: string;
+  campers: number;
+  /** Youngest and oldest camper age, or null when no camper has a date of birth. */
+  ageMin: number | null;
+  ageMax: number | null;
+}
+
+/** A camper on a class with a health alert (an allergy or a medical need). Only with people:read_child_details. */
+export interface CamperAlert {
+  camperId: string;
+  name: string;
+  /** The alert as the record states it, for example "Peanut allergy". */
+  label: string;
+}
+
 /** The teacher home. No camp-wide numbers: only the teacher's own classes and, when granted, their tasks and check-in. */
 export interface TeacherHome {
   kind: 'teacher';
@@ -92,7 +109,14 @@ export interface TeacherHome {
   nextClass: HomeClass | null;
   /** Assigned classes over the next seven camp-local days, today included. Null when the viewer may not read classes. */
   thisWeek: HomeClass[] | null;
-  /** True when the viewer may record attendance (instructor.check_in_out or a higher role). The check-in card shows only then. */
+  /** The roster numbers for the first class today. Null when there is no class today or the viewer may not read the roster. */
+  todayRoster: ClassRoster | null;
+  /**
+   * Campers on the first class today with an alert. Null without people:read_child_details (the card is removed); empty when none.
+   * Nothing in this list is shown to a viewer who may not see child details.
+   */
+  alerts: CamperAlert[] | null;
+  /** True when the viewer may record attendance (instructor.check_in_out or a higher role). The Take attendance button shows only then. */
   canCheckIn: boolean;
   /** Null when the viewer has no board access (tasks:read). The tasks card and the "My tasks" link are removed then. */
   tasks: TaskSummary | null;

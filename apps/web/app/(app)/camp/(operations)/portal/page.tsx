@@ -1,24 +1,21 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { instructorPortalOn } from '@buxa/shared/config/features';
-import { currentCampActor, loadPortalSessions } from '@buxa/server/composers/operations/portal/loadPortal';
-import { PortalSessions } from '@/components/views/portal';
+import { getHomeData } from '@buxa/server/composers/shared/home/getHomeData';
+import { requireSession } from '@buxa/server/shared/session/index';
+import { TeacherHome } from '@/components/views/portal';
 
-export const metadata: Metadata = { title: 'My sessions' };
+export const metadata: Metadata = { title: 'Home' };
 
-/** The instructor portal's sessions. Off unless BUXA_INSTRUCTOR_PORTAL=on; anyone who is not an instructor sees not found. */
+/** The teacher's home (the instructor view). Off unless BUXA_INSTRUCTOR_PORTAL=on; anyone whose home is not the teacher home sees not found. */
 export default async function Page() {
   if (!instructorPortalOn()) {
     notFound();
   }
-  const actor = await currentCampActor();
-  if (!actor) {
-    notFound();
-  }
-  const loaded = await loadPortalSessions(actor);
-  if (!loaded.ok) {
+  const data = await getHomeData(await requireSession());
+  if (data?.kind !== 'teacher') {
     notFound();
   }
 
-  return <PortalSessions sessions={loaded.value} />;
+  return <TeacherHome home={data} />;
 }

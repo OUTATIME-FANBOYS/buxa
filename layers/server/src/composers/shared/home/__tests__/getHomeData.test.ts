@@ -8,6 +8,9 @@ const h = vi.hoisted(() => ({
   kanbanBoards: [] as { id: string; name: string }[],
   kanbanTasks: [] as unknown[],
   sessions: [] as { id: string }[],
+  roster: [] as { camperId: string; name: string; age: number | null }[],
+  rosterRefused: false,
+  rosterCalls: [] as string[],
   classesBySession: new Map<string, unknown[]>(),
   guardedCamps: [] as { orgId: string; name: string; timezone: string }[],
   children: [] as { id: string; givenName: string; familyName: string; dateOfBirth: string }[],
@@ -37,6 +40,12 @@ vi.mock('../../../../shared/runtime', () => ({
         listSessions: () => Promise.resolve({ ok: true, value: h.sessions }),
         listClasses: (_actor: unknown, sessionId: string) =>
           Promise.resolve({ ok: true, value: h.classesBySession.get(sessionId) ?? [] }),
+        listMyRoster: (_actor: unknown, classId: string) => {
+          h.rosterCalls.push(classId);
+          if (h.rosterRefused) return Promise.reject(new Error('refused'));
+
+          return Promise.resolve(h.roster);
+        },
       },
     },
   }),
@@ -90,6 +99,9 @@ beforeEach(() => {
   h.guardedCamps = [];
   h.children = [];
   h.schedule = [];
+  h.roster = [];
+  h.rosterRefused = false;
+  h.rosterCalls = [];
 });
 
 describe('getHomeData returns only the variant for the landing kind', () => {
@@ -214,5 +226,56 @@ describe('getHomeData returns only the variant for the landing kind', () => {
   it('returns null when there is no camp to show a camp home for', async () => {
     h.ctx = { facts: { home: 'camp', parentPortalOn: true, selectedCamp: null }, access: null, actor: null };
     expect(await getHomeData(session)).toBeNull();
+  });
+
+  describe('teacher home: child details', () => {
+    const teacher = {
+      facts: { home: 'teacher', parentPortalOn: true, selectedCamp: { instructorView: true, projectsRead: true } },
+      access: 'viewer',
+      actor: actor('viewer', { instructor: true, options: ['projects.read'] }),
+    } as const;
+
+    beforeEach(() => {
+      // A class today at 10:00 Los Angeles on 10 Jan, so the teacher has a first class today with a roster.
+      h.classesBySession = new Map([
+        ['s1', [{ id: 'today', name: 'Acrylics', startsAt: '2027-01-10T18:00:00.000Z', location: 'Studio 1' }]],
+      ]);
+      h.roster = [
+        { camperId: 'a', name: 'Eli Gupta', age: 4 },
+        { camperId: 'b', name: 'Kai Fontaine', age: 8 },
+        { camperId: 'c', name: 'Mia Park', age: null },
+      ];
+    });
+
+    it('without people:read_child_details: no alerts field content, and no allergy or medical text in the response', async () => {
+      h.ctx = { ...teacher };
+      const data = await getHomeData(session);
+      expect(data).toMatchObject({ kind: 'teacher', alerts: null });
+      expect(JSON.stringify(data)).not.toMatch(/allerg|medical|asthma|inhaler/i);
+    });
+
+    it('the roster gives the count and the age range for the first class today, without names', async () => {
+      h.ctx = { ...teacher };
+      const data = await getHomeData(session);
+      expect(data).toMatchObject({
+        todayRoster: { classId: 'today', campers: 3, ageMin: 4, ageMax: 8 },
+      });
+      expect(JSON.stringify((data as { todayRoster: unknown }).todayRoster)).not.toMatch(/Eli|Kai|Mia/);
+    });
+
+    it('a refused roster read gives a null roster, not an error', async () => {
+      h.ctx = { ...teacher };
+      h.rosterRefused = true;
+      const data = await getHomeData(session);
+      expect(data).toMatchObject({ kind: 'teacher', todayRoster: null });
+    });
+
+    it('no class today: no roster is read', async () => {
+      h.ctx = { ...teacher };
+      h.classesBySession = new Map();
+      const data = await getHomeData(session);
+      expect(data).toMatchObject({ kind: 'teacher', todayRoster: null, todayClasses: [] });
+      expect(h.rosterCalls).toEqual([]);
+    });
   });
 });
