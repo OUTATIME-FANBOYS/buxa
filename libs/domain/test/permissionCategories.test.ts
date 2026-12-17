@@ -166,9 +166,10 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
   Admin: {
     viewer: ['org:read'],
     staff: ['org:read'],
-    admin: ['org:read', 'org:update', 'audit:read', 'org:archive', 'org:unarchive', 'data:export'],
+    admin: ['org:read', 'org:create', 'org:update', 'audit:read', 'org:archive', 'org:unarchive', 'data:export'],
     owner: [
       'org:read',
+      'org:create',
       'org:update',
       'audit:read',
       'org:archive',

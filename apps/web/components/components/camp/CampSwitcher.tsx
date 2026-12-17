@@ -6,6 +6,7 @@ import type { Membership } from '@buxa/contracts';
 import { Icon } from '@/components/atoms';
 import { Menu } from '@/components/components';
 import { ROUTES } from '@/config/routes';
+import { canCreateCamp } from '@buxa/domain';
 import { selectCampAction, type ArchivedCamp } from '@/actions/camp';
 
 /** The camp the person last opened, by its org id. It is listed first in the menu. */
@@ -78,6 +79,7 @@ export function CampSwitcher({
     return byName(a, b);
   };
   const ordered = [...camps].sort(byRecent);
+  const mayCreate = canCreateCamp({ camp: current }, camps.length > 0);
   const needle = query.trim().toLowerCase();
   const shown = needle ? ordered.filter(c => c.name.toLowerCase().includes(needle)) : ordered.slice(0, RECENT_LIMIT);
 
@@ -107,8 +109,8 @@ export function CampSwitcher({
         ...(needle && shown.length === 0 ? [{ label: 'No matching camps', disabled: true, onSelect() {} }] : []),
       ]}
       footer={[
-        ...(camps.length ? [{ label: '', divider: true, onSelect() {} }] : []),
-        { label: 'New camp…', icon: 'plus', onSelect: () => router.push(ROUTES.newCamp) },
+        ...(mayCreate && camps.length ? [{ label: '', divider: true, onSelect() {} }] : []),
+        ...(mayCreate ? [{ label: 'New camp…', icon: 'plus', onSelect: () => router.push(ROUTES.newCamp) }] : []),
         ...(archivedCamps.length
           ? [
               { label: '', divider: true, onSelect() {} },
