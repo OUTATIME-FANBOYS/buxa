@@ -65,7 +65,7 @@ export function ClassesTable({
             <th scope="col">Class</th>
             <th scope="col">Schedule</th>
             <th scope="col">Location</th>
-            <th scope="col">Teacher</th>
+            <th scope="col">Instructor</th>
             <th scope="col">Capacity</th>
             <th scope="col">
               <span className="sr-only">Actions</span>

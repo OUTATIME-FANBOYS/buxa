@@ -21,7 +21,7 @@ export type OrgAccess = (typeof ORG_ACCESS)[number]['key'];
 export const PERSON_ROLES = [
   { key: 'admin_staff', label: 'Admin staff', type: 'staff', priority: 0 },
   { key: 'organizer', label: 'Organizer', type: 'staff', priority: 1 },
-  { key: 'instructor', label: 'Teacher', type: 'staff', priority: 2 },
+  { key: 'instructor', label: 'Instructor', type: 'staff', priority: 2 },
   { key: 'participant', label: 'Participant', type: 'staff', priority: 3 },
   { key: 'guardian', label: 'Parent or guardian', type: 'family', priority: 4 },
   { key: 'camper', label: 'Camper', type: 'family', priority: 5 },

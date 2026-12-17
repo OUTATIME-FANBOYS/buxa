@@ -58,7 +58,7 @@ describe('ClassForm: the fields of a class', () => {
 
   it('shows the teachers as a dropdown and a scrolling tag box, with the label aligned with the others', () => {
     const html = render({ instructors: [{ id: INSTRUCTOR, name: 'Ana Ruiz' }] });
-    expect(html).toContain('>Teachers</label>');
+    expect(html).toContain('>Instructors</label>');
     expect(html).toContain('<select');
     expect(html).toContain('Add a teacher');
     expect(html).not.toContain('type="checkbox"');
@@ -72,7 +72,7 @@ describe('ClassForm: adding and editing', () => {
     expect(render({ variant: 'dialog' })).not.toContain('Specific days');
   });
 
-  it('lists the fields in the order Class name, ages, Camp Size, Starts, Ends, days, Location, Teachers', () => {
+  it('lists the fields in the order Class name, ages, Camp Size, Starts, Ends, days, Location, Instructors', () => {
     const html = render({ variant: 'dialog' });
     const order = [
       'Class name',
@@ -83,7 +83,7 @@ describe('ClassForm: adding and editing', () => {
       'Ends',
       'Days of the week',
       'Location',
-      'Teachers',
+      'Instructors',
     ];
     const positions = order.map(label => html.indexOf(label));
     for (const position of positions) {
