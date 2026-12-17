@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CAMP_NAV_GROUPS } from '@buxa/shared/camp/navItems';
+import { ROUTES } from '@buxa/shared/config/routes';
 
 // Every page under app/(app)/camp sits in one route group named for its category (docs/CODING_STANDARDS.md, section 2).
 // Route groups do not change URLs, so the folder tree and the sidebar must agree: a page is filed by what it is for.
@@ -22,6 +23,12 @@ const GROUP_FOLDER: Record<string, string> = {
   Work: '(work)',
   Admin: '(admin)',
 };
+
+/**
+ * Sidebar links that sit in a group but live in another folder. The instructor sidebar's Home is the teacher home, the portal's page,
+ * so it is filed with the portal in (operations), while Home itself stays in (work).
+ */
+const FOLDER_EXCEPTIONS: Record<string, string> = { [ROUTES.portal]: '(operations)' };
 
 const isGroup = (segment: string) => segment.startsWith('(') && segment.endsWith(')');
 const isPageFile = (name: string) => name === 'page.tsx' || name === 'route.ts';
@@ -76,8 +83,9 @@ describe('route categories', () => {
       const folder = GROUP_FOLDER[group.label];
       expect(folder, `no folder for sidebar group "${group.label}"`).toBeDefined();
       for (const item of group.items) {
-        if (folderOf.get(item.href) !== folder) {
-          wrong.push(`${item.label} (${item.href}) is in ${folderOf.get(item.href) ?? 'no page'}, not ${folder}`);
+        const expected = FOLDER_EXCEPTIONS[item.href] ?? folder;
+        if (folderOf.get(item.href) !== expected) {
+          wrong.push(`${item.label} (${item.href}) is in ${folderOf.get(item.href) ?? 'no page'}, not ${expected}`);
         }
       }
     }
