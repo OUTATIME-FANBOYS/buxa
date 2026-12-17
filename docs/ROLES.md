@@ -2,7 +2,11 @@
 
 This is the single reference for who someone is in Buxa and what they may do. The code, the database and the screens all use these keys and labels. Change this file first, then the code.
 
-**Status: decided, target v0.7.** The decisions below are adopted as the basis for v0.7. Nothing is implemented yet, and no production launch involving children's data may happen until the release gate at the end is met. The access model in the code today is described under [Current state](#current-state).
+**Document status: proposal, v0.7.** The decisions below are proposed as the basis for v0.7.
+**Implementation: not yet approved.**
+**Production release: blocked** until all three reviews in the [release gate](#release-gate) are recorded.
+
+The access model in the code today is described under [Current state](#current-state).
 
 ## Principles
 
@@ -103,7 +107,7 @@ A parent who is also an instructor or organizer may check in their own child. Th
 
 ### Login accounts for minors
 
-- **Under 13:** no independent login to the participant portal. Access is managed by a guardian or an organizer.
+- **Under 13:** a camper record and guardian-managed access are allowed. No independent login, so a child under 13 cannot authenticate or use the participant portal. A guardian or organizer manages their access.
 - **13 to 17:** an optional individual login, with guardian consent and the safeguards in this section.
 - **Adults:** a normal individual login.
 - A guardian or organizer can administer a child's volunteer assignments.
@@ -267,13 +271,15 @@ For comparison, what the code does today:
 
 ## Release gate
 
-No production launch involving children's personal information until all three reviews are complete.
+No production launch involving children's personal information until all three sign-offs are recorded. Until then the gate is not satisfied, whatever the code state.
 
-| Review                                       | Owner                                   |
-| -------------------------------------------- | --------------------------------------- |
-| Privacy and regulatory compliance            | Qualified privacy or legal professional |
-| Child safeguarding and volunteer eligibility | Camp safeguarding lead                  |
-| Technical access controls and auditability   | Engineering or security lead            |
+| Review                                       | Required role                           | Named reviewer |
+| -------------------------------------------- | --------------------------------------- | -------------- |
+| Privacy and regulatory compliance            | Qualified privacy or legal professional | TBD            |
+| Child safeguarding and volunteer eligibility | Camp safeguarding lead                  | TBD            |
+| Technical access controls and auditability   | Engineering or security lead            | TBD            |
+
+Named reviewers stay TBD until formally assigned. Each sign-off is recorded with the reviewer's name, the date and the scope they reviewed.
 
 The reviews cover:
 
