@@ -742,7 +742,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listMyRoster(actor, classId) {
-      const scope = await instructorScopeOf(repo, actor);
+      const scope = await scopeOf(actor);
       if (scope === null) {
         return [];
       }
