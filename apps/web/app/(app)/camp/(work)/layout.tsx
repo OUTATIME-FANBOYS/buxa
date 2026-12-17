@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
-import { authorize } from '@buxa/domain';
+import { campGateTarget } from '@buxa/domain';
 import { AccountMenu } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
 import { WorkFrame } from '@/components/views/camp';
@@ -8,8 +8,8 @@ import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { pathFor, selectedCampFacts } from '@buxa/server/composers/shared/home/landingPath';
 import { navViewerOf } from '@buxa/shared';
-import { ROUTES } from '@/config/routes';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
@@ -21,13 +21,13 @@ import { loadNotifications } from '@buxa/server/composers/shared/notifications/l
 export default async function WorkLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
-  // A teaching-view person without projects.read cannot load the boards. They go to My classes, the page for their own classes,
-  // instead of a board load that would fail.
   const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
-  const projectAccess = actor !== null && authorize(actor, 'tasks:read', { orgId: actor.orgId }).allow;
   const navViewer = navViewerOf(actor);
-  if (camp && !projectAccess) {
-    redirect(ROUTES.myClasses);
+  // The same gate the landing decision uses (libs/domain/src/homes/landing.ts): a selected camp without tasks:read goes to My classes,
+  // instead of a board load that would fail.
+  const gate = actor === null ? null : campGateTarget(selectedCampFacts(actor));
+  if (gate !== null) {
+    redirect(pathFor(gate));
   }
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
