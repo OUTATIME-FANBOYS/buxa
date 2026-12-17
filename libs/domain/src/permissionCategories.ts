@@ -48,6 +48,8 @@ export const CATEGORY_PERMISSIONS = {
     'registration:manage',
     'registration:delete',
     'holds:manage',
+    // Waivers are signed at registration (docs/phases/06-comms-extras.md). Not in the spec table; grouped with registration.
+    'waivers:manage',
   ],
   Team: [
     'members:read',

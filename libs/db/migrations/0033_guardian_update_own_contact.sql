@@ -6,7 +6,7 @@
 -- person: the function takes no person id.
 -- additive: no existing object is changed or removed.
 
-CREATE FUNCTION public.buxa_guardian_update_own_contact_v1(p_phone text, p_email text) RETURNS void
+CREATE OR REPLACE FUNCTION public.buxa_guardian_update_own_contact_v1(p_phone text, p_email text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public'
     AS $$
