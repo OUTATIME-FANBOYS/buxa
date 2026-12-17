@@ -6,7 +6,7 @@ const parentHrefs = PARENT_NAV_GROUPS.flatMap(group => group.items.map(item => i
 
 describe('the guardian sidebar', () => {
   it('offers only the guardian screens, in order', () => {
-    expect(parentHrefs).toEqual([ROUTES.parent, ROUTES.parentSchedule, ROUTES.parentAttendance]);
+    expect(parentHrefs).toEqual([ROUTES.parent, ROUTES.parentSchedule, ROUTES.parentAttendance, ROUTES.parentContact]);
   });
 
   it('shows no staff screen: nothing in it is a camp page', () => {

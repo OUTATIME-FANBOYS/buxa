@@ -181,6 +181,7 @@ export const PARENT_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.parentSchedule, label: 'Schedule', icon: 'calendar-days' },
       { href: ROUTES.parentAttendance, label: 'Attendance', icon: 'clipboard-check' },
+      { href: ROUTES.parentContact, label: 'Contact details', icon: 'user' },
     ],
   },
 ];

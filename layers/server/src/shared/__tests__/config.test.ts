@@ -14,7 +14,14 @@ describe('server config', () => {
       logLevel: 'info',
       devOutboxEnabled: false,
       assistantChildData: false,
+      parentPortal: false,
     });
+  });
+  it('keeps the parent portal off unless PARENT_PORTAL is 1', () => {
+    expect(loadConfig(ok).parentPortal).toBe(false);
+    expect(loadConfig({ ...ok, PARENT_PORTAL: '0' }).parentPortal).toBe(false);
+    expect(loadConfig({ ...ok, PARENT_PORTAL: '1' }).parentPortal).toBe(true);
+    expect(() => loadConfig({ ...ok, PARENT_PORTAL: 'yes' })).toThrow(/PARENT_PORTAL/);
   });
   it('keeps assistant child data off unless ASSISTANT_CHILD_DATA is 1', () => {
     expect(loadConfig(ok).assistantChildData).toBe(false);

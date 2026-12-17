@@ -24,7 +24,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   if (camp === null) {
     // No camp: the board store has nothing to load (it reads camp data), so the page gets the plain shell. A guardian gets the
     // guardian's navigation, and anyone else gets the same navigation as the camp's first-run screen.
-    const guarded = await guardedCamps(getRuntime().pool, session.user.id);
+    const guarded = getRuntime().config.parentPortal ? await guardedCamps(getRuntime().pool, session.user.id) : [];
 
     return (
       <AppShellProviders>
