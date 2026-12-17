@@ -294,6 +294,17 @@ export const TeacherStudentSchema = z.object({
 });
 export type TeacherStudent = z.infer<typeof TeacherStudentSchema>;
 
+/**
+ * One enrolled camper on an instructor's roster: the name and the age, and nothing else. The instructor portal's allowlist: no
+ * contact, medical, guardian, billing or notes field exists on this type. `age` is null when the camper has no date of birth.
+ */
+export const RosterRowSchema = z.object({
+  camperId: z.string(),
+  name: z.string(),
+  age: z.number().int().nonnegative().nullable(),
+});
+export type RosterRow = z.infer<typeof RosterRowSchema>;
+
 /** An admin's reason for an override. Required whenever an override is sent. */
 export const OverrideInputSchema = z.object({
   reason: z.string().trim().min(1, 'Enter a reason.').max(500),

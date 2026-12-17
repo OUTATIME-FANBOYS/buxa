@@ -409,6 +409,26 @@ export class PgClassRepository implements ClassRepository {
     });
   }
 
+  camperBirthDatesIn(
+    userId: string,
+    orgId: string,
+    camperIds: readonly string[],
+  ): Promise<{ camperId: string; dateOfBirth: string | null }[]> {
+    const ids = camperIds.filter(isUuid);
+    if (ids.length === 0) {
+      return Promise.resolve([]);
+    }
+
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ id: string; date_of_birth: string | null }>(
+        `SELECT id::text AS id, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth FROM people WHERE id = ANY($1::uuid[])`,
+        [ids],
+      );
+
+      return rows.map(r => ({ camperId: r.id, dateOfBirth: r.date_of_birth }));
+    });
+  }
+
   camperIdsIn(userId: string, orgId: string, classIds: readonly string[]): Promise<string[]> {
     const ids = classIds.filter(isUuid);
     if (ids.length === 0) {
