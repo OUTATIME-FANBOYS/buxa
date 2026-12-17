@@ -46,6 +46,8 @@ export const ROUTES = {
   projects: '/camp/projects',
   boards: '/camp/boards',
   calendar: '/camp/calendar',
+  // Stats (the old Reports page). The CSV export stays at /camp/reports/export, an API route, not navigation.
+  stats: '/camp/stats',
   reports: '/camp/reports',
   settings: '/camp/settings',
   // Help: how to export and import, in plain words. Anyone signed in to a camp may read it.

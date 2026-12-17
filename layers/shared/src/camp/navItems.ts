@@ -102,6 +102,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
       { ...WORK, href: ROUTES.projects, label: 'Projects', icon: 'folder' },
       { ...WORK, href: ROUTES.boards, label: 'Boards', icon: 'kanban', under: ROUTES.projects },
       { ...WORK, href: ROUTES.calendar, label: 'Calendar', icon: 'calendar-clock', under: ROUTES.projects },
+      { href: ROUTES.stats, label: 'Stats', icon: 'chart', requires: 'audit:read' },
     ],
   },
   {
@@ -109,7 +110,6 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read' },
       { href: ROUTES.members, label: 'Team access', icon: 'user', requires: 'members:read' },
-      { href: ROUTES.reports, label: 'Reports', icon: 'chart', requires: 'audit:read' },
     ],
   },
 ];

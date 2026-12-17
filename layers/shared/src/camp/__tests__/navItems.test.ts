@@ -29,8 +29,8 @@ describe('the sidebar groups', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
       ['Home'],
       ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
-      ['My tasks', 'Projects', 'Boards', 'Calendar'],
-      ['People', 'Team access', 'Reports'],
+      ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
+      ['People', 'Team access'],
     ]);
   });
 
@@ -80,7 +80,7 @@ describe('the sidebar groups', () => {
       Home: undefined,
       'My tasks': undefined,
       Projects: undefined,
-      Reports: 'audit:read',
+      Stats: 'audit:read',
     });
   });
 });
@@ -88,14 +88,14 @@ describe('the sidebar groups', () => {
 describe('navFor', () => {
   it('shows every item to staff and above that holds its permission; a viewer sees no attendance items (check-in, on site, attendance)', () => {
     // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
-    // Reports needs audit:read, which only admin and owner hold, so staff see every other item.
+    // Stats needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
       const expected = CAMP_NAV.filter(item => shownTo(role, item)).map(item => item.href);
       expect(hrefs(role)).toEqual(expected);
     }
-    expect(hrefs('staff')).not.toContain(ROUTES.reports);
-    expect(hrefs('admin')).toContain(ROUTES.reports);
-    expect(hrefs('owner')).toContain(ROUTES.reports);
+    expect(hrefs('staff')).not.toContain(ROUTES.stats);
+    expect(hrefs('admin')).toContain(ROUTES.stats);
+    expect(hrefs('owner')).toContain(ROUTES.stats);
     const attendance: string[] = [ROUTES.checkIn, ROUTES.onSite, ROUTES.attendance, ROUTES.registration];
     expect(hrefs('viewer')).toEqual(
       CAMP_NAV.filter(item => shownTo('viewer', item) && !attendance.includes(item.href)).map(item => item.href),
