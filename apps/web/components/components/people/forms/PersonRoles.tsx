@@ -28,12 +28,15 @@ export function PersonRoles({
           {' *'}
         </span>
       </legend>
-      <p className="person-helper">Choose everything that applies.</p>
-      {someDisabled && (
-        <p className="person-helper" role="status">
-          Some roles can&apos;t be combined. Greyed-out roles don&apos;t fit with what is ticked.
-        </p>
-      )}
+      <p className="person-helper">
+        Choose everything that applies.
+        {someDisabled && (
+          <span role="status">
+            {' '}
+            Some roles can&apos;t be combined. Greyed-out roles don&apos;t fit with what is ticked.
+          </span>
+        )}
+      </p>
       {ROLE_GROUPS.map(group => (
         <div key={group.heading} className="person-role-group">
           <h3 className="person-role-heading">{group.heading}</h3>
