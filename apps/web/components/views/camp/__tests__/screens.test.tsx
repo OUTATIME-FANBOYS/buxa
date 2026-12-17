@@ -153,9 +153,9 @@ describe('CampFrame', () => {
       'Projects',
       'Boards',
       'Calendar',
+      'Stats',
       'People',
       'Team access',
-      'Reports',
     ]);
     expect(Children.toArray(frame.props.children)[0]).toBe('THE-PAGE');
   });
