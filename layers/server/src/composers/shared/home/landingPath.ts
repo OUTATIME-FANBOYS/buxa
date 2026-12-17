@@ -1,13 +1,33 @@
-import { resolveHome, type CampFacts, type HomeFacts } from '@buxa/domain';
+import { authorize, isInstructorView, landingFor, resolveHome, type Actor, type CampFacts, type HomeFacts, type LandingTarget, type SelectedCampFacts } from '@buxa/domain';
 import { ROUTES } from '@buxa/shared/config/routes';
 import { openableCamps, type Session } from '../../../shared/auth/session';
 import { getCurrentCamp, toActor } from '../../../shared/session/index';
 import { guardedCamps } from '../../../guardian/guardianPortal';
 import { getRuntime } from '../../../shared/runtime';
-import { instructorViewOf } from '../members/withMemberOptions';
+import { withMemberOptions } from '../members/withMemberOptions';
 
 /** The family area (docs/plans/portals.md, Homes). It sits outside the camp area, so it is not in ROUTES. */
 export const PARENT_HOME = '/parent';
+
+/** The path for a landing target. The one place a target becomes a path. */
+export function pathFor(target: LandingTarget): string {
+  switch (target) {
+    case 'family':
+      return PARENT_HOME;
+    case 'my-classes':
+      return ROUTES.myClasses;
+    case 'camp':
+      return ROUTES.camp;
+  }
+}
+
+/** What the landing and the work pages need to know about a selected camp. The actor must have its member options loaded. */
+export function selectedCampFacts(actor: Actor): SelectedCampFacts {
+  return {
+    instructorView: isInstructorView(actor),
+    projectsRead: authorize(actor, 'tasks:read', { orgId: actor.orgId }).allow,
+  };
+}
 
 /**
  * The facts the home resolver reads, for one person: their access and person roles in every camp they can open, and whether they
@@ -32,23 +52,16 @@ export async function homeFactsFor(session: Session): Promise<HomeFacts> {
  * The page a signed-in person lands on: their home. Sign-in and the camp home both call this, so there is one place that decides.
  * With no session it is the camp home, the page the signed-out path always used.
  *
- * A teacher lands on My classes, but only while the camp they are working in is in the instructor view. A teacher who has another
- * camp selected, where they are not teaching, lands on the camp home instead of a page that would refuse them.
+ * The decision itself is landingFor (libs/domain/src/homes/landing.ts). This loads its facts: the home, the PARENT_PORTAL flag, and
+ * the selected camp's instructor view and tasks:read.
  */
 export async function landingPath(session: Session | null): Promise<string> {
   if (!session) {
     return ROUTES.camp;
   }
   const home = resolveHome(await homeFactsFor(session));
-  if (home === 'family') {
-    return PARENT_HOME;
-  }
-  if (home === 'teacher') {
-    const camp = await getCurrentCamp(session);
-    if (camp !== null && (await instructorViewOf(toActor(session, camp)))) {
-      return ROUTES.myClasses;
-    }
-  }
+  const camp = await getCurrentCamp(session);
+  const selectedCamp = camp === null ? null : selectedCampFacts(await withMemberOptions(toActor(session, camp)));
 
-  return ROUTES.camp;
+  return pathFor(landingFor({ home, parentPortalOn: getRuntime().config.parentPortal, selectedCamp }));
 }
