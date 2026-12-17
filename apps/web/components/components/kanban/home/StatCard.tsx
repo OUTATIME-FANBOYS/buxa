@@ -38,7 +38,7 @@ export function StatCard({ label, value, note, tone = 'neutral', icon, strong, c
         )}
       </span>
       {figure ? (
-        <span className="buxa:flex buxa:items-end buxa:justify-between buxa:gap-3 buxa:pt-2">
+        <span className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-3 buxa:pt-2">
           <span className="stat-num">{value}</span>
           {figure}
         </span>
