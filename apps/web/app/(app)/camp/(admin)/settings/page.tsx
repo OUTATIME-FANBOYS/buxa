@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { authorize, isTeachingView } from '@buxa/domain';
+import { authorize, isInstructorView } from '@buxa/domain';
 import { campContext, loadCampProfile } from '@buxa/server/composers/index.server';
 import { SettingsPage } from '@/components/views/kanban';
 import { listArchivedCamps } from '@/actions/camp';
@@ -27,7 +27,7 @@ export default async function Page() {
         canArchive: authorize(actor, 'org:archive').allow,
         canDelete: authorize(actor, 'org:delete').allow,
         canManageFeed: authorize(actor, 'org:update').allow,
-        isInstructor: isTeachingView(actor),
+        isInstructor: isInstructorView(actor),
         archived,
       }}
       archivedCamps={archivedCamps}

@@ -15,7 +15,7 @@ const teacher: Actor = {
   orgId: 'o1',
   role: 'viewer',
   instructor: true,
-  options: ['teacher.check_in_out'],
+  options: ['instructor.check_in_out'],
 };
 const staff: Actor = { userId: 'u-staff', orgId: 'o1', role: 'staff', instructor: false };
 
@@ -54,7 +54,7 @@ describe('loadMyStudents', () => {
     }
   });
 
-  it('is not found for anyone outside the teaching view, and nothing is read', async () => {
+  it('is not found for anyone outside the instructor view, and nothing is read', async () => {
     expect(await loadMyStudents(staff)).toEqual({ ok: false, reason: 'not-found' });
     expect(h.classes.listMyStudents).not.toHaveBeenCalled();
     expect(h.attendance.onSite).not.toHaveBeenCalled();

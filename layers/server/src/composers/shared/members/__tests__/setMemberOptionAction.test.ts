@@ -23,29 +23,29 @@ describe('setMemberOptionAction', () => {
   });
 
   it('an admin turns check-in and check-out on for an instructor, and the write is audited against the admin', async () => {
-    const state = await setMemberOptionAction({ userId: TEACHER, option: 'teacher.check_in_out', enabled: true });
+    const state = await setMemberOptionAction({ userId: TEACHER, option: 'instructor.check_in_out', enabled: true });
     expect(state).toEqual({ status: 'success', message: 'Saved' });
-    expect(h.users.setMemberOption).toHaveBeenCalledWith(h.actor, TEACHER, 'teacher.check_in_out', true);
+    expect(h.users.setMemberOption).toHaveBeenCalledWith(h.actor, TEACHER, 'instructor.check_in_out', true);
     expect(h.revalidatePath).toHaveBeenCalled();
   });
 
   it('an owner may set it too', async () => {
     h.actor = { userId: 'u1', orgId: 'o1', role: 'owner' };
-    const state = await setMemberOptionAction({ userId: TEACHER, option: 'teacher.check_in_out', enabled: false });
+    const state = await setMemberOptionAction({ userId: TEACHER, option: 'instructor.check_in_out', enabled: false });
     expect(state.status).toBe('success');
-    expect(h.users.setMemberOption).toHaveBeenCalledWith(h.actor, TEACHER, 'teacher.check_in_out', false);
+    expect(h.users.setMemberOption).toHaveBeenCalledWith(h.actor, TEACHER, 'instructor.check_in_out', false);
   });
 
   it('staff cannot set it, and nothing is written', async () => {
     h.actor = { userId: 'u1', orgId: 'o1', role: 'staff' };
-    const state = await setMemberOptionAction({ userId: TEACHER, option: 'teacher.check_in_out', enabled: true });
+    const state = await setMemberOptionAction({ userId: TEACHER, option: 'instructor.check_in_out', enabled: true });
     expect(state).toMatchObject({ status: 'error', message: 'You cannot change this person’s options.' });
     expect(h.users.setMemberOption).not.toHaveBeenCalled();
   });
 
   it('an option can be set only on an instructor with viewer access', async () => {
     h.users.isInstructorIn.mockResolvedValueOnce(false);
-    const state = await setMemberOptionAction({ userId: TEACHER, option: 'teacher.check_in_out', enabled: true });
+    const state = await setMemberOptionAction({ userId: TEACHER, option: 'instructor.check_in_out', enabled: true });
     expect(state).toMatchObject({
       status: 'error',
       message: 'Only an instructor with viewer access can have this option.',
@@ -59,10 +59,10 @@ describe('setMemberOptionAction', () => {
     });
     h.users.roleIn.mockResolvedValueOnce(null);
     expect(
-      await setMemberOptionAction({ userId: TEACHER, option: 'teacher.check_in_out', enabled: true }),
+      await setMemberOptionAction({ userId: TEACHER, option: 'instructor.check_in_out', enabled: true }),
     ).toMatchObject({ status: 'error', message: 'That person is not in this camp.' });
     expect(
-      await setMemberOptionAction({ userId: 'not-a-uuid', option: 'teacher.check_in_out', enabled: true }),
+      await setMemberOptionAction({ userId: 'not-a-uuid', option: 'instructor.check_in_out', enabled: true }),
     ).toMatchObject({ status: 'error' });
     expect(h.users.setMemberOption).not.toHaveBeenCalled();
   });

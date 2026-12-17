@@ -6,11 +6,11 @@ import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { ROUTES } from '@/config/routes';
-import { navGroupsFor, PARENT_NAV_GROUPS } from '@buxa/shared';
+import { navGroupsFor, navViewerOf, PARENT_NAV_GROUPS } from '@buxa/shared';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
-import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
@@ -46,14 +46,13 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   const archived = camp?.archived ?? false;
-  const teaching = await teachingViewOf(camp ? toActor(session, camp) : null);
+  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null);
   const notifications = await loadNotifications();
 
   return (
     <WorkArea user={user} campRole={camp?.role ?? null} archived={archived}>
       <WorkFrame
-        role={camp?.role ?? null}
-        teaching={teaching}
+        navViewer={navViewer}
         archived={archived}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={

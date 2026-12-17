@@ -21,7 +21,7 @@ describe('the guardian sidebar', () => {
     for (const group of PARENT_NAV_GROUPS) {
       for (const item of group.items) {
         expect(item.requires).toBeUndefined();
-        expect(item.teachingOnly).toBeUndefined();
+        expect(item.portals).toBeUndefined();
       }
     }
   });

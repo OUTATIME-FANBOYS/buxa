@@ -93,7 +93,7 @@ export const NOTIFY_RULES: Partial<Record<AuditAction, NotifyRule>> = {
 export interface MemberRole {
   userId: string;
   role: Role;
-  /** True when the person holds the instructor role. With viewer access that is the teaching view, which gets no people rights. */
+  /** True when the person holds the instructor role. With viewer access that is the instructor view, which gets no people rights. */
   instructor?: boolean;
 }
 

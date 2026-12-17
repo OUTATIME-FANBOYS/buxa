@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Membership } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
 import { settle } from '@buxa/domain';
+import { navViewerOf } from '@buxa/shared';
 
 const notFound = vi.hoisted(() =>
   vi.fn(() => {
@@ -134,7 +135,13 @@ describe('CampFrame', () => {
   const camp: Membership = { orgId: 'o1', role: 'owner', name: 'Sunrise', slug: 'sunrise' };
 
   it('shows the page inside the frame when there is a camp', () => {
-    const frame = CampFrame({ user, camps: [camp], current: camp, children: 'THE-PAGE' });
+    const frame = CampFrame({
+      user,
+      camps: [camp],
+      current: camp,
+      navViewer: navViewerOf({ role: 'owner' }),
+      children: 'THE-PAGE',
+    });
     expect(labels(frame.props.nav)).toEqual([
       'Home',
       'Sessions',

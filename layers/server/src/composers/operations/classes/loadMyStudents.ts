@@ -1,5 +1,5 @@
 import 'server-only';
-import { isTeachingView, type Actor } from '@buxa/domain';
+import { isInstructorView, type Actor } from '@buxa/domain';
 import type { TeacherStudent } from '@buxa/contracts';
 import { getRuntime } from '../../../shared/runtime';
 import { notFound } from '../../../shared/http/errors';
@@ -13,7 +13,7 @@ import { guarded, type Loaded } from './load';
  */
 export async function loadMyStudents(actor: Actor): Promise<Loaded<TeacherStudent[]>> {
   return guarded(async () => {
-    if (!isTeachingView(actor)) {
+    if (!isInstructorView(actor)) {
       throw notFound('That page does not exist.');
     }
     const services = getRuntime().services;

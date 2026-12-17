@@ -96,7 +96,7 @@ describe('role grants', () => {
   });
 });
 
-/** A viewer whose person is an instructor: the teaching view. */
+/** A viewer whose person is an instructor: the instructor view. */
 const teaching = (options?: Actor['options']): Actor => ({
   userId: 'me',
   orgId: ORG,
@@ -105,7 +105,7 @@ const teaching = (options?: Actor['options']): Actor => ({
   options,
 });
 
-describe('teaching view: assigned classes only', () => {
+describe('instructor view: assigned classes only', () => {
   const scoped: Action[] = ['events:read', 'events:update_details', 'people:read', 'attendance:read'];
 
   it('is refused the scoped actions unless the class is one it is assigned to', () => {
@@ -337,7 +337,7 @@ describe('member options: check-in and check-out for an instructor', () => {
   });
 
   it('with the flag, a teacher may record attendance in its assigned classes only', () => {
-    const flagged = teaching(['teacher.check_in_out']);
+    const flagged = teaching(['instructor.check_in_out']);
     expect(authorize(flagged, 'attendance:record', assigned)).toEqual({ allow: true });
     expect(authorize(flagged, 'attendance:record', { orgId: ORG })).toEqual({ allow: false, reason: 'not_assigned' });
     expect(authorize(flagged, 'attendance:record', { orgId: ORG, assignedToClass: false })).toEqual({
@@ -347,7 +347,7 @@ describe('member options: check-in and check-out for an instructor', () => {
   });
 
   it('the option grants only the action it names, not the other actions of the teacher', () => {
-    const flagged = teaching(['teacher.check_in_out']);
+    const flagged = teaching(['instructor.check_in_out']);
     expect(can(flagged, 'attendance:override', assigned)).toBe(false);
     expect(can(flagged, 'attendance:export', assigned)).toBe(false);
     expect(can(flagged, 'people:read_contact', assigned)).toBe(false);
@@ -356,12 +356,12 @@ describe('member options: check-in and check-out for an instructor', () => {
 
   it('is refused for every other role, which keeps its own grants and nothing more', () => {
     for (const role of ['viewer', 'staff', 'admin', 'owner'] as const) {
-      const flagged = on(role, ['teacher.check_in_out']);
+      const flagged = on(role, ['instructor.check_in_out']);
       const expected = GRANTS[role].has('attendance:record');
       expect(can(flagged, 'attendance:record', assigned), role).toBe(expected);
       expect(can(flagged, 'attendance:override', assigned), role).toBe(GRANTS[role].has('attendance:override'));
     }
-    expect(can(on('viewer', ['teacher.check_in_out']), 'attendance:record', assigned)).toBe(false);
+    expect(can(on('viewer', ['instructor.check_in_out']), 'attendance:record', assigned)).toBe(false);
   });
 
   it('projects.read lets a teacher read every project board, with no class scope, and nothing more', () => {
@@ -373,7 +373,7 @@ describe('member options: check-in and check-out for an instructor', () => {
 
   it('a teacher without projects.read cannot read the boards, so the work area sends them to their classes', () => {
     expect(can(teaching(), 'tasks:read', { orgId: ORG })).toBe(false);
-    expect(can(teaching(['teacher.check_in_out']), 'tasks:read', { orgId: ORG })).toBe(false);
+    expect(can(teaching(['instructor.check_in_out']), 'tasks:read', { orgId: ORG })).toBe(false);
   });
 
   it('every option names an action that exists', () => {
@@ -386,20 +386,20 @@ describe('member options: check-in and check-out for an instructor', () => {
 describe('members:set_options', () => {
   const target = (role: Role, userId = 'them', instructor = true) => ({ userId, role, instructor });
   const set = (actor: Actor, t: { userId: string; role: Role; instructor?: boolean }) =>
-    authorize(actor, 'members:set_options', { orgId: ORG, target: t, option: 'teacher.check_in_out' });
+    authorize(actor, 'members:set_options', { orgId: ORG, target: t, option: 'instructor.check_in_out' });
 
   it('an admin or owner may set an option on a teacher', () => {
     expect(set(as('admin', 'a'), target('viewer'))).toEqual({ allow: true });
     expect(set(as('owner', 'o'), target('viewer'))).toEqual({ allow: true });
   });
 
-  it('staff, viewers and instructors in the teaching view may not set options', () => {
+  it('staff, viewers and instructors in the instructor view may not set options', () => {
     expect(set(as('staff', 's'), target('viewer'))).toEqual({ allow: false, reason: 'role_not_allowed' });
     expect(set(as('viewer', 'v'), target('viewer'))).toEqual({ allow: false, reason: 'role_not_allowed' });
     expect(set(teaching(), target('viewer'))).toEqual({ allow: false, reason: 'role_not_allowed' });
   });
 
-  it('an option can be set only on an instructor in the teaching view', () => {
+  it('an option can be set only on an instructor in the instructor view', () => {
     expect(set(as('admin', 'a'), target('staff'))).toEqual({ allow: false, reason: 'option_not_for_role' });
     expect(set(as('owner', 'o'), target('viewer', 'them', false))).toEqual({
       allow: false,
@@ -420,13 +420,13 @@ describe('members:set_options', () => {
       authorize({ ...as('admin', 'a'), archived: true }, 'members:set_options', {
         orgId: ORG,
         target: target('viewer'),
-        option: 'teacher.check_in_out',
+        option: 'instructor.check_in_out',
       }),
     ).toEqual({ allow: false, reason: 'archived_camp' });
   });
 });
 
-describe('teaching view: no staff or admin right from teaching', () => {
+describe('instructor view: no staff or admin right from teaching', () => {
   const instructorStaff: Actor = { userId: 'me', orgId: ORG, role: 'staff', instructor: true };
 
   it('a viewer who teaches cannot read the team, settings, the audit log or invite anyone', () => {
@@ -441,7 +441,7 @@ describe('teaching view: no staff or admin right from teaching', () => {
     }
   });
 
-  it('a teaching viewer sees the restricted list only, and no tasks or contact details', () => {
+  it('a instructor viewer sees the restricted list only, and no tasks or contact details', () => {
     expect(can(teaching(), 'tasks:read', { orgId: ORG })).toBe(false);
     expect(can(teaching(), 'people:read_contact', { orgId: ORG, assignedToClass: true })).toBe(false);
   });

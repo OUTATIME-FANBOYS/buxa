@@ -62,7 +62,7 @@ export const MemberSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
   role: RoleSchema,
-  /** True when this member's person holds the instructor role (the teaching view, with viewer access). */
+  /** True when this member's person holds the instructor role (the instructor view, with viewer access). */
   instructor: z.boolean(),
   /** When the team access ends (an ISO instant), or null for no expiry. */
   expiresAt: z.string().nullable(),

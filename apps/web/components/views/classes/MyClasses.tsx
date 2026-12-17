@@ -4,7 +4,7 @@ import { ProfileBadges } from '@/components/components/people/badge';
 import { Pill } from '@/components/elements';
 import { campClock, currentActor, loadMyClasses } from '@buxa/server/composers/index.server';
 import { loadProfileBadges } from '@buxa/server/composers/admin/people/loadProfileBadges';
-import { isTeachingView } from '@buxa/domain';
+import { isInstructorView } from '@buxa/domain';
 import { formatCampDateTime, formatCampTime } from '@buxa/shared';
 
 /**
@@ -14,7 +14,7 @@ import { formatCampDateTime, formatCampTime } from '@buxa/shared';
  */
 export async function MyClasses() {
   const actor = await currentActor();
-  if (!actor || !isTeachingView(actor)) {
+  if (!actor || !isInstructorView(actor)) {
     notFound();
   }
   const loaded = await loadMyClasses(actor);

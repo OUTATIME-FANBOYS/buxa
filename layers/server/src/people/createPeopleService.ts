@@ -10,9 +10,9 @@ import type {
   PersonPatchInput,
   PersonSummary,
 } from '@buxa/contracts';
-import { can, isMinor, isTeachingView, MAX_SEARCH_RESULTS, pageSpan, type Actor, type LocalDate } from '@buxa/domain';
+import { can, isMinor, isInstructorView, MAX_SEARCH_RESULTS, pageSpan, type Actor, type LocalDate } from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
-import { assignedTo, teacherScopeOf } from '../classes/teacherScope';
+import { assignedTo, instructorScopeOf } from '../classes/instructorScope';
 import { badRequest, conflict, notFound } from '../shared/http/errors';
 import type { MembershipRecord } from '../memberships/MembershipRepository';
 import type {
@@ -232,7 +232,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       isMinor: seeContact ? isMinor(record, today) : null,
       memberships: custody ? ms.map(m => toPersonMembership(m, today)) : null,
       // A teacher sees no households: their members are guardians and other families, by name.
-      households: isTeachingView(actor) ? [] : await toHouseholds(people, actor, households, custody),
+      households: isInstructorView(actor) ? [] : await toHouseholds(people, actor, households, custody),
       hasActiveBadge: custody ? badge !== null : null,
       emergencyContact: seeEmergency ? emergencyView(record.emergencyContact) : null,
       canEditEmergencyContact: editEmergency,
@@ -320,7 +320,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
   const service: PeopleService = {
     async list(actor, query?: PersonListQuery): Promise<PersonSummary[]> {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });
       const orgId = actor.orgId;
       const term = query?.query?.trim() ?? '';
@@ -337,7 +337,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     },
 
     async listPage(actor, query = {}): Promise<PersonPage> {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });
       const filter = personPageFilter(query, scope);
       // The count and the page read the same filter, so the total counts every match, not only the rows on this page.
@@ -357,7 +357,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     },
 
     async get(actor, id, viewerEmail) {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'people:read', { assignedToClass: assignedTo(scope, id) });
       const record = await people.get(actor.userId, actor.orgId, id);
       if (!record) {
@@ -614,7 +614,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     async getHousehold(actor, id) {
       // Households name people outside a teacher's classes, so a teacher is refused them (assignedToClass: false).
       assertAllowed(actor, 'people:read', {
-        assignedToClass: (await teacherScopeOf(classes, actor)) === null ? undefined : false,
+        assignedToClass: (await instructorScopeOf(classes, actor)) === null ? undefined : false,
       });
       const record = await people.getHousehold(actor.userId, actor.orgId, id);
       if (!record) {
@@ -626,7 +626,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
     async listHouseholds(actor) {
       assertAllowed(actor, 'people:read', {
-        assignedToClass: (await teacherScopeOf(classes, actor)) === null ? undefined : false,
+        assignedToClass: (await instructorScopeOf(classes, actor)) === null ? undefined : false,
       });
 
       return toHouseholds(people, actor, await people.listHouseholds(actor.userId, actor.orgId), seesCustody(actor));

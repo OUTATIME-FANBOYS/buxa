@@ -28,7 +28,7 @@ import {
   type AttendanceQuery,
   type CheckInRecord,
 } from './AttendanceRepository';
-import { assignedTo, teacherScopeOf, type TeacherScope } from '../classes/teacherScope';
+import { assignedTo, instructorScopeOf, type InstructorScope } from '../classes/instructorScope';
 import { localDaysWindow } from '../shared/campDay';
 import { campZone, onSiteByPerson, toSummary } from '../shared/views';
 import { toEntries, authorisedCollectors, pickupOptionsFor } from './visits';
@@ -111,12 +111,12 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
    * Keeps only the records a teacher may see: its campers' visits to a session and a class it teaches (teachesVisit, the same
    * teaching rule as My classes). Null scope (not a teacher) keeps everything.
    */
-  const inScope = (scope: TeacherScope | null, records: CheckInRecord[]): CheckInRecord[] =>
+  const inScope = (scope: InstructorScope | null, records: CheckInRecord[]): CheckInRecord[] =>
     scope === null ? records : records.filter(r => scope.camperIds.has(r.personId) && teachesVisit(scope.teaching, r));
 
   return {
     async checkInSessions(actor) {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: scope === null ? undefined : true });
       const timeZone = await campZone(orgs, actor);
 
@@ -124,7 +124,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async checkIn(actor, input: CheckInInput): Promise<CheckInResult> {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: assignedTo(scope, input.personId) });
       const orgId = actor.orgId;
       const person = await people.get(actor.userId, orgId, input.personId);
@@ -188,7 +188,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async checkOut(actor, input: CheckOutInput): Promise<CheckOutResult> {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: assignedTo(scope, input.personId) });
       const orgId = actor.orgId;
       const person = await people.get(actor.userId, orgId, input.personId);
@@ -279,7 +279,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async onSite(actor): Promise<OnSiteEntry[]> {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
       const orgId = actor.orgId;
       const records = inScope(scope, await attendance.onSite(actor.userId, orgId));
@@ -325,7 +325,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async log(actor, filter) {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
       const records = inScope(scope, await recordsFor(actor, filter, await campZone(orgs, actor)));
 
@@ -333,7 +333,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async filterChoices(actor) {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
       const options = await attendance.filterOptions(actor.userId, actor.orgId);
       if (scope !== null) {
@@ -351,7 +351,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async history(actor, personId) {
-      const scope = await teacherScopeOf(classes, actor);
+      const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: assignedTo(scope, personId) });
       const orgId = actor.orgId;
       if (!(await people.get(actor.userId, orgId, personId))) {

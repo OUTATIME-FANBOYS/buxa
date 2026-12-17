@@ -52,7 +52,7 @@ describe('MembersTable', () => {
       <MembersTable
         members={rows}
         showEmail={false}
-        teacherOptions={[{ userId: 'm-t', option: 'teacher.check_in_out', on: true }]}
+        teacherOptions={[{ userId: 'm-t', option: 'instructor.check_in_out', on: true }]}
       />,
     );
     expect(withSwitch).toContain('Check-in and check-out');

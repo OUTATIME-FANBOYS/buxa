@@ -63,16 +63,16 @@ describe.skipIf(!url)('PgUserRepository.setMemberOption audit', () => {
 
   it('turning check-in on for a teacher writes one audit row against the admin, in this camp', async () => {
     const actor = { userId: adminId, orgId: campId, role: 'admin' as const };
-    await users.setMemberOption(actor, teacherId, 'teacher.check_in_out', true);
+    await users.setMemberOption(actor, teacherId, 'instructor.check_in_out', true);
     const audit = (await rows(campId)).filter(r => r.entity_id === teacherId);
     expect(audit).toHaveLength(1);
-    expect(audit[0]).toMatchObject({ actor_id: adminId, data: { option: 'teacher.check_in_out', enabled: true } });
-    expect(await users.memberOptionsOf(adminId, campId, teacherId)).toEqual(['teacher.check_in_out']);
+    expect(audit[0]).toMatchObject({ actor_id: adminId, data: { option: 'instructor.check_in_out', enabled: true } });
+    expect(await users.memberOptionsOf(adminId, campId, teacherId)).toEqual(['instructor.check_in_out']);
   });
 
   it('a refused write (not a teacher) writes no audit row and leaves the option off', async () => {
     const actor = { userId: adminId, orgId: campId, role: 'admin' as const };
-    await expect(users.setMemberOption(actor, staffId, 'teacher.check_in_out', true)).rejects.toThrow(
+    await expect(users.setMemberOption(actor, staffId, 'instructor.check_in_out', true)).rejects.toThrow(
       /Instructor not found/,
     );
     expect((await rows(campId)).filter(r => r.entity_id === staffId)).toHaveLength(0);

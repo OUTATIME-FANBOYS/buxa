@@ -51,7 +51,7 @@ describe('canManageProjectMembers (the board permission)', () => {
     expect(canManageProjectMembers(as('owner'))).toBe(true);
   });
 
-  it('refuses staff, viewers and the teaching view', () => {
+  it('refuses staff, viewers and the instructor view', () => {
     expect(canManageProjectMembers(as('staff'))).toBe(false);
     expect(canManageProjectMembers(as('viewer'))).toBe(false);
     expect(canManageProjectMembers(as('viewer', true))).toBe(false);

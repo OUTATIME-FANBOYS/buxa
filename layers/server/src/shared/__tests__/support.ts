@@ -1,7 +1,7 @@
 import type { Actor, Role } from '@buxa/domain';
 import type { Clock } from '../clock';
 
-/** A test's role: an access level, or `teacher`, which is a viewer whose person is an instructor (the teaching view). */
+/** A test's role: an access level, or `teacher`, which is a viewer whose person is an instructor (the instructor view). */
 export type TestRole = Role | 'teacher';
 /** The access level a test role is stored with. `teacher` is a viewer (migration 0069); the instructor flag is set separately. */
 export const accessOf = (role: TestRole): Role => (role === 'teacher' ? 'viewer' : role);

@@ -7,8 +7,8 @@ import { painting, robotics, JULY_SESSION } from '../../classes/__tests__/fixtur
 import { createCamp, linkTeacher, thrown, type Camp } from './support';
 
 // A teacher checks campers in only with the per-person option an admin turns on (MEMBER_OPTIONS). These tests are about what a
-// teacher may see once it can check in, so the option is on here; without it check-in is refused (teacherScope.test.ts).
-const withCheckIn = (actor: Actor): Actor => ({ ...actor, options: ['teacher.check_in_out'] });
+// teacher may see once it can check in, so the option is on here; without it check-in is refused (instructorScope.test.ts).
+const withCheckIn = (actor: Actor): Actor => ({ ...actor, options: ['instructor.check_in_out'] });
 
 /*
  * The assigned-classes scope, enforced in the services (not only hidden in the UI). Camp: Kim and Lia are in Robotics (assigned

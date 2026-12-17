@@ -143,6 +143,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0028_groups_rooms_delete.sql',
       '0029_accept_invite_org_id.sql',
       '0030_member_options_projects.sql',
+      '0031_instructor_check_in_option.sql',
     ]);
   });
 

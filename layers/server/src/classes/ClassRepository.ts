@@ -186,7 +186,7 @@ export interface ClassRepository {
   /**
    * The classes a teacher is assigned to in this camp: the classes whose instructors include the person linked to the teacher's
    * login (people.user_id). Only members with the teacher role count. A teacher with no linked person has no classes. Used by the
-   * assigned-classes scope (teacherScope.ts).
+   * assigned-classes scope (instructorScope.ts).
    */
   assignedClassIds(userId: string, orgId: string, teacherId: string): Promise<string[]>;
   /** The people with an enrolled (not waitlisted or cancelled) place in any of the classes. */

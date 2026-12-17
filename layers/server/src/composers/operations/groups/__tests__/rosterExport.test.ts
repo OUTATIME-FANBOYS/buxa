@@ -75,7 +75,7 @@ let staff: Actor;
 let session: SeededSession;
 let otherSession: SeededSession;
 
-/** `teacher` is a viewer whose person is an instructor (migration 0069): the teaching view. */
+/** `teacher` is a viewer whose person is an instructor (migration 0069): the instructor view. */
 const actorIn = (role: Role | 'teacher', org?: string): Actor =>
   role === 'teacher'
     ? { userId: randomUUID(), orgId: org ?? orgId, role: 'viewer', instructor: true }
