@@ -46,6 +46,7 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
           "Projects -> /camp/projects",
           "Boards -> /camp/boards (under /camp/projects)",
           "Calendar -> /camp/calendar (under /camp/projects)",
+          "Stats -> /camp/stats",
         ],
         "label": "Work",
       },
@@ -53,7 +54,6 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
         "items": [
           "People -> /camp/people",
           "Team access -> /camp/members",
-          "Reports -> /camp/reports",
         ],
         "label": "Admin",
       },
@@ -84,6 +84,7 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
           "Projects -> /camp/projects",
           "Boards -> /camp/boards (under /camp/projects)",
           "Calendar -> /camp/calendar (under /camp/projects)",
+          "Stats -> /camp/stats",
         ],
         "label": "Work",
       },
@@ -91,7 +92,6 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
         "items": [
           "People -> /camp/people",
           "Team access -> /camp/members",
-          "Reports -> /camp/reports",
         ],
         "label": "Admin",
       },
@@ -172,6 +172,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
     "groups": [
       {
         "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
           "My classes -> /camp/my-classes",
         ],
         "label": "Operations",
@@ -181,6 +187,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
   },
   {
     "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
       {
         "items": [
           "My classes -> /camp/my-classes",
@@ -194,6 +206,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
   },
   {
     "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
       {
         "items": [
           "My classes -> /camp/my-classes",
@@ -214,6 +232,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
   },
   {
     "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
       {
         "items": [
           "My classes -> /camp/my-classes",
