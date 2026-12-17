@@ -8,7 +8,7 @@ import { createCamp, linkTeacher, type Camp } from './support';
 
 // A teacher checks campers in only with the per-person option an admin turns on (MEMBER_OPTIONS). These tests are about what a
 // teacher may see once it can check in, so the option is on here; without it check-in is refused (instructorScope.test.ts).
-const withCheckIn = (actor: Actor): Actor => ({ ...actor, options: ['teacher.check_in_out'] });
+const withCheckIn = (actor: Actor): Actor => ({ ...actor, options: ['instructor.check_in_out'] });
 
 /*
  * Guardian names are custody information. A teacher sees its campers and their ages, never a guardian's name: not in pick-up

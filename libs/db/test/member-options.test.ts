@@ -11,7 +11,7 @@ describe.skipIf(!url)('member options (row-level security)', () => {
   // The function reads the signed-in user (app.user_id), so each call runs as the admin who sets the option.
   const setOption = (adminId: string, orgId: string, memberId: string) =>
     withOrg(pool, adminId, orgId, db =>
-      db.query(`SELECT buxa_set_member_option($1, $2, 'teacher.check_in_out', true)`, [orgId, memberId]),
+      db.query(`SELECT buxa_set_member_option($1, $2, 'instructor.check_in_out', true)`, [orgId, memberId]),
     );
   const tag = Math.random().toString(36).slice(2, 8);
   let campA = '';

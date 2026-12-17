@@ -28,7 +28,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   // instead of a board load that would fail. Project access also decides whether the sidebar shows the Work items.
   const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
   const projectAccess = actor !== null && authorize(actor, 'tasks:read', { orgId: actor.orgId }).allow;
-  // The Students item needs check-in (the teacher.check_in_out option), read the same way as the server reads it.
+  // The Students item needs check-in (the instructor.check_in_out option), read the same way as the server reads it.
   const checkInAccess = checkInAccessOf(actor);
   if (camp && !projectAccess) {
     redirect(ROUTES.myClasses);

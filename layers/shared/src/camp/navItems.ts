@@ -20,12 +20,12 @@ export interface NavItem {
   /** In the instructor view, shown only to a teacher the admin gave project access (the projects.read option). Elsewhere, shown as normal. */
   projectAccess?: boolean;
   /**
-   * In the instructor view, shown only to a teacher with check-in (the teacher.check_in_out option). Elsewhere, hidden: staff have
+   * In the instructor view, shown only to a teacher with check-in (the instructor.check_in_out option). Elsewhere, hidden: staff have
    * Attendance instead. Like projectAccess, the item carries the option's flag and the viewer says whether it holds it.
    */
   checkInAccess?: boolean;
   /**
-   * Also shown in the instructor view to a teacher with check-in (the teacher.check_in_out option), where the option stands in for
+   * Also shown in the instructor view to a teacher with check-in (the instructor.check_in_out option), where the option stands in for
    * `requires`. Elsewhere it is shown as normal. The server still scopes the page to the teacher's own campers.
    */
   teacherCheckIn?: boolean;
@@ -51,7 +51,7 @@ export interface NavViewer {
   role: Role;
   teaching?: boolean;
   projectAccess?: boolean;
-  /** `checkInAccess` is true when a teaching-view person holds the check-in option (teacher.check_in_out). */
+  /** `checkInAccess` is true when a teaching-view person holds the check-in option (instructor.check_in_out). */
   checkInAccess?: boolean;
 }
 

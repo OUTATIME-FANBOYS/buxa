@@ -24,9 +24,9 @@ const roles: readonly Role[] = ['owner', 'admin', 'staff', 'viewer'];
 
 const optionSets: readonly (readonly MemberOption[])[] = [
   [],
-  ['teacher.check_in_out'],
+  ['instructor.check_in_out'],
   ['projects.read'],
-  ['teacher.check_in_out', 'projects.read'],
+  ['instructor.check_in_out', 'projects.read'],
 ];
 
 const people: Who[] = [];
@@ -76,6 +76,6 @@ describe('access matrix (characterization)', () => {
   });
 
   it('covers every member option, so a new option cannot slip in unpinned', () => {
-    expect([...MEMBER_OPTIONS].sort()).toEqual(['projects.read', 'teacher.check_in_out']);
+    expect([...MEMBER_OPTIONS].sort()).toEqual(['instructor.check_in_out', 'projects.read']);
   });
 });

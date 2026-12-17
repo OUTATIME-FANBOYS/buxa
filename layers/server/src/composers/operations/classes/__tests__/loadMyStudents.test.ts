@@ -15,7 +15,7 @@ const teacher: Actor = {
   orgId: 'o1',
   role: 'viewer',
   instructor: true,
-  options: ['teacher.check_in_out'],
+  options: ['instructor.check_in_out'],
 };
 const staff: Actor = { userId: 'u-staff', orgId: 'o1', role: 'staff', instructor: false };
 

@@ -8,7 +8,7 @@ import { TeacherOptionToggle } from './TeacherOptionToggle';
 
 /** The column heading for each teacher option a reader may change. */
 const OPTION_LABEL: Record<MemberOption, string> = {
-  'teacher.check_in_out': 'Check-in and check-out',
+  'instructor.check_in_out': 'Check-in and check-out',
   'projects.read': 'Project boards',
 };
 

@@ -28,7 +28,7 @@ export async function instructorViewOf(actor: Actor | null): Promise<boolean> {
 }
 
 /**
- * Whether a teacher in the instructor view has check-in (the teacher.check_in_out option), which gives the Students page and its list.
+ * Whether a teacher in the instructor view has check-in (the instructor.check_in_out option), which gives the Students page and its list.
  * Takes an actor with its options loaded (withMemberOptions). The same check the Students service makes, for the sidebar.
  */
 export function checkInAccessOf(actor: Actor | null): boolean {

@@ -7,7 +7,7 @@ import { painting, robotics, JULY_SESSION } from '../../classes/__tests__/fixtur
 import { createCamp, linkTeacher, thrown, type Camp } from './support';
 
 // The Students list is the teacher's own campers. The check-in option is what gives the page, so the teacher here has it.
-const withCheckIn = (actor: Actor): Actor => ({ ...actor, options: ['teacher.check_in_out'] });
+const withCheckIn = (actor: Actor): Actor => ({ ...actor, options: ['instructor.check_in_out'] });
 
 /*
  * Camp: Kim and Lia are enrolled in Robotics (the teacher's class); Mo is enrolled in Painting (not the teacher's); Ned is in no class.

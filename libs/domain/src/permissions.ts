@@ -162,14 +162,14 @@ const ASSIGNED_CLASSES_ONLY: ReadonlySet<Action> = new Set([
 
 /**
  * Per-person options an admin turns on for an instructor in the instructor view (off by default). An option grants only the one action
- * it names. `teacher.check_in_out` is still inside the assigned-classes scope above. `projects.read` (read every project board) is
+ * it names. `instructor.check_in_out` is still inside the assigned-classes scope above. `projects.read` (read every project board) is
  * not: a full-time teacher who has it sees the boards the same way a viewer does, and a teacher without it sees only their classes.
  * Stored per person in `member_options`; the CHECK on option_key lists these names (migration 0030).
  */
-export const MEMBER_OPTIONS = ['teacher.check_in_out', 'projects.read'] as const;
+export const MEMBER_OPTIONS = ['instructor.check_in_out', 'projects.read'] as const;
 export type MemberOption = (typeof MEMBER_OPTIONS)[number];
 export const OPTION_ACTION: Record<MemberOption, Action> = {
-  'teacher.check_in_out': 'attendance:record',
+  'instructor.check_in_out': 'attendance:record',
   'projects.read': 'tasks:read',
 };
 
