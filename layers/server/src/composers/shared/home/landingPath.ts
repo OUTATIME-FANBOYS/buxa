@@ -1,4 +1,14 @@
-import { authorize, isInstructorView, landingFor, resolveHome, type Actor, type CampFacts, type HomeFacts, type LandingTarget, type SelectedCampFacts } from '@buxa/domain';
+import {
+  authorize,
+  isInstructorView,
+  landingFor,
+  resolveHome,
+  type Actor,
+  type CampFacts,
+  type HomeFacts,
+  type LandingTarget,
+  type SelectedCampFacts,
+} from '@buxa/domain';
 import { ROUTES } from '@buxa/shared/config/routes';
 import { openableCamps, type Session } from '../../../shared/auth/session';
 import { getCurrentCamp, toActor } from '../../../shared/session/index';
