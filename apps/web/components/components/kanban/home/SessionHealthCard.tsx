@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { SessionHealth } from '@buxa/shared/home/homeData';
-import { Pill, Ring } from '@/components/elements';
+import { ProgressRing, Tag } from '@/components/elements';
 
 /**
  * The health of the live session: how many of its places are filled, with the waitlist and the campers not yet placed. Renders nothing
@@ -20,12 +20,12 @@ export function SessionHealthCard({ health }: { health: SessionHealth | null }) 
           Open session
         </Link>
       </div>
-      <div className="home-health-row">
-        <Ring
+      <div className="buxa:flex buxa:flex-wrap buxa:items-center buxa:gap-6">
+        <ProgressRing
           value={percent}
+          label="filled"
           size={96}
           stroke={9}
-          label="filled"
           summary={`${health.filled} of ${health.places} places filled`}
         />
         <div>
@@ -35,14 +35,10 @@ export function SessionHealthCard({ health }: { health: SessionHealth | null }) 
           <p className="muted small">places filled</p>
         </div>
       </div>
-      <div className="home-tags">
-        <Pill tone={health.waitlisted > 0 ? 'warn' : 'neutral'} size="sm">
-          {health.waitlisted} waitlisted
-        </Pill>
+      <div className="buxa:flex buxa:flex-wrap buxa:gap-2">
+        <Tag tone={health.waitlisted > 0 ? 'warning' : 'neutral'}>{health.waitlisted} waitlisted</Tag>
         {health.unplaced !== null && (
-          <Pill tone={health.unplaced > 0 ? 'warn' : 'neutral'} size="sm">
-            {health.unplaced} unplaced
-          </Pill>
+          <Tag tone={health.unplaced > 0 ? 'warning' : 'neutral'}>{health.unplaced} unplaced</Tag>
         )}
       </div>
     </section>

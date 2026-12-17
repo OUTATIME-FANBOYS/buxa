@@ -174,3 +174,24 @@ describe('camp day helpers', () => {
     expect(daysBetween('2027-01-10', '2027-01-13')).toBe(3);
   });
 });
+
+describe('admin home rows', () => {
+  it('lays each attention item out as a row with its action button on the right', () => {
+    const html = renderToStaticMarkup(<NeedsAttentionCard attention={attention} />);
+    expect(html.match(/<li class="[^"]*buxa:grid-cols-\[auto_minmax\(0,1fr\)_auto\][^"]*">/g)).toHaveLength(2);
+    expect(html).toMatch(/<li class="[^"]*">.*?Add staff<\/a><\/li>/s);
+    expect(html).toContain('Seniors needs 2 more staff at full capacity');
+  });
+
+  it('draws the task status as a stacked bar sized to the counts', () => {
+    const tasks: AdminTasks = { open: 4, overdue: 0, dueSoon: 0, rows: [], toDo: 3, inProgress: 1 };
+    const html = renderToStaticMarkup(<TasksCard tasks={tasks} today={TODAY} />);
+    expect(html).toContain('width:75%');
+    expect(html).toContain('width:25%');
+  });
+
+  it('leaves the bar out when no task is open in either status', () => {
+    const tasks: AdminTasks = { open: 0, overdue: 0, dueSoon: 0, rows: [], toDo: 0, inProgress: 0 };
+    expect(renderToStaticMarkup(<TasksCard tasks={tasks} today={TODAY} />)).toBe('');
+  });
+});

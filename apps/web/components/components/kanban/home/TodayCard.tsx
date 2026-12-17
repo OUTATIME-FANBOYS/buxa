@@ -1,5 +1,5 @@
 import type { StaffOnSite, TodayAtCamp } from '@buxa/shared/home/homeData';
-import { Ring } from '@/components/elements';
+import { ProgressRing } from '@/components/elements';
 import { campDayLabel } from './campDate';
 
 /**
@@ -30,7 +30,7 @@ export function TodayCard({
         <h2 id="today-at-camp-title">Today at camp</h2>
         <span className="pill pill-sm tone-neutral">{campDayLabel(day)}</span>
       </div>
-      <div className="home-today-row">
+      <div className="buxa:flex buxa:flex-wrap buxa:items-center buxa:gap-6">
         {today !== null && today.checkedInToday !== null && (
           <div>
             <p className="stat-num">{today.checkedInToday}</p>
@@ -44,7 +44,7 @@ export function TodayCard({
           </div>
         )}
         {staff !== null && (
-          <Ring
+          <ProgressRing
             value={staffPercent}
             size={84}
             stroke={8}
