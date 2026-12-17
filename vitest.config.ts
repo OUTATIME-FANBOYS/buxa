@@ -6,7 +6,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 const web = (path: string) => fileURLToPath(new URL(`./apps/web/${path}`, import.meta.url));
 const pkg = (name: 'shared' | 'server' | 'middleware') =>
   fileURLToPath(new URL(`./layers/${name}/src`, import.meta.url));
-const lib = (name: 'db' | 'domain') => fileURLToPath(new URL(`./libs/${name}/src`, import.meta.url));
+const lib = (name: 'db') => fileURLToPath(new URL(`./libs/${name}/src`, import.meta.url));
 export default defineConfig({
   // Other agents' and editors' working copies live in .claude/worktrees; their tests are not this project's tests.
   test: { exclude: [...configDefaults.exclude, '.claude/**'], setupFiles: ['./test/setup.ts'] },
@@ -26,9 +26,6 @@ export default defineConfig({
       // its migrations stop before this branch's, so the server-layer tests ran against the wrong schema.
       { find: /^@buxa\/db$/, replacement: `${lib('db')}/index.ts` },
       { find: /^@buxa\/db\/(.*)$/, replacement: `${lib('db')}/$1` },
-      // The same for @buxa/domain: a worktree's node_modules points at the main checkout's libs/domain.
-      { find: /^@buxa\/domain$/, replacement: `${lib('domain')}/index.ts` },
-      { find: /^@buxa\/domain\/(.*)$/, replacement: `${lib('domain')}/$1` },
     ],
   },
 });

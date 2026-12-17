@@ -19,9 +19,7 @@
       "@buxa/server": ["./layers/server/src/index.ts"],
       "@buxa/server/*": ["./layers/server/src/*"],
       "@buxa/middleware": ["./layers/middleware/src/index.ts"],
-      "@buxa/middleware/*": ["./layers/middleware/src/*"],
-      "@buxa/domain": ["./libs/domain/src/index.ts"],
-      "@buxa/domain/*": ["./libs/domain/src/*"]
+      "@buxa/middleware/*": ["./layers/middleware/src/*"]
     }
   },
   "include": [
