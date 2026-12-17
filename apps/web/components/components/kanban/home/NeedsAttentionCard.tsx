@@ -2,8 +2,7 @@ import Link from 'next/link';
 import type { AttentionItem, NeedsAttention } from '@buxa/shared/home/homeData';
 import { ROUTES } from '@/config/routes';
 import { Button } from '@/components/atoms';
-import { Pill } from '@/components/elements';
-import type { Tone } from '@buxa/shared';
+import { Tag, type TagTone } from '@/components/elements';
 
 const KIND_LABEL: Record<AttentionItem['kind'], string> = {
   staffing: 'Staffing',
@@ -12,11 +11,11 @@ const KIND_LABEL: Record<AttentionItem['kind'], string> = {
   task: 'Task',
 };
 
-const KIND_TONE: Record<AttentionItem['kind'], Tone> = {
+const KIND_TONE: Record<AttentionItem['kind'], TagTone> = {
   staffing: 'neutral',
-  placement: 'warn',
-  waitlist: 'ok',
-  task: 'warn',
+  placement: 'warning',
+  waitlist: 'success',
+  task: 'warning',
 };
 
 /**
@@ -32,18 +31,19 @@ export function NeedsAttentionCard({ attention }: { attention: NeedsAttention | 
     <section className="panel" aria-labelledby="needs-attention-title">
       <div className="panel-head">
         <h2 id="needs-attention-title">Needs attention</h2>
-        <Pill tone="warn" size="sm" dot={false}>
+        <Tag tone="warning">
           {attention.total} {attention.total === 1 ? 'item' : 'items'}
-        </Pill>
+        </Tag>
       </div>
-      <ul className="plain-list">
+      <ul className="buxa:m-0 buxa:grid buxa:list-none buxa:p-0">
         {attention.items.map(item => (
-          <li key={item.id} className="home-attention-row">
-            <Pill tone={KIND_TONE[item.kind]} size="sm">
-              {KIND_LABEL[item.kind]}
-            </Pill>
-            <div>
-              <div>{item.title}</div>
+          <li
+            key={item.id}
+            className="buxa:grid buxa:grid-cols-[auto_minmax(0,1fr)_auto] buxa:items-center buxa:gap-4 buxa:border-t buxa:border-[var(--line)] buxa:py-3 first:buxa:border-t-0 first:buxa:pt-0"
+          >
+            <Tag tone={KIND_TONE[item.kind]}>{KIND_LABEL[item.kind]}</Tag>
+            <div className="buxa:min-w-0">
+              <div className="buxa:font-semibold buxa:text-[var(--text)]">{item.title}</div>
               <div className="muted small">{item.subtitle}</div>
             </div>
             <Button href={item.href} size="sm">

@@ -1,23 +1,23 @@
 import Link from 'next/link';
 import type { AdminTasks, HomeTask } from '@buxa/shared/home/homeData';
 import { boardPath, ROUTES } from '@/config/routes';
-import { Pill } from '@/components/elements';
+import { Tag, type TagTone } from '@/components/elements';
 import { daysBetween, campDayLabel } from './campDate';
 
 /** The label and tone of a task's due date, from the camp's day. Null when it has no due date. */
-function dueTag(task: HomeTask, today: string): { text: string; tone: 'crit' | 'warn' | 'neutral' } | null {
+function dueTag(task: HomeTask, today: string): { text: string; tone: TagTone } | null {
   if (task.due === null) {
     return null;
   }
   if (task.overdue) {
     const days = daysBetween(task.due, today);
 
-    return { text: `Overdue ${days} ${days === 1 ? 'day' : 'days'}`, tone: 'crit' };
+    return { text: `Overdue ${days} ${days === 1 ? 'day' : 'days'}`, tone: 'danger' };
   }
   if (task.dueSoon) {
     const days = daysBetween(today, task.due);
 
-    return { text: `Due in ${days} ${days === 1 ? 'day' : 'days'}`, tone: 'warn' };
+    return { text: `Due in ${days} ${days === 1 ? 'day' : 'days'}`, tone: 'warning' };
   }
 
   return { text: campDayLabel(task.due), tone: 'neutral' };
@@ -40,43 +40,54 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
           Open boards
         </Link>
       </div>
-      <div className="home-tags">
-        <Pill tone="neutral" size="sm">
-          To do · {tasks.toDo}
-        </Pill>
-        <Pill tone="info" size="sm">
-          In progress · {tasks.inProgress}
-        </Pill>
+      <div className="buxa:flex buxa:flex-wrap buxa:gap-2">
+        <Tag tone="neutral">To do · {tasks.toDo}</Tag>
+        <Tag tone="info">In progress · {tasks.inProgress}</Tag>
       </div>
-      <ul className="plain-list">
+      {tasks.toDo + tasks.inProgress > 0 && (
+        <div
+          className="buxa:flex buxa:h-1.5 buxa:overflow-hidden buxa:rounded-full buxa:bg-[var(--track)]"
+          aria-hidden="true"
+        >
+          <span
+            className="buxa:block buxa:h-full buxa:bg-[var(--f-neutral)]"
+            style={{ width: `${(tasks.toDo / (tasks.toDo + tasks.inProgress)) * 100}%` }}
+          />
+          <span
+            className="buxa:block buxa:h-full buxa:bg-[var(--f-info)]"
+            style={{ width: `${(tasks.inProgress / (tasks.toDo + tasks.inProgress)) * 100}%` }}
+          />
+        </div>
+      )}
+      <ul className="home-task-list">
         {tasks.rows.map(task => {
           const due = dueTag(task, today);
 
           return (
-            <li key={task.id} className="home-task-row">
+            <li
+              key={task.id}
+              className="buxa:grid buxa:grid-cols-[minmax(0,1fr)_auto_auto] buxa:items-center buxa:gap-3 buxa:rounded-[var(--r-2)] buxa:border buxa:border-[var(--line)] buxa:px-4 buxa:py-3"
+            >
               {task.restricted ? (
                 <div>
                   <div>Task hidden</div>
                   <div className="muted small">Mentions a child. Needs child details access.</div>
-                  <Pill tone="neutral" size="sm">
-                    Restricted
-                  </Pill>
+                  <Tag tone="neutral">Restricted</Tag>
                 </div>
               ) : (
                 <div>
-                  <Link className="link" href={boardPath(task.boardId)}>
+                  <Link className="home-row-title" href={boardPath(task.boardId)}>
                     {task.title}
                   </Link>
                   <div className="muted small">{task.boardName}</div>
                 </div>
               )}
-              {due && (
-                <Pill tone={due.tone} size="sm">
-                  {due.text}
-                </Pill>
-              )}
+              {due && <Tag tone={due.tone}>{due.text}</Tag>}
               {task.assigneeId === null ? (
-                <span className="home-assignee-empty" aria-label="Unassigned" />
+                <span
+                  className="buxa:block buxa:size-6 buxa:rounded-full buxa:border buxa:border-dashed buxa:border-[var(--line-strong)]"
+                  aria-label="Unassigned"
+                />
               ) : (
                 <span className="muted small">Assigned</span>
               )}
@@ -84,8 +95,8 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
           );
         })}
       </ul>
-      <div className="home-task-footer">
-        <p className="muted small">Shown from boards you can open.</p>
+      <div className="buxa:flex buxa:flex-wrap buxa:items-center buxa:justify-between buxa:gap-x-4 buxa:gap-y-2">
+        <p className="muted small buxa:m-0">Shown from boards you can open.</p>
         <Link className="link" href={ROUTES.boards}>
           See all {tasks.open} tasks
         </Link>
