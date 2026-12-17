@@ -53,6 +53,7 @@ CREATE TABLE public.reminder_sends (
     CONSTRAINT reminder_sends_provider_id_check CHECK ((provider_message_id IS NULL) OR ((length(provider_message_id) >= 1) AND (length(provider_message_id) <= 200)))
 );
 
+CREATE INDEX reminder_sends_reminder_fk_idx ON public.reminder_sends USING btree (org_id, reminder_id);
 CREATE INDEX reminder_sends_session_fk_idx ON public.reminder_sends USING btree (org_id, session_id);
 CREATE INDEX reminder_sends_recipient_fk_idx ON public.reminder_sends USING btree (org_id, recipient_person_id);
 
