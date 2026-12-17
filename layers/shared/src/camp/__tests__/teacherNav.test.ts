@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROUTES } from '../../config/routes';
 import { navGroupsFor } from '../navItems';
 
 /** The teaching view: a viewer whose person is an instructor. It sees its own class screens only. */
@@ -58,8 +59,8 @@ describe('teaching view sidebar', () => {
     const labelsOf = (viewer: Parameters<typeof navGroupsFor>[0]) =>
       navGroupsFor(viewer).flatMap(g => g.items.map(i => i.label));
 
-    it('is shown to a teacher with check-in, after My classes', () => {
-      expect(labelsOf({ ...teaching, checkInAccess: true })).toEqual(['My classes', 'Students']);
+    it('is shown to a teacher with check-in, after My classes, with Check-in beside it', () => {
+      expect(labelsOf({ ...teaching, checkInAccess: true })).toEqual(['My classes', 'Students', 'Check-in']);
     });
 
     it('is not shown to a teacher without check-in (no item, the page is not reachable from the sidebar)', () => {
@@ -71,12 +72,31 @@ describe('teaching view sidebar', () => {
       expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: true })).toEqual([
         'My classes',
         'Students',
+        'Check-in',
         'My tasks',
         'Projects',
         'Boards',
         'Calendar',
       ]);
-      expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: false })).toEqual(['My classes', 'Students']);
+      expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: false })).toEqual([
+        'My classes',
+        'Students',
+        'Check-in',
+      ]);
+    });
+
+    it('shows Check-in flat, not indented under the hidden Attendance parent', () => {
+      const checkIn = navGroupsFor({ ...teaching, checkInAccess: true })
+        .flatMap(g => g.items)
+        .find(i => i.label === 'Check-in');
+      expect(checkIn?.under).toBeUndefined();
+    });
+
+    it('keeps Check-in indented under Attendance for staff, who see Attendance', () => {
+      const checkIn = navGroupsFor({ role: 'staff', teaching: false })
+        .flatMap(g => g.items)
+        .find(i => i.label === 'Check-in');
+      expect(checkIn?.under).toBe(ROUTES.attendance);
     });
 
     it('is never shown to a non-teacher, whatever the flag says (staff keep Attendance, not Students)', () => {
