@@ -327,7 +327,7 @@ export async function childSchedule(
 }
 
 /**
- * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1, migration 0033)
+ * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1, migration 0034)
  * finds the guardian's own person from the login and the camp, and checks the guardian link before it writes. No person id is passed in,
  * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database.
  */

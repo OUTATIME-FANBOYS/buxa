@@ -1,4 +1,4 @@
-import { isInstructorView, teachingScopeOf, type Actor, type TeachingScope } from '@buxa/domain';
+import { isInstructorView, teachingScopeOf, type Actor, type LocalDate, type TeachingScope } from '@buxa/domain';
 import type { ClassRepository } from './ClassRepository';
 
 /*
@@ -18,12 +18,20 @@ export interface InstructorScope {
   readonly teaching: TeachingScope;
 }
 
-/** The scope for this actor, or null when the actor is not in the instructor view (a viewer whose person is an instructor). */
-export async function instructorScopeOf(source: InstructorScopeSource, actor: Actor): Promise<InstructorScope | null> {
+/**
+ * The scope for this actor, or null when the actor is not in the instructor view (a viewer whose person is an instructor). `today` is
+ * the camp's local day: an assignment outside its window on that day (docs/ROLES.md, "Instructor access window") is not in the scope.
+ * Callers pass the day in; this function reads no clock.
+ */
+export async function instructorScopeOf(
+  source: InstructorScopeSource,
+  actor: Actor,
+  today: LocalDate,
+): Promise<InstructorScope | null> {
   if (!isInstructorView(actor)) {
     return null;
   }
-  const classIds = await source.assignedClassIds(actor.userId, actor.orgId, actor.userId);
+  const classIds = await source.assignedClassIds(actor.userId, actor.orgId, actor.userId, today);
   const camperIds = await source.camperIdsIn(actor.userId, actor.orgId, classIds);
   const days = await Promise.all(classIds.map(id => source.getClass(actor.userId, actor.orgId, id)));
   const teaching = teachingScopeOf(days.flatMap(day => (day ? [day] : [])));

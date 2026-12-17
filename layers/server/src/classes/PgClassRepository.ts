@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
-import { isUuid, type Actor, type DatesPlanClass } from '@buxa/domain';
+import { isInWindow, isUuid, type Actor, type DatesPlanClass, type LocalDate } from '@buxa/domain';
 import type {
   Class,
   Enrolment,
@@ -388,24 +388,34 @@ export class PgClassRepository implements ClassRepository {
     return withOrg(this.pool, actor.userId, actor.orgId, db => cancelInTransaction(db, actor, enrolmentId, note));
   }
 
-  assignedClassIds(userId: string, orgId: string, teacherId: string): Promise<string[]> {
+  assignedClassIds(userId: string, orgId: string, teacherId: string, today: LocalDate): Promise<string[]> {
     return withOrg(this.pool, userId, orgId, async db => {
       if (!isUuid(teacherId)) {
         return [];
       }
       // An instructor's classes are the classes its linked person (people.user_id) is an instructor of (migration 0051). The joins
       // check the instructor view (viewer access and the instructor person role, migration 0069), so anyone else has no classes here.
-      const { rows } = await db.query<{ class_meeting_id: string }>(
-        `SELECT si.class_meeting_id
+      // The window (migration 0032) is read here and checked by isInWindow, the same rule the in-memory repository uses.
+      const { rows } = await db.query<{
+        class_meeting_id: string;
+        starts_on: string | null;
+        ends_on: string | null;
+        weekdays: number[];
+      }>(
+        `SELECT si.class_meeting_id, si.starts_on::text AS starts_on, si.ends_on::text AS ends_on, c.weekdays::int[] AS weekdays
            FROM people p
            JOIN org_members m ON m.org_id = p.org_id AND m.user_id = p.user_id AND m.role = 'viewer'
            JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id AND r.role = 'instructor'
            JOIN session_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
+           JOIN class_meetings cm ON cm.org_id = si.org_id AND cm.id = si.class_meeting_id
+           JOIN classes c ON c.org_id = cm.org_id AND c.id = cm.class_id
           WHERE p.user_id = $1`,
         [teacherId],
       );
 
-      return rows.map(r => r.class_meeting_id);
+      return rows
+        .filter(r => isInWindow(today, { startsOn: r.starts_on, endsOn: r.ends_on }, r.weekdays))
+        .map(r => r.class_meeting_id);
     });
   }
 
