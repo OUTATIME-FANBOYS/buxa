@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Role } from '@buxa/domain';
-import { navGroupsFor, type NavViewer } from '../navItems';
+import type { MemberOption, Role } from '@buxa/domain';
+import { navGroupsFor, navViewerOf, type NavViewer } from '../navItems';
 
 /**
  * Characterization test: pins what the sidebar shows today for every access level and every teaching-view option set. It builds
@@ -15,18 +15,16 @@ const optionSets: readonly (readonly string[])[] = [
   ['instructor.check_in_out', 'projects.read'],
 ];
 
-const viewerFor = (role: Role | null, teaching: boolean, options: readonly string[] = []): NavViewer | null => {
-  if (role === null) {
-    return null;
-  }
-
-  return {
-    role,
-    teaching,
-    projectAccess: teaching && options.includes('projects.read'),
-    checkInAccess: teaching && options.includes('instructor.check_in_out'),
-  };
-};
+const viewerFor = (role: Role | null, teaching: boolean, options: readonly string[] = []): NavViewer | null =>
+  navViewerOf(
+    role === null
+      ? null
+      : {
+          role,
+          instructor: teaching,
+          options: options as readonly MemberOption[],
+        },
+  );
 
 const outline = (viewer: NavViewer | null) =>
   navGroupsFor(viewer).map(group => ({

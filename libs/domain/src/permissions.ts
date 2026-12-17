@@ -212,6 +212,14 @@ const INSTRUCTOR_VIEW_GRANTS: ReadonlySet<Action> = new Set(INSTRUCTOR_VIEW);
 export const grantsOf = (actor: Pick<Actor, 'role' | 'instructor'>): ReadonlySet<Action> =>
   isInstructorView(actor) ? INSTRUCTOR_VIEW_GRANTS : GRANTS[actor.role];
 
+/**
+ * Whether the actor holds an action at all: through the role's grants, or in the instructor view through an option. It ignores the
+ * archive, the class scope and the per-request rules, so it answers "should this be shown?". The server still checks each request.
+ */
+export const holdsAction = (actor: Pick<Actor, 'role' | 'instructor' | 'options'>, action: Action): boolean =>
+  grantsOf(actor).has(action) ||
+  (isInstructorView(actor) && (actor.options ?? []).some(option => OPTION_ACTION[option] === action));
+
 /** What may still be done in an archived camp: reading it, and the owner deleting it or unarchiving it. Everything else is refused. */
 const readOnlyWhileArchived = (action: Action): boolean =>
   action.endsWith(':read') ||

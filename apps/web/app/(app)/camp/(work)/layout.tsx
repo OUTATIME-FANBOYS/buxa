@@ -7,11 +7,8 @@ import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
-import {
-  checkInAccessOf,
-  instructorViewOf,
-  withMemberOptions,
-} from '@buxa/server/composers/shared/members/withMemberOptions';
+import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { navViewerOf } from '@buxa/shared';
 import { ROUTES } from '@/config/routes';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
@@ -25,11 +22,10 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
   // A teaching-view person without projects.read cannot load the boards. They go to My classes, the page for their own classes,
-  // instead of a board load that would fail. Project access also decides whether the sidebar shows the Work items.
+  // instead of a board load that would fail.
   const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
   const projectAccess = actor !== null && authorize(actor, 'tasks:read', { orgId: actor.orgId }).allow;
-  // The Students item needs check-in (the instructor.check_in_out option), read the same way as the server reads it.
-  const checkInAccess = checkInAccessOf(actor);
+  const navViewer = navViewerOf(actor);
   if (camp && !projectAccess) {
     redirect(ROUTES.myClasses);
   }
@@ -37,17 +33,13 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
   const archived = camp?.archived ?? false;
-  const teaching = await instructorViewOf(camp ? toActor(session, camp) : null);
   const notifications = await loadNotifications();
 
   return (
     // Keyed by camp: a camp switch keeps this layout mounted, so without a new key the board store would keep the old camp's boards.
     <WorkArea key={camp?.orgId ?? 'no-camp'} user={user} campRole={camp?.role ?? null} archived={archived}>
       <WorkFrame
-        role={camp?.role ?? null}
-        teaching={teaching}
-        projectAccess={projectAccess}
-        checkInAccess={checkInAccess}
+        navViewer={navViewer}
         archived={archived}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={

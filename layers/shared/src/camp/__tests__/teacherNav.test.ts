@@ -1,75 +1,79 @@
 import { describe, expect, it } from 'vitest';
+import type { MemberOption } from '@buxa/domain';
 import { ROUTES } from '../../config/routes';
-import { navGroupsFor } from '../navItems';
+import { navGroupsFor, navViewerOf } from '../navItems';
 
-/** The instructor view: a viewer whose person is an instructor. It sees its own class screens only. */
-const teaching = { role: 'viewer' as const, teaching: true };
+/** The instructor view: a viewer whose person is an instructor, with the given options. It sees its own class screens only. */
+const instructorWith = (options: readonly MemberOption[] = []) =>
+  navViewerOf({ role: 'viewer', instructor: true, options });
+
+const labelsOf = (viewer: ReturnType<typeof navViewerOf>) =>
+  navGroupsFor(viewer).flatMap(group => group.items.map(item => item.label));
 
 describe('instructor view sidebar', () => {
-  it('shows My classes and nothing else (owner decision P1: the teaching sidebar is My classes alone)', () => {
-    const groups = navGroupsFor(teaching);
-    const labels = groups.flatMap(g => g.items.map(i => i.label));
-    expect(labels).toEqual(['My classes']);
-    expect(groups.map(g => g.label)).toEqual(['Operations']);
+  it('shows My classes and nothing else (owner decision P1: the instructor sidebar is My classes alone)', () => {
+    const groups = navGroupsFor(instructorWith());
+    expect(labelsOf(instructorWith())).toEqual(['My classes']);
+    expect(groups.map(group => group.label)).toEqual(['Operations']);
   });
 
-  it('with project access (the projects.read option), adds the Work items and keeps every other teaching item hidden', () => {
-    const groups = navGroupsFor({ ...teaching, projectAccess: true });
-    const labels = groups.flatMap(g => g.items.map(i => i.label));
-    expect(labels).toEqual(['My classes', 'My tasks', 'Projects', 'Boards', 'Calendar']);
-    expect(groups.map(g => g.label)).toEqual(['Operations', 'Work']);
-    expect(labels).not.toContain('Admin');
-    expect(labels).not.toContain('Attendance');
+  it('with the projects.read option, adds the Work items and keeps every other instructor item hidden', () => {
+    const groups = navGroupsFor(instructorWith(['projects.read']));
+    expect(groups.flatMap(group => group.items.map(item => item.label))).toEqual([
+      'My classes',
+      'My tasks',
+      'Projects',
+      'Boards',
+      'Calendar',
+    ]);
+    expect(groups.map(group => group.label)).toEqual(['Operations', 'Work']);
+    expect(groups.map(group => group.label)).not.toContain('Admin');
+    expect(labelsOf(instructorWith(['projects.read']))).not.toContain('Attendance');
   });
 
-  it('a teacher without project access keeps the class-only sidebar even when the flag is false', () => {
-    const labels = navGroupsFor({ ...teaching, projectAccess: false }).flatMap(g => g.items.map(i => i.label));
-    expect(labels).toEqual(['My classes']);
+  it('an instructor without the projects.read option keeps the class-only sidebar', () => {
+    expect(labelsOf(instructorWith([]))).toEqual(['My classes']);
   });
 
-  it('project access does not change the sidebar of anyone who is not teaching', () => {
-    const plain = navGroupsFor({ role: 'viewer', teaching: false, projectAccess: false });
-    const withFlag = navGroupsFor({ role: 'viewer', teaching: false, projectAccess: true });
-    expect(withFlag).toEqual(plain);
+  it('the projects.read option does not change the sidebar of anyone who is not an instructor', () => {
+    const plain = navGroupsFor(navViewerOf({ role: 'viewer', instructor: false, options: [] }));
+    const withOption = navGroupsFor(navViewerOf({ role: 'viewer', instructor: false, options: ['projects.read'] }));
+    expect(withOption).toEqual(plain);
   });
 
   it('shows My classes only in the instructor view', () => {
     for (const role of ['owner', 'admin', 'staff', 'viewer'] as const) {
-      const labels = navGroupsFor({ role, teaching: false }).flatMap(g => g.items.map(i => i.label));
+      const labels = labelsOf(navViewerOf({ role, instructor: false }));
       expect(labels).not.toContain('My classes');
     }
-    expect(navGroupsFor(null).flatMap(g => g.items.map(i => i.label))).not.toContain('My classes');
+    expect(labelsOf(null)).not.toContain('My classes');
   });
 
   it('keeps the staff sidebar unchanged', () => {
-    const labels = navGroupsFor({ role: 'staff', teaching: false }).flatMap(g => g.items.map(i => i.label));
+    const labels = labelsOf(navViewerOf({ role: 'staff', instructor: false }));
     expect(labels).toContain('People');
     expect(labels).toContain('Attendance');
     expect(labels).toContain('My tasks');
   });
 
   it('a plain viewer (not an instructor) keeps the viewer sidebar, without My classes', () => {
-    const labels = navGroupsFor({ role: 'viewer', teaching: false }).flatMap(g => g.items.map(i => i.label));
+    const labels = labelsOf(navViewerOf({ role: 'viewer', instructor: false }));
     expect(labels).not.toContain('My classes');
     expect(labels).toContain('Sessions');
     expect(labels).toContain('My tasks');
   });
 
-  describe('Students (check-in)', () => {
-    const labelsOf = (viewer: Parameters<typeof navGroupsFor>[0]) =>
-      navGroupsFor(viewer).flatMap(g => g.items.map(i => i.label));
-
-    it('is shown to a teacher with check-in, after My classes, with Check-in beside it', () => {
-      expect(labelsOf({ ...teaching, checkInAccess: true })).toEqual(['My classes', 'Students', 'Check-in']);
+  describe('Students and Check-in', () => {
+    it('are shown to an instructor with check-in, after My classes', () => {
+      expect(labelsOf(instructorWith(['instructor.check_in_out']))).toEqual(['My classes', 'Students', 'Check-in']);
     });
 
-    it('is not shown to a teacher without check-in (no item, the page is not reachable from the sidebar)', () => {
-      expect(labelsOf({ ...teaching, checkInAccess: false })).toEqual(['My classes']);
-      expect(labelsOf(teaching)).toEqual(['My classes']);
+    it('are not shown to an instructor without check-in', () => {
+      expect(labelsOf(instructorWith([]))).toEqual(['My classes']);
     });
 
-    it('is shown with project access too, and the project items keep their own gate', () => {
-      expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: true })).toEqual([
+    it('are shown with project access too, and the project items keep their own permission', () => {
+      expect(labelsOf(instructorWith(['instructor.check_in_out', 'projects.read']))).toEqual([
         'My classes',
         'Students',
         'Check-in',
@@ -78,36 +82,34 @@ describe('instructor view sidebar', () => {
         'Boards',
         'Calendar',
       ]);
-      expect(labelsOf({ ...teaching, checkInAccess: true, projectAccess: false })).toEqual([
-        'My classes',
-        'Students',
-        'Check-in',
-      ]);
+      expect(labelsOf(instructorWith(['instructor.check_in_out']))).toEqual(['My classes', 'Students', 'Check-in']);
     });
 
-    it('shows Check-in flat, not indented under the hidden Attendance parent', () => {
-      const checkIn = navGroupsFor({ ...teaching, checkInAccess: true })
-        .flatMap(g => g.items)
-        .find(i => i.label === 'Check-in');
+    it('shows Check-in flat for an instructor, not indented under the hidden Attendance parent', () => {
+      const checkIn = navGroupsFor(instructorWith(['instructor.check_in_out']))
+        .flatMap(group => group.items)
+        .find(item => item.label === 'Check-in');
       expect(checkIn?.under).toBeUndefined();
     });
 
     it('keeps Check-in indented under Attendance for staff, who see Attendance', () => {
-      const checkIn = navGroupsFor({ role: 'staff', teaching: false })
-        .flatMap(g => g.items)
-        .find(i => i.label === 'Check-in');
+      const checkIn = navGroupsFor(navViewerOf({ role: 'staff', instructor: false }))
+        .flatMap(group => group.items)
+        .find(item => item.label === 'Check-in');
       expect(checkIn?.under).toBe(ROUTES.attendance);
     });
 
-    it('is never shown to a non-teacher, whatever the flag says (staff keep Attendance, not Students)', () => {
+    it('is never shown to a non-instructor, whatever their options (staff keep Attendance, not Students)', () => {
       for (const role of ['owner', 'admin', 'staff', 'viewer'] as const) {
-        expect(labelsOf({ role, teaching: false, checkInAccess: true })).not.toContain('Students');
+        expect(labelsOf(navViewerOf({ role, instructor: false, options: ['instructor.check_in_out'] }))).not.toContain(
+          'Students',
+        );
       }
       expect(labelsOf(null)).not.toContain('Students');
     });
 
-    it('a teacher never sees Reports or Help, even with check-in and project access', () => {
-      const labels = labelsOf({ ...teaching, checkInAccess: true, projectAccess: true });
+    it('an instructor never sees Reports, Help, Team access, People or Attendance, even with check-in and project access', () => {
+      const labels = labelsOf(instructorWith(['instructor.check_in_out', 'projects.read']));
       expect(labels).not.toContain('Reports');
       expect(labels).not.toContain('Help');
       expect(labels).not.toContain('Team access');

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ORG_ACCESS_KEYS, type Role } from '@buxa/domain';
+import { holdsAction, ORG_ACCESS_KEYS, type Role } from '@buxa/domain';
 import { ROUTES } from '../../config/routes';
-import { CAMP_NAV, CAMP_NAV_GROUPS, isActive, navFor, navGroupsFor, type NavGroup } from '../navItems';
-import { roleAllows } from '../abilities';
+import { CAMP_NAV, CAMP_NAV_GROUPS, isActive, navFor, navGroupsFor, navViewerOf, type NavGroup } from '../navItems';
 
 /** The sidebar viewer for an access level (no instructor view unless asked). */
-const viewer = (role: Role, teaching = false) => ({ role, teaching });
+const viewer = (role: Role, teaching = false) => navViewerOf({ role, instructor: teaching });
+/** Whether a sidebar item is shown to an access level, the way the server builds the viewer. */
+const shownTo = (role: Role, item: (typeof CAMP_NAV)[number]) =>
+  (item.portals ?? ['camp']).includes('camp') && (!item.requires || holdsAction({ role }, item.requires));
 const hrefs = (role: Role) => navFor(viewer(role)).map(item => item.href);
 const groupLabels = (groups: readonly NavGroup[]) => groups.map(group => group.label);
 
@@ -79,10 +81,7 @@ describe('navFor', () => {
     // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
     // Reports needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
-      const expected = CAMP_NAV.filter(
-        item =>
-          !item.teachingOnly && item.checkInAccess !== true && (!item.requires || roleAllows(role, item.requires)),
-      ).map(item => item.href);
+      const expected = CAMP_NAV.filter(item => shownTo(role, item)).map(item => item.href);
       expect(hrefs(role)).toEqual(expected);
     }
     expect(hrefs('staff')).not.toContain(ROUTES.reports);
@@ -90,13 +89,7 @@ describe('navFor', () => {
     expect(hrefs('owner')).toContain(ROUTES.reports);
     const attendance: string[] = [ROUTES.checkIn, ROUTES.onSite, ROUTES.attendance, ROUTES.registration];
     expect(hrefs('viewer')).toEqual(
-      CAMP_NAV.filter(
-        item =>
-          !item.teachingOnly &&
-          item.checkInAccess !== true &&
-          (!item.requires || roleAllows('viewer', item.requires)) &&
-          !attendance.includes(item.href),
-      ).map(item => item.href),
+      CAMP_NAV.filter(item => shownTo('viewer', item) && !attendance.includes(item.href)).map(item => item.href),
     );
   });
 
