@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /*
- * The staff board (docs/phases/06-staff-board.md), moved from the browser into the database. The shapes follow the browser's
+ * The staff board (docs/phases/05-staff-board.md), moved from the browser into the database. The shapes follow the browser's
  * types in layers/shared/src/kanban/types.ts, so the screens can read them with little change. Differences are noted on each
  * schema: a browser "project" is a board here, and the browser's per-task history and attachments are not in this slice.
  *
