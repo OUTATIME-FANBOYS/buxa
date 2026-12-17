@@ -20,3 +20,4 @@ export * from './gate';
 export * from './projects';
 export * from './summary';
 export * from './proposals';
+export * from './waivers';
