@@ -6,7 +6,9 @@ import {
   type Actor,
   type CampFacts,
   type HomeFacts,
+  type LandingFacts,
   type LandingTarget,
+  type OrgAccess,
   type SelectedCampFacts,
 } from '@buxa/domain';
 import { ROUTES } from '@buxa/shared/config/routes';
@@ -58,6 +60,28 @@ export async function homeFactsFor(session: Session): Promise<HomeFacts> {
   return { camps, guardian };
 }
 
+/** Everything the landing decision reads for one signed-in person, and the actor for their selected camp (null with no camp). */
+export interface LandingContext {
+  facts: LandingFacts;
+  /** The person's access in the selected camp, or null with no camp. */
+  access: OrgAccess | null;
+  actor: Actor | null;
+}
+
+/** Loads the landing facts for a signed-in person. One place reads them; landingPath and getHomeData both use it. */
+export async function landingContext(session: Session): Promise<LandingContext> {
+  const home = resolveHome(await homeFactsFor(session));
+  const camp = await getCurrentCamp(session);
+  const actor = camp === null ? null : await withMemberOptions(toActor(session, camp));
+  const selectedCamp = actor === null ? null : selectedCampFacts(actor);
+
+  return {
+    facts: { home, parentPortalOn: getRuntime().config.parentPortal, selectedCamp },
+    access: camp === null ? null : camp.role,
+    actor,
+  };
+}
+
 /**
  * The page a signed-in person lands on: their home. Sign-in and the camp home both call this, so there is one place that decides.
  * With no session it is the camp home, the page the signed-out path always used.
@@ -69,9 +93,6 @@ export async function landingPath(session: Session | null): Promise<string> {
   if (!session) {
     return ROUTES.camp;
   }
-  const home = resolveHome(await homeFactsFor(session));
-  const camp = await getCurrentCamp(session);
-  const selectedCamp = camp === null ? null : selectedCampFacts(await withMemberOptions(toActor(session, camp)));
 
-  return pathFor(landingFor({ home, parentPortalOn: getRuntime().config.parentPortal, selectedCamp }));
+  return pathFor(landingFor((await landingContext(session)).facts));
 }

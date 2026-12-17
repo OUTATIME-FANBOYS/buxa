@@ -1,0 +1,131 @@
+/**
+ * The data each home screen renders. One discriminated union keyed by `kind`. The server (getHomeData) builds the variant for the
+ * person's landing; the client does no filtering.
+ *
+ * A field is null when the viewer may not see it. A list is an empty array when the viewer may see it and there is nothing to show.
+ * The UI removes a card whose data is null or empty; it never shows a card with nothing in it. Each field comes from the same
+ * permission layer as the page it links to, so a number here always matches the list behind it.
+ *
+ * Times and days are camp-local: the server converts once (see layers/server/src/shared/campDay.ts). Dates are `YYYY-MM-DD`.
+ */
+
+import type { CheckInsByDay } from '../camp/campHomeTypes';
+import type { HomeKind } from '@buxa/domain';
+
+export type { HomeKind };
+
+/** The camp a home is for, and the day it is for. */
+export interface HomeCamp {
+  campId: string;
+  name: string;
+  /** The camp's own IANA zone. Every time on the screen is shown in it. */
+  timeZone: string;
+  /** Today's camp-local day, `YYYY-MM-DD`. */
+  today: string;
+}
+
+/** One class as a home screen lists it. `startsAt` is an instant (ISO); show it in `HomeCamp.timeZone`. */
+export interface HomeClass {
+  id: string;
+  className: string;
+  startsAt: string;
+  location: string;
+}
+
+/** People on site and checked in today. Each is null when the viewer may not read attendance. */
+export interface TodayAtCamp {
+  onSite: number | null;
+  checkedInToday: number | null;
+}
+
+/**
+ * One task as a home screen shows it. A restricted task (it names a child and the viewer may not see child details) has `title`
+ * null and `restricted` true. Status, due date and assignee are kept. The title never reaches the client for a restricted task.
+ */
+export interface HomeTask {
+  id: string;
+  boardId: string;
+  boardName: string;
+  title: string | null;
+  restricted: boolean;
+  /** `YYYY-MM-DD`, or null. */
+  due: string | null;
+  assigneeId: string | null;
+  overdue: boolean;
+  dueSoon: boolean;
+}
+
+/**
+ * The tasks card. Built from the same visible set as the rows, so a count always equals the list its link opens.
+ * `open` counts open tasks; `overdue` and `dueSoon` are subsets of it. `rows` is capped by the builder (overdue first).
+ */
+export interface TaskSummary {
+  open: number;
+  overdue: number;
+  dueSoon: number;
+  rows: HomeTask[];
+}
+
+/** The admin home: the camp at a glance, with the same permission layer as the camp pages. */
+export interface AdminHome {
+  kind: 'admin';
+  firstName: string;
+  camp: HomeCamp;
+  /** Null when the viewer may read neither attendance nor people. */
+  today: TodayAtCamp | null;
+  /** Null when the viewer may not read classes. Empty when there are none. */
+  upcomingClasses: HomeClass[] | null;
+  /** Null when the viewer may not read attendance. */
+  checkInsByDay: CheckInsByDay | null;
+  /** Null when the viewer may not read tasks (tasks:read). */
+  tasks: TaskSummary | null;
+}
+
+/** The teacher home. No camp-wide numbers: only the teacher's own classes and, when granted, their tasks and check-in. */
+export interface TeacherHome {
+  kind: 'teacher';
+  firstName: string;
+  camp: HomeCamp;
+  /** The assigned classes meeting today, earliest first. Null when the viewer may not read classes. */
+  todayClasses: HomeClass[] | null;
+  /** The next assigned class after today, when there is one. Used for "No class today. Next: ...". */
+  nextClass: HomeClass | null;
+  /** Assigned classes over the next seven camp-local days, today included. Null when the viewer may not read classes. */
+  thisWeek: HomeClass[] | null;
+  /** True when the viewer may record attendance (instructor.check_in_out or a higher role). The check-in card shows only then. */
+  canCheckIn: boolean;
+  /** Null when the viewer has no board access (tasks:read). The tasks card and the "My tasks" link are removed then. */
+  tasks: TaskSummary | null;
+}
+
+/** One child in a family's area, with the child's schedule for the next seven camp-local days. */
+export interface ParentChild {
+  id: string;
+  givenName: string;
+  familyName: string;
+  campId: string;
+  campName: string;
+  timeZone: string;
+  /** The child's classes over the next seven camp-local days, today included. */
+  thisWeek: HomeClass[];
+}
+
+/** The family home. It shows only the viewer's own children; it has no task data. */
+export interface ParentHome {
+  kind: 'parent';
+  firstName: string;
+  children: ParentChild[];
+}
+
+/** The plain camp home: a viewer who is not staff and not an instructor. It shows today at camp and the upcoming classes. */
+export interface CampHomeData {
+  kind: 'camp';
+  firstName: string;
+  camp: HomeCamp;
+  /** Null when the viewer may read neither attendance nor people. */
+  today: TodayAtCamp | null;
+  /** Null when the viewer may not read classes. */
+  upcomingClasses: HomeClass[] | null;
+}
+
+export type HomeData = AdminHome | TeacherHome | ParentHome | CampHomeData;
