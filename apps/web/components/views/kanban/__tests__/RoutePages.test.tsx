@@ -35,28 +35,23 @@ describe('kanban route pages', () => {
     };
   });
 
-  it('the home page renders the dashboard for the camp', () => {
+  it('the home page renders the plain camp home for a viewer', () => {
     const home = renderToStaticMarkup(
       <UiProvider Dialog={ConfirmDialog}>
         <HomePage
-          camp={{
-            campId: 'o1',
-            name: 'Lake Camp',
+          data={{
+            kind: 'camp',
             firstName: 'Priya',
-            canRename: false,
-            people: 1,
-            onSite: 0,
-            checkedInToday: 0,
-            validMemberships: 1,
-            upcomingSessions: [],
-            checkInsByDay: null,
-            onSiteByAge: null,
-            membershipStatus: null,
+            camp: { campId: 'o1', name: 'Lake Camp', timeZone: 'UTC', today: '2027-01-04' },
+            today: { onSite: 0, checkedInToday: 0 },
+            upcomingClasses: [],
           }}
         />
       </UiProvider>,
     );
-    expect(home).toContain('On site now');
+    expect(home).toContain('Today at camp');
+    expect(home).toContain('No upcoming classes are scheduled.');
+    expect(home).not.toContain('Needs attention');
     expect(home).not.toContain('No workspace');
   });
 

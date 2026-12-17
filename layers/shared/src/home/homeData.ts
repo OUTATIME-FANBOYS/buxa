@@ -66,19 +66,79 @@ export interface TaskSummary {
   rows: HomeTask[];
 }
 
+/** One row of the admin Needs attention card. `action` is the button's words; `href` is the page that fixes the item. */
+export interface AttentionItem {
+  id: string;
+  kind: 'staffing' | 'placement' | 'waitlist' | 'task';
+  title: string;
+  subtitle: string;
+  action: string;
+  href: string;
+}
+
+/** Needs attention: `total` is every item, `items` the first few in card order. The card is removed when `total` is 0. */
+export interface NeedsAttention {
+  total: number;
+  items: AttentionItem[];
+}
+
+/** The session the admin home reads for session health: the first live session that has not ended. */
+export interface SessionHealth {
+  sessionId: string;
+  name: string;
+  href: string;
+  /** Places over the session's series (each series counted once). */
+  places: number;
+  /** Places taken by enrolled campers over the same series. */
+  filled: number;
+  waitlisted: number;
+  /** Campers not placed in a group. Null when the viewer may not place campers. */
+  unplaced: number | null;
+}
+
+/** An upcoming class as the admin home lists it. `day` and `time` are already in camp time (for example "Tue 5 Jan", "10:25–16:25"). */
+export interface AdminClass {
+  id: string;
+  className: string;
+  day: string;
+  time: string;
+  location: string;
+}
+
+/** Staff on site, and how many staff the camp has. Null when the viewer may not read attendance or people. */
+export interface StaffOnSite {
+  onSite: number;
+  total: number;
+}
+
+/** The admin tasks card: the open tasks the viewer may see, by status, and the same summary the card's rows come from. */
+export interface AdminTasks extends TaskSummary {
+  /** Visible open tasks whose column is "open" (To do) and "active" (In progress). */
+  toDo: number;
+  inProgress: number;
+}
+
 /** The admin home: the camp at a glance, with the same permission layer as the camp pages. */
 export interface AdminHome {
   kind: 'admin';
   firstName: string;
   camp: HomeCamp;
+  /** Null when the viewer may not read the items behind any row. Removed when `total` is 0. */
+  attention: NeedsAttention | null;
   /** Null when the viewer may read neither attendance nor people. */
   today: TodayAtCamp | null;
+  /** Classes whose time covers now, across live sessions. Null when the viewer may not read classes. */
+  classesRunning: number | null;
+  /** Null when the viewer may not read attendance or people. */
+  staffOnSite: StaffOnSite | null;
+  /** Null when the viewer has no live session to show. */
+  sessionHealth: SessionHealth | null;
   /** Null when the viewer may not read classes. Empty when there are none. */
-  upcomingClasses: HomeClass[] | null;
+  upcomingClasses: AdminClass[] | null;
   /** Null when the viewer may not read attendance. */
   checkInsByDay: CheckInsByDay | null;
   /** Null when the viewer may not read tasks (tasks:read). */
-  tasks: TaskSummary | null;
+  tasks: AdminTasks | null;
 }
 
 /** The roster numbers for one class: how many campers, and their youngest and oldest ages. Names are not in this shape. */

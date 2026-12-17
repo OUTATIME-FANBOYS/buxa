@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { NewCampForm } from '@/components/components/camp';
 import { HomePage } from '@/components/views/kanban';
-import { loadHomeCamp } from '@/components/views/kanban';
+import { loadHomeData } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession } from '@buxa/server/shared/session/index';
 import { landingPath } from '@buxa/server/composers/shared/home/landingPath';
 import { ROUTES } from '@/config/routes';
@@ -24,5 +24,10 @@ export default async function Page() {
     return <NewCampForm first />;
   }
 
-  return <HomePage camp={await loadHomeCamp()} />;
+  const data = await loadHomeData(session);
+  if (data === null) {
+    return <NewCampForm first />;
+  }
+
+  return <HomePage data={data} />;
 }
