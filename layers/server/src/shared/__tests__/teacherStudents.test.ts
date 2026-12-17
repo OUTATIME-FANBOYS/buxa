@@ -23,7 +23,11 @@ async function build() {
   const teacher = withCheckIn(camp.actor('teacher'));
   const plainTeacher = camp.actor('teacher');
   const staff = camp.actor('staff');
-  const classes = createClassService({ repo: camp.repos.classes, timezoneOf: () => Promise.resolve('UTC') });
+  const classes = createClassService({
+    repo: camp.repos.classes,
+    timezoneOf: () => Promise.resolve('UTC'),
+    clock: camp.clock,
+  });
 
   const adult = (givenName: string) =>
     camp.people.create(admin, {

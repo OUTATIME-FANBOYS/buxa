@@ -14,3 +14,4 @@ export * from './location';
 export * from './sessionDateFlags';
 export * from './series';
 export * from './teaching';
+export * from './assignmentWindow';

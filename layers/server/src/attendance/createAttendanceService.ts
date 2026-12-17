@@ -9,6 +9,7 @@ import {
 import {
   can,
   decideCheckIn,
+  isInstructorView,
   decideCheckOut,
   decideVisitCorrection,
   isMinor,
@@ -48,6 +49,12 @@ const LATEST = '9999-12-31T23:59:59.999Z';
 
 export function createAttendanceService(deps: AttendanceServiceDeps): AttendanceService {
   const { attendance, classes, groups, people, memberships, orgs, clock } = deps;
+
+  // The instructor scope for this request, with the camp's local day (an assignment outside its window does not count).
+  const scopeOf = async (actor: Actor) =>
+    isInstructorView(actor)
+      ? instructorScopeOf(classes, actor, toLocalDate(clock(), await campZone(orgs, actor)))
+      : null;
 
   /**
    * The session a check-in names, or null for a camp-day visit. A named session must be one of the camp's. When the camp has a
@@ -116,7 +123,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
 
   return {
     async checkInSessions(actor) {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: scope === null ? undefined : true });
       const timeZone = await campZone(orgs, actor);
 
@@ -124,7 +131,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async checkIn(actor, input: CheckInInput): Promise<CheckInResult> {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: assignedTo(scope, input.personId) });
       const orgId = actor.orgId;
       const person = await people.get(actor.userId, orgId, input.personId);
@@ -188,7 +195,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async checkOut(actor, input: CheckOutInput): Promise<CheckOutResult> {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:record', { assignedToClass: assignedTo(scope, input.personId) });
       const orgId = actor.orgId;
       const person = await people.get(actor.userId, orgId, input.personId);
@@ -279,7 +286,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async onSite(actor): Promise<OnSiteEntry[]> {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
       const orgId = actor.orgId;
       const records = inScope(scope, await attendance.onSite(actor.userId, orgId));
@@ -325,7 +332,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async log(actor, filter) {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
       const records = inScope(scope, await recordsFor(actor, filter, await campZone(orgs, actor)));
 
@@ -333,7 +340,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async filterChoices(actor) {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
       const options = await attendance.filterOptions(actor.userId, actor.orgId);
       if (scope !== null) {
@@ -351,7 +358,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     },
 
     async history(actor, personId) {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'attendance:read', { assignedToClass: assignedTo(scope, personId) });
       const orgId = actor.orgId;
       if (!(await people.get(actor.userId, orgId, personId))) {

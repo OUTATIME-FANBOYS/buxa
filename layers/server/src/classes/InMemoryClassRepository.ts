@@ -63,7 +63,7 @@ import {
   SessionPublishBlockedError,
   refusalError,
 } from './errors';
-import { settle } from '@buxa/domain';
+import { isInWindow, isoWeekday, settle, toLocalDate, type AssignmentWindow } from '@buxa/domain';
 
 /** A session (the parent): a date range. Dates are null until a class gives it one. */
 interface StoredSession {
@@ -159,6 +159,7 @@ export class InMemoryClassRepository implements ClassRepository {
   private readonly householdOf = new Map<string, string>();
   private readonly seatHolds: StoredSeatHold[] = [];
   private readonly series = new Map<string, StoredSeries>();
+  private readonly assignmentWindows = new Map<string, AssignmentWindow>();
   /** Camp id to the user ids that hold the teacher role there. */
   private readonly teacherUsers = new Map<string, Set<string>>();
   /** Person id to the login (user id) linked to that person (people.user_id, migration 0051). */
@@ -179,6 +180,11 @@ export class InMemoryClassRepository implements ClassRepository {
   /** Test setup: the person is the login's roster person (as the invite accept links them). A teacher sees the classes it instructs. */
   linkPersonToLogin(personId: string, userId: string): void {
     this.loginOf.set(personId, userId);
+  }
+
+  /** Test setup: an instructor's own dates for a class (session_instructors, migration 0032). Unset means no limit on either side. */
+  seedAssignmentWindow(classId: string, personId: string, window: AssignmentWindow): void {
+    this.assignmentWindows.set(`${classId}|${personId}`, window);
   }
 
   /** Test setup: a person's household, as household_members would link them. Used for the waitlist's family name. */
@@ -718,14 +724,15 @@ export class InMemoryClassRepository implements ClassRepository {
         throw new SessionNotFoundError();
       }
       this.requireInstructorsInCamp(actor.orgId, input.instructorIds);
-      // A day written on its own gets a series of its own, as the database trigger does (migration 0060).
+      // A day written on its own gets a series of its own, as the database trigger does (migration 0060): its working day is the
+      // camp's local weekday of the day it runs.
       const seriesId = randomUUID();
       this.series.set(seriesId, {
         id: seriesId,
         orgId: actor.orgId,
         sessionId,
         ...input,
-        weekdays: [],
+        weekdays: [isoWeekday(toLocalDate(new Date(input.startsAt), this.timeZone))],
         seriesStartsAt: input.startsAt,
         seriesEndsAt: input.endsAt,
       });
@@ -957,13 +964,27 @@ export class InMemoryClassRepository implements ClassRepository {
     this.teacherUsers.set(orgId, set);
   }
 
-  assignedClassIds(userId: string, orgId: string, teacherId: string): Promise<string[]> {
+  assignedClassIds(userId: string, orgId: string, teacherId: string, today: LocalDate): Promise<string[]> {
     if (!this.teacherUsers.get(orgId)?.has(teacherId)) {
       return Promise.resolve([]);
     }
-    // As in Postgres: a class is the teacher's when one of its instructors is the person linked to the teacher's login.
+    // As in Postgres: a class is the teacher's when one of its instructors is the person linked to the teacher's login, and the
+    // assignment is inside its window on `today` (the same isInWindow rule).
     const ids = [...this.classes.values()]
-      .filter(c => c.orgId === orgId && c.instructorIds.some(personId => this.loginOf.get(personId) === teacherId))
+      .filter(c => c.orgId === orgId)
+      .filter(c => {
+        const weekdays = this.series.get(c.seriesId)?.weekdays ?? [];
+
+        return c.instructorIds.some(
+          personId =>
+            this.loginOf.get(personId) === teacherId &&
+            isInWindow(
+              today,
+              this.assignmentWindows.get(`${c.id}|${personId}`) ?? { startsOn: null, endsOn: null },
+              weekdays,
+            ),
+        );
+      })
       .map(c => c.id);
 
     return Promise.resolve(ids);

@@ -12,7 +12,11 @@ async function build() {
   const camp = await createCamp('UTC', '2027-07-10T09:00:00Z');
   const admin = camp.actor('admin');
   const teacher = camp.actor('teacher');
-  const classes = createClassService({ repo: camp.repos.classes, timezoneOf: () => Promise.resolve('UTC') });
+  const classes = createClassService({
+    repo: camp.repos.classes,
+    timezoneOf: () => Promise.resolve('UTC'),
+    clock: camp.clock,
+  });
   const session = await classes.createSession(admin, JULY_SESSION);
   if (!session.ok) {
     throw new Error('session');

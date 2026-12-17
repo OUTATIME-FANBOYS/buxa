@@ -23,6 +23,8 @@ import type { InMemoryClassRepository } from '../../classes/InMemoryClassReposit
  */
 export interface Camp {
   repos: Repositories;
+  /** The camp's clock (the same one the services read); move it with `at`. */
+  clock: Clock;
   store: InMemoryStore;
   orgId: string;
   people: ReturnType<typeof createPeopleService>;
@@ -65,6 +67,7 @@ export async function createCamp(timeZone = 'UTC', start = '2027-07-10T12:00:00Z
   return {
     repos,
     store,
+    clock,
     orgId: org.id,
     people: createPeopleService({
       people: repos.people,
