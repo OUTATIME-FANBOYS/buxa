@@ -212,6 +212,12 @@ export default async function Page({
             ))}
           </section>
 
+          <section className="panel" aria-labelledby="waivers">
+            <h2 id="waivers">Waivers</h2>
+            {/* Status only. Waivers are signed in a separate flow, so this page links to nothing and shows no signature. */}
+            <p className="muted">Waiver status is not shown yet.</p>
+          </section>
+
           <section className="panel" aria-labelledby="attendance">
             <h2 id="attendance">Attendance and check-ins</h2>
             {checkIns.length === 0 ? <p className="muted">No check-ins yet.</p> : null}
@@ -222,7 +228,6 @@ export default async function Page({
               {checkIns.map(c => (
                 <li key={c.checkedInAt}>
                   <span>{`${dayLabel(c.checkedInAt, zone)}, in ${dateTime(c.checkedInAt)}${c.checkedOutAt ? `, out ${dateTime(c.checkedOutAt)}` : ''}`}</span>
-                  <span className="muted">{c.method}</span>
                 </li>
               ))}
             </ul>

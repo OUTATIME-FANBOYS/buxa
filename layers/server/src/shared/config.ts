@@ -25,6 +25,9 @@ const schema = z
     // Signs the camp assistant's page cursors (HMAC). Shared by every instance, or a page link from one instance fails on another.
     // Unset, the assistant issues no next-page cursors and refuses any it is given.
     ASSISTANT_CURSOR_KEY: z.string().min(32, 'must be at least 32 characters').optional(),
+    // Turns on the parent portal (the guardian's area under /parent). Off unless 1. Off, every /parent route answers not found.
+    // Turn it on only after the security review (docs/security.md) and the privacy review pass.
+    PARENT_PORTAL: z.enum(['0', '1']).default('0'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.NEXT_PUBLIC_SUPABASE_URL) {
@@ -54,6 +57,8 @@ export interface Config {
   assistantChildData: boolean;
   /** Signs the assistant's page cursors, if one is set. Never sent to a browser. */
   assistantCursorKey?: string;
+  /** True only when PARENT_PORTAL is 1. Off by default in every environment; off, the /parent routes answer not found. */
+  parentPortal: boolean;
 }
 
 /** Reads and validates the environment once, so a bad deploy fails immediately and says why. Secrets are never echoed back. */
@@ -85,5 +90,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     gatePepper: e.GATE_PEPPER,
     assistantChildData: e.ASSISTANT_CHILD_DATA === '1',
     assistantCursorKey: e.ASSISTANT_CURSOR_KEY,
+    parentPortal: e.PARENT_PORTAL === '1',
   };
 }

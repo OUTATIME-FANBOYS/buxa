@@ -7,11 +7,11 @@ describe('smoke-routes route discovery', () => {
     const pages = routes.filter(r => r.type === 'PAGE');
     const apis = routes.filter(r => r.type === 'API');
 
-    // 17 API routes: the attendance CSV export and the guardian calendar download. 47 pages: Phase 5's 44 (with the placement
-    // board), /parent/schedule and /parent/attendance, and the teacher's /camp/students page.
-    expect(pages).toHaveLength(47);
+    // 17 API routes: the attendance CSV export and the guardian calendar download. 48 pages: Phase 5's 44 (with the placement
+    // board), /parent/schedule and /parent/attendance, the teacher's /camp/students page, and the guardian's /parent/contact page.
+    expect(pages).toHaveLength(48);
     expect(apis).toHaveLength(17);
-    expect(routes).toHaveLength(64);
+    expect(routes).toHaveLength(65);
   });
 
   it('generates valid URLs for dynamic route parameters', () => {

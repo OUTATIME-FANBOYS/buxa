@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { notFound } from 'next/navigation';
 import { AccountMenu, HeaderTools, Shell } from '@/components/components/camp';
 import { AppShellProviders } from '@/components/components';
 import { ROUTES } from '@/config/routes';
@@ -13,6 +14,10 @@ import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
  * to sign in). A signed-in person with no guardian link still gets the shell; their pages show the empty state.
  */
 export default async function ParentLayout({ children }: { children: ReactNode }) {
+  // The portal is behind PARENT_PORTAL (config, off by default): off, every /parent route is not found.
+  if (!getRuntime().config.parentPortal) {
+    notFound();
+  }
   const session = await getOptionalSession();
   if (!session) {
     return <AppShellProviders>{children}</AppShellProviders>;

@@ -52,6 +52,7 @@ export const ROUTES = {
   parent: '/parent',
   parentSchedule: '/parent/schedule',
   parentAttendance: '/parent/attendance',
+  parentContact: '/parent/contact',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
