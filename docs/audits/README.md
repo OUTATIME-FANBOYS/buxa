@@ -2,6 +2,18 @@
 
 Periodic reviews of the codebase live in this folder, each with its findings and the decisions taken on them.
 
+## Audits
+
+| Date       | Audit                                                                                            | State                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| 2026-12-17 | [Server-side permission checks](2026-12-17-roles-server-checks.md)                               | Current. A first pass, with items still not verified        |
+| 2026-12-15 | [Architecture and database, with recommendations](2026-12-15-architecture-and-database-audit.md) | Current. Closes Phase 5 and re-checks the November findings |
+| 2026-11-19 | [Architecture review](history/2026-11-19-architecture-review.html)                               | History                                                     |
+| 2026-11-18 | [Principal engineering audit](history/2026-11-18-principal-audit.md)                             | History                                                     |
+| 2026-11-16 | [Security and code audit](history/2026-11-16-security-and-code-audit.md)                         | History. Still cited by the phase 8 go-live gate            |
+
+## How an audit is run
+
 **When:** after each phase is complete. Each phase closes with its own audit, so problems are caught while they are still small.
 
 **Goal:** a comprehensive architectural and code quality review, approached as a principal engineer would. Identify overengineering, unnecessary complexity, and opportunities to improve maintainability, performance and resource use, without compromising existing functionality.
