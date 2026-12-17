@@ -10,5 +10,6 @@ export * from './NeedsAttentionCard';
 export * from './SessionHealthCard';
 export * from './TasksCard';
 export * from './TodayCard';
+export * from './TodayStats';
 export * from './UpcomingClassesCard';
 export * from './campDate';

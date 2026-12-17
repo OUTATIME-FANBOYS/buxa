@@ -59,7 +59,7 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
           />
         </div>
       )}
-      <ul className="home-task-list">
+      <ul className="buxa:m-0 buxa:grid buxa:list-none buxa:gap-2 buxa:p-0">
         {tasks.rows.map(task => {
           const due = dueTag(task, today);
 

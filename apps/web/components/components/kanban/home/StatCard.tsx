@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pill } from '@/components/elements';
 import { Icon } from '@/components/atoms';
 import { type Tone } from '@buxa/shared';
@@ -14,10 +15,12 @@ interface StatCardProps {
   change?: { text: string; tone: Tone } | null;
   /** The series behind the number, drawn as a small smooth line on the right. Only given when the app has the data for it. */
   spark?: { values: number[]; ariaLabel: string };
+  /** A small visual beside the number, such as a ring. Only given when the card has one. */
+  figure?: ReactNode;
 }
 
 /** One number in a stats row, in one palette tone. */
-export function StatCard({ label, value, note, tone = 'neutral', icon, strong, change, spark }: StatCardProps) {
+export function StatCard({ label, value, note, tone = 'neutral', icon, strong, change, spark, figure }: StatCardProps) {
   return (
     <div className={`stat tone-${tone} ${strong ? 'stat-strong' : ''} ${spark ? 'has-spark' : ''}`}>
       <span className="stat-top">
@@ -34,7 +37,14 @@ export function StatCard({ label, value, note, tone = 'neutral', icon, strong, c
           )
         )}
       </span>
-      <span className="stat-num">{value}</span>
+      {figure ? (
+        <span className="buxa:flex buxa:items-end buxa:justify-between buxa:gap-3">
+          <span className="stat-num">{value}</span>
+          {figure}
+        </span>
+      ) : (
+        <span className="stat-num">{value}</span>
+      )}
       {spark && (
         <span className="stat-spark">
           <Sparkline values={spark.values} ariaLabel={spark.ariaLabel} tone={tone} />

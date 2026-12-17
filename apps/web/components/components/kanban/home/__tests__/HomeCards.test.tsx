@@ -62,6 +62,24 @@ describe('NeedsAttentionCard', () => {
     expect(html).toContain('2 items');
   });
 
+  it('draws each tag as liquid glass, and gives placement and task different tones', () => {
+    const placementAndTask: NeedsAttention = {
+      total: 2,
+      items: [
+        { ...attention.items[0], id: 'placement:p1', kind: 'placement', title: 'Ana waits for a place' },
+        { ...attention.items[1], id: 'task:t2', kind: 'task' },
+      ],
+    };
+    const html = renderToStaticMarkup(<NeedsAttentionCard attention={placementAndTask} />);
+    const placement = html.match(/<span class="([^"]*)"[^>]*>(?:(?!<\/span>).)*Placement/s)?.[1] ?? '';
+    const task = html.match(/<span class="([^"]*)"[^>]*>(?:(?!<\/span>).)*Task<\/span>/s)?.[1] ?? '';
+    expect(placement).toContain('tone-info');
+    expect(task).toContain('tone-warn');
+    expect(placement).not.toBe(task);
+    expect(placement).toContain('backdrop-blur');
+    expect(task).toContain('backdrop-blur');
+  });
+
   it('says See all with the full total when the card is capped', () => {
     const html = renderToStaticMarkup(<NeedsAttentionCard attention={{ ...attention, total: 7 }} />);
     expect(html).toContain('See all 7 items');
@@ -133,6 +151,15 @@ describe('TasksCard', () => {
     expect(html).toContain('In progress · 1');
     expect(html).toContain('See all 3 tasks');
     expect(html).toContain('href="/camp/boards"');
+  });
+
+  it('each task is its own bordered row card, in a list with a gap and no dividers', () => {
+    const html = renderToStaticMarkup(<TasksCard tasks={tasks} today={TODAY} />);
+    expect(
+      html.match(/<li class="[^"]*buxa:rounded-\[var\(--r-2\)\][^"]*buxa:border-\[var\(--line\)\][^"]*">/g),
+    ).toHaveLength(3);
+    expect(html).toMatch(/<ul class="[^"]*buxa:gap-2[^"]*">/);
+    expect(html).not.toContain('home-task-list');
   });
 
   it('due tags are in words with the day count, and a restricted task shows no title', () => {
