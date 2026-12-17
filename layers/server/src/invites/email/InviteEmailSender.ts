@@ -13,7 +13,10 @@
 export interface InviteEmail {
   to: string;
   subject: string;
+  /** The plain-text part. */
   text: string;
+  /** The HTML part, built from the shared email template (layers/server/src/email). */
+  html: string;
 }
 
 export interface InviteEmailSender {
@@ -55,6 +58,7 @@ export function createResendInviteEmailSender(
           to: [email.to],
           subject: email.subject,
           text: email.text,
+          html: email.html,
         }),
       });
       if (!response.ok) {

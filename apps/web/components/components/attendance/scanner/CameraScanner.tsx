@@ -177,8 +177,8 @@ export const CameraScanner = forwardRef<CameraScannerHandle, CameraScannerProps>
             <strong>{phase === 'denied' ? 'Camera access is blocked.' : 'The camera could not start.'}</strong>
             <span>
               {phase === 'denied'
-                ? 'Allow the camera for this site in your browser settings, then try again. Or cancel and find the name on the page.'
-                : 'Try again, or cancel and find the name on the page.'}
+                ? 'Allow the camera for this site, then try again. On an iPhone: Settings, Safari, Camera, and choose Allow. On Android Chrome: tap the lock icon in the address bar, then Permissions, then Camera, and choose Allow. Or cancel and find the name on the page.'
+                : 'Try again. If another app is using the camera, close it first. Or cancel and find the name on the page.'}
             </span>
           </p>
           <Button variant="primary" type="button" onClick={start}>
