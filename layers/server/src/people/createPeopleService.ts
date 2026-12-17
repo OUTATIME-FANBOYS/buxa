@@ -115,6 +115,18 @@ const requireRelationship = (relationship: string | undefined): string => {
   return relationship;
 };
 
+/** What a guardian is recorded as when they join a household: their own name, so the form asks nothing. Shown as "Guardian" anyway. */
+const GUARDIAN_RELATIONSHIP = 'Guardian';
+
+/**
+ * The relationship stored when a person joins a household on creation. A parent or guardian is the household's head, so no relationship
+ * is needed and the form does not ask for one. Anyone else (a camper) must say how they are related.
+ */
+const creationRelationshipOf = (relationship: string | undefined, isGuardian: boolean): string =>
+  isGuardian && (relationship === undefined || relationship.trim() === '')
+    ? GUARDIAN_RELATIONSHIP
+    : requireRelationship(relationship);
+
 /**
  * Whether the actor sees custody information: memberships, guardian and pick-up flags, badge status. Staff and above only, the
  * same line as people:read_contact. Viewers get names and roles.
@@ -267,7 +279,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
       return {
         householdId: input.householdId,
-        relationship: requireRelationship(input.relationship),
+        relationship: creationRelationshipOf(input.relationship, isGuardian),
         isGuardian,
         canPickup: false,
       };
@@ -279,7 +291,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
       return {
         newHouseholdName: input.newHouseholdName,
-        relationship: requireRelationship(input.relationship),
+        relationship: creationRelationshipOf(input.relationship, isGuardian),
         isGuardian,
         canPickup: false,
       };
