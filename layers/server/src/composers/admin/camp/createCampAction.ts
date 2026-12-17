@@ -7,9 +7,10 @@ import { ROUTES } from '@buxa/shared/config/routes';
 import type { ActionState } from '@buxa/shared';
 import { getRuntime } from '../../../shared/runtime';
 import { RATE_RULES, enforceRateLimit } from '../../../shared/rateLimit/limiter';
-import { rememberCamp, requireSession } from '../../../shared/session';
+import { getCurrentCamp, rememberCamp, requireSession } from '../../../shared/session';
 import { expectedCampFailure } from './failures';
-import { parseInput, text } from '@buxa/shared';
+import { canCreateCamp } from '@buxa/domain';
+import { failure, parseInput, text } from '@buxa/shared';
 
 /**
  * Start a camp; the signed-in person becomes its owner and lands on it. The camp's zone is the browser's, sent by the form. A
@@ -17,6 +18,11 @@ import { parseInput, text } from '@buxa/shared';
  */
 export async function createCampAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireSession();
+  // Refused before any write. Owners and admins may create a camp; a person with no camp yet may create their first (see canCreateCamp).
+  const camp = await getCurrentCamp(session);
+  if (!canCreateCamp({ camp }, session.memberships.length > 0)) {
+    return failure('Your role cannot do this.');
+  }
   const parsed = parseInput(NewOrgInputSchema, {
     name: text(form, 'name'),
     slug: text(form, 'slug'),

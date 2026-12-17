@@ -6,6 +6,7 @@ import { formOf, startWorld } from './support';
 
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
+  getCurrentCamp: vi.fn(),
   rememberCamp: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn(),
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../../../shared/session', async importOriginal => ({
   ...(await importOriginal<object>()),
   requireSession: mocks.requireSession,
+  getCurrentCamp: mocks.getCurrentCamp,
   rememberCamp: mocks.rememberCamp,
 }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
@@ -32,6 +34,9 @@ describe('createCampAction', () => {
     world = startWorld();
     userId = await world.person();
     mocks.requireSession.mockImplementation(() => world.sessionOf(userId));
+    mocks.getCurrentCamp.mockImplementation((session: { memberships: unknown[] }) =>
+      Promise.resolve(session.memberships[0] ?? null),
+    );
   });
   afterEach(() => world.stop());
 
@@ -45,6 +50,30 @@ describe('createCampAction', () => {
     expect(mocks.rememberCamp).toHaveBeenCalledWith(org?.id);
     expect(mocks.revalidatePath).toHaveBeenCalledWith(ROUTES.camp, 'layout');
     expect(mocks.redirect).toHaveBeenCalledWith(ROUTES.camp);
+  });
+
+  it('refuses a teacher (a viewer) with a refusal, and creates no camp', async () => {
+    const owner = await world.person();
+    const { id: orgId } = await world.store.createWithOwner(
+      { name: 'Existing', slug: 'existing', timezone: 'UTC' },
+      owner,
+    );
+    world.addMember(orgId, userId, 'viewer');
+    const membership = { orgId, name: 'Existing', slug: 'existing', role: 'viewer', archived: false };
+    mocks.requireSession.mockImplementation(async () => ({
+      ...(await world.sessionOf(userId)),
+      memberships: [membership],
+    }));
+    mocks.getCurrentCamp.mockResolvedValue(membership);
+
+    const state = await createCampAction(
+      idle,
+      formOf({ name: 'Sneaky Camp', slug: 'sneaky-camp', timezone: 'America/Los_Angeles' }),
+    );
+    expect(state).toMatchObject({ status: 'error', message: 'Your role cannot do this.' });
+    expect([...world.store.orgs.values()].map(o => o.slug)).toEqual(['existing']);
+    expect(mocks.rememberCamp).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   it('refuses a missing zone with a field message and creates nothing (no silent UTC)', async () => {

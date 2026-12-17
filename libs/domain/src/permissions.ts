@@ -15,6 +15,7 @@ export const rank = (r: Role): number => ORG_ACCESS_KEYS.length - 1 - orgAccessP
 /** `resource:verb`. Add actions here first; the compiler then forces a decision for each role. */
 export const ACTIONS = [
   'org:read',
+  'org:create',
   'org:update',
   'org:archive',
   'org:delete',
@@ -99,6 +100,7 @@ const ADMIN: Action[] = [
   ...STAFF,
   'classes:delete_with_classes',
   'classes:publish',
+  'org:create',
   'org:update',
   'org:archive',
   'org:unarchive',
@@ -366,3 +368,24 @@ export function authorize(actor: Actor, action: Action, res: Resource = {}): Dec
 }
 
 export const can = (actor: Actor, action: Action, res?: Resource): boolean => authorize(actor, action, res).allow;
+
+/**
+ * Who may start a camp (`org:create`: owners and admins). The one exception is first-run setup: a signed-in person with no camp yet
+ * may create their first. Pure, so the switcher, the page and the action all decide the same way.
+ * `who` is null when signed out; otherwise `camp` is the role the person holds in the camp they are working in, or null if they hold none.
+ * `hasAnyCamp` is whether the person belongs to any camp, archived ones included.
+ * Archive does not matter here: starting a new camp writes nothing to the current one.
+ */
+export const canCreateCamp = (
+  who: { camp: Pick<Actor, 'role' | 'instructor'> | null } | null,
+  hasAnyCamp: boolean,
+): boolean => {
+  if (who === null) {
+    return false;
+  }
+  if (!hasAnyCamp) {
+    return true;
+  }
+
+  return who.camp !== null && isOrgAccess(who.camp.role) && holdsAction(who.camp, 'org:create');
+};

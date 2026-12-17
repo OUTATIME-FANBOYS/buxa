@@ -75,6 +75,7 @@ export const CATEGORY_PERMISSIONS = {
   ],
   Admin: [
     'org:read',
+    'org:create',
     'org:update',
     'audit:read',
     'org:delete',

@@ -21,6 +21,7 @@ const as = (role: Role, userId = 'me'): Actor => ({ userId, orgId: ORG, role });
 //                          viewer staff admin owner
 const MATRIX: Record<Action, string> = {
   'org:read': 'YYYY',
+  'org:create': '..YY',
   'org:update': '..YY',
   'org:archive': '..YY',
   'org:delete': '...Y',
