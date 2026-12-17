@@ -18,6 +18,7 @@ export function ProgressRing({
   stroke = 9,
   tone = 'accent',
   summary,
+  compact = false,
 }: {
   value: number;
   /** The words under the ring. Omit it when the card beside the ring already names the figure. */
@@ -26,6 +27,8 @@ export function ProgressRing({
   stroke?: number;
   tone?: ProgressRingTone;
   summary?: string;
+  /** A small ring, such as one beside a stat number: the centre value uses the body size, so it fits inside the track. */
+  compact?: boolean;
 }) {
   const percent = Math.round(Math.min(100, Math.max(0, value)));
   const r = (size - stroke) / 2;
@@ -53,7 +56,9 @@ export function ProgressRing({
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
         </svg>
-        <span className="buxa:absolute buxa:inset-0 buxa:grid buxa:place-content-center buxa:text-[length:var(--fs-h)] buxa:font-semibold buxa:tabular-nums buxa:text-[var(--text)]">
+        <span
+          className={`buxa:absolute buxa:inset-0 buxa:grid buxa:place-content-center buxa:font-semibold buxa:tabular-nums buxa:text-[var(--text)] ${compact ? 'buxa:text-[length:var(--fs-b)]' : 'buxa:text-[length:var(--fs-h)]'}`}
+        >
           {percent}%
         </span>
       </div>

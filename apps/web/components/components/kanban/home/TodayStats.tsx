@@ -45,13 +45,14 @@ export function TodayStats({
         <StatCard
           label="Staff on site"
           value={staff.onSite}
-          icon="shield"
+          icon="user"
           note={`Of ${staff.total} staff`}
           figure={
             <ProgressRing
               value={staffPercent}
-              size={48}
+              size={56}
               stroke={6}
+              compact
               summary={`${staff.onSite} of ${staff.total} staff on site`}
             />
           }
