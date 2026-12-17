@@ -7,6 +7,7 @@ import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { ROUTES } from '@/config/routes';
 import { navGroupsFor, navViewerOf, PARENT_NAV_GROUPS } from '@buxa/shared';
+import { instructorPortalOn } from '@buxa/shared/config/features';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
@@ -46,7 +47,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   const archived = camp?.archived ?? false;
-  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null);
+  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
   const notifications = await loadNotifications();
 
   return (

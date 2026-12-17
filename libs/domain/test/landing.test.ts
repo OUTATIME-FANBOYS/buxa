@@ -9,6 +9,7 @@ const notTeachingHere: SelectedCampFacts = { instructorView: false, projectsRead
 const facts = (overrides: Partial<LandingFacts>): LandingFacts => ({
   home: 'camp',
   parentPortalOn: false,
+  instructorPortalOn: false,
   selectedCamp: null,
   ...overrides,
 });
@@ -47,6 +48,26 @@ describe('landingFor: every fact combination that matters', () => {
     [
       'camp home with the flag on: still the camp home',
       facts({ home: 'camp', parentPortalOn: true, selectedCamp: viewer }),
+      'camp',
+    ],
+    [
+      'teacher in the instructor view, portal off: My classes',
+      facts({ home: 'teacher', selectedCamp: teachingWithProjects }),
+      'my-classes',
+    ],
+    [
+      'teacher in the instructor view, portal on: the teacher home',
+      facts({ home: 'teacher', instructorPortalOn: true, selectedCamp: teachingWithProjects }),
+      'portal',
+    ],
+    [
+      'teacher in the instructor view without tasks:read, portal on: the teacher home (no work gate)',
+      facts({ home: 'teacher', instructorPortalOn: true, selectedCamp: teaching }),
+      'portal',
+    ],
+    [
+      'teacher whose selected camp is not their teaching view, portal on: the camp home',
+      facts({ home: 'teacher', instructorPortalOn: true, selectedCamp: viewer }),
       'camp',
     ],
     ['no tasks:read in the selected camp: My classes (the gate)', facts({ selectedCamp: teaching }), 'my-classes'],

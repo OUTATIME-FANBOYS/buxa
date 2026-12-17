@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MemberOption } from '@buxa/domain';
 import { ROUTES } from '../../config/routes';
-import { navGroupsFor, navViewerOf } from '../navItems';
+import { isActive, navGroupsFor, navViewerOf } from '../navItems';
 
 /** The instructor view: a viewer whose person is an instructor, with the given options. It sees its own class screens only. */
 const instructorWith = (options: readonly MemberOption[] = []) =>
@@ -11,29 +11,28 @@ const labelsOf = (viewer: ReturnType<typeof navViewerOf>) =>
   navGroupsFor(viewer).flatMap(group => group.items.map(item => item.label));
 
 describe('instructor view sidebar', () => {
-  it('shows Home and My classes and nothing else (owner decision P1: the instructor sidebar is Home and My classes alone)', () => {
+  it('shows My classes and nothing else with the portal off (owner decision P1: the instructor sidebar is Home and My classes alone)', () => {
     const groups = navGroupsFor(instructorWith());
-    expect(labelsOf(instructorWith())).toEqual(['Home', 'My classes']);
-    expect(groups.map(group => group.label)).toEqual(['', 'Operations']);
+    expect(labelsOf(instructorWith())).toEqual(['My classes']);
+    expect(groups.map(group => group.label)).toEqual(['Operations']);
   });
 
   it('with the projects.read option, adds the Work items and keeps every other instructor item hidden', () => {
     const groups = navGroupsFor(instructorWith(['projects.read']));
     expect(groups.flatMap(group => group.items.map(item => item.label))).toEqual([
-      'Home',
       'My classes',
       'My tasks',
       'Projects',
       'Boards',
       'Calendar',
     ]);
-    expect(groups.map(group => group.label)).toEqual(['', 'Operations', 'Work']);
+    expect(groups.map(group => group.label)).toEqual(['Operations', 'Work']);
     expect(groups.map(group => group.label)).not.toContain('Admin');
     expect(labelsOf(instructorWith(['projects.read']))).not.toContain('Attendance');
   });
 
   it('an instructor without the projects.read option keeps the class-only sidebar', () => {
-    expect(labelsOf(instructorWith([]))).toEqual(['Home', 'My classes']);
+    expect(labelsOf(instructorWith([]))).toEqual(['My classes']);
   });
 
   it('the projects.read option does not change the sidebar of anyone who is not an instructor', () => {
@@ -66,21 +65,15 @@ describe('instructor view sidebar', () => {
 
   describe('Students and Check-in', () => {
     it('are shown to an instructor with check-in, after My classes', () => {
-      expect(labelsOf(instructorWith(['instructor.check_in_out']))).toEqual([
-        'Home',
-        'My classes',
-        'Students',
-        'Check-in',
-      ]);
+      expect(labelsOf(instructorWith(['instructor.check_in_out']))).toEqual(['My classes', 'Students', 'Check-in']);
     });
 
     it('are not shown to an instructor without check-in', () => {
-      expect(labelsOf(instructorWith([]))).toEqual(['Home', 'My classes']);
+      expect(labelsOf(instructorWith([]))).toEqual(['My classes']);
     });
 
     it('are shown with project access too, and the project items keep their own permission', () => {
       expect(labelsOf(instructorWith(['instructor.check_in_out', 'projects.read']))).toEqual([
-        'Home',
         'My classes',
         'Students',
         'Check-in',
@@ -89,12 +82,7 @@ describe('instructor view sidebar', () => {
         'Boards',
         'Calendar',
       ]);
-      expect(labelsOf(instructorWith(['instructor.check_in_out']))).toEqual([
-        'Home',
-        'My classes',
-        'Students',
-        'Check-in',
-      ]);
+      expect(labelsOf(instructorWith(['instructor.check_in_out']))).toEqual(['My classes', 'Students', 'Check-in']);
     });
 
     it('shows Check-in flat for an instructor, not indented under the hidden Attendance parent', () => {
@@ -128,5 +116,41 @@ describe('instructor view sidebar', () => {
       expect(labels).not.toContain('People');
       expect(labels).not.toContain('Attendance');
     });
+  });
+});
+
+describe('the teacher home item (the instructor sidebar Home, behind BUXA_INSTRUCTOR_PORTAL)', () => {
+  const homeItem = (viewer: ReturnType<typeof navViewerOf>) =>
+    navGroupsFor(viewer)
+      .flatMap(group => group.items)
+      .find(item => item.label === 'Home');
+
+  it('links to the teacher home when the portal flag is on, with or without board access', () => {
+    expect(homeItem(navViewerOf({ role: 'viewer', instructor: true, options: [] }, true))).toMatchObject({
+      href: ROUTES.portal,
+      exact: true,
+    });
+    expect(homeItem(navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read'] }, true))).toMatchObject(
+      {
+        href: ROUTES.portal,
+      },
+    );
+  });
+
+  it('is absent when the portal flag is off', () => {
+    expect(
+      homeItem(navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read'] }, false)),
+    ).toBeUndefined();
+  });
+
+  it('is selected on the teacher home and on nothing else in the instructor sidebar', () => {
+    const items = navGroupsFor(
+      navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read', 'instructor.check_in_out'] }, true),
+    ).flatMap(group => group.items);
+    const selected = (pathname: string) => items.filter(item => isActive(pathname, item)).map(item => item.label);
+
+    expect(selected(ROUTES.portal)).toEqual(['Home']);
+    expect(selected(`${ROUTES.portal}/classes/class-1`)).not.toContain('Home');
+    expect(selected(ROUTES.myClasses)).toEqual(['My classes']);
   });
 });

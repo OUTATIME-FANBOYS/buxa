@@ -27,7 +27,7 @@ describe('the sidebar groups', () => {
 
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
-      ['Home'],
+      ['Home', 'Home'],
       ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
       ['People', 'Team access'],
@@ -178,13 +178,13 @@ describe('the first item and the groups, per viewer', () => {
       groups: ['', 'Operations', 'Work', 'Admin'],
     },
     {
-      who: 'teacher with board access',
-      viewer: navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read'] }),
+      who: 'teacher with board access, portal on',
+      viewer: navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read'] }, true),
       groups: ['', 'Operations', 'Work'],
     },
     {
-      who: 'teacher without board access',
-      viewer: navViewerOf({ role: 'viewer', instructor: true, options: [] }),
+      who: 'teacher without board access, portal on',
+      viewer: navViewerOf({ role: 'viewer', instructor: true, options: [] }, true),
       groups: ['', 'Operations'],
     },
   ] as const;

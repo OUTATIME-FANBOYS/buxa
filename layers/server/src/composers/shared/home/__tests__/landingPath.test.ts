@@ -128,7 +128,25 @@ describe('landingPath (the adapter around landingFor)', () => {
     expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(ROUTES.myClasses);
   });
 
-  it('My classes is not behind BUXA_INSTRUCTOR_PORTAL: the landing is the same with the flag off and on', async () => {
+  it('sends a teacher in the instructor view to the teacher home (the portal) when BUXA_INSTRUCTOR_PORTAL is on', async () => {
+    h.isInstructorIn.mockResolvedValue(true);
+    h.instructor = true;
+    h.options = ['projects.read'];
+    h.getCurrentCamp.mockResolvedValue(camp('o-1', 'viewer'));
+    process.env.BUXA_INSTRUCTOR_PORTAL = 'on';
+    expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(ROUTES.portal);
+  });
+
+  it('sends a teacher without board access to the teacher home when BUXA_INSTRUCTOR_PORTAL is on', async () => {
+    h.isInstructorIn.mockResolvedValue(true);
+    h.instructor = true;
+    h.options = [];
+    h.getCurrentCamp.mockResolvedValue(camp('o-1', 'viewer'));
+    process.env.BUXA_INSTRUCTOR_PORTAL = 'on';
+    expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(ROUTES.portal);
+  });
+
+  it('keeps a teacher on My classes when BUXA_INSTRUCTOR_PORTAL is off, and only the exact value "on" turns it on', async () => {
     h.isInstructorIn.mockResolvedValue(true);
     h.instructor = true;
     h.options = ['projects.read'];
@@ -137,7 +155,9 @@ describe('landingPath (the adapter around landingFor)', () => {
 
     delete process.env.BUXA_INSTRUCTOR_PORTAL;
     expect(await landingPath(s)).toBe(ROUTES.myClasses);
-    process.env.BUXA_INSTRUCTOR_PORTAL = 'on';
+    process.env.BUXA_INSTRUCTOR_PORTAL = '1';
     expect(await landingPath(s)).toBe(ROUTES.myClasses);
+    process.env.BUXA_INSTRUCTOR_PORTAL = 'on';
+    expect(await landingPath(s)).toBe(ROUTES.portal);
   });
 });
