@@ -8,7 +8,7 @@ import {
   type HomeKind,
   type LocalDate,
 } from '@buxa/domain';
-import type { Board, Class, Session, Task } from '@buxa/contracts';
+import type { Board, Class, RosterRow, Session, Task } from '@buxa/contracts';
 import type { ChildSession } from '../../../guardian/guardianPortal';
 import { guardedCamps, guardedChildren, childSchedule } from '../../../guardian/guardianPortal';
 import { getRuntime } from '../../../shared/runtime';
@@ -17,7 +17,6 @@ import type {
   AdminClass,
   AdminTasks,
   AttentionItem,
-  AdminHome,
   CamperAlert,
   ClassRoster,
   HomeClass,
