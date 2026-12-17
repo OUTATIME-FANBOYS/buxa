@@ -47,7 +47,7 @@ export interface RegisterSession {
   ageMax?: number | null;
 }
 
-/** "Ages 5 to 12, $450.00 per child, paid once." The terms a family sees before choosing; blank parts are left out. */
+/** "Ages 5 to 12, $450.00 per child." The terms a family sees before choosing; blank parts are left out. The price is shown only: nothing is charged. */
 function sessionTerms(session: RegisterSession): string {
   const parts: string[] = [];
   if (session.ageMin != null || session.ageMax != null) {
@@ -56,7 +56,7 @@ function sessionTerms(session: RegisterSession): string {
     parts.push(high >= MAX_AGE_LIMIT ? `Ages ${low} and over` : `Ages ${low} to ${high}`);
   }
   if (session.priceMinor != null && session.priceCurrency != null) {
-    parts.push(`${formatMoney(session.priceMinor, session.priceCurrency)} per child, paid once`);
+    parts.push(`${formatMoney(session.priceMinor, session.priceCurrency)} per child`);
   }
 
   return parts.length > 0 ? `${parts.join(', ')}.` : '';
