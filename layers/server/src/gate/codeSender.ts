@@ -1,4 +1,6 @@
 import { settle } from '@buxa/domain';
+import { checkInCodeEmail } from '../email/checkInCodeTemplate';
+import { devOutboxInviteEmailSender, type InviteEmailSender } from '../invites/email/InviteEmailSender';
 import type { Logger } from '../shared/log';
 
 /** A code message. Its text is the same whether it is sent or shown in development. */
@@ -10,54 +12,37 @@ export interface CodeMessage {
   expiresInMinutes: number;
 }
 
-/**
- * Where a check-in code goes. The app has no email provider configured yet (no sender in the repository, and invites are only listed in
- * the dev outbox), so the production implementation sends nothing and says so in the log. It never logs the code or the address.
- */
+/** Where a check-in code goes. */
 export interface CodeSender {
   send(message: CodeMessage): Promise<void>;
 }
 
-/** The text of the message: short, and the same for every family. */
-export function codeMessageText(message: CodeMessage): { subject: string; body: string } {
-  const reason =
-    message.purpose === 'desk'
-      ? 'A staff member at the desk asked for this code so you can check your child in.'
-      : 'You asked to check your child in at the gate.';
-
-  return {
-    subject: `Your check-in code for ${message.campName}`,
-    body: [
-      reason,
-      '',
-      `Your code is ${message.code}.`,
-      `It works for ${message.expiresInMinutes} minutes. If you did not ask for it, ignore this message.`,
-    ].join('\n'),
-  };
-}
-
 /**
- * The sender the runtime uses. In development it writes the message to the server log, code included, so a developer can check in
- * without an email account. In every other environment it sends nothing and logs that no provider is configured.
+ * Sends the check-in code through the shared email module: the code template (layers/server/src/email) and the transport the invite
+ * emails use. The transport is the Resend sender when RESEND_API_KEY is set outside development and tests, and the dev outbox (which
+ * sends nothing) everywhere else. A failed send rethrows with the transport's message, which carries the HTTP status only.
+ * It never logs the address, and it logs the code only in development, where the code is the only way to check in.
  */
 export function createCodeSender(options: {
   environment: 'development' | 'test' | 'production';
   log: Logger;
+  transport?: InviteEmailSender;
 }): CodeSender {
-  return {
-    send: message =>
-      settle(() => {
-        if (options.environment === 'development') {
-          const text = codeMessageText(message);
-          options.log.warn({ subject: text.subject, body: text.body }, 'development only: check-in code not emailed');
+  const transport = options.transport ?? devOutboxInviteEmailSender;
 
-          return;
-        }
-        options.log.warn(
-          { purpose: message.purpose },
-          'check-in code not sent: no email provider is configured for this deployment',
-        );
-      }),
+  return {
+    send: async message => {
+      const email = checkInCodeEmail(message);
+      if (options.environment === 'development') {
+        options.log.warn({ subject: email.subject, text: email.text }, 'development only: check-in code not emailed');
+      }
+      try {
+        await transport.send({ to: message.to, subject: email.subject, text: email.text, html: email.html });
+      } catch (error) {
+        options.log.error({ purpose: message.purpose }, 'check-in code not sent');
+        throw error;
+      }
+    },
   };
 }
 
