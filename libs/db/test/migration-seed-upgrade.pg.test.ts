@@ -147,6 +147,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0032_waivers.sql',
       '0033_guardian_update_own_contact.sql',
       '0034_session_reminders.sql',
+      '0035_camp_messages.sql',
     ]);
   });
 
