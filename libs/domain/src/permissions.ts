@@ -173,6 +173,18 @@ export const OPTION_ACTION: Record<MemberOption, Action> = {
   'projects.read': 'tasks:read',
 };
 
+/**
+ * The scope a grant covers. `camp`: every record the action allows in the camp. `assigned_classes`: only the classes the person is
+ * assigned to. Other scopes (own children, own record, desk) are added with the checks that use them.
+ */
+export type Scope = 'camp' | 'assigned_classes';
+
+/** The scope of each option grant. Every option needs one: the record is exhaustive, so a new option cannot ship without a scope. */
+export const GRANT_SCOPE: Record<MemberOption, Scope> = {
+  'instructor.check_in_out': 'assigned_classes',
+  'projects.read': 'camp',
+};
+
 /** The fields a teacher may change on a class it is assigned to. Every other class field needs classes:manage. */
 export const TEACHER_CLASS_FIELDS = ['name', 'description'] as const;
 
@@ -249,11 +261,15 @@ export function authorize(actor: Actor, action: Action, res: Resource = {}): Dec
   }
   // An option adds exactly the action it names, and only in the instructor view. It never widens any other access level.
   const teaching = isInstructorView(actor);
-  const viaOption = teaching && (actor.options ?? []).some(o => OPTION_ACTION[o] === action);
-  if (!grantsOf(actor).has(action) && !viaOption) {
+  const optionScopes = teaching
+    ? (actor.options ?? []).filter(o => OPTION_ACTION[o] === action).map(o => GRANT_SCOPE[o])
+    : [];
+  if (!grantsOf(actor).has(action) && optionScopes.length === 0) {
     return no('role_not_allowed');
   }
-  if (teaching && ASSIGNED_CLASSES_ONLY.has(action) && res.assignedToClass !== true) {
+  // The action is limited to assigned classes by the instructor view itself, or by a grant whose scope is assigned classes.
+  const assignedOnly = teaching && (ASSIGNED_CLASSES_ONLY.has(action) || optionScopes.includes('assigned_classes'));
+  if (assignedOnly && res.assignedToClass !== true) {
     return no('not_assigned');
   }
 
