@@ -55,6 +55,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:authorise_pickup',
       'memberships:manage',
       'credentials:manage',
+      'messages:post',
     ],
     owner: [
       'people:read',
@@ -66,6 +67,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:authorise_pickup',
       'memberships:manage',
       'credentials:manage',
+      'messages:post',
     ],
   },
   'Classes and events': {

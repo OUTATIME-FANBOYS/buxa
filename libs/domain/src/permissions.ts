@@ -66,6 +66,7 @@ export const ACTIONS = [
   'registration:confirm',
   'registration:delete',
   'waivers:manage',
+  'messages:post',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -114,6 +115,7 @@ const ADMIN: Action[] = [
   'memberships:manage',
   'credentials:manage',
   'waivers:manage',
+  'messages:post',
   'attendance:override',
   'attendance:export',
   'events:create',

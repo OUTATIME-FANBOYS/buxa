@@ -72,6 +72,7 @@ const MATRIX: Record<Action, string> = {
   'registration:confirm': '.YYY',
   'registration:delete': '..YY',
   'waivers:manage': '..YY',
+  'messages:post': '..YY',
 };
 
 describe('role grants', () => {

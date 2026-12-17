@@ -21,3 +21,4 @@ export * from './projects';
 export * from './summary';
 export * from './proposals';
 export * from './waivers';
+export * from './messages/messages';
