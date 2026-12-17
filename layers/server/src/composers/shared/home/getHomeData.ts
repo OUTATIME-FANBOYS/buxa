@@ -1,5 +1,6 @@
 import {
   authorize,
+  canSeeChildDetails,
   holdsAction,
   homeKindFor,
   toLocalDate,
@@ -7,12 +8,22 @@ import {
   type HomeKind,
   type LocalDate,
 } from '@buxa/domain';
-import type { Board, Task } from '@buxa/contracts';
+import type { Board, RosterRow, Task } from '@buxa/contracts';
 import type { ChildSession } from '../../../guardian/guardianPortal';
 import { guardedCamps, guardedChildren, childSchedule } from '../../../guardian/guardianPortal';
 import { getRuntime } from '../../../shared/runtime';
 import type { Session } from '../../../shared/auth/session';
-import type { HomeClass, HomeCamp, HomeData, ParentChild, TaskSummary, TodayAtCamp } from '@buxa/shared/home/homeData';
+import type {
+  CamperAlert,
+  ClassRoster,
+  HomeClass,
+  HomeCamp,
+  HomeData,
+  ParentChild,
+  TaskSummary,
+  TeacherHome,
+  TodayAtCamp,
+} from '@buxa/shared/home/homeData';
 import { campHomeFor } from '../../admin/camp/campHome';
 import { landingContext } from './landingPath';
 import { classesOnCampDays, nextClassAfter } from './campSchedule';
@@ -106,21 +117,52 @@ async function campHome(actor: Actor, firstName: string, camp: HomeCamp): Promis
   };
 }
 
-async function teacherHome(actor: Actor, firstName: string, camp: HomeCamp): Promise<HomeData> {
+async function teacherHome(actor: Actor, firstName: string, camp: HomeCamp): Promise<TeacherHome> {
   const classes = await assignedClasses(actor);
   const today = camp.today;
   const { timeZone } = camp;
+  const todayClasses = classes === null ? null : classesOnCampDays(classes, today, 1, timeZone);
+  const firstToday = todayClasses?.[0] ?? null;
 
   return {
     kind: 'teacher',
     firstName,
     camp,
-    todayClasses: classes === null ? null : classesOnCampDays(classes, today, 1, timeZone),
+    todayClasses,
     nextClass: classes === null ? null : nextClassAfter(classes, today, timeZone),
     thisWeek: classes === null ? null : classesOnCampDays(classes, today, WEEK_DAYS, timeZone),
+    todayRoster: firstToday === null ? null : await rosterFor(actor, firstToday.id),
+    alerts: canSeeChildDetails(actor) ? alertsFor() : null,
     canCheckIn: authorize(actor, 'attendance:record').allow,
     tasks: await tasksFor(actor, today, TEACHER_TASK_ROWS, actor.userId),
   };
+}
+
+/** The roster numbers for one class (count and age range). Null when the viewer may not read the roster for it. */
+async function rosterFor(actor: Actor, classId: string): Promise<ClassRoster | null> {
+  let rows: RosterRow[];
+  try {
+    rows = await getRuntime().services.classes.listMyRoster(actor, classId);
+  } catch {
+    // The class service refuses a class the teacher does not teach; the card then has nothing to show.
+    return null;
+  }
+  const ages = rows.map(row => row.age).filter((age): age is number => age !== null);
+
+  return {
+    classId,
+    campers: rows.length,
+    ageMin: ages.length === 0 ? null : Math.min(...ages),
+    ageMax: ages.length === 0 ? null : Math.max(...ages),
+  };
+}
+
+/**
+ * Campers on a class with an alert. Called only with people:read_child_details (see getHomeData). No medical or allergy record is
+ * stored yet (guardianPortal: "Medical details are not stored here yet"), so this has no source and returns none until one exists.
+ */
+function alertsFor(): CamperAlert[] {
+  return [];
 }
 
 /** The classes this person may read (the service applies the instructor view's assigned-classes scope). Null when they may not read classes. */
