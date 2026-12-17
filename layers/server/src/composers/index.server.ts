@@ -2,6 +2,7 @@ export * from './operations/attendance/campActor';
 export * from './operations/attendance/checkIn';
 export * from './operations/attendance/checkOut';
 export * from './operations/attendance/exportResponse';
+export * from './operations/reports/reportResponse';
 export * from './operations/attendance/loadAttendance';
 export * from './operations/attendance/runAction';
 export * from './operations/attendance/scanCode';
