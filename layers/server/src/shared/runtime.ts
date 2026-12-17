@@ -32,6 +32,7 @@ import { type InviteService } from '../invites/InviteService';
 import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
+import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
 import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
@@ -150,7 +151,13 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
       options.clock ?? systemClock,
       {
         pepper: config.gatePepper ?? null,
-        sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
+        sender:
+          options.codeSender ??
+          createCodeSender({
+            environment: config.env,
+            log,
+            transport: selectInviteEmailSender(options.env ?? process.env),
+          }),
         limiter: rateLimiter,
       },
       { childData: config.assistantChildData, cursorKey: config.assistantCursorKey },
