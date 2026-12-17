@@ -22,11 +22,36 @@ describe('Tag', () => {
   });
 });
 
+describe('Tag glass', () => {
+  it('is flat unless asked, so other tags keep their chip', () => {
+    const html = renderToStaticMarkup(<Tag tone="info">x</Tag>);
+    expect(html).not.toContain('backdrop-blur');
+    expect(html).not.toContain('tone-info');
+  });
+
+  it('gives the Pill recipe with the tone classes when glass is on', () => {
+    const html = renderToStaticMarkup(
+      <Tag tone="info" glass>
+        x
+      </Tag>,
+    );
+    expect(html).toContain('tone-info');
+    expect(html).toContain('backdrop-blur-[12px]');
+    expect(html).toContain('backdrop-saturate-[160%]');
+    expect(html).toContain('var(--glass-highlight)');
+    expect(html).toContain('var(--tone-soft)');
+  });
+});
+
 describe('ProgressRing', () => {
   it('shows the percentage in the centre and the label below', () => {
     const html = renderToStaticMarkup(<ProgressRing value={76} label="filled" />);
     expect(html).toContain('76%');
     expect(html).toContain('>filled</span>');
+  });
+
+  it('needs no label when the card beside it names the figure', () => {
+    expect(renderToStaticMarkup(<ProgressRing value={40} />)).not.toContain('<span class="buxa:text-center');
   });
 
   it('rounds and clamps the value', () => {

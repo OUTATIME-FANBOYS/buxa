@@ -9,6 +9,7 @@ import {
   SessionHealthCard,
   TasksCard,
   TodayCard,
+  TodayStats,
   UpcomingClassesCard,
   campDayLabel,
   campInstantDay,
@@ -19,25 +20,26 @@ import {
 /** The greeting for the hour on this screen. */
 const greeting = (firstName: string) => `${greetingFor(new Date().getHours())}, ${firstName}`;
 
-/** The admin home: needs attention, today, the session, tasks, the classes, and the check-in trend when there is data for it. */
+/** The admin home: today at camp, needs attention beside tasks, the session, the classes, and the check-in trend when there is data for it. */
 function AdminDashboard({ data }: { data: AdminHome }) {
   const checkIns = data.checkInsByDay;
   const hasCheckIns = checkIns !== null && checkIns.days.some(day => day.count > 0);
+  const lastFourteen = checkIns?.days.slice(-14).map(day => day.count) ?? null;
 
   return (
     <div className="page">
       <PageHeader title={greeting(data.firstName)} subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`} />
-      <NeedsAttentionCard attention={data.attention} />
-      <TodayCard
-        day={data.camp.today}
+      <TodayStats
         today={data.today}
         classesRunning={data.classesRunning}
         staff={data.staffOnSite}
+        checkIns={lastFourteen}
       />
       <div className="home-row home-row-even">
-        <SessionHealthCard health={data.sessionHealth} />
+        <NeedsAttentionCard attention={data.attention} />
         <TasksCard tasks={data.tasks} today={data.camp.today} />
       </div>
+      <SessionHealthCard health={data.sessionHealth} />
       <UpcomingClassesCard
         rows={data.upcomingClasses === null ? null : data.upcomingClasses.map(c => ({ ...c, id: c.id }))}
       />

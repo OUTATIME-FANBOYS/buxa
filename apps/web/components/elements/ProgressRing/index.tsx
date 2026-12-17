@@ -20,7 +20,8 @@ export function ProgressRing({
   summary,
 }: {
   value: number;
-  label: string;
+  /** The words under the ring. Omit it when the card beside the ring already names the figure. */
+  label?: string;
   size?: number;
   stroke?: number;
   tone?: ProgressRingTone;
@@ -36,7 +37,7 @@ export function ProgressRing({
         className="buxa:relative buxa:shrink-0"
         style={{ width: size, height: size }}
         role="img"
-        aria-label={summary ?? `${label}: ${percent} percent`}
+        aria-label={summary ?? `${label ?? 'Progress'}: ${percent} percent`}
       >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
@@ -56,7 +57,9 @@ export function ProgressRing({
           {percent}%
         </span>
       </div>
-      <span className="buxa:text-center buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-3)]">{label}</span>
+      {label && (
+        <span className="buxa:text-center buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-3)]">{label}</span>
+      )}
     </div>
   );
 }
