@@ -23,7 +23,11 @@ async function build() {
   const teacher = withCheckIn(camp.actor('teacher'));
   const staff = camp.actor('staff');
   const store = camp.repos.classes as InMemoryClassRepository;
-  const classes = createClassService({ repo: camp.repos.classes, timezoneOf: () => Promise.resolve('UTC') });
+  const classes = createClassService({
+    repo: camp.repos.classes,
+    timezoneOf: () => Promise.resolve('UTC'),
+    clock: camp.clock,
+  });
 
   const ana = await camp.people.create(admin, {
     dateOfBirth: '1985-06-15',

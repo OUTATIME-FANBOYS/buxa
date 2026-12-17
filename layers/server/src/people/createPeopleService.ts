@@ -137,6 +137,10 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
   const todayFor = async (actor: Pick<Actor, 'userId' | 'orgId'>): Promise<LocalDate> =>
     campToday(clock, await campZone(orgs, actor));
 
+  // Only the instructor view reads the camp's day; other roles see no change and do no extra work.
+  const scopeOf = async (actor: Actor) =>
+    isInstructorView(actor) ? instructorScopeOf(classes, actor, await todayFor(actor)) : null;
+
   /** Puts a person back in the household they were in before an edit (or out of any, when there was none). Used only to undo. */
   async function restoreHousehold(actor: Actor, personId: string, before: HouseholdRecord | undefined): Promise<void> {
     const now = (await people.householdsOf(actor.userId, actor.orgId, personId))[0];
@@ -320,7 +324,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
   const service: PeopleService = {
     async list(actor, query?: PersonListQuery): Promise<PersonSummary[]> {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });
       const orgId = actor.orgId;
       const term = query?.query?.trim() ?? '';
@@ -337,7 +341,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     },
 
     async listPage(actor, query = {}): Promise<PersonPage> {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });
       const filter = personPageFilter(query, scope);
       // The count and the page read the same filter, so the total counts every match, not only the rows on this page.
@@ -357,7 +361,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     },
 
     async get(actor, id, viewerEmail) {
-      const scope = await instructorScopeOf(classes, actor);
+      const scope = await scopeOf(actor);
       assertAllowed(actor, 'people:read', { assignedToClass: assignedTo(scope, id) });
       const record = await people.get(actor.userId, actor.orgId, id);
       if (!record) {
@@ -614,7 +618,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     async getHousehold(actor, id) {
       // Households name people outside a teacher's classes, so a teacher is refused them (assignedToClass: false).
       assertAllowed(actor, 'people:read', {
-        assignedToClass: (await instructorScopeOf(classes, actor)) === null ? undefined : false,
+        assignedToClass: (await scopeOf(actor)) === null ? undefined : false,
       });
       const record = await people.getHousehold(actor.userId, actor.orgId, id);
       if (!record) {
@@ -626,7 +630,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
     async listHouseholds(actor) {
       assertAllowed(actor, 'people:read', {
-        assignedToClass: (await instructorScopeOf(classes, actor)) === null ? undefined : false,
+        assignedToClass: (await scopeOf(actor)) === null ? undefined : false,
       });
 
       return toHouseholds(people, actor, await people.listHouseholds(actor.userId, actor.orgId), seesCustody(actor));
