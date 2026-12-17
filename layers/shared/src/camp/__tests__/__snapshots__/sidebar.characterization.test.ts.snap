@@ -172,6 +172,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
     "groups": [
       {
         "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
           "My classes -> /camp/my-classes",
         ],
         "label": "Operations",
@@ -181,6 +187,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
   },
   {
     "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
       {
         "items": [
           "My classes -> /camp/my-classes",
@@ -194,6 +206,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
   },
   {
     "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
       {
         "items": [
           "My classes -> /camp/my-classes",
@@ -214,6 +232,12 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
   },
   {
     "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
       {
         "items": [
           "My classes -> /camp/my-classes",

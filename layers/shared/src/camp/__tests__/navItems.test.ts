@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { holdsAction, ORG_ACCESS_KEYS, type Role } from '@buxa/domain';
 import { ROUTES } from '../../config/routes';
-import { CAMP_NAV, CAMP_NAV_GROUPS, isActive, navFor, navGroupsFor, navViewerOf, type NavGroup } from '../navItems';
+import {
+  CAMP_NAV,
+  CAMP_NAV_GROUPS,
+  isActive,
+  navFor,
+  navGroupsFor,
+  navViewerOf,
+  PARENT_NAV_GROUPS,
+  type NavGroup,
+} from '../navItems';
 
 /** The sidebar viewer for an access level (no instructor view unless asked). */
 const viewer = (role: Role, teaching = false) => navViewerOf({ role, instructor: teaching });
@@ -143,5 +152,51 @@ describe('isActive', () => {
     expect(isActive(ROUTES.members, members)).toBe(true);
     expect(isActive(`${ROUTES.members}/42`, members)).toBe(true);
     expect(isActive(`${ROUTES.members}ship`, members)).toBe(false);
+  });
+});
+
+describe('the first item and the groups, per viewer', () => {
+  const rows = [
+    {
+      who: 'owner',
+      viewer: navViewerOf({ role: 'owner', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'admin',
+      viewer: navViewerOf({ role: 'admin', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'staff',
+      viewer: navViewerOf({ role: 'staff', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'plain viewer',
+      viewer: navViewerOf({ role: 'viewer', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'teacher with board access',
+      viewer: navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read'] }),
+      groups: ['', 'Operations', 'Work'],
+    },
+    {
+      who: 'teacher without board access',
+      viewer: navViewerOf({ role: 'viewer', instructor: true, options: [] }),
+      groups: ['', 'Operations'],
+    },
+  ] as const;
+
+  it.each(rows)('$who: Home is first, then the groups they may see', ({ viewer, groups }) => {
+    const shown = navGroupsFor(viewer);
+    expect(shown[0]?.items[0]?.label).toBe('Home');
+    expect(groupLabels(shown)).toEqual(groups);
+  });
+
+  it('guardian only: the first item is the guardian home (My children), and the groups are the guardian ones', () => {
+    expect(PARENT_NAV_GROUPS[0]?.items[0]).toMatchObject({ href: ROUTES.parent, label: 'My children' });
+    expect(groupLabels(PARENT_NAV_GROUPS)).toEqual(['', 'Family']);
   });
 });

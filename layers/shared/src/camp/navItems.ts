@@ -57,8 +57,8 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
   {
     label: '',
     items: [
-      // Home has no gate: it is shown to everyone, with a camp or without one.
-      { href: ROUTES.camp, label: 'Home', icon: 'dashboard', exact: true },
+      // Home has no gate: it is shown to everyone, with a camp or without one, and in the instructor sidebar too.
+      { href: ROUTES.camp, label: 'Home', icon: 'dashboard', exact: true, portals: ['camp', 'instructor'] },
     ],
   },
   {
