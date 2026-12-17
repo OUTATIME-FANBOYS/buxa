@@ -1,6 +1,6 @@
 # Architecture and database audit, 2026-12-15
 
-Read-only. No application code, tests or configuration were changed. This is the audit that closes Phase 5, as `Engineering-Audit.md` asks for. The recommendations are in [2026-12-15-recommendations.md](2026-12-15-recommendations.md).
+Read-only. No application code, tests or configuration were changed. This is the audit that closes Phase 5, as `README.md` asks for. The recommendations are in [2026-12-15-recommendations.md](2026-12-15-recommendations.md).
 
 - **Audited commit:** `18e8b4f7` (`develop`, the same commit as `Phase6` at the time). Line numbers below describe that commit.
 - **Brief:** a code, architecture and database audit: boundaries and coupling, schema and migrations, queries and indexes, transactions and concurrency, resilience, testability, security, and the AI assistant's control loop. Findings carry a path and line, and the evidence is something I read.
@@ -151,7 +151,7 @@ Read-only. No application code, tests or configuration were changed. This is the
 
 ## Against the earlier audits
 
-Sources: `Security-and-Code-Audit-2026.md` (S-, 2026-11-16), `2026-11-18-principal-audit.md` (P section and item), `2026-11-19-architecture-review.html` (the seven candidates). The migration numbers in the November documents (for example 0013 to 0020) appear to refer to files that were later squashed into `0001_baseline.sql` (the comment in `libs/db/test/migration-drops.test.ts` says the shipped migrations that dropped objects were squashed), so they do not match the files today. I did not trace the renumbering.
+Sources: `2026-11-16-security-and-code-audit.md` (S-, 2026-11-16), `2026-11-18-principal-audit.md` (P section and item), `2026-11-19-architecture-review.html` (the seven candidates). The migration numbers in the November documents (for example 0013 to 0020) appear to refer to files that were later squashed into `0001_baseline.sql` (the comment in `libs/db/test/migration-drops.test.ts` says the shipped migrations that dropped objects were squashed), so they do not match the files today. I did not trace the renumbering.
 
 ### Fixed or closed, checked today
 
