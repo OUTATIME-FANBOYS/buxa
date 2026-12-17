@@ -19,8 +19,13 @@ export interface InviteEmail {
   html: string;
 }
 
+/** What a sender reports back. The provider's message id (null when nothing was sent, as in the dev outbox). Message bodies are never returned. */
+export interface EmailSendResult {
+  providerMessageId: string | null;
+}
+
 export interface InviteEmailSender {
-  send(email: InviteEmail): Promise<void>;
+  send(email: InviteEmail): Promise<EmailSendResult>;
 }
 
 export interface InviteEmailEnv {
@@ -64,14 +69,28 @@ export function createResendInviteEmailSender(
       if (!response.ok) {
         throw new Error(`Email was not sent (Resend answered ${response.status}).`);
       }
+
+      return { providerMessageId: await readResendMessageId(response) };
     },
   };
+}
+
+/** Reads only the message id from Resend's answer. Anything else in the body is dropped, and a body that is not JSON gives null. */
+async function readResendMessageId(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { id?: unknown };
+
+    return typeof body.id === 'string' && body.id.length > 0 ? body.id : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Sends nothing. The invite row is still stored, so the staff list shows it. Used in development and in tests. */
 export const devOutboxInviteEmailSender: InviteEmailSender = {
   async send() {
     // Deliberately empty: no real send outside production.
+    return { providerMessageId: null };
   },
 };
 

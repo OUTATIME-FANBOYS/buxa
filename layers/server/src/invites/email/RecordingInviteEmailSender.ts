@@ -1,11 +1,11 @@
-import type { InviteEmail, InviteEmailSender } from './InviteEmailSender';
+import type { EmailSendResult, InviteEmail, InviteEmailSender } from './InviteEmailSender';
 
 /** Test double: keeps every email it is asked to send, and can be told to fail. Sends nothing. */
 export class RecordingInviteEmailSender implements InviteEmailSender {
   readonly sent: InviteEmail[] = [];
   failNext = false;
 
-  send(email: InviteEmail): Promise<void> {
+  send(email: InviteEmail): Promise<EmailSendResult> {
     if (this.failNext) {
       this.failNext = false;
 
@@ -13,6 +13,6 @@ export class RecordingInviteEmailSender implements InviteEmailSender {
     }
     this.sent.push(email);
 
-    return Promise.resolve();
+    return Promise.resolve({ providerMessageId: null });
   }
 }

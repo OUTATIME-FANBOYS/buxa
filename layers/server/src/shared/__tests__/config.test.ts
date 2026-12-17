@@ -14,8 +14,15 @@ describe('server config', () => {
       logLevel: 'info',
       devOutboxEnabled: false,
       assistantChildData: false,
+      remindersEnabled: false,
       parentPortal: false,
     });
+  });
+  it('keeps session reminders off unless REMINDERS_ENABLED is 1', () => {
+    expect(loadConfig(ok).remindersEnabled).toBe(false);
+    expect(loadConfig({ ...ok, REMINDERS_ENABLED: '0' }).remindersEnabled).toBe(false);
+    expect(loadConfig({ ...ok, REMINDERS_ENABLED: '1' }).remindersEnabled).toBe(true);
+    expect(() => loadConfig({ ...ok, REMINDERS_ENABLED: 'true' })).toThrow(/REMINDERS_ENABLED/);
   });
   it('keeps the parent portal off unless PARENT_PORTAL is 1', () => {
     expect(loadConfig(ok).parentPortal).toBe(false);
