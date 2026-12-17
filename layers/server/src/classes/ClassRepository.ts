@@ -192,6 +192,12 @@ export interface ClassRepository {
   assignedClassIds(userId: string, orgId: string, teacherId: string, today: LocalDate): Promise<string[]>;
   /** The people with an enrolled (not waitlisted or cancelled) place in any of the classes. */
   camperIdsIn(userId: string, orgId: string, classIds: readonly string[]): Promise<string[]>;
+  /** The date of birth of each camper listed (null when unknown). Only the date of birth is read: callers turn it into an age. */
+  camperBirthDatesIn(
+    userId: string,
+    orgId: string,
+    camperIds: readonly string[],
+  ): Promise<{ camperId: string; dateOfBirth: string | null }[]>;
   /**
    * Every seat hold in the camp that holds a place now (unreleased and not yet expired), in one read, ordered by expiry. Read only.
    * Callers check the permission (SeatHoldService.listCampActiveHolds).

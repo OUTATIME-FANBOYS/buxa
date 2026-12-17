@@ -26,6 +26,7 @@ import {
   type Session,
   type SessionDeleteImpact,
   type SessionEditInput,
+  type RosterRow,
   type TeacherStudent,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
@@ -44,7 +45,8 @@ import {
 } from './errors';
 import { createEnrolmentMethods } from './EnrolmentService';
 import { attempt, ok, type Outcome } from './outcome';
-import { cancelReasonOf } from '@buxa/domain';
+import { ageOn, cancelReasonOf } from '@buxa/domain';
+import { campToday } from '../shared/campDay';
 
 export type { Outcome, Failure, FailureReason } from './outcome';
 
@@ -152,6 +154,12 @@ export interface ClassService {
    */
   listMyStudents(actor: Actor): Promise<Omit<TeacherStudent, 'onSite'>[]>;
   /**
+   * The roster of one of the teacher's classes: the enrolled campers, by name, with their age on the camp's local day. Names and
+   * ages only (RosterRow). Needs people:read with assignedToClass, so a class the teacher does not teach is refused (403). A person
+   * who is not a teacher gets an empty list.
+   */
+  listMyRoster(actor: Actor, classId: string): Promise<RosterRow[]>;
+  /**
    * Every waitlisted camper in the camp, by class and then in the order they joined, for the camp-wide holds screen. Needs
    * registration:read (the same people who can read registration). Read only.
    */
@@ -164,7 +172,7 @@ export interface ClassServiceDeps {
   repo: ClassRepository;
   /** The camp's IANA zone (orgs.timezone). Used for the camp's local day and for wording refusals. */
   timezoneOf: (actor: Pick<Actor, 'userId' | 'orgId'>) => Promise<string>;
-  /** The current instant, read for the camp's local day when an instructor's window is checked. Tests inject a fixed one. */
+  /** The current instant, for the camp's local day (ages and windows). Tests pass a fixed clock. */
   clock?: Clock;
 }
 
@@ -731,6 +739,37 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
       });
 
       return attempt(() => repo.listEnrolments(actor.userId, actor.orgId, classId), await timezoneOf(actor));
+    },
+
+    async listMyRoster(actor, classId) {
+      const scope = await instructorScopeOf(repo, actor);
+      if (scope === null) {
+        return [];
+      }
+      assertAllowed(actor, 'people:read', { assignedToClass: scope.classIds.has(classId) });
+
+      const timeZone = await timezoneOf(actor);
+      const today = campToday(clock, timeZone);
+      const enrolled = (await repo.listEnrolments(actor.userId, actor.orgId, classId)).filter(
+        e => e.status === 'enrolled',
+      );
+      const births = new Map(
+        (
+          await repo.camperBirthDatesIn(
+            actor.userId,
+            actor.orgId,
+            enrolled.map(e => e.camperId),
+          )
+        ).map(b => [b.camperId, b.dateOfBirth]),
+      );
+
+      return enrolled
+        .map(e => {
+          const born = births.get(e.camperId) ?? null;
+
+          return { camperId: e.camperId, name: e.camperName, age: born ? ageOn(born, today) : null };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name) || a.camperId.localeCompare(b.camperId));
     },
 
     async listMyStudents(actor) {

@@ -102,6 +102,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0029_accept_invite_org_id.sql',
       '0030_member_options_projects.sql',
       '0031_instructor_check_in_option.sql',
+      '0032_waivers.sql',
       '0033_instructor_assignment_window.sql',
     ]);
   });

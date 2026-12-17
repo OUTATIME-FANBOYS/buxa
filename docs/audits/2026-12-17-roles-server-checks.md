@@ -12,22 +12,22 @@
 
 ## Results by file
 
-| Service file | Checks | Methods | Note |
-| --- | ---: | ---: | --- |
-| `attendance/createAttendanceService.ts` | 16 | 9 | Check-in and check-out are scoped to assigned classes for teachers. |
-| `classes/ClassService.ts` | 34 | 28 | Covers classes, enrolments and assigned scope. |
-| `classes/EnrolmentService.ts` | 4 | 2 | Has permission checks; not read. |
-| `credentials/createCredentialService.ts` | 7 | 6 | Badges. Has permission checks; not read. |
-| `gate/createGateService.ts` | 4 | 9 | **Not verified.** Only 4 checks for 9 methods. Each method needs a read. |
-| `groups/GroupService.ts` | 16 | 13 | Has permission checks; not read. |
-| `holds/SeatHoldService.ts` | 6 | 6 | Has permission checks; not read. |
-| `invites/createInviteService.ts` | 4 | 5 | **Not verified.** Only 4 checks for 5 methods. |
-| `kanban/KanbanService.ts` | 28 | 26 | Has permission checks; not read. |
-| `memberships/createMembershipService.ts` | 4 | 3 | Has permission checks; not read. |
-| `people/createPeopleService.ts` | 22 | 15 | Has permission checks; not read. Medical and contact fields need a field-level read (see below). |
-| `registration/RegistrationService.ts` | 22 | 20 | Has permission checks; not read. |
-| `calendar/CalendarService.ts` | 2 | 3 | **Not verified.** |
-| `projectSummary/ProjectSummaryService.ts` | 3 | 2 | Has permission checks; not read. |
+| Service file                              | Checks | Methods | Note                                                                                             |
+| ----------------------------------------- | -----: | ------: | ------------------------------------------------------------------------------------------------ |
+| `attendance/createAttendanceService.ts`   |     16 |       9 | Check-in and check-out are scoped to assigned classes for teachers.                              |
+| `classes/ClassService.ts`                 |     34 |      28 | Covers classes, enrolments and assigned scope.                                                   |
+| `classes/EnrolmentService.ts`             |      4 |       2 | Has permission checks; not read.                                                                 |
+| `credentials/createCredentialService.ts`  |      7 |       6 | Badges. Has permission checks; not read.                                                         |
+| `gate/createGateService.ts`               |      4 |       9 | **Not verified.** Only 4 checks for 9 methods. Each method needs a read.                         |
+| `groups/GroupService.ts`                  |     16 |      13 | Has permission checks; not read.                                                                 |
+| `holds/SeatHoldService.ts`                |      6 |       6 | Has permission checks; not read.                                                                 |
+| `invites/createInviteService.ts`          |      4 |       5 | **Not verified.** Only 4 checks for 5 methods.                                                   |
+| `kanban/KanbanService.ts`                 |     28 |      26 | Has permission checks; not read.                                                                 |
+| `memberships/createMembershipService.ts`  |      4 |       3 | Has permission checks; not read.                                                                 |
+| `people/createPeopleService.ts`           |     22 |      15 | Has permission checks; not read. Medical and contact fields need a field-level read (see below). |
+| `registration/RegistrationService.ts`     |     22 |      20 | Has permission checks; not read.                                                                 |
+| `calendar/CalendarService.ts`             |      2 |       3 | **Not verified.**                                                                                |
+| `projectSummary/ProjectSummaryService.ts` |      3 |       2 | Has permission checks; not read.                                                                 |
 
 ## Services that check through a helper, not `authorize`
 

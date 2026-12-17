@@ -103,6 +103,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'registration:manage',
       'registration:delete',
       'holds:manage',
+      'waivers:manage',
     ],
     owner: [
       'registration:read',
@@ -111,6 +112,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'registration:manage',
       'registration:delete',
       'holds:manage',
+      'waivers:manage',
     ],
   },
   Team: {
