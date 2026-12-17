@@ -11,6 +11,7 @@ Every feature checks a **permission** (an action such as `attendance:record`). N
 - An **access level** is a named preset: a fixed set of permissions a camp can hand out.
 - A **grant** adds one named permission to one person, for example a volunteer who may check people in.
 - A person's permissions are the union of their access level and their grants, limited by any window or scope that applies to them.
+- Every permission is granted **with a scope**: which records it covers. A person's access is the union of their (permission, scope) pairs. A scope never widens another scope.
 
 A portal (admin, organizer, instructor, participant, guardian) is only the shell a person sees. It is chosen from their permissions, and it grants nothing on its own.
 
@@ -25,7 +26,7 @@ Four levels, highest first. Each person in a camp has one level.
 | `instructor`  | Instructor  | Part-time or full-time teacher                             | Only their assigned classes, inside their access window. Check-in and check-out and roster as the class needs |
 | `participant` | Participant | Volunteer (child or adult) or anyone with a small task set | Nothing by default. Access comes from grants                                                                  |
 
-Family portals are not access levels. A guardian reaches their children through a guardian link, and a camper is a person record with no camp access of their own.
+Family links are not access levels. A guardian reaches their children through a guardian link, and a camper is a person record. See [Combined portals and scope](#combined-portals-and-scope).
 
 ### Admin and organizer include the instructor view
 
@@ -34,6 +35,61 @@ An admin or organizer can see classes, rosters and check-in without being an ins
 ### Deletes
 
 Every delete action is admin only. An organizer can archive or edit, but cannot delete sensitive data (people, camper records, payments, the audit log).
+
+## Combined portals and scope
+
+A person has **one access level** plus **any number of family links** (guardian of one or more campers, camper). Their portals are the union of these, so a parent can also be an organizer, instructor or participant, and a camper can also be a participant.
+
+### Scopes
+
+| Scope              | Covers                                                                 | Given by                 |
+| ------------------ | ---------------------------------------------------------------------- | ------------------------ |
+| `camp`             | Everything in the camp that the permission allows                      | admin level or organizer |
+| `assigned classes` | Only the classes the person is assigned to, inside their access window | instructor assignment    |
+| `own children`     | Only the campers the person is guardian of                             | guardian link            |
+| `own record`       | Only the person's own camper record                                    | camper link              |
+| `desk`             | One check-in desk, on the days it is given                             | participant grant        |
+
+Each action is checked for a (permission, scope) pair. Nothing is checked by portal name.
+
+### Example: a parent who teaches
+
+Maria is the guardian of Leo, a camper, and the instructor of the Art class. Sam and Ava are also in Art. Leo is also in Art.
+
+| Data                                       | Access | Why                                               |
+| ------------------------------------------ | ------ | ------------------------------------------------- |
+| Leo's full record, including medical notes | Yes    | `own children` scope (Leo is hers)                |
+| Art class roster: Sam, Ava, Leo            | Yes    | `assigned classes` scope (Art is assigned to her) |
+| Sam's and Ava's full records               | No     | `assigned classes` covers safe fields only        |
+| Pottery class, which she does not teach    | No     | Not assigned to her                               |
+| Another family's child's medical notes     | No     | Not her child, and not her class                  |
+
+Leo's record is visible through two scopes. The `own children` scope gives the full record, so the `assigned classes` scope adds nothing for him. Each pair is checked on its own.
+
+### Example: a camper who volunteers
+
+Aisha is 14, a camper, and volunteers at the lake check-in desk.
+
+| Data                                    | Access | Why                                                               |
+| --------------------------------------- | ------ | ----------------------------------------------------------------- |
+| Her own camper record                   | Yes    | `own record` scope                                                |
+| Check-in and check-out at the lake desk | Yes    | `participant.check_in_out` grant, `desk` scope, on the days given |
+| Any roster                              | No     | No `participant.roster_view` grant                                |
+| Other children's records                | No     | No scope covers them                                              |
+| Check-in at any other desk              | No     | Not the desk she was given                                        |
+
+Whether a volunteer under 18 may check children in is an open question (see [Minors and volunteers](#minors-and-volunteers)). Until it is decided, this example applies to adult volunteers only.
+
+### Conflict of interest
+
+A parent who is also an instructor or organizer may check in their own child. This is allowed. Every check-in records the person who did it and the portal they used, so the audit log shows it.
+
+## Minors and volunteers
+
+- **Age:** a volunteer is 13 or older. Anyone under 18 needs a consent record from a guardian before any grant is given.
+- **Under 18, grants:** no roster access. Check-in access is an open question (see below).
+- **Campers who volunteer:** a camper may also be a participant. Their own record stays under the `own record` scope, and they get no access to other campers' records beyond what a grant gives.
+- **Compliance:** data storage for minors must meet the rules that apply where the camp runs (for example COPPA in the US, GDPR in the EU). The rules here are the product's intent. Compliance needs review by someone qualified before launch.
 
 ## Permission matrix
 
@@ -129,3 +185,5 @@ For comparison, what the code does today:
 4. **Safe fields for instructors:** which safety notes (allergies, medical) may an instructor see for their own campers?
 5. **Participant login:** do child volunteers get a login, or is their access managed by a guardian or organizer?
 6. **Person roles:** should `admin_staff` and `organizer` stay as person roles for listing staff, or is the access level enough?
+7. **Under-18 check-in:** may a volunteer under 18 check children in at a desk, with guardian consent? The Aisha example assumes yes, and the minors rule says no until this is decided.
+8. **Compliance review:** who checks the minors and volunteer rules against COPPA, GDPR and any other rules for the camp's country before launch?
