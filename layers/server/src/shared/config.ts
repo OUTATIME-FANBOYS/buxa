@@ -28,6 +28,9 @@ const schema = z
     // Session reminders (docs/phases/06-comms-extras.md; scheduled reminders are 1.x). Off unless 1: the reminder service refuses and the
     // job sends nothing. Never set in tests by default.
     REMINDERS_ENABLED: z.enum(['0', '1']).default('0'),
+    // Turns on the parent portal (the guardian's area under /parent). Off unless 1. Off, every /parent route answers not found.
+    // Turn it on only after the security review (docs/security.md) and the privacy review pass.
+    PARENT_PORTAL: z.enum(['0', '1']).default('0'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.NEXT_PUBLIC_SUPABASE_URL) {
@@ -59,6 +62,8 @@ export interface Config {
   assistantCursorKey?: string;
   /** True only when REMINDERS_ENABLED is 1. Off by default in every environment. */
   remindersEnabled: boolean;
+  /** True only when PARENT_PORTAL is 1. Off by default in every environment; off, the /parent routes answer not found. */
+  parentPortal: boolean;
 }
 
 /** Reads and validates the environment once, so a bad deploy fails immediately and says why. Secrets are never echoed back. */
@@ -91,5 +96,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     assistantChildData: e.ASSISTANT_CHILD_DATA === '1',
     assistantCursorKey: e.ASSISTANT_CURSOR_KEY,
     remindersEnabled: e.REMINDERS_ENABLED === '1',
+    parentPortal: e.PARENT_PORTAL === '1',
   };
 }

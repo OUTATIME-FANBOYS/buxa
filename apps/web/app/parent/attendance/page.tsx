@@ -72,7 +72,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
                         <th scope="col">In</th>
                         <th scope="col">Out</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Method</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -92,7 +91,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
                           <td>
                             <Pill tone="ok">Present</Pill>
                           </td>
-                          <td className="muted">{c.method}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -609,3 +609,27 @@
 .brand-mark .brand-mark-cut {
   fill: var(--accent);
 }
+/* The guardian's contact form: stacked fields, sized to the 44px touch target, with the tokens for colour and spacing. */
+.parent-form {
+  display: grid;
+  gap: var(--s4);
+  max-width: 28rem;
+}
+.parent-field {
+  display: grid;
+  gap: var(--s2);
+  color: var(--text-2);
+}
+.parent-field input {
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.parent-field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

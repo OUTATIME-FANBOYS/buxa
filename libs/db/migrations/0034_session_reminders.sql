@@ -1,4 +1,4 @@
--- Session reminders (phase 6; docs/phases/06-comms-extras.md, decisions 4 and 5). Numbered 0033 after 0032_waivers.sql (merged to Phase6).
+-- Session reminders (phase 6; docs/phases/06-comms-extras.md, decisions 4 and 5). Numbered 0034 after 0033_guardian_update_own_contact.sql (on Phase6).
 --
 -- A reminder is one message to the families of one session, sent at a set time before the session ("what to bring"). Two tables:
 --   session_reminders: the reminder itself (session, staff-written body, send time, status).

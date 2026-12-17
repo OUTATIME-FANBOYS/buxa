@@ -15,6 +15,7 @@ describe('server config', () => {
       devOutboxEnabled: false,
       assistantChildData: false,
       remindersEnabled: false,
+      parentPortal: false,
     });
   });
   it('keeps session reminders off unless REMINDERS_ENABLED is 1', () => {
@@ -22,6 +23,12 @@ describe('server config', () => {
     expect(loadConfig({ ...ok, REMINDERS_ENABLED: '0' }).remindersEnabled).toBe(false);
     expect(loadConfig({ ...ok, REMINDERS_ENABLED: '1' }).remindersEnabled).toBe(true);
     expect(() => loadConfig({ ...ok, REMINDERS_ENABLED: 'true' })).toThrow(/REMINDERS_ENABLED/);
+  });
+  it('keeps the parent portal off unless PARENT_PORTAL is 1', () => {
+    expect(loadConfig(ok).parentPortal).toBe(false);
+    expect(loadConfig({ ...ok, PARENT_PORTAL: '0' }).parentPortal).toBe(false);
+    expect(loadConfig({ ...ok, PARENT_PORTAL: '1' }).parentPortal).toBe(true);
+    expect(() => loadConfig({ ...ok, PARENT_PORTAL: 'yes' })).toThrow(/PARENT_PORTAL/);
   });
   it('keeps assistant child data off unless ASSISTANT_CHILD_DATA is 1', () => {
     expect(loadConfig(ok).assistantChildData).toBe(false);

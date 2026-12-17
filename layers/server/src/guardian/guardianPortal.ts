@@ -45,10 +45,16 @@ export interface ChildRegistration {
   files: { name: string; contentType: string; reviewStatus: string }[];
 }
 
+/** A check-in as a guardian sees it: the day and time only. The method, the place and the device are never sent. */
 export interface ChildCheckIn {
   checkedInAt: string;
   checkedOutAt: string | null;
-  method: string;
+}
+
+/** The contact details a guardian may change for themself. */
+export interface OwnContactInput {
+  phone: string;
+  email: string | null;
 }
 
 /** One session a child is enrolled in: the class it is part of, and when and where it meets. */
@@ -267,8 +273,8 @@ export async function childCheckIns(
   childId: string,
 ): Promise<ChildCheckIn[]> {
   return withOrg(pool, userId, campId, async db => {
-    const { rows } = await db.query<{ checked_in_at: Date; checked_out_at: Date | null; method: string }>(
-      `SELECT checked_in_at, checked_out_at, method FROM check_ins WHERE person_id = $1
+    const { rows } = await db.query<{ checked_in_at: Date; checked_out_at: Date | null }>(
+      `SELECT checked_in_at, checked_out_at FROM check_ins WHERE person_id = $1
         ORDER BY checked_in_at DESC LIMIT 100`,
       [childId],
     );
@@ -276,7 +282,6 @@ export async function childCheckIns(
     return rows.map(r => ({
       checkedInAt: iso(r.checked_in_at) ?? '',
       checkedOutAt: iso(r.checked_out_at),
-      method: r.method,
     }));
   });
 }
@@ -319,4 +324,20 @@ export async function childSchedule(
       endsAt: iso(r.ends_at) ?? '',
     }));
   });
+}
+
+/**
+ * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1, migration 0033)
+ * finds the guardian's own person from the login and the camp, and checks the guardian link before it writes. No person id is passed in,
+ * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database.
+ */
+export async function updateOwnContact(
+  pool: Pool,
+  userId: string,
+  campId: string,
+  input: OwnContactInput,
+): Promise<void> {
+  await withOrg(pool, userId, campId, db =>
+    db.query('SELECT buxa_guardian_update_own_contact_v1($1, $2)', [input.phone, input.email]),
+  );
 }
