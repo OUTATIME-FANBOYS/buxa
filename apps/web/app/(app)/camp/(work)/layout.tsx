@@ -10,6 +10,7 @@ import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/ses
 import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { pathFor, selectedCampFacts } from '@buxa/server/composers/shared/home/landingPath';
 import { navViewerOf } from '@buxa/shared';
+import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
@@ -22,7 +23,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
   const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
-  const navViewer = navViewerOf(actor);
+  const navViewer = navViewerOf(actor, instructorPortalOn());
   // The same gate the landing decision uses (libs/domain/src/homes/landing.ts): a selected camp without tasks:read goes to My classes,
   // instead of a board load that would fail.
   const gate = actor === null ? null : campGateTarget(selectedCampFacts(actor));

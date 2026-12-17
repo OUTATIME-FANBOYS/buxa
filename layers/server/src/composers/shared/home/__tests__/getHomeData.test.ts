@@ -157,7 +157,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
     [
       'owner gets the admin shape with tasks and check-ins',
       {
-        facts: { home: 'camp', parentPortalOn: true, selectedCamp: { instructorView: false, projectsRead: true } },
+        facts: {
+          home: 'camp',
+          parentPortalOn: true,
+          instructorPortalOn: false,
+          selectedCamp: { instructorView: false, projectsRead: true },
+        },
         access: 'owner',
         actor: actor('owner'),
       },
@@ -166,7 +171,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
     [
       'plain viewer gets the camp shape with no check-in or tasks keys',
       {
-        facts: { home: 'camp', parentPortalOn: true, selectedCamp: { instructorView: false, projectsRead: true } },
+        facts: {
+          home: 'camp',
+          parentPortalOn: true,
+          instructorPortalOn: false,
+          selectedCamp: { instructorView: false, projectsRead: true },
+        },
         access: 'viewer',
         actor: actor('viewer'),
       },
@@ -175,7 +185,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
     [
       'teacher gets the teacher shape',
       {
-        facts: { home: 'teacher', parentPortalOn: true, selectedCamp: { instructorView: true, projectsRead: true } },
+        facts: {
+          home: 'teacher',
+          parentPortalOn: true,
+          instructorPortalOn: false,
+          selectedCamp: { instructorView: true, projectsRead: true },
+        },
         access: 'viewer',
         actor: actor('viewer', { instructor: true, options: ['projects.read', 'instructor.check_in_out'] }),
       },
@@ -189,7 +204,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
 
   it('admin: tasks and check-ins are present, and the counts come from the visible rows', async () => {
     h.ctx = {
-      facts: { home: 'camp', parentPortalOn: true, selectedCamp: { instructorView: false, projectsRead: true } },
+      facts: {
+        home: 'camp',
+        parentPortalOn: true,
+        instructorPortalOn: false,
+        selectedCamp: { instructorView: false, projectsRead: true },
+      },
       access: 'admin',
       actor: actor('admin'),
     };
@@ -221,7 +241,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
 
   it('teacher without a board (no projects.read): no tasks, and no check-in card without the option', async () => {
     h.ctx = {
-      facts: { home: 'teacher', parentPortalOn: true, selectedCamp: { instructorView: true, projectsRead: false } },
+      facts: {
+        home: 'teacher',
+        parentPortalOn: true,
+        instructorPortalOn: false,
+        selectedCamp: { instructorView: true, projectsRead: false },
+      },
       access: 'viewer',
       actor: actor('viewer', { instructor: true, options: [] }),
     };
@@ -231,7 +256,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
 
   it('teacher: today, next and this-week are split by the camp day, not the server or browser zone', async () => {
     h.ctx = {
-      facts: { home: 'teacher', parentPortalOn: true, selectedCamp: { instructorView: true, projectsRead: true } },
+      facts: {
+        home: 'teacher',
+        parentPortalOn: true,
+        instructorPortalOn: false,
+        selectedCamp: { instructorView: true, projectsRead: true },
+      },
       access: 'viewer',
       actor: actor('viewer', { instructor: true, options: ['projects.read'] }),
     };
@@ -243,7 +273,11 @@ describe('getHomeData returns only the variant for the landing kind', () => {
   });
 
   it('parent: only the viewers own children, with their week in camp time and no task data', async () => {
-    h.ctx = { facts: { home: 'family', parentPortalOn: true, selectedCamp: null }, access: null, actor: null };
+    h.ctx = {
+      facts: { home: 'family', parentPortalOn: true, instructorPortalOn: false, selectedCamp: null },
+      access: null,
+      actor: null,
+    };
     h.guardedCamps = [{ orgId: 'o1', name: 'Lake Camp', timezone: 'America/Los_Angeles' }];
     h.children = [{ id: 'k1', givenName: 'Ava', familyName: 'Ng', dateOfBirth: '2015-02-01' }];
     h.schedule = [
@@ -275,13 +309,22 @@ describe('getHomeData returns only the variant for the landing kind', () => {
   });
 
   it('returns null when there is no camp to show a camp home for', async () => {
-    h.ctx = { facts: { home: 'camp', parentPortalOn: true, selectedCamp: null }, access: null, actor: null };
+    h.ctx = {
+      facts: { home: 'camp', parentPortalOn: true, instructorPortalOn: false, selectedCamp: null },
+      access: null,
+      actor: null,
+    };
     expect(await getHomeData(session)).toBeNull();
   });
 
   describe('teacher home: child details', () => {
     const teacher = {
-      facts: { home: 'teacher', parentPortalOn: true, selectedCamp: { instructorView: true, projectsRead: true } },
+      facts: {
+        home: 'teacher',
+        parentPortalOn: true,
+        instructorPortalOn: false,
+        selectedCamp: { instructorView: true, projectsRead: true },
+      },
       access: 'viewer',
       actor: actor('viewer', { instructor: true, options: ['projects.read'] }),
     } as const;
@@ -333,7 +376,12 @@ describe('getHomeData returns only the variant for the landing kind', () => {
 
 describe('getHomeData admin needs attention, session health and tasks', () => {
   const adminCtx = () => ({
-    facts: { home: 'camp' as const, parentPortalOn: true, selectedCamp: { instructorView: false, projectsRead: true } },
+    facts: {
+      home: 'camp' as const,
+      parentPortalOn: true,
+      instructorPortalOn: false,
+      selectedCamp: { instructorView: false, projectsRead: true },
+    },
     access: 'admin' as const,
     actor: actor('admin'),
   });
@@ -496,7 +544,12 @@ describe('getHomeData admin needs attention, session health and tasks', () => {
 
   it('a staff member who cannot read sessions gets no classes, session health or class rows, but keeps their tasks', async () => {
     h.ctx = {
-      facts: { home: 'camp', parentPortalOn: true, selectedCamp: { instructorView: false, projectsRead: true } },
+      facts: {
+        home: 'camp',
+        parentPortalOn: true,
+        instructorPortalOn: false,
+        selectedCamp: { instructorView: false, projectsRead: true },
+      },
       access: 'staff',
       actor: actor('staff'),
     };
@@ -515,7 +568,12 @@ describe('getHomeData admin needs attention, session health and tasks', () => {
 
   it('a plain viewer gets only today and the upcoming classes', async () => {
     h.ctx = {
-      facts: { home: 'camp', parentPortalOn: true, selectedCamp: { instructorView: false, projectsRead: true } },
+      facts: {
+        home: 'camp',
+        parentPortalOn: true,
+        instructorPortalOn: false,
+        selectedCamp: { instructorView: false, projectsRead: true },
+      },
       access: 'viewer',
       actor: actor('viewer'),
     };

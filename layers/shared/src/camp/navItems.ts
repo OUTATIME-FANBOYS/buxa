@@ -23,6 +23,11 @@ export interface NavItem {
    * items: the camp sidebar shows them to everyone, and the instructor sidebar only with the projects.read option.
    */
   instructorRequires?: Action;
+  /**
+   * In the instructor sidebar only, shown only while BUXA_INSTRUCTOR_PORTAL is on (`NavViewer.instructorPortal`). Used by the teacher
+   * home, which is part of the portal.
+   */
+  instructorPortalOnly?: true;
   /** The sidebars that show this item. Absent: the camp sidebar only. */
   portals?: readonly Portal[];
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
@@ -41,6 +46,8 @@ export interface NavGroup {
  */
 export interface NavViewer {
   portal: Portal;
+  /** BUXA_INSTRUCTOR_PORTAL is on. Only the instructor sidebar's teacher home depends on it. */
+  instructorPortal: boolean;
   actions: readonly Action[];
 }
 
@@ -57,8 +64,17 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
   {
     label: '',
     items: [
-      // Home has no gate: it is shown to everyone, with a camp or without one, and in the instructor sidebar too.
-      { href: ROUTES.camp, label: 'Home', icon: 'dashboard', exact: true, portals: ['camp', 'instructor'] },
+      // Home has no gate: it is shown to everyone in the camp sidebar, with a camp or without one.
+      { href: ROUTES.camp, label: 'Home', icon: 'dashboard', exact: true, portals: ['camp'] },
+      // The instructor sidebar's Home is the teacher home (the portal), and only while the portal flag is on.
+      {
+        href: ROUTES.portal,
+        label: 'Home',
+        icon: 'dashboard',
+        exact: true,
+        portals: ['instructor'],
+        instructorPortalOnly: true,
+      },
     ],
   },
   {
@@ -124,12 +140,19 @@ export const NAV_REQUIRED_ACTIONS: readonly Action[] = [
   ),
 ];
 
-/** The sidebar viewer for a person: their portal and the navigation actions they hold. `null` for someone with no camp yet. */
-export const navViewerOf = (actor: Pick<Actor, 'role' | 'instructor' | 'options'> | null): NavViewer | null =>
+/**
+ * The sidebar viewer for a person: their portal and the navigation actions they hold. `null` for someone with no camp yet.
+ * `instructorPortal` is BUXA_INSTRUCTOR_PORTAL, read by the layout (it is an environment setting, so the caller passes it in).
+ */
+export const navViewerOf = (
+  actor: Pick<Actor, 'role' | 'instructor' | 'options'> | null,
+  instructorPortal = false,
+): NavViewer | null =>
   actor === null
     ? null
     : {
         portal: actor.role === 'viewer' && actor.instructor === true ? 'instructor' : 'camp',
+        instructorPortal,
         actions: NAV_REQUIRED_ACTIONS.filter(action => holdsAction(actor, action)),
       };
 
@@ -145,6 +168,7 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
 
     return (
       (item.portals ?? DEFAULT_PORTALS).includes(portal) &&
+      (!item.instructorPortalOnly || viewer?.instructorPortal === true) &&
       (gate === undefined || viewer?.actions.includes(gate) === true)
     );
   });

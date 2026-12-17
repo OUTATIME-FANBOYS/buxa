@@ -7,6 +7,7 @@ import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { navViewerOf } from '@buxa/shared';
+import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
@@ -22,7 +23,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
   const archived = camp?.archived ?? false;
-  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null);
+  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
   const notifications = await loadNotifications();
 
   return (

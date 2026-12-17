@@ -8,7 +8,7 @@
 import type { Home } from './resolveHome';
 
 /** One place a person can land. The adapter maps each to its path. */
-export type LandingTarget = 'camp' | 'family' | 'my-classes';
+export type LandingTarget = 'camp' | 'family' | 'my-classes' | 'portal';
 
 /** The camp the person is working in right now, when they have one. */
 export interface SelectedCampFacts {
@@ -23,6 +23,8 @@ export interface LandingFacts {
   home: Home;
   /** PARENT_PORTAL. The family area exists only when this is on. */
   parentPortalOn: boolean;
+  /** BUXA_INSTRUCTOR_PORTAL. The teacher home (the portal) exists only when this is on. */
+  instructorPortalOn: boolean;
   /** The selected camp, or null when the person has no camp to work in. */
   selectedCamp: SelectedCampFacts | null;
 }
@@ -36,14 +38,16 @@ export function campGateTarget(selectedCamp: SelectedCampFacts | null): LandingT
 }
 
 /**
- * The landing for one person. The gate comes first, so no path can send a person to a page that would refuse them. Then:
+ * The landing for one person. The gate comes first, so no path can send a person to a page that would refuse them, except the teacher
+ * home: it shows sessions and rosters, not the work pages the gate protects, so it needs no tasks:read. Then:
+ * - a teacher in the instructor view goes to the teacher home (the portal) while BUXA_INSTRUCTOR_PORTAL is on; off, to My classes;
  * - a family home goes to the family area only while PARENT_PORTAL is on; off, it falls back to the camp home (never a 404);
- * - a teacher's home is My classes only while the selected camp is in the instructor view;
  * - everything else is the camp home.
- *
- * BUXA_INSTRUCTOR_PORTAL is not an input: My classes is not behind that flag (only the portal's own pages are).
  */
 export function landingFor(facts: LandingFacts): LandingTarget {
+  if (facts.home === 'teacher' && facts.selectedCamp?.instructorView === true && facts.instructorPortalOn) {
+    return 'portal';
+  }
   const gate = campGateTarget(facts.selectedCamp);
   if (gate !== null) {
     return gate;

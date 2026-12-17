@@ -11,6 +11,7 @@ import {
   type OrgAccess,
   type SelectedCampFacts,
 } from '@buxa/domain';
+import { instructorPortalOn } from '@buxa/shared/config/features';
 import { ROUTES } from '@buxa/shared/config/routes';
 import { openableCamps, type Session } from '../../../shared/auth/session';
 import { getCurrentCamp, toActor } from '../../../shared/session/index';
@@ -28,6 +29,8 @@ export function pathFor(target: LandingTarget): string {
       return PARENT_HOME;
     case 'my-classes':
       return ROUTES.myClasses;
+    case 'portal':
+      return ROUTES.portal;
     case 'camp':
       return ROUTES.camp;
   }
@@ -76,7 +79,12 @@ export async function landingContext(session: Session): Promise<LandingContext> 
   const selectedCamp = actor === null ? null : selectedCampFacts(actor);
 
   return {
-    facts: { home, parentPortalOn: getRuntime().config.parentPortal, selectedCamp },
+    facts: {
+      home,
+      parentPortalOn: getRuntime().config.parentPortal,
+      instructorPortalOn: instructorPortalOn(),
+      selectedCamp,
+    },
     access: camp === null ? null : camp.role,
     actor,
   };
@@ -87,7 +95,7 @@ export async function landingContext(session: Session): Promise<LandingContext> 
  * With no session it is the camp home, the page the signed-out path always used.
  *
  * The decision itself is landingFor (libs/domain/src/homes/landing.ts). This loads its facts: the home, the PARENT_PORTAL flag, and
- * the selected camp's instructor view and tasks:read.
+ * the selected camp's instructor view and tasks:read, and BUXA_INSTRUCTOR_PORTAL.
  */
 export async function landingPath(session: Session | null): Promise<string> {
   if (!session) {

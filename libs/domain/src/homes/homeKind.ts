@@ -15,13 +15,14 @@ const isStaffLevel = (access: OrgAccess): boolean => orgAccessPriority(access) <
 
 /**
  * The kind for a landing target. `access` is the person's access in the selected camp, or null with no camp. `camp` maps to admin for
- * staff-level access and to camp otherwise; `my-classes` is the teacher home; `family` is the parent home.
+ * staff-level access and to camp otherwise; `my-classes` and `portal` are the teacher home; `family` is the parent home.
  */
 export function kindForTarget(target: LandingTarget, access: OrgAccess | null): HomeKind {
   switch (target) {
     case 'family':
       return 'parent';
     case 'my-classes':
+    case 'portal':
       return 'teacher';
     case 'camp':
       return access !== null && isStaffLevel(access) ? 'admin' : 'camp';
