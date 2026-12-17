@@ -1,14 +1,23 @@
 'use client';
 
 import type { AdminHome, CampHomeData, HomeData } from '@buxa/shared/home/homeData';
-import { CheckInsPanel } from '@/components/components/kanban/home/CheckInsPanel';
-import { NeedsAttentionCard } from '@/components/components/kanban/home/NeedsAttentionCard';
-import { SessionHealthCard } from '@/components/components/kanban/home/SessionHealthCard';
-import { TasksCard } from '@/components/components/kanban/home/TasksCard';
-import { TodayCard } from '@/components/components/kanban/home/TodayCard';
-import { UpcomingClassesCard, type UpcomingClassRow } from '@/components/components/kanban/home/UpcomingClassesCard';
-import { campInstantDay, campInstantTime, campDayLabel } from '@/components/components/kanban/home/campDate';
-import { PageHeader } from '@/components/components/shared/PageHeader';
+import { PageHeader } from '@/components/components';
+import { greetingFor } from '@buxa/shared';
+import {
+  CheckInsPanel,
+  NeedsAttentionCard,
+  SessionHealthCard,
+  TasksCard,
+  TodayCard,
+  UpcomingClassesCard,
+  campDayLabel,
+  campInstantDay,
+  campInstantTime,
+  type UpcomingClassRow,
+} from '@/components/components/kanban/home';
+
+/** The greeting for the hour on this screen. */
+const greeting = (firstName: string) => `${greetingFor(new Date().getHours())}, ${firstName}`;
 
 /** The admin home: needs attention, today, the session, tasks, the classes, and the check-in trend when there is data for it. */
 function AdminDashboard({ data }: { data: AdminHome }) {
@@ -17,10 +26,7 @@ function AdminDashboard({ data }: { data: AdminHome }) {
 
   return (
     <div className="page">
-      <PageHeader
-        title={`Good morning, ${data.firstName}`}
-        subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`}
-      />
+      <PageHeader title={greeting(data.firstName)} subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`} />
       <NeedsAttentionCard attention={data.attention} />
       <TodayCard
         day={data.camp.today}
@@ -56,10 +62,7 @@ function CampDashboard({ data }: { data: CampHomeData }) {
 
   return (
     <div className="page">
-      <PageHeader
-        title={`Good morning, ${data.firstName}`}
-        subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`}
-      />
+      <PageHeader title={greeting(data.firstName)} subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`} />
       <TodayCard day={data.camp.today} today={data.today} classesRunning={null} staff={null} />
       <UpcomingClassesCard rows={rows} />
     </div>
