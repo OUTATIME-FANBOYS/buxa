@@ -1,0 +1,2452 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`access matrix (characterization) > pins every action for every access level, teaching option set, archive state and scope 1`] = `
+"owner | none | org:read | allow
+owner | none | org:update | allow
+owner | none | org:archive | allow
+owner | none | org:delete | allow
+owner | none | org:unarchive | allow
+owner | none | org:transfer_ownership | deny:missing_context
+owner | none | members:read | allow
+owner | none | members:read_contact | allow
+owner | none | members:invite | deny:missing_context
+owner | none | members:change_role | deny:missing_context
+owner | none | members:set_options | deny:missing_context
+owner | none | members:remove | deny:missing_context
+owner | none | members:rename | deny:missing_context
+owner | none | members:leave | deny:missing_context
+owner | none | audit:read | allow
+owner | none | data:export | allow
+owner | none | data:erase | allow
+owner | none | people:read | allow
+owner | none | people:read_contact | allow
+owner | none | people:read_child_details | allow
+owner | none | people:create | allow
+owner | none | people:update | allow
+owner | none | people:delete | allow
+owner | none | people:authorise_pickup | allow
+owner | none | memberships:manage | allow
+owner | none | credentials:manage | allow
+owner | none | attendance:read | allow
+owner | none | attendance:record | allow
+owner | none | attendance:override | allow
+owner | none | attendance:export | allow
+owner | none | events:read | allow
+owner | none | events:create | allow
+owner | none | events:update | allow
+owner | none | events:update_details | allow
+owner | none | events:delete | allow
+owner | none | classes:manage | allow
+owner | none | classes:delete_with_classes | allow
+owner | none | classes:publish | allow
+owner | none | holds:manage | allow
+owner | none | tasks:read | allow
+owner | none | tasks:create | allow
+owner | none | tasks:update | allow
+owner | none | tasks:move | allow
+owner | none | tasks:comment | allow
+owner | none | tasks:delete | allow
+owner | none | tasks:manage_board | allow
+owner | none | registration:read | allow
+owner | none | registration:submit | allow
+owner | none | registration:manage | allow
+owner | none | registration:confirm | allow
+owner | none | registration:delete | allow
+owner | own org, assigned | org:read | allow
+owner | own org, assigned | org:update | allow
+owner | own org, assigned | org:archive | allow
+owner | own org, assigned | org:delete | allow
+owner | own org, assigned | org:unarchive | allow
+owner | own org, assigned | org:transfer_ownership | deny:missing_context
+owner | own org, assigned | members:read | allow
+owner | own org, assigned | members:read_contact | allow
+owner | own org, assigned | members:invite | deny:missing_context
+owner | own org, assigned | members:change_role | deny:missing_context
+owner | own org, assigned | members:set_options | deny:missing_context
+owner | own org, assigned | members:remove | deny:missing_context
+owner | own org, assigned | members:rename | deny:missing_context
+owner | own org, assigned | members:leave | deny:missing_context
+owner | own org, assigned | audit:read | allow
+owner | own org, assigned | data:export | allow
+owner | own org, assigned | data:erase | allow
+owner | own org, assigned | people:read | allow
+owner | own org, assigned | people:read_contact | allow
+owner | own org, assigned | people:read_child_details | allow
+owner | own org, assigned | people:create | allow
+owner | own org, assigned | people:update | allow
+owner | own org, assigned | people:delete | allow
+owner | own org, assigned | people:authorise_pickup | allow
+owner | own org, assigned | memberships:manage | allow
+owner | own org, assigned | credentials:manage | allow
+owner | own org, assigned | attendance:read | allow
+owner | own org, assigned | attendance:record | allow
+owner | own org, assigned | attendance:override | allow
+owner | own org, assigned | attendance:export | allow
+owner | own org, assigned | events:read | allow
+owner | own org, assigned | events:create | allow
+owner | own org, assigned | events:update | allow
+owner | own org, assigned | events:update_details | allow
+owner | own org, assigned | events:delete | allow
+owner | own org, assigned | classes:manage | allow
+owner | own org, assigned | classes:delete_with_classes | allow
+owner | own org, assigned | classes:publish | allow
+owner | own org, assigned | holds:manage | allow
+owner | own org, assigned | tasks:read | allow
+owner | own org, assigned | tasks:create | allow
+owner | own org, assigned | tasks:update | allow
+owner | own org, assigned | tasks:move | allow
+owner | own org, assigned | tasks:comment | allow
+owner | own org, assigned | tasks:delete | allow
+owner | own org, assigned | tasks:manage_board | allow
+owner | own org, assigned | registration:read | allow
+owner | own org, assigned | registration:submit | allow
+owner | own org, assigned | registration:manage | allow
+owner | own org, assigned | registration:confirm | allow
+owner | own org, assigned | registration:delete | allow
+owner | own org, not assigned | org:read | allow
+owner | own org, not assigned | org:update | allow
+owner | own org, not assigned | org:archive | allow
+owner | own org, not assigned | org:delete | allow
+owner | own org, not assigned | org:unarchive | allow
+owner | own org, not assigned | org:transfer_ownership | deny:missing_context
+owner | own org, not assigned | members:read | allow
+owner | own org, not assigned | members:read_contact | allow
+owner | own org, not assigned | members:invite | deny:missing_context
+owner | own org, not assigned | members:change_role | deny:missing_context
+owner | own org, not assigned | members:set_options | deny:missing_context
+owner | own org, not assigned | members:remove | deny:missing_context
+owner | own org, not assigned | members:rename | deny:missing_context
+owner | own org, not assigned | members:leave | deny:missing_context
+owner | own org, not assigned | audit:read | allow
+owner | own org, not assigned | data:export | allow
+owner | own org, not assigned | data:erase | allow
+owner | own org, not assigned | people:read | allow
+owner | own org, not assigned | people:read_contact | allow
+owner | own org, not assigned | people:read_child_details | allow
+owner | own org, not assigned | people:create | allow
+owner | own org, not assigned | people:update | allow
+owner | own org, not assigned | people:delete | allow
+owner | own org, not assigned | people:authorise_pickup | allow
+owner | own org, not assigned | memberships:manage | allow
+owner | own org, not assigned | credentials:manage | allow
+owner | own org, not assigned | attendance:read | allow
+owner | own org, not assigned | attendance:record | allow
+owner | own org, not assigned | attendance:override | allow
+owner | own org, not assigned | attendance:export | allow
+owner | own org, not assigned | events:read | allow
+owner | own org, not assigned | events:create | allow
+owner | own org, not assigned | events:update | allow
+owner | own org, not assigned | events:update_details | allow
+owner | own org, not assigned | events:delete | allow
+owner | own org, not assigned | classes:manage | allow
+owner | own org, not assigned | classes:delete_with_classes | allow
+owner | own org, not assigned | classes:publish | allow
+owner | own org, not assigned | holds:manage | allow
+owner | own org, not assigned | tasks:read | allow
+owner | own org, not assigned | tasks:create | allow
+owner | own org, not assigned | tasks:update | allow
+owner | own org, not assigned | tasks:move | allow
+owner | own org, not assigned | tasks:comment | allow
+owner | own org, not assigned | tasks:delete | allow
+owner | own org, not assigned | tasks:manage_board | allow
+owner | own org, not assigned | registration:read | allow
+owner | own org, not assigned | registration:submit | allow
+owner | own org, not assigned | registration:manage | allow
+owner | own org, not assigned | registration:confirm | allow
+owner | own org, not assigned | registration:delete | allow
+owner archived | none | org:read | allow
+owner archived | none | org:update | deny:archived_camp
+owner archived | none | org:archive | deny:archived_camp
+owner archived | none | org:delete | allow
+owner archived | none | org:unarchive | allow
+owner archived | none | org:transfer_ownership | deny:archived_camp
+owner archived | none | members:read | allow
+owner archived | none | members:read_contact | allow
+owner archived | none | members:invite | deny:archived_camp
+owner archived | none | members:change_role | deny:archived_camp
+owner archived | none | members:set_options | deny:archived_camp
+owner archived | none | members:remove | deny:archived_camp
+owner archived | none | members:rename | deny:archived_camp
+owner archived | none | members:leave | deny:archived_camp
+owner archived | none | audit:read | allow
+owner archived | none | data:export | deny:archived_camp
+owner archived | none | data:erase | deny:archived_camp
+owner archived | none | people:read | allow
+owner archived | none | people:read_contact | allow
+owner archived | none | people:read_child_details | deny:archived_camp
+owner archived | none | people:create | deny:archived_camp
+owner archived | none | people:update | deny:archived_camp
+owner archived | none | people:delete | deny:archived_camp
+owner archived | none | people:authorise_pickup | deny:archived_camp
+owner archived | none | memberships:manage | deny:archived_camp
+owner archived | none | credentials:manage | deny:archived_camp
+owner archived | none | attendance:read | allow
+owner archived | none | attendance:record | deny:archived_camp
+owner archived | none | attendance:override | deny:archived_camp
+owner archived | none | attendance:export | allow
+owner archived | none | events:read | allow
+owner archived | none | events:create | deny:archived_camp
+owner archived | none | events:update | deny:archived_camp
+owner archived | none | events:update_details | deny:archived_camp
+owner archived | none | events:delete | deny:archived_camp
+owner archived | none | classes:manage | deny:archived_camp
+owner archived | none | classes:delete_with_classes | deny:archived_camp
+owner archived | none | classes:publish | deny:archived_camp
+owner archived | none | holds:manage | deny:archived_camp
+owner archived | none | tasks:read | allow
+owner archived | none | tasks:create | deny:archived_camp
+owner archived | none | tasks:update | deny:archived_camp
+owner archived | none | tasks:move | deny:archived_camp
+owner archived | none | tasks:comment | deny:archived_camp
+owner archived | none | tasks:delete | deny:archived_camp
+owner archived | none | tasks:manage_board | deny:archived_camp
+owner archived | none | registration:read | allow
+owner archived | none | registration:submit | deny:archived_camp
+owner archived | none | registration:manage | deny:archived_camp
+owner archived | none | registration:confirm | deny:archived_camp
+owner archived | none | registration:delete | deny:archived_camp
+owner archived | own org, assigned | org:read | allow
+owner archived | own org, assigned | org:update | deny:archived_camp
+owner archived | own org, assigned | org:archive | deny:archived_camp
+owner archived | own org, assigned | org:delete | allow
+owner archived | own org, assigned | org:unarchive | allow
+owner archived | own org, assigned | org:transfer_ownership | deny:archived_camp
+owner archived | own org, assigned | members:read | allow
+owner archived | own org, assigned | members:read_contact | allow
+owner archived | own org, assigned | members:invite | deny:archived_camp
+owner archived | own org, assigned | members:change_role | deny:archived_camp
+owner archived | own org, assigned | members:set_options | deny:archived_camp
+owner archived | own org, assigned | members:remove | deny:archived_camp
+owner archived | own org, assigned | members:rename | deny:archived_camp
+owner archived | own org, assigned | members:leave | deny:archived_camp
+owner archived | own org, assigned | audit:read | allow
+owner archived | own org, assigned | data:export | deny:archived_camp
+owner archived | own org, assigned | data:erase | deny:archived_camp
+owner archived | own org, assigned | people:read | allow
+owner archived | own org, assigned | people:read_contact | allow
+owner archived | own org, assigned | people:read_child_details | deny:archived_camp
+owner archived | own org, assigned | people:create | deny:archived_camp
+owner archived | own org, assigned | people:update | deny:archived_camp
+owner archived | own org, assigned | people:delete | deny:archived_camp
+owner archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+owner archived | own org, assigned | memberships:manage | deny:archived_camp
+owner archived | own org, assigned | credentials:manage | deny:archived_camp
+owner archived | own org, assigned | attendance:read | allow
+owner archived | own org, assigned | attendance:record | deny:archived_camp
+owner archived | own org, assigned | attendance:override | deny:archived_camp
+owner archived | own org, assigned | attendance:export | allow
+owner archived | own org, assigned | events:read | allow
+owner archived | own org, assigned | events:create | deny:archived_camp
+owner archived | own org, assigned | events:update | deny:archived_camp
+owner archived | own org, assigned | events:update_details | deny:archived_camp
+owner archived | own org, assigned | events:delete | deny:archived_camp
+owner archived | own org, assigned | classes:manage | deny:archived_camp
+owner archived | own org, assigned | classes:delete_with_classes | deny:archived_camp
+owner archived | own org, assigned | classes:publish | deny:archived_camp
+owner archived | own org, assigned | holds:manage | deny:archived_camp
+owner archived | own org, assigned | tasks:read | allow
+owner archived | own org, assigned | tasks:create | deny:archived_camp
+owner archived | own org, assigned | tasks:update | deny:archived_camp
+owner archived | own org, assigned | tasks:move | deny:archived_camp
+owner archived | own org, assigned | tasks:comment | deny:archived_camp
+owner archived | own org, assigned | tasks:delete | deny:archived_camp
+owner archived | own org, assigned | tasks:manage_board | deny:archived_camp
+owner archived | own org, assigned | registration:read | allow
+owner archived | own org, assigned | registration:submit | deny:archived_camp
+owner archived | own org, assigned | registration:manage | deny:archived_camp
+owner archived | own org, assigned | registration:confirm | deny:archived_camp
+owner archived | own org, assigned | registration:delete | deny:archived_camp
+owner archived | own org, not assigned | org:read | allow
+owner archived | own org, not assigned | org:update | deny:archived_camp
+owner archived | own org, not assigned | org:archive | deny:archived_camp
+owner archived | own org, not assigned | org:delete | allow
+owner archived | own org, not assigned | org:unarchive | allow
+owner archived | own org, not assigned | org:transfer_ownership | deny:archived_camp
+owner archived | own org, not assigned | members:read | allow
+owner archived | own org, not assigned | members:read_contact | allow
+owner archived | own org, not assigned | members:invite | deny:archived_camp
+owner archived | own org, not assigned | members:change_role | deny:archived_camp
+owner archived | own org, not assigned | members:set_options | deny:archived_camp
+owner archived | own org, not assigned | members:remove | deny:archived_camp
+owner archived | own org, not assigned | members:rename | deny:archived_camp
+owner archived | own org, not assigned | members:leave | deny:archived_camp
+owner archived | own org, not assigned | audit:read | allow
+owner archived | own org, not assigned | data:export | deny:archived_camp
+owner archived | own org, not assigned | data:erase | deny:archived_camp
+owner archived | own org, not assigned | people:read | allow
+owner archived | own org, not assigned | people:read_contact | allow
+owner archived | own org, not assigned | people:read_child_details | deny:archived_camp
+owner archived | own org, not assigned | people:create | deny:archived_camp
+owner archived | own org, not assigned | people:update | deny:archived_camp
+owner archived | own org, not assigned | people:delete | deny:archived_camp
+owner archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+owner archived | own org, not assigned | memberships:manage | deny:archived_camp
+owner archived | own org, not assigned | credentials:manage | deny:archived_camp
+owner archived | own org, not assigned | attendance:read | allow
+owner archived | own org, not assigned | attendance:record | deny:archived_camp
+owner archived | own org, not assigned | attendance:override | deny:archived_camp
+owner archived | own org, not assigned | attendance:export | allow
+owner archived | own org, not assigned | events:read | allow
+owner archived | own org, not assigned | events:create | deny:archived_camp
+owner archived | own org, not assigned | events:update | deny:archived_camp
+owner archived | own org, not assigned | events:update_details | deny:archived_camp
+owner archived | own org, not assigned | events:delete | deny:archived_camp
+owner archived | own org, not assigned | classes:manage | deny:archived_camp
+owner archived | own org, not assigned | classes:delete_with_classes | deny:archived_camp
+owner archived | own org, not assigned | classes:publish | deny:archived_camp
+owner archived | own org, not assigned | holds:manage | deny:archived_camp
+owner archived | own org, not assigned | tasks:read | allow
+owner archived | own org, not assigned | tasks:create | deny:archived_camp
+owner archived | own org, not assigned | tasks:update | deny:archived_camp
+owner archived | own org, not assigned | tasks:move | deny:archived_camp
+owner archived | own org, not assigned | tasks:comment | deny:archived_camp
+owner archived | own org, not assigned | tasks:delete | deny:archived_camp
+owner archived | own org, not assigned | tasks:manage_board | deny:archived_camp
+owner archived | own org, not assigned | registration:read | allow
+owner archived | own org, not assigned | registration:submit | deny:archived_camp
+owner archived | own org, not assigned | registration:manage | deny:archived_camp
+owner archived | own org, not assigned | registration:confirm | deny:archived_camp
+owner archived | own org, not assigned | registration:delete | deny:archived_camp
+owner instructor | none | org:read | allow
+owner instructor | none | org:update | allow
+owner instructor | none | org:archive | allow
+owner instructor | none | org:delete | allow
+owner instructor | none | org:unarchive | allow
+owner instructor | none | org:transfer_ownership | deny:missing_context
+owner instructor | none | members:read | allow
+owner instructor | none | members:read_contact | allow
+owner instructor | none | members:invite | deny:missing_context
+owner instructor | none | members:change_role | deny:missing_context
+owner instructor | none | members:set_options | deny:missing_context
+owner instructor | none | members:remove | deny:missing_context
+owner instructor | none | members:rename | deny:missing_context
+owner instructor | none | members:leave | deny:missing_context
+owner instructor | none | audit:read | allow
+owner instructor | none | data:export | allow
+owner instructor | none | data:erase | allow
+owner instructor | none | people:read | allow
+owner instructor | none | people:read_contact | allow
+owner instructor | none | people:read_child_details | allow
+owner instructor | none | people:create | allow
+owner instructor | none | people:update | allow
+owner instructor | none | people:delete | allow
+owner instructor | none | people:authorise_pickup | allow
+owner instructor | none | memberships:manage | allow
+owner instructor | none | credentials:manage | allow
+owner instructor | none | attendance:read | allow
+owner instructor | none | attendance:record | allow
+owner instructor | none | attendance:override | allow
+owner instructor | none | attendance:export | allow
+owner instructor | none | events:read | allow
+owner instructor | none | events:create | allow
+owner instructor | none | events:update | allow
+owner instructor | none | events:update_details | allow
+owner instructor | none | events:delete | allow
+owner instructor | none | classes:manage | allow
+owner instructor | none | classes:delete_with_classes | allow
+owner instructor | none | classes:publish | allow
+owner instructor | none | holds:manage | allow
+owner instructor | none | tasks:read | allow
+owner instructor | none | tasks:create | allow
+owner instructor | none | tasks:update | allow
+owner instructor | none | tasks:move | allow
+owner instructor | none | tasks:comment | allow
+owner instructor | none | tasks:delete | allow
+owner instructor | none | tasks:manage_board | allow
+owner instructor | none | registration:read | allow
+owner instructor | none | registration:submit | allow
+owner instructor | none | registration:manage | allow
+owner instructor | none | registration:confirm | allow
+owner instructor | none | registration:delete | allow
+owner instructor | own org, assigned | org:read | allow
+owner instructor | own org, assigned | org:update | allow
+owner instructor | own org, assigned | org:archive | allow
+owner instructor | own org, assigned | org:delete | allow
+owner instructor | own org, assigned | org:unarchive | allow
+owner instructor | own org, assigned | org:transfer_ownership | deny:missing_context
+owner instructor | own org, assigned | members:read | allow
+owner instructor | own org, assigned | members:read_contact | allow
+owner instructor | own org, assigned | members:invite | deny:missing_context
+owner instructor | own org, assigned | members:change_role | deny:missing_context
+owner instructor | own org, assigned | members:set_options | deny:missing_context
+owner instructor | own org, assigned | members:remove | deny:missing_context
+owner instructor | own org, assigned | members:rename | deny:missing_context
+owner instructor | own org, assigned | members:leave | deny:missing_context
+owner instructor | own org, assigned | audit:read | allow
+owner instructor | own org, assigned | data:export | allow
+owner instructor | own org, assigned | data:erase | allow
+owner instructor | own org, assigned | people:read | allow
+owner instructor | own org, assigned | people:read_contact | allow
+owner instructor | own org, assigned | people:read_child_details | allow
+owner instructor | own org, assigned | people:create | allow
+owner instructor | own org, assigned | people:update | allow
+owner instructor | own org, assigned | people:delete | allow
+owner instructor | own org, assigned | people:authorise_pickup | allow
+owner instructor | own org, assigned | memberships:manage | allow
+owner instructor | own org, assigned | credentials:manage | allow
+owner instructor | own org, assigned | attendance:read | allow
+owner instructor | own org, assigned | attendance:record | allow
+owner instructor | own org, assigned | attendance:override | allow
+owner instructor | own org, assigned | attendance:export | allow
+owner instructor | own org, assigned | events:read | allow
+owner instructor | own org, assigned | events:create | allow
+owner instructor | own org, assigned | events:update | allow
+owner instructor | own org, assigned | events:update_details | allow
+owner instructor | own org, assigned | events:delete | allow
+owner instructor | own org, assigned | classes:manage | allow
+owner instructor | own org, assigned | classes:delete_with_classes | allow
+owner instructor | own org, assigned | classes:publish | allow
+owner instructor | own org, assigned | holds:manage | allow
+owner instructor | own org, assigned | tasks:read | allow
+owner instructor | own org, assigned | tasks:create | allow
+owner instructor | own org, assigned | tasks:update | allow
+owner instructor | own org, assigned | tasks:move | allow
+owner instructor | own org, assigned | tasks:comment | allow
+owner instructor | own org, assigned | tasks:delete | allow
+owner instructor | own org, assigned | tasks:manage_board | allow
+owner instructor | own org, assigned | registration:read | allow
+owner instructor | own org, assigned | registration:submit | allow
+owner instructor | own org, assigned | registration:manage | allow
+owner instructor | own org, assigned | registration:confirm | allow
+owner instructor | own org, assigned | registration:delete | allow
+owner instructor | own org, not assigned | org:read | allow
+owner instructor | own org, not assigned | org:update | allow
+owner instructor | own org, not assigned | org:archive | allow
+owner instructor | own org, not assigned | org:delete | allow
+owner instructor | own org, not assigned | org:unarchive | allow
+owner instructor | own org, not assigned | org:transfer_ownership | deny:missing_context
+owner instructor | own org, not assigned | members:read | allow
+owner instructor | own org, not assigned | members:read_contact | allow
+owner instructor | own org, not assigned | members:invite | deny:missing_context
+owner instructor | own org, not assigned | members:change_role | deny:missing_context
+owner instructor | own org, not assigned | members:set_options | deny:missing_context
+owner instructor | own org, not assigned | members:remove | deny:missing_context
+owner instructor | own org, not assigned | members:rename | deny:missing_context
+owner instructor | own org, not assigned | members:leave | deny:missing_context
+owner instructor | own org, not assigned | audit:read | allow
+owner instructor | own org, not assigned | data:export | allow
+owner instructor | own org, not assigned | data:erase | allow
+owner instructor | own org, not assigned | people:read | allow
+owner instructor | own org, not assigned | people:read_contact | allow
+owner instructor | own org, not assigned | people:read_child_details | allow
+owner instructor | own org, not assigned | people:create | allow
+owner instructor | own org, not assigned | people:update | allow
+owner instructor | own org, not assigned | people:delete | allow
+owner instructor | own org, not assigned | people:authorise_pickup | allow
+owner instructor | own org, not assigned | memberships:manage | allow
+owner instructor | own org, not assigned | credentials:manage | allow
+owner instructor | own org, not assigned | attendance:read | allow
+owner instructor | own org, not assigned | attendance:record | allow
+owner instructor | own org, not assigned | attendance:override | allow
+owner instructor | own org, not assigned | attendance:export | allow
+owner instructor | own org, not assigned | events:read | allow
+owner instructor | own org, not assigned | events:create | allow
+owner instructor | own org, not assigned | events:update | allow
+owner instructor | own org, not assigned | events:update_details | allow
+owner instructor | own org, not assigned | events:delete | allow
+owner instructor | own org, not assigned | classes:manage | allow
+owner instructor | own org, not assigned | classes:delete_with_classes | allow
+owner instructor | own org, not assigned | classes:publish | allow
+owner instructor | own org, not assigned | holds:manage | allow
+owner instructor | own org, not assigned | tasks:read | allow
+owner instructor | own org, not assigned | tasks:create | allow
+owner instructor | own org, not assigned | tasks:update | allow
+owner instructor | own org, not assigned | tasks:move | allow
+owner instructor | own org, not assigned | tasks:comment | allow
+owner instructor | own org, not assigned | tasks:delete | allow
+owner instructor | own org, not assigned | tasks:manage_board | allow
+owner instructor | own org, not assigned | registration:read | allow
+owner instructor | own org, not assigned | registration:submit | allow
+owner instructor | own org, not assigned | registration:manage | allow
+owner instructor | own org, not assigned | registration:confirm | allow
+owner instructor | own org, not assigned | registration:delete | allow
+admin | none | org:read | allow
+admin | none | org:update | allow
+admin | none | org:archive | allow
+admin | none | org:delete | deny:role_not_allowed
+admin | none | org:unarchive | allow
+admin | none | org:transfer_ownership | deny:role_not_allowed
+admin | none | members:read | allow
+admin | none | members:read_contact | allow
+admin | none | members:invite | deny:missing_context
+admin | none | members:change_role | deny:missing_context
+admin | none | members:set_options | deny:missing_context
+admin | none | members:remove | deny:missing_context
+admin | none | members:rename | deny:missing_context
+admin | none | members:leave | allow
+admin | none | audit:read | allow
+admin | none | data:export | allow
+admin | none | data:erase | deny:role_not_allowed
+admin | none | people:read | allow
+admin | none | people:read_contact | allow
+admin | none | people:read_child_details | allow
+admin | none | people:create | allow
+admin | none | people:update | allow
+admin | none | people:delete | allow
+admin | none | people:authorise_pickup | allow
+admin | none | memberships:manage | allow
+admin | none | credentials:manage | allow
+admin | none | attendance:read | allow
+admin | none | attendance:record | allow
+admin | none | attendance:override | allow
+admin | none | attendance:export | allow
+admin | none | events:read | allow
+admin | none | events:create | allow
+admin | none | events:update | allow
+admin | none | events:update_details | allow
+admin | none | events:delete | allow
+admin | none | classes:manage | allow
+admin | none | classes:delete_with_classes | allow
+admin | none | classes:publish | allow
+admin | none | holds:manage | allow
+admin | none | tasks:read | allow
+admin | none | tasks:create | allow
+admin | none | tasks:update | allow
+admin | none | tasks:move | allow
+admin | none | tasks:comment | allow
+admin | none | tasks:delete | allow
+admin | none | tasks:manage_board | allow
+admin | none | registration:read | allow
+admin | none | registration:submit | allow
+admin | none | registration:manage | allow
+admin | none | registration:confirm | allow
+admin | none | registration:delete | allow
+admin | own org, assigned | org:read | allow
+admin | own org, assigned | org:update | allow
+admin | own org, assigned | org:archive | allow
+admin | own org, assigned | org:delete | deny:role_not_allowed
+admin | own org, assigned | org:unarchive | allow
+admin | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+admin | own org, assigned | members:read | allow
+admin | own org, assigned | members:read_contact | allow
+admin | own org, assigned | members:invite | deny:missing_context
+admin | own org, assigned | members:change_role | deny:missing_context
+admin | own org, assigned | members:set_options | deny:missing_context
+admin | own org, assigned | members:remove | deny:missing_context
+admin | own org, assigned | members:rename | deny:missing_context
+admin | own org, assigned | members:leave | allow
+admin | own org, assigned | audit:read | allow
+admin | own org, assigned | data:export | allow
+admin | own org, assigned | data:erase | deny:role_not_allowed
+admin | own org, assigned | people:read | allow
+admin | own org, assigned | people:read_contact | allow
+admin | own org, assigned | people:read_child_details | allow
+admin | own org, assigned | people:create | allow
+admin | own org, assigned | people:update | allow
+admin | own org, assigned | people:delete | allow
+admin | own org, assigned | people:authorise_pickup | allow
+admin | own org, assigned | memberships:manage | allow
+admin | own org, assigned | credentials:manage | allow
+admin | own org, assigned | attendance:read | allow
+admin | own org, assigned | attendance:record | allow
+admin | own org, assigned | attendance:override | allow
+admin | own org, assigned | attendance:export | allow
+admin | own org, assigned | events:read | allow
+admin | own org, assigned | events:create | allow
+admin | own org, assigned | events:update | allow
+admin | own org, assigned | events:update_details | allow
+admin | own org, assigned | events:delete | allow
+admin | own org, assigned | classes:manage | allow
+admin | own org, assigned | classes:delete_with_classes | allow
+admin | own org, assigned | classes:publish | allow
+admin | own org, assigned | holds:manage | allow
+admin | own org, assigned | tasks:read | allow
+admin | own org, assigned | tasks:create | allow
+admin | own org, assigned | tasks:update | allow
+admin | own org, assigned | tasks:move | allow
+admin | own org, assigned | tasks:comment | allow
+admin | own org, assigned | tasks:delete | allow
+admin | own org, assigned | tasks:manage_board | allow
+admin | own org, assigned | registration:read | allow
+admin | own org, assigned | registration:submit | allow
+admin | own org, assigned | registration:manage | allow
+admin | own org, assigned | registration:confirm | allow
+admin | own org, assigned | registration:delete | allow
+admin | own org, not assigned | org:read | allow
+admin | own org, not assigned | org:update | allow
+admin | own org, not assigned | org:archive | allow
+admin | own org, not assigned | org:delete | deny:role_not_allowed
+admin | own org, not assigned | org:unarchive | allow
+admin | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+admin | own org, not assigned | members:read | allow
+admin | own org, not assigned | members:read_contact | allow
+admin | own org, not assigned | members:invite | deny:missing_context
+admin | own org, not assigned | members:change_role | deny:missing_context
+admin | own org, not assigned | members:set_options | deny:missing_context
+admin | own org, not assigned | members:remove | deny:missing_context
+admin | own org, not assigned | members:rename | deny:missing_context
+admin | own org, not assigned | members:leave | allow
+admin | own org, not assigned | audit:read | allow
+admin | own org, not assigned | data:export | allow
+admin | own org, not assigned | data:erase | deny:role_not_allowed
+admin | own org, not assigned | people:read | allow
+admin | own org, not assigned | people:read_contact | allow
+admin | own org, not assigned | people:read_child_details | allow
+admin | own org, not assigned | people:create | allow
+admin | own org, not assigned | people:update | allow
+admin | own org, not assigned | people:delete | allow
+admin | own org, not assigned | people:authorise_pickup | allow
+admin | own org, not assigned | memberships:manage | allow
+admin | own org, not assigned | credentials:manage | allow
+admin | own org, not assigned | attendance:read | allow
+admin | own org, not assigned | attendance:record | allow
+admin | own org, not assigned | attendance:override | allow
+admin | own org, not assigned | attendance:export | allow
+admin | own org, not assigned | events:read | allow
+admin | own org, not assigned | events:create | allow
+admin | own org, not assigned | events:update | allow
+admin | own org, not assigned | events:update_details | allow
+admin | own org, not assigned | events:delete | allow
+admin | own org, not assigned | classes:manage | allow
+admin | own org, not assigned | classes:delete_with_classes | allow
+admin | own org, not assigned | classes:publish | allow
+admin | own org, not assigned | holds:manage | allow
+admin | own org, not assigned | tasks:read | allow
+admin | own org, not assigned | tasks:create | allow
+admin | own org, not assigned | tasks:update | allow
+admin | own org, not assigned | tasks:move | allow
+admin | own org, not assigned | tasks:comment | allow
+admin | own org, not assigned | tasks:delete | allow
+admin | own org, not assigned | tasks:manage_board | allow
+admin | own org, not assigned | registration:read | allow
+admin | own org, not assigned | registration:submit | allow
+admin | own org, not assigned | registration:manage | allow
+admin | own org, not assigned | registration:confirm | allow
+admin | own org, not assigned | registration:delete | allow
+admin archived | none | org:read | allow
+admin archived | none | org:update | deny:archived_camp
+admin archived | none | org:archive | deny:archived_camp
+admin archived | none | org:delete | deny:role_not_allowed
+admin archived | none | org:unarchive | allow
+admin archived | none | org:transfer_ownership | deny:archived_camp
+admin archived | none | members:read | allow
+admin archived | none | members:read_contact | allow
+admin archived | none | members:invite | deny:archived_camp
+admin archived | none | members:change_role | deny:archived_camp
+admin archived | none | members:set_options | deny:archived_camp
+admin archived | none | members:remove | deny:archived_camp
+admin archived | none | members:rename | deny:archived_camp
+admin archived | none | members:leave | deny:archived_camp
+admin archived | none | audit:read | allow
+admin archived | none | data:export | deny:archived_camp
+admin archived | none | data:erase | deny:archived_camp
+admin archived | none | people:read | allow
+admin archived | none | people:read_contact | allow
+admin archived | none | people:read_child_details | deny:archived_camp
+admin archived | none | people:create | deny:archived_camp
+admin archived | none | people:update | deny:archived_camp
+admin archived | none | people:delete | deny:archived_camp
+admin archived | none | people:authorise_pickup | deny:archived_camp
+admin archived | none | memberships:manage | deny:archived_camp
+admin archived | none | credentials:manage | deny:archived_camp
+admin archived | none | attendance:read | allow
+admin archived | none | attendance:record | deny:archived_camp
+admin archived | none | attendance:override | deny:archived_camp
+admin archived | none | attendance:export | allow
+admin archived | none | events:read | allow
+admin archived | none | events:create | deny:archived_camp
+admin archived | none | events:update | deny:archived_camp
+admin archived | none | events:update_details | deny:archived_camp
+admin archived | none | events:delete | deny:archived_camp
+admin archived | none | classes:manage | deny:archived_camp
+admin archived | none | classes:delete_with_classes | deny:archived_camp
+admin archived | none | classes:publish | deny:archived_camp
+admin archived | none | holds:manage | deny:archived_camp
+admin archived | none | tasks:read | allow
+admin archived | none | tasks:create | deny:archived_camp
+admin archived | none | tasks:update | deny:archived_camp
+admin archived | none | tasks:move | deny:archived_camp
+admin archived | none | tasks:comment | deny:archived_camp
+admin archived | none | tasks:delete | deny:archived_camp
+admin archived | none | tasks:manage_board | deny:archived_camp
+admin archived | none | registration:read | allow
+admin archived | none | registration:submit | deny:archived_camp
+admin archived | none | registration:manage | deny:archived_camp
+admin archived | none | registration:confirm | deny:archived_camp
+admin archived | none | registration:delete | deny:archived_camp
+admin archived | own org, assigned | org:read | allow
+admin archived | own org, assigned | org:update | deny:archived_camp
+admin archived | own org, assigned | org:archive | deny:archived_camp
+admin archived | own org, assigned | org:delete | deny:role_not_allowed
+admin archived | own org, assigned | org:unarchive | allow
+admin archived | own org, assigned | org:transfer_ownership | deny:archived_camp
+admin archived | own org, assigned | members:read | allow
+admin archived | own org, assigned | members:read_contact | allow
+admin archived | own org, assigned | members:invite | deny:archived_camp
+admin archived | own org, assigned | members:change_role | deny:archived_camp
+admin archived | own org, assigned | members:set_options | deny:archived_camp
+admin archived | own org, assigned | members:remove | deny:archived_camp
+admin archived | own org, assigned | members:rename | deny:archived_camp
+admin archived | own org, assigned | members:leave | deny:archived_camp
+admin archived | own org, assigned | audit:read | allow
+admin archived | own org, assigned | data:export | deny:archived_camp
+admin archived | own org, assigned | data:erase | deny:archived_camp
+admin archived | own org, assigned | people:read | allow
+admin archived | own org, assigned | people:read_contact | allow
+admin archived | own org, assigned | people:read_child_details | deny:archived_camp
+admin archived | own org, assigned | people:create | deny:archived_camp
+admin archived | own org, assigned | people:update | deny:archived_camp
+admin archived | own org, assigned | people:delete | deny:archived_camp
+admin archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+admin archived | own org, assigned | memberships:manage | deny:archived_camp
+admin archived | own org, assigned | credentials:manage | deny:archived_camp
+admin archived | own org, assigned | attendance:read | allow
+admin archived | own org, assigned | attendance:record | deny:archived_camp
+admin archived | own org, assigned | attendance:override | deny:archived_camp
+admin archived | own org, assigned | attendance:export | allow
+admin archived | own org, assigned | events:read | allow
+admin archived | own org, assigned | events:create | deny:archived_camp
+admin archived | own org, assigned | events:update | deny:archived_camp
+admin archived | own org, assigned | events:update_details | deny:archived_camp
+admin archived | own org, assigned | events:delete | deny:archived_camp
+admin archived | own org, assigned | classes:manage | deny:archived_camp
+admin archived | own org, assigned | classes:delete_with_classes | deny:archived_camp
+admin archived | own org, assigned | classes:publish | deny:archived_camp
+admin archived | own org, assigned | holds:manage | deny:archived_camp
+admin archived | own org, assigned | tasks:read | allow
+admin archived | own org, assigned | tasks:create | deny:archived_camp
+admin archived | own org, assigned | tasks:update | deny:archived_camp
+admin archived | own org, assigned | tasks:move | deny:archived_camp
+admin archived | own org, assigned | tasks:comment | deny:archived_camp
+admin archived | own org, assigned | tasks:delete | deny:archived_camp
+admin archived | own org, assigned | tasks:manage_board | deny:archived_camp
+admin archived | own org, assigned | registration:read | allow
+admin archived | own org, assigned | registration:submit | deny:archived_camp
+admin archived | own org, assigned | registration:manage | deny:archived_camp
+admin archived | own org, assigned | registration:confirm | deny:archived_camp
+admin archived | own org, assigned | registration:delete | deny:archived_camp
+admin archived | own org, not assigned | org:read | allow
+admin archived | own org, not assigned | org:update | deny:archived_camp
+admin archived | own org, not assigned | org:archive | deny:archived_camp
+admin archived | own org, not assigned | org:delete | deny:role_not_allowed
+admin archived | own org, not assigned | org:unarchive | allow
+admin archived | own org, not assigned | org:transfer_ownership | deny:archived_camp
+admin archived | own org, not assigned | members:read | allow
+admin archived | own org, not assigned | members:read_contact | allow
+admin archived | own org, not assigned | members:invite | deny:archived_camp
+admin archived | own org, not assigned | members:change_role | deny:archived_camp
+admin archived | own org, not assigned | members:set_options | deny:archived_camp
+admin archived | own org, not assigned | members:remove | deny:archived_camp
+admin archived | own org, not assigned | members:rename | deny:archived_camp
+admin archived | own org, not assigned | members:leave | deny:archived_camp
+admin archived | own org, not assigned | audit:read | allow
+admin archived | own org, not assigned | data:export | deny:archived_camp
+admin archived | own org, not assigned | data:erase | deny:archived_camp
+admin archived | own org, not assigned | people:read | allow
+admin archived | own org, not assigned | people:read_contact | allow
+admin archived | own org, not assigned | people:read_child_details | deny:archived_camp
+admin archived | own org, not assigned | people:create | deny:archived_camp
+admin archived | own org, not assigned | people:update | deny:archived_camp
+admin archived | own org, not assigned | people:delete | deny:archived_camp
+admin archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+admin archived | own org, not assigned | memberships:manage | deny:archived_camp
+admin archived | own org, not assigned | credentials:manage | deny:archived_camp
+admin archived | own org, not assigned | attendance:read | allow
+admin archived | own org, not assigned | attendance:record | deny:archived_camp
+admin archived | own org, not assigned | attendance:override | deny:archived_camp
+admin archived | own org, not assigned | attendance:export | allow
+admin archived | own org, not assigned | events:read | allow
+admin archived | own org, not assigned | events:create | deny:archived_camp
+admin archived | own org, not assigned | events:update | deny:archived_camp
+admin archived | own org, not assigned | events:update_details | deny:archived_camp
+admin archived | own org, not assigned | events:delete | deny:archived_camp
+admin archived | own org, not assigned | classes:manage | deny:archived_camp
+admin archived | own org, not assigned | classes:delete_with_classes | deny:archived_camp
+admin archived | own org, not assigned | classes:publish | deny:archived_camp
+admin archived | own org, not assigned | holds:manage | deny:archived_camp
+admin archived | own org, not assigned | tasks:read | allow
+admin archived | own org, not assigned | tasks:create | deny:archived_camp
+admin archived | own org, not assigned | tasks:update | deny:archived_camp
+admin archived | own org, not assigned | tasks:move | deny:archived_camp
+admin archived | own org, not assigned | tasks:comment | deny:archived_camp
+admin archived | own org, not assigned | tasks:delete | deny:archived_camp
+admin archived | own org, not assigned | tasks:manage_board | deny:archived_camp
+admin archived | own org, not assigned | registration:read | allow
+admin archived | own org, not assigned | registration:submit | deny:archived_camp
+admin archived | own org, not assigned | registration:manage | deny:archived_camp
+admin archived | own org, not assigned | registration:confirm | deny:archived_camp
+admin archived | own org, not assigned | registration:delete | deny:archived_camp
+admin instructor | none | org:read | allow
+admin instructor | none | org:update | allow
+admin instructor | none | org:archive | allow
+admin instructor | none | org:delete | deny:role_not_allowed
+admin instructor | none | org:unarchive | allow
+admin instructor | none | org:transfer_ownership | deny:role_not_allowed
+admin instructor | none | members:read | allow
+admin instructor | none | members:read_contact | allow
+admin instructor | none | members:invite | deny:missing_context
+admin instructor | none | members:change_role | deny:missing_context
+admin instructor | none | members:set_options | deny:missing_context
+admin instructor | none | members:remove | deny:missing_context
+admin instructor | none | members:rename | deny:missing_context
+admin instructor | none | members:leave | allow
+admin instructor | none | audit:read | allow
+admin instructor | none | data:export | allow
+admin instructor | none | data:erase | deny:role_not_allowed
+admin instructor | none | people:read | allow
+admin instructor | none | people:read_contact | allow
+admin instructor | none | people:read_child_details | allow
+admin instructor | none | people:create | allow
+admin instructor | none | people:update | allow
+admin instructor | none | people:delete | allow
+admin instructor | none | people:authorise_pickup | allow
+admin instructor | none | memberships:manage | allow
+admin instructor | none | credentials:manage | allow
+admin instructor | none | attendance:read | allow
+admin instructor | none | attendance:record | allow
+admin instructor | none | attendance:override | allow
+admin instructor | none | attendance:export | allow
+admin instructor | none | events:read | allow
+admin instructor | none | events:create | allow
+admin instructor | none | events:update | allow
+admin instructor | none | events:update_details | allow
+admin instructor | none | events:delete | allow
+admin instructor | none | classes:manage | allow
+admin instructor | none | classes:delete_with_classes | allow
+admin instructor | none | classes:publish | allow
+admin instructor | none | holds:manage | allow
+admin instructor | none | tasks:read | allow
+admin instructor | none | tasks:create | allow
+admin instructor | none | tasks:update | allow
+admin instructor | none | tasks:move | allow
+admin instructor | none | tasks:comment | allow
+admin instructor | none | tasks:delete | allow
+admin instructor | none | tasks:manage_board | allow
+admin instructor | none | registration:read | allow
+admin instructor | none | registration:submit | allow
+admin instructor | none | registration:manage | allow
+admin instructor | none | registration:confirm | allow
+admin instructor | none | registration:delete | allow
+admin instructor | own org, assigned | org:read | allow
+admin instructor | own org, assigned | org:update | allow
+admin instructor | own org, assigned | org:archive | allow
+admin instructor | own org, assigned | org:delete | deny:role_not_allowed
+admin instructor | own org, assigned | org:unarchive | allow
+admin instructor | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+admin instructor | own org, assigned | members:read | allow
+admin instructor | own org, assigned | members:read_contact | allow
+admin instructor | own org, assigned | members:invite | deny:missing_context
+admin instructor | own org, assigned | members:change_role | deny:missing_context
+admin instructor | own org, assigned | members:set_options | deny:missing_context
+admin instructor | own org, assigned | members:remove | deny:missing_context
+admin instructor | own org, assigned | members:rename | deny:missing_context
+admin instructor | own org, assigned | members:leave | allow
+admin instructor | own org, assigned | audit:read | allow
+admin instructor | own org, assigned | data:export | allow
+admin instructor | own org, assigned | data:erase | deny:role_not_allowed
+admin instructor | own org, assigned | people:read | allow
+admin instructor | own org, assigned | people:read_contact | allow
+admin instructor | own org, assigned | people:read_child_details | allow
+admin instructor | own org, assigned | people:create | allow
+admin instructor | own org, assigned | people:update | allow
+admin instructor | own org, assigned | people:delete | allow
+admin instructor | own org, assigned | people:authorise_pickup | allow
+admin instructor | own org, assigned | memberships:manage | allow
+admin instructor | own org, assigned | credentials:manage | allow
+admin instructor | own org, assigned | attendance:read | allow
+admin instructor | own org, assigned | attendance:record | allow
+admin instructor | own org, assigned | attendance:override | allow
+admin instructor | own org, assigned | attendance:export | allow
+admin instructor | own org, assigned | events:read | allow
+admin instructor | own org, assigned | events:create | allow
+admin instructor | own org, assigned | events:update | allow
+admin instructor | own org, assigned | events:update_details | allow
+admin instructor | own org, assigned | events:delete | allow
+admin instructor | own org, assigned | classes:manage | allow
+admin instructor | own org, assigned | classes:delete_with_classes | allow
+admin instructor | own org, assigned | classes:publish | allow
+admin instructor | own org, assigned | holds:manage | allow
+admin instructor | own org, assigned | tasks:read | allow
+admin instructor | own org, assigned | tasks:create | allow
+admin instructor | own org, assigned | tasks:update | allow
+admin instructor | own org, assigned | tasks:move | allow
+admin instructor | own org, assigned | tasks:comment | allow
+admin instructor | own org, assigned | tasks:delete | allow
+admin instructor | own org, assigned | tasks:manage_board | allow
+admin instructor | own org, assigned | registration:read | allow
+admin instructor | own org, assigned | registration:submit | allow
+admin instructor | own org, assigned | registration:manage | allow
+admin instructor | own org, assigned | registration:confirm | allow
+admin instructor | own org, assigned | registration:delete | allow
+admin instructor | own org, not assigned | org:read | allow
+admin instructor | own org, not assigned | org:update | allow
+admin instructor | own org, not assigned | org:archive | allow
+admin instructor | own org, not assigned | org:delete | deny:role_not_allowed
+admin instructor | own org, not assigned | org:unarchive | allow
+admin instructor | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+admin instructor | own org, not assigned | members:read | allow
+admin instructor | own org, not assigned | members:read_contact | allow
+admin instructor | own org, not assigned | members:invite | deny:missing_context
+admin instructor | own org, not assigned | members:change_role | deny:missing_context
+admin instructor | own org, not assigned | members:set_options | deny:missing_context
+admin instructor | own org, not assigned | members:remove | deny:missing_context
+admin instructor | own org, not assigned | members:rename | deny:missing_context
+admin instructor | own org, not assigned | members:leave | allow
+admin instructor | own org, not assigned | audit:read | allow
+admin instructor | own org, not assigned | data:export | allow
+admin instructor | own org, not assigned | data:erase | deny:role_not_allowed
+admin instructor | own org, not assigned | people:read | allow
+admin instructor | own org, not assigned | people:read_contact | allow
+admin instructor | own org, not assigned | people:read_child_details | allow
+admin instructor | own org, not assigned | people:create | allow
+admin instructor | own org, not assigned | people:update | allow
+admin instructor | own org, not assigned | people:delete | allow
+admin instructor | own org, not assigned | people:authorise_pickup | allow
+admin instructor | own org, not assigned | memberships:manage | allow
+admin instructor | own org, not assigned | credentials:manage | allow
+admin instructor | own org, not assigned | attendance:read | allow
+admin instructor | own org, not assigned | attendance:record | allow
+admin instructor | own org, not assigned | attendance:override | allow
+admin instructor | own org, not assigned | attendance:export | allow
+admin instructor | own org, not assigned | events:read | allow
+admin instructor | own org, not assigned | events:create | allow
+admin instructor | own org, not assigned | events:update | allow
+admin instructor | own org, not assigned | events:update_details | allow
+admin instructor | own org, not assigned | events:delete | allow
+admin instructor | own org, not assigned | classes:manage | allow
+admin instructor | own org, not assigned | classes:delete_with_classes | allow
+admin instructor | own org, not assigned | classes:publish | allow
+admin instructor | own org, not assigned | holds:manage | allow
+admin instructor | own org, not assigned | tasks:read | allow
+admin instructor | own org, not assigned | tasks:create | allow
+admin instructor | own org, not assigned | tasks:update | allow
+admin instructor | own org, not assigned | tasks:move | allow
+admin instructor | own org, not assigned | tasks:comment | allow
+admin instructor | own org, not assigned | tasks:delete | allow
+admin instructor | own org, not assigned | tasks:manage_board | allow
+admin instructor | own org, not assigned | registration:read | allow
+admin instructor | own org, not assigned | registration:submit | allow
+admin instructor | own org, not assigned | registration:manage | allow
+admin instructor | own org, not assigned | registration:confirm | allow
+admin instructor | own org, not assigned | registration:delete | allow
+staff | none | org:read | allow
+staff | none | org:update | deny:role_not_allowed
+staff | none | org:archive | deny:role_not_allowed
+staff | none | org:delete | deny:role_not_allowed
+staff | none | org:unarchive | deny:role_not_allowed
+staff | none | org:transfer_ownership | deny:role_not_allowed
+staff | none | members:read | allow
+staff | none | members:read_contact | deny:role_not_allowed
+staff | none | members:invite | deny:missing_context
+staff | none | members:change_role | deny:role_not_allowed
+staff | none | members:set_options | deny:role_not_allowed
+staff | none | members:remove | deny:role_not_allowed
+staff | none | members:rename | deny:role_not_allowed
+staff | none | members:leave | allow
+staff | none | audit:read | deny:role_not_allowed
+staff | none | data:export | deny:role_not_allowed
+staff | none | data:erase | deny:role_not_allowed
+staff | none | people:read | allow
+staff | none | people:read_contact | allow
+staff | none | people:read_child_details | allow
+staff | none | people:create | allow
+staff | none | people:update | allow
+staff | none | people:delete | deny:role_not_allowed
+staff | none | people:authorise_pickup | deny:role_not_allowed
+staff | none | memberships:manage | deny:role_not_allowed
+staff | none | credentials:manage | deny:role_not_allowed
+staff | none | attendance:read | allow
+staff | none | attendance:record | allow
+staff | none | attendance:override | deny:role_not_allowed
+staff | none | attendance:export | deny:role_not_allowed
+staff | none | events:read | allow
+staff | none | events:create | allow
+staff | none | events:update | allow
+staff | none | events:update_details | deny:role_not_allowed
+staff | none | events:delete | allow
+staff | none | classes:manage | allow
+staff | none | classes:delete_with_classes | deny:role_not_allowed
+staff | none | classes:publish | deny:role_not_allowed
+staff | none | holds:manage | allow
+staff | none | tasks:read | allow
+staff | none | tasks:create | allow
+staff | none | tasks:update | allow
+staff | none | tasks:move | allow
+staff | none | tasks:comment | allow
+staff | none | tasks:delete | deny:role_not_allowed
+staff | none | tasks:manage_board | deny:role_not_allowed
+staff | none | registration:read | allow
+staff | none | registration:submit | allow
+staff | none | registration:manage | deny:role_not_allowed
+staff | none | registration:confirm | allow
+staff | none | registration:delete | deny:role_not_allowed
+staff | own org, assigned | org:read | allow
+staff | own org, assigned | org:update | deny:role_not_allowed
+staff | own org, assigned | org:archive | deny:role_not_allowed
+staff | own org, assigned | org:delete | deny:role_not_allowed
+staff | own org, assigned | org:unarchive | deny:role_not_allowed
+staff | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+staff | own org, assigned | members:read | allow
+staff | own org, assigned | members:read_contact | deny:role_not_allowed
+staff | own org, assigned | members:invite | deny:missing_context
+staff | own org, assigned | members:change_role | deny:role_not_allowed
+staff | own org, assigned | members:set_options | deny:role_not_allowed
+staff | own org, assigned | members:remove | deny:role_not_allowed
+staff | own org, assigned | members:rename | deny:role_not_allowed
+staff | own org, assigned | members:leave | allow
+staff | own org, assigned | audit:read | deny:role_not_allowed
+staff | own org, assigned | data:export | deny:role_not_allowed
+staff | own org, assigned | data:erase | deny:role_not_allowed
+staff | own org, assigned | people:read | allow
+staff | own org, assigned | people:read_contact | allow
+staff | own org, assigned | people:read_child_details | allow
+staff | own org, assigned | people:create | allow
+staff | own org, assigned | people:update | allow
+staff | own org, assigned | people:delete | deny:role_not_allowed
+staff | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+staff | own org, assigned | memberships:manage | deny:role_not_allowed
+staff | own org, assigned | credentials:manage | deny:role_not_allowed
+staff | own org, assigned | attendance:read | allow
+staff | own org, assigned | attendance:record | allow
+staff | own org, assigned | attendance:override | deny:role_not_allowed
+staff | own org, assigned | attendance:export | deny:role_not_allowed
+staff | own org, assigned | events:read | allow
+staff | own org, assigned | events:create | allow
+staff | own org, assigned | events:update | allow
+staff | own org, assigned | events:update_details | deny:role_not_allowed
+staff | own org, assigned | events:delete | allow
+staff | own org, assigned | classes:manage | allow
+staff | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+staff | own org, assigned | classes:publish | deny:role_not_allowed
+staff | own org, assigned | holds:manage | allow
+staff | own org, assigned | tasks:read | allow
+staff | own org, assigned | tasks:create | allow
+staff | own org, assigned | tasks:update | allow
+staff | own org, assigned | tasks:move | allow
+staff | own org, assigned | tasks:comment | allow
+staff | own org, assigned | tasks:delete | deny:role_not_allowed
+staff | own org, assigned | tasks:manage_board | deny:role_not_allowed
+staff | own org, assigned | registration:read | allow
+staff | own org, assigned | registration:submit | allow
+staff | own org, assigned | registration:manage | deny:role_not_allowed
+staff | own org, assigned | registration:confirm | allow
+staff | own org, assigned | registration:delete | deny:role_not_allowed
+staff | own org, not assigned | org:read | allow
+staff | own org, not assigned | org:update | deny:role_not_allowed
+staff | own org, not assigned | org:archive | deny:role_not_allowed
+staff | own org, not assigned | org:delete | deny:role_not_allowed
+staff | own org, not assigned | org:unarchive | deny:role_not_allowed
+staff | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+staff | own org, not assigned | members:read | allow
+staff | own org, not assigned | members:read_contact | deny:role_not_allowed
+staff | own org, not assigned | members:invite | deny:missing_context
+staff | own org, not assigned | members:change_role | deny:role_not_allowed
+staff | own org, not assigned | members:set_options | deny:role_not_allowed
+staff | own org, not assigned | members:remove | deny:role_not_allowed
+staff | own org, not assigned | members:rename | deny:role_not_allowed
+staff | own org, not assigned | members:leave | allow
+staff | own org, not assigned | audit:read | deny:role_not_allowed
+staff | own org, not assigned | data:export | deny:role_not_allowed
+staff | own org, not assigned | data:erase | deny:role_not_allowed
+staff | own org, not assigned | people:read | allow
+staff | own org, not assigned | people:read_contact | allow
+staff | own org, not assigned | people:read_child_details | allow
+staff | own org, not assigned | people:create | allow
+staff | own org, not assigned | people:update | allow
+staff | own org, not assigned | people:delete | deny:role_not_allowed
+staff | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+staff | own org, not assigned | memberships:manage | deny:role_not_allowed
+staff | own org, not assigned | credentials:manage | deny:role_not_allowed
+staff | own org, not assigned | attendance:read | allow
+staff | own org, not assigned | attendance:record | allow
+staff | own org, not assigned | attendance:override | deny:role_not_allowed
+staff | own org, not assigned | attendance:export | deny:role_not_allowed
+staff | own org, not assigned | events:read | allow
+staff | own org, not assigned | events:create | allow
+staff | own org, not assigned | events:update | allow
+staff | own org, not assigned | events:update_details | deny:role_not_allowed
+staff | own org, not assigned | events:delete | allow
+staff | own org, not assigned | classes:manage | allow
+staff | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+staff | own org, not assigned | classes:publish | deny:role_not_allowed
+staff | own org, not assigned | holds:manage | allow
+staff | own org, not assigned | tasks:read | allow
+staff | own org, not assigned | tasks:create | allow
+staff | own org, not assigned | tasks:update | allow
+staff | own org, not assigned | tasks:move | allow
+staff | own org, not assigned | tasks:comment | allow
+staff | own org, not assigned | tasks:delete | deny:role_not_allowed
+staff | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+staff | own org, not assigned | registration:read | allow
+staff | own org, not assigned | registration:submit | allow
+staff | own org, not assigned | registration:manage | deny:role_not_allowed
+staff | own org, not assigned | registration:confirm | allow
+staff | own org, not assigned | registration:delete | deny:role_not_allowed
+staff archived | none | org:read | allow
+staff archived | none | org:update | deny:archived_camp
+staff archived | none | org:archive | deny:archived_camp
+staff archived | none | org:delete | deny:role_not_allowed
+staff archived | none | org:unarchive | deny:role_not_allowed
+staff archived | none | org:transfer_ownership | deny:archived_camp
+staff archived | none | members:read | allow
+staff archived | none | members:read_contact | deny:role_not_allowed
+staff archived | none | members:invite | deny:archived_camp
+staff archived | none | members:change_role | deny:archived_camp
+staff archived | none | members:set_options | deny:archived_camp
+staff archived | none | members:remove | deny:archived_camp
+staff archived | none | members:rename | deny:archived_camp
+staff archived | none | members:leave | deny:archived_camp
+staff archived | none | audit:read | deny:role_not_allowed
+staff archived | none | data:export | deny:archived_camp
+staff archived | none | data:erase | deny:archived_camp
+staff archived | none | people:read | allow
+staff archived | none | people:read_contact | allow
+staff archived | none | people:read_child_details | deny:archived_camp
+staff archived | none | people:create | deny:archived_camp
+staff archived | none | people:update | deny:archived_camp
+staff archived | none | people:delete | deny:archived_camp
+staff archived | none | people:authorise_pickup | deny:archived_camp
+staff archived | none | memberships:manage | deny:archived_camp
+staff archived | none | credentials:manage | deny:archived_camp
+staff archived | none | attendance:read | allow
+staff archived | none | attendance:record | deny:archived_camp
+staff archived | none | attendance:override | deny:archived_camp
+staff archived | none | attendance:export | deny:role_not_allowed
+staff archived | none | events:read | allow
+staff archived | none | events:create | deny:archived_camp
+staff archived | none | events:update | deny:archived_camp
+staff archived | none | events:update_details | deny:archived_camp
+staff archived | none | events:delete | deny:archived_camp
+staff archived | none | classes:manage | deny:archived_camp
+staff archived | none | classes:delete_with_classes | deny:archived_camp
+staff archived | none | classes:publish | deny:archived_camp
+staff archived | none | holds:manage | deny:archived_camp
+staff archived | none | tasks:read | allow
+staff archived | none | tasks:create | deny:archived_camp
+staff archived | none | tasks:update | deny:archived_camp
+staff archived | none | tasks:move | deny:archived_camp
+staff archived | none | tasks:comment | deny:archived_camp
+staff archived | none | tasks:delete | deny:archived_camp
+staff archived | none | tasks:manage_board | deny:archived_camp
+staff archived | none | registration:read | allow
+staff archived | none | registration:submit | deny:archived_camp
+staff archived | none | registration:manage | deny:archived_camp
+staff archived | none | registration:confirm | deny:archived_camp
+staff archived | none | registration:delete | deny:archived_camp
+staff archived | own org, assigned | org:read | allow
+staff archived | own org, assigned | org:update | deny:archived_camp
+staff archived | own org, assigned | org:archive | deny:archived_camp
+staff archived | own org, assigned | org:delete | deny:role_not_allowed
+staff archived | own org, assigned | org:unarchive | deny:role_not_allowed
+staff archived | own org, assigned | org:transfer_ownership | deny:archived_camp
+staff archived | own org, assigned | members:read | allow
+staff archived | own org, assigned | members:read_contact | deny:role_not_allowed
+staff archived | own org, assigned | members:invite | deny:archived_camp
+staff archived | own org, assigned | members:change_role | deny:archived_camp
+staff archived | own org, assigned | members:set_options | deny:archived_camp
+staff archived | own org, assigned | members:remove | deny:archived_camp
+staff archived | own org, assigned | members:rename | deny:archived_camp
+staff archived | own org, assigned | members:leave | deny:archived_camp
+staff archived | own org, assigned | audit:read | deny:role_not_allowed
+staff archived | own org, assigned | data:export | deny:archived_camp
+staff archived | own org, assigned | data:erase | deny:archived_camp
+staff archived | own org, assigned | people:read | allow
+staff archived | own org, assigned | people:read_contact | allow
+staff archived | own org, assigned | people:read_child_details | deny:archived_camp
+staff archived | own org, assigned | people:create | deny:archived_camp
+staff archived | own org, assigned | people:update | deny:archived_camp
+staff archived | own org, assigned | people:delete | deny:archived_camp
+staff archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+staff archived | own org, assigned | memberships:manage | deny:archived_camp
+staff archived | own org, assigned | credentials:manage | deny:archived_camp
+staff archived | own org, assigned | attendance:read | allow
+staff archived | own org, assigned | attendance:record | deny:archived_camp
+staff archived | own org, assigned | attendance:override | deny:archived_camp
+staff archived | own org, assigned | attendance:export | deny:role_not_allowed
+staff archived | own org, assigned | events:read | allow
+staff archived | own org, assigned | events:create | deny:archived_camp
+staff archived | own org, assigned | events:update | deny:archived_camp
+staff archived | own org, assigned | events:update_details | deny:archived_camp
+staff archived | own org, assigned | events:delete | deny:archived_camp
+staff archived | own org, assigned | classes:manage | deny:archived_camp
+staff archived | own org, assigned | classes:delete_with_classes | deny:archived_camp
+staff archived | own org, assigned | classes:publish | deny:archived_camp
+staff archived | own org, assigned | holds:manage | deny:archived_camp
+staff archived | own org, assigned | tasks:read | allow
+staff archived | own org, assigned | tasks:create | deny:archived_camp
+staff archived | own org, assigned | tasks:update | deny:archived_camp
+staff archived | own org, assigned | tasks:move | deny:archived_camp
+staff archived | own org, assigned | tasks:comment | deny:archived_camp
+staff archived | own org, assigned | tasks:delete | deny:archived_camp
+staff archived | own org, assigned | tasks:manage_board | deny:archived_camp
+staff archived | own org, assigned | registration:read | allow
+staff archived | own org, assigned | registration:submit | deny:archived_camp
+staff archived | own org, assigned | registration:manage | deny:archived_camp
+staff archived | own org, assigned | registration:confirm | deny:archived_camp
+staff archived | own org, assigned | registration:delete | deny:archived_camp
+staff archived | own org, not assigned | org:read | allow
+staff archived | own org, not assigned | org:update | deny:archived_camp
+staff archived | own org, not assigned | org:archive | deny:archived_camp
+staff archived | own org, not assigned | org:delete | deny:role_not_allowed
+staff archived | own org, not assigned | org:unarchive | deny:role_not_allowed
+staff archived | own org, not assigned | org:transfer_ownership | deny:archived_camp
+staff archived | own org, not assigned | members:read | allow
+staff archived | own org, not assigned | members:read_contact | deny:role_not_allowed
+staff archived | own org, not assigned | members:invite | deny:archived_camp
+staff archived | own org, not assigned | members:change_role | deny:archived_camp
+staff archived | own org, not assigned | members:set_options | deny:archived_camp
+staff archived | own org, not assigned | members:remove | deny:archived_camp
+staff archived | own org, not assigned | members:rename | deny:archived_camp
+staff archived | own org, not assigned | members:leave | deny:archived_camp
+staff archived | own org, not assigned | audit:read | deny:role_not_allowed
+staff archived | own org, not assigned | data:export | deny:archived_camp
+staff archived | own org, not assigned | data:erase | deny:archived_camp
+staff archived | own org, not assigned | people:read | allow
+staff archived | own org, not assigned | people:read_contact | allow
+staff archived | own org, not assigned | people:read_child_details | deny:archived_camp
+staff archived | own org, not assigned | people:create | deny:archived_camp
+staff archived | own org, not assigned | people:update | deny:archived_camp
+staff archived | own org, not assigned | people:delete | deny:archived_camp
+staff archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+staff archived | own org, not assigned | memberships:manage | deny:archived_camp
+staff archived | own org, not assigned | credentials:manage | deny:archived_camp
+staff archived | own org, not assigned | attendance:read | allow
+staff archived | own org, not assigned | attendance:record | deny:archived_camp
+staff archived | own org, not assigned | attendance:override | deny:archived_camp
+staff archived | own org, not assigned | attendance:export | deny:role_not_allowed
+staff archived | own org, not assigned | events:read | allow
+staff archived | own org, not assigned | events:create | deny:archived_camp
+staff archived | own org, not assigned | events:update | deny:archived_camp
+staff archived | own org, not assigned | events:update_details | deny:archived_camp
+staff archived | own org, not assigned | events:delete | deny:archived_camp
+staff archived | own org, not assigned | classes:manage | deny:archived_camp
+staff archived | own org, not assigned | classes:delete_with_classes | deny:archived_camp
+staff archived | own org, not assigned | classes:publish | deny:archived_camp
+staff archived | own org, not assigned | holds:manage | deny:archived_camp
+staff archived | own org, not assigned | tasks:read | allow
+staff archived | own org, not assigned | tasks:create | deny:archived_camp
+staff archived | own org, not assigned | tasks:update | deny:archived_camp
+staff archived | own org, not assigned | tasks:move | deny:archived_camp
+staff archived | own org, not assigned | tasks:comment | deny:archived_camp
+staff archived | own org, not assigned | tasks:delete | deny:archived_camp
+staff archived | own org, not assigned | tasks:manage_board | deny:archived_camp
+staff archived | own org, not assigned | registration:read | allow
+staff archived | own org, not assigned | registration:submit | deny:archived_camp
+staff archived | own org, not assigned | registration:manage | deny:archived_camp
+staff archived | own org, not assigned | registration:confirm | deny:archived_camp
+staff archived | own org, not assigned | registration:delete | deny:archived_camp
+staff instructor | none | org:read | allow
+staff instructor | none | org:update | deny:role_not_allowed
+staff instructor | none | org:archive | deny:role_not_allowed
+staff instructor | none | org:delete | deny:role_not_allowed
+staff instructor | none | org:unarchive | deny:role_not_allowed
+staff instructor | none | org:transfer_ownership | deny:role_not_allowed
+staff instructor | none | members:read | allow
+staff instructor | none | members:read_contact | deny:role_not_allowed
+staff instructor | none | members:invite | deny:missing_context
+staff instructor | none | members:change_role | deny:role_not_allowed
+staff instructor | none | members:set_options | deny:role_not_allowed
+staff instructor | none | members:remove | deny:role_not_allowed
+staff instructor | none | members:rename | deny:role_not_allowed
+staff instructor | none | members:leave | allow
+staff instructor | none | audit:read | deny:role_not_allowed
+staff instructor | none | data:export | deny:role_not_allowed
+staff instructor | none | data:erase | deny:role_not_allowed
+staff instructor | none | people:read | allow
+staff instructor | none | people:read_contact | allow
+staff instructor | none | people:read_child_details | allow
+staff instructor | none | people:create | allow
+staff instructor | none | people:update | allow
+staff instructor | none | people:delete | deny:role_not_allowed
+staff instructor | none | people:authorise_pickup | deny:role_not_allowed
+staff instructor | none | memberships:manage | deny:role_not_allowed
+staff instructor | none | credentials:manage | deny:role_not_allowed
+staff instructor | none | attendance:read | allow
+staff instructor | none | attendance:record | allow
+staff instructor | none | attendance:override | deny:role_not_allowed
+staff instructor | none | attendance:export | deny:role_not_allowed
+staff instructor | none | events:read | allow
+staff instructor | none | events:create | allow
+staff instructor | none | events:update | allow
+staff instructor | none | events:update_details | deny:role_not_allowed
+staff instructor | none | events:delete | allow
+staff instructor | none | classes:manage | allow
+staff instructor | none | classes:delete_with_classes | deny:role_not_allowed
+staff instructor | none | classes:publish | deny:role_not_allowed
+staff instructor | none | holds:manage | allow
+staff instructor | none | tasks:read | allow
+staff instructor | none | tasks:create | allow
+staff instructor | none | tasks:update | allow
+staff instructor | none | tasks:move | allow
+staff instructor | none | tasks:comment | allow
+staff instructor | none | tasks:delete | deny:role_not_allowed
+staff instructor | none | tasks:manage_board | deny:role_not_allowed
+staff instructor | none | registration:read | allow
+staff instructor | none | registration:submit | allow
+staff instructor | none | registration:manage | deny:role_not_allowed
+staff instructor | none | registration:confirm | allow
+staff instructor | none | registration:delete | deny:role_not_allowed
+staff instructor | own org, assigned | org:read | allow
+staff instructor | own org, assigned | org:update | deny:role_not_allowed
+staff instructor | own org, assigned | org:archive | deny:role_not_allowed
+staff instructor | own org, assigned | org:delete | deny:role_not_allowed
+staff instructor | own org, assigned | org:unarchive | deny:role_not_allowed
+staff instructor | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+staff instructor | own org, assigned | members:read | allow
+staff instructor | own org, assigned | members:read_contact | deny:role_not_allowed
+staff instructor | own org, assigned | members:invite | deny:missing_context
+staff instructor | own org, assigned | members:change_role | deny:role_not_allowed
+staff instructor | own org, assigned | members:set_options | deny:role_not_allowed
+staff instructor | own org, assigned | members:remove | deny:role_not_allowed
+staff instructor | own org, assigned | members:rename | deny:role_not_allowed
+staff instructor | own org, assigned | members:leave | allow
+staff instructor | own org, assigned | audit:read | deny:role_not_allowed
+staff instructor | own org, assigned | data:export | deny:role_not_allowed
+staff instructor | own org, assigned | data:erase | deny:role_not_allowed
+staff instructor | own org, assigned | people:read | allow
+staff instructor | own org, assigned | people:read_contact | allow
+staff instructor | own org, assigned | people:read_child_details | allow
+staff instructor | own org, assigned | people:create | allow
+staff instructor | own org, assigned | people:update | allow
+staff instructor | own org, assigned | people:delete | deny:role_not_allowed
+staff instructor | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+staff instructor | own org, assigned | memberships:manage | deny:role_not_allowed
+staff instructor | own org, assigned | credentials:manage | deny:role_not_allowed
+staff instructor | own org, assigned | attendance:read | allow
+staff instructor | own org, assigned | attendance:record | allow
+staff instructor | own org, assigned | attendance:override | deny:role_not_allowed
+staff instructor | own org, assigned | attendance:export | deny:role_not_allowed
+staff instructor | own org, assigned | events:read | allow
+staff instructor | own org, assigned | events:create | allow
+staff instructor | own org, assigned | events:update | allow
+staff instructor | own org, assigned | events:update_details | deny:role_not_allowed
+staff instructor | own org, assigned | events:delete | allow
+staff instructor | own org, assigned | classes:manage | allow
+staff instructor | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+staff instructor | own org, assigned | classes:publish | deny:role_not_allowed
+staff instructor | own org, assigned | holds:manage | allow
+staff instructor | own org, assigned | tasks:read | allow
+staff instructor | own org, assigned | tasks:create | allow
+staff instructor | own org, assigned | tasks:update | allow
+staff instructor | own org, assigned | tasks:move | allow
+staff instructor | own org, assigned | tasks:comment | allow
+staff instructor | own org, assigned | tasks:delete | deny:role_not_allowed
+staff instructor | own org, assigned | tasks:manage_board | deny:role_not_allowed
+staff instructor | own org, assigned | registration:read | allow
+staff instructor | own org, assigned | registration:submit | allow
+staff instructor | own org, assigned | registration:manage | deny:role_not_allowed
+staff instructor | own org, assigned | registration:confirm | allow
+staff instructor | own org, assigned | registration:delete | deny:role_not_allowed
+staff instructor | own org, not assigned | org:read | allow
+staff instructor | own org, not assigned | org:update | deny:role_not_allowed
+staff instructor | own org, not assigned | org:archive | deny:role_not_allowed
+staff instructor | own org, not assigned | org:delete | deny:role_not_allowed
+staff instructor | own org, not assigned | org:unarchive | deny:role_not_allowed
+staff instructor | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+staff instructor | own org, not assigned | members:read | allow
+staff instructor | own org, not assigned | members:read_contact | deny:role_not_allowed
+staff instructor | own org, not assigned | members:invite | deny:missing_context
+staff instructor | own org, not assigned | members:change_role | deny:role_not_allowed
+staff instructor | own org, not assigned | members:set_options | deny:role_not_allowed
+staff instructor | own org, not assigned | members:remove | deny:role_not_allowed
+staff instructor | own org, not assigned | members:rename | deny:role_not_allowed
+staff instructor | own org, not assigned | members:leave | allow
+staff instructor | own org, not assigned | audit:read | deny:role_not_allowed
+staff instructor | own org, not assigned | data:export | deny:role_not_allowed
+staff instructor | own org, not assigned | data:erase | deny:role_not_allowed
+staff instructor | own org, not assigned | people:read | allow
+staff instructor | own org, not assigned | people:read_contact | allow
+staff instructor | own org, not assigned | people:read_child_details | allow
+staff instructor | own org, not assigned | people:create | allow
+staff instructor | own org, not assigned | people:update | allow
+staff instructor | own org, not assigned | people:delete | deny:role_not_allowed
+staff instructor | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+staff instructor | own org, not assigned | memberships:manage | deny:role_not_allowed
+staff instructor | own org, not assigned | credentials:manage | deny:role_not_allowed
+staff instructor | own org, not assigned | attendance:read | allow
+staff instructor | own org, not assigned | attendance:record | allow
+staff instructor | own org, not assigned | attendance:override | deny:role_not_allowed
+staff instructor | own org, not assigned | attendance:export | deny:role_not_allowed
+staff instructor | own org, not assigned | events:read | allow
+staff instructor | own org, not assigned | events:create | allow
+staff instructor | own org, not assigned | events:update | allow
+staff instructor | own org, not assigned | events:update_details | deny:role_not_allowed
+staff instructor | own org, not assigned | events:delete | allow
+staff instructor | own org, not assigned | classes:manage | allow
+staff instructor | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+staff instructor | own org, not assigned | classes:publish | deny:role_not_allowed
+staff instructor | own org, not assigned | holds:manage | allow
+staff instructor | own org, not assigned | tasks:read | allow
+staff instructor | own org, not assigned | tasks:create | allow
+staff instructor | own org, not assigned | tasks:update | allow
+staff instructor | own org, not assigned | tasks:move | allow
+staff instructor | own org, not assigned | tasks:comment | allow
+staff instructor | own org, not assigned | tasks:delete | deny:role_not_allowed
+staff instructor | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+staff instructor | own org, not assigned | registration:read | allow
+staff instructor | own org, not assigned | registration:submit | allow
+staff instructor | own org, not assigned | registration:manage | deny:role_not_allowed
+staff instructor | own org, not assigned | registration:confirm | allow
+staff instructor | own org, not assigned | registration:delete | deny:role_not_allowed
+viewer | none | org:read | allow
+viewer | none | org:update | deny:role_not_allowed
+viewer | none | org:archive | deny:role_not_allowed
+viewer | none | org:delete | deny:role_not_allowed
+viewer | none | org:unarchive | deny:role_not_allowed
+viewer | none | org:transfer_ownership | deny:role_not_allowed
+viewer | none | members:read | allow
+viewer | none | members:read_contact | deny:role_not_allowed
+viewer | none | members:invite | deny:role_not_allowed
+viewer | none | members:change_role | deny:role_not_allowed
+viewer | none | members:set_options | deny:role_not_allowed
+viewer | none | members:remove | deny:role_not_allowed
+viewer | none | members:rename | deny:role_not_allowed
+viewer | none | members:leave | allow
+viewer | none | audit:read | deny:role_not_allowed
+viewer | none | data:export | deny:role_not_allowed
+viewer | none | data:erase | deny:role_not_allowed
+viewer | none | people:read | allow
+viewer | none | people:read_contact | deny:role_not_allowed
+viewer | none | people:read_child_details | deny:role_not_allowed
+viewer | none | people:create | deny:role_not_allowed
+viewer | none | people:update | deny:role_not_allowed
+viewer | none | people:delete | deny:role_not_allowed
+viewer | none | people:authorise_pickup | deny:role_not_allowed
+viewer | none | memberships:manage | deny:role_not_allowed
+viewer | none | credentials:manage | deny:role_not_allowed
+viewer | none | attendance:read | deny:role_not_allowed
+viewer | none | attendance:record | deny:role_not_allowed
+viewer | none | attendance:override | deny:role_not_allowed
+viewer | none | attendance:export | deny:role_not_allowed
+viewer | none | events:read | allow
+viewer | none | events:create | deny:role_not_allowed
+viewer | none | events:update | deny:role_not_allowed
+viewer | none | events:update_details | deny:role_not_allowed
+viewer | none | events:delete | deny:role_not_allowed
+viewer | none | classes:manage | deny:role_not_allowed
+viewer | none | classes:delete_with_classes | deny:role_not_allowed
+viewer | none | classes:publish | deny:role_not_allowed
+viewer | none | holds:manage | deny:role_not_allowed
+viewer | none | tasks:read | allow
+viewer | none | tasks:create | deny:role_not_allowed
+viewer | none | tasks:update | deny:role_not_allowed
+viewer | none | tasks:move | deny:role_not_allowed
+viewer | none | tasks:comment | deny:role_not_allowed
+viewer | none | tasks:delete | deny:role_not_allowed
+viewer | none | tasks:manage_board | deny:role_not_allowed
+viewer | none | registration:read | deny:role_not_allowed
+viewer | none | registration:submit | deny:role_not_allowed
+viewer | none | registration:manage | deny:role_not_allowed
+viewer | none | registration:confirm | deny:role_not_allowed
+viewer | none | registration:delete | deny:role_not_allowed
+viewer | own org, assigned | org:read | allow
+viewer | own org, assigned | org:update | deny:role_not_allowed
+viewer | own org, assigned | org:archive | deny:role_not_allowed
+viewer | own org, assigned | org:delete | deny:role_not_allowed
+viewer | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+viewer | own org, assigned | members:read | allow
+viewer | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer | own org, assigned | members:invite | deny:role_not_allowed
+viewer | own org, assigned | members:change_role | deny:role_not_allowed
+viewer | own org, assigned | members:set_options | deny:role_not_allowed
+viewer | own org, assigned | members:remove | deny:role_not_allowed
+viewer | own org, assigned | members:rename | deny:role_not_allowed
+viewer | own org, assigned | members:leave | allow
+viewer | own org, assigned | audit:read | deny:role_not_allowed
+viewer | own org, assigned | data:export | deny:role_not_allowed
+viewer | own org, assigned | data:erase | deny:role_not_allowed
+viewer | own org, assigned | people:read | allow
+viewer | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer | own org, assigned | people:read_child_details | deny:role_not_allowed
+viewer | own org, assigned | people:create | deny:role_not_allowed
+viewer | own org, assigned | people:update | deny:role_not_allowed
+viewer | own org, assigned | people:delete | deny:role_not_allowed
+viewer | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer | own org, assigned | memberships:manage | deny:role_not_allowed
+viewer | own org, assigned | credentials:manage | deny:role_not_allowed
+viewer | own org, assigned | attendance:read | deny:role_not_allowed
+viewer | own org, assigned | attendance:record | deny:role_not_allowed
+viewer | own org, assigned | attendance:override | deny:role_not_allowed
+viewer | own org, assigned | attendance:export | deny:role_not_allowed
+viewer | own org, assigned | events:read | allow
+viewer | own org, assigned | events:create | deny:role_not_allowed
+viewer | own org, assigned | events:update | deny:role_not_allowed
+viewer | own org, assigned | events:update_details | deny:role_not_allowed
+viewer | own org, assigned | events:delete | deny:role_not_allowed
+viewer | own org, assigned | classes:manage | deny:role_not_allowed
+viewer | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer | own org, assigned | classes:publish | deny:role_not_allowed
+viewer | own org, assigned | holds:manage | deny:role_not_allowed
+viewer | own org, assigned | tasks:read | allow
+viewer | own org, assigned | tasks:create | deny:role_not_allowed
+viewer | own org, assigned | tasks:update | deny:role_not_allowed
+viewer | own org, assigned | tasks:move | deny:role_not_allowed
+viewer | own org, assigned | tasks:comment | deny:role_not_allowed
+viewer | own org, assigned | tasks:delete | deny:role_not_allowed
+viewer | own org, assigned | tasks:manage_board | deny:role_not_allowed
+viewer | own org, assigned | registration:read | deny:role_not_allowed
+viewer | own org, assigned | registration:submit | deny:role_not_allowed
+viewer | own org, assigned | registration:manage | deny:role_not_allowed
+viewer | own org, assigned | registration:confirm | deny:role_not_allowed
+viewer | own org, assigned | registration:delete | deny:role_not_allowed
+viewer | own org, not assigned | org:read | allow
+viewer | own org, not assigned | org:update | deny:role_not_allowed
+viewer | own org, not assigned | org:archive | deny:role_not_allowed
+viewer | own org, not assigned | org:delete | deny:role_not_allowed
+viewer | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+viewer | own org, not assigned | members:read | allow
+viewer | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer | own org, not assigned | members:invite | deny:role_not_allowed
+viewer | own org, not assigned | members:change_role | deny:role_not_allowed
+viewer | own org, not assigned | members:set_options | deny:role_not_allowed
+viewer | own org, not assigned | members:remove | deny:role_not_allowed
+viewer | own org, not assigned | members:rename | deny:role_not_allowed
+viewer | own org, not assigned | members:leave | allow
+viewer | own org, not assigned | audit:read | deny:role_not_allowed
+viewer | own org, not assigned | data:export | deny:role_not_allowed
+viewer | own org, not assigned | data:erase | deny:role_not_allowed
+viewer | own org, not assigned | people:read | allow
+viewer | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer | own org, not assigned | people:read_child_details | deny:role_not_allowed
+viewer | own org, not assigned | people:create | deny:role_not_allowed
+viewer | own org, not assigned | people:update | deny:role_not_allowed
+viewer | own org, not assigned | people:delete | deny:role_not_allowed
+viewer | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer | own org, not assigned | memberships:manage | deny:role_not_allowed
+viewer | own org, not assigned | credentials:manage | deny:role_not_allowed
+viewer | own org, not assigned | attendance:read | deny:role_not_allowed
+viewer | own org, not assigned | attendance:record | deny:role_not_allowed
+viewer | own org, not assigned | attendance:override | deny:role_not_allowed
+viewer | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer | own org, not assigned | events:read | allow
+viewer | own org, not assigned | events:create | deny:role_not_allowed
+viewer | own org, not assigned | events:update | deny:role_not_allowed
+viewer | own org, not assigned | events:update_details | deny:role_not_allowed
+viewer | own org, not assigned | events:delete | deny:role_not_allowed
+viewer | own org, not assigned | classes:manage | deny:role_not_allowed
+viewer | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer | own org, not assigned | classes:publish | deny:role_not_allowed
+viewer | own org, not assigned | holds:manage | deny:role_not_allowed
+viewer | own org, not assigned | tasks:read | allow
+viewer | own org, not assigned | tasks:create | deny:role_not_allowed
+viewer | own org, not assigned | tasks:update | deny:role_not_allowed
+viewer | own org, not assigned | tasks:move | deny:role_not_allowed
+viewer | own org, not assigned | tasks:comment | deny:role_not_allowed
+viewer | own org, not assigned | tasks:delete | deny:role_not_allowed
+viewer | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+viewer | own org, not assigned | registration:read | deny:role_not_allowed
+viewer | own org, not assigned | registration:submit | deny:role_not_allowed
+viewer | own org, not assigned | registration:manage | deny:role_not_allowed
+viewer | own org, not assigned | registration:confirm | deny:role_not_allowed
+viewer | own org, not assigned | registration:delete | deny:role_not_allowed
+viewer archived | none | org:read | allow
+viewer archived | none | org:update | deny:archived_camp
+viewer archived | none | org:archive | deny:archived_camp
+viewer archived | none | org:delete | deny:role_not_allowed
+viewer archived | none | org:unarchive | deny:role_not_allowed
+viewer archived | none | org:transfer_ownership | deny:archived_camp
+viewer archived | none | members:read | allow
+viewer archived | none | members:read_contact | deny:role_not_allowed
+viewer archived | none | members:invite | deny:archived_camp
+viewer archived | none | members:change_role | deny:archived_camp
+viewer archived | none | members:set_options | deny:archived_camp
+viewer archived | none | members:remove | deny:archived_camp
+viewer archived | none | members:rename | deny:archived_camp
+viewer archived | none | members:leave | deny:archived_camp
+viewer archived | none | audit:read | deny:role_not_allowed
+viewer archived | none | data:export | deny:archived_camp
+viewer archived | none | data:erase | deny:archived_camp
+viewer archived | none | people:read | allow
+viewer archived | none | people:read_contact | deny:role_not_allowed
+viewer archived | none | people:read_child_details | deny:archived_camp
+viewer archived | none | people:create | deny:archived_camp
+viewer archived | none | people:update | deny:archived_camp
+viewer archived | none | people:delete | deny:archived_camp
+viewer archived | none | people:authorise_pickup | deny:archived_camp
+viewer archived | none | memberships:manage | deny:archived_camp
+viewer archived | none | credentials:manage | deny:archived_camp
+viewer archived | none | attendance:read | deny:role_not_allowed
+viewer archived | none | attendance:record | deny:archived_camp
+viewer archived | none | attendance:override | deny:archived_camp
+viewer archived | none | attendance:export | deny:role_not_allowed
+viewer archived | none | events:read | allow
+viewer archived | none | events:create | deny:archived_camp
+viewer archived | none | events:update | deny:archived_camp
+viewer archived | none | events:update_details | deny:archived_camp
+viewer archived | none | events:delete | deny:archived_camp
+viewer archived | none | classes:manage | deny:archived_camp
+viewer archived | none | classes:delete_with_classes | deny:archived_camp
+viewer archived | none | classes:publish | deny:archived_camp
+viewer archived | none | holds:manage | deny:archived_camp
+viewer archived | none | tasks:read | allow
+viewer archived | none | tasks:create | deny:archived_camp
+viewer archived | none | tasks:update | deny:archived_camp
+viewer archived | none | tasks:move | deny:archived_camp
+viewer archived | none | tasks:comment | deny:archived_camp
+viewer archived | none | tasks:delete | deny:archived_camp
+viewer archived | none | tasks:manage_board | deny:archived_camp
+viewer archived | none | registration:read | deny:role_not_allowed
+viewer archived | none | registration:submit | deny:archived_camp
+viewer archived | none | registration:manage | deny:archived_camp
+viewer archived | none | registration:confirm | deny:archived_camp
+viewer archived | none | registration:delete | deny:archived_camp
+viewer archived | own org, assigned | org:read | allow
+viewer archived | own org, assigned | org:update | deny:archived_camp
+viewer archived | own org, assigned | org:archive | deny:archived_camp
+viewer archived | own org, assigned | org:delete | deny:role_not_allowed
+viewer archived | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer archived | own org, assigned | org:transfer_ownership | deny:archived_camp
+viewer archived | own org, assigned | members:read | allow
+viewer archived | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer archived | own org, assigned | members:invite | deny:archived_camp
+viewer archived | own org, assigned | members:change_role | deny:archived_camp
+viewer archived | own org, assigned | members:set_options | deny:archived_camp
+viewer archived | own org, assigned | members:remove | deny:archived_camp
+viewer archived | own org, assigned | members:rename | deny:archived_camp
+viewer archived | own org, assigned | members:leave | deny:archived_camp
+viewer archived | own org, assigned | audit:read | deny:role_not_allowed
+viewer archived | own org, assigned | data:export | deny:archived_camp
+viewer archived | own org, assigned | data:erase | deny:archived_camp
+viewer archived | own org, assigned | people:read | allow
+viewer archived | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer archived | own org, assigned | people:read_child_details | deny:archived_camp
+viewer archived | own org, assigned | people:create | deny:archived_camp
+viewer archived | own org, assigned | people:update | deny:archived_camp
+viewer archived | own org, assigned | people:delete | deny:archived_camp
+viewer archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+viewer archived | own org, assigned | memberships:manage | deny:archived_camp
+viewer archived | own org, assigned | credentials:manage | deny:archived_camp
+viewer archived | own org, assigned | attendance:read | deny:role_not_allowed
+viewer archived | own org, assigned | attendance:record | deny:archived_camp
+viewer archived | own org, assigned | attendance:override | deny:archived_camp
+viewer archived | own org, assigned | attendance:export | deny:role_not_allowed
+viewer archived | own org, assigned | events:read | allow
+viewer archived | own org, assigned | events:create | deny:archived_camp
+viewer archived | own org, assigned | events:update | deny:archived_camp
+viewer archived | own org, assigned | events:update_details | deny:archived_camp
+viewer archived | own org, assigned | events:delete | deny:archived_camp
+viewer archived | own org, assigned | classes:manage | deny:archived_camp
+viewer archived | own org, assigned | classes:delete_with_classes | deny:archived_camp
+viewer archived | own org, assigned | classes:publish | deny:archived_camp
+viewer archived | own org, assigned | holds:manage | deny:archived_camp
+viewer archived | own org, assigned | tasks:read | allow
+viewer archived | own org, assigned | tasks:create | deny:archived_camp
+viewer archived | own org, assigned | tasks:update | deny:archived_camp
+viewer archived | own org, assigned | tasks:move | deny:archived_camp
+viewer archived | own org, assigned | tasks:comment | deny:archived_camp
+viewer archived | own org, assigned | tasks:delete | deny:archived_camp
+viewer archived | own org, assigned | tasks:manage_board | deny:archived_camp
+viewer archived | own org, assigned | registration:read | deny:role_not_allowed
+viewer archived | own org, assigned | registration:submit | deny:archived_camp
+viewer archived | own org, assigned | registration:manage | deny:archived_camp
+viewer archived | own org, assigned | registration:confirm | deny:archived_camp
+viewer archived | own org, assigned | registration:delete | deny:archived_camp
+viewer archived | own org, not assigned | org:read | allow
+viewer archived | own org, not assigned | org:update | deny:archived_camp
+viewer archived | own org, not assigned | org:archive | deny:archived_camp
+viewer archived | own org, not assigned | org:delete | deny:role_not_allowed
+viewer archived | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer archived | own org, not assigned | org:transfer_ownership | deny:archived_camp
+viewer archived | own org, not assigned | members:read | allow
+viewer archived | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer archived | own org, not assigned | members:invite | deny:archived_camp
+viewer archived | own org, not assigned | members:change_role | deny:archived_camp
+viewer archived | own org, not assigned | members:set_options | deny:archived_camp
+viewer archived | own org, not assigned | members:remove | deny:archived_camp
+viewer archived | own org, not assigned | members:rename | deny:archived_camp
+viewer archived | own org, not assigned | members:leave | deny:archived_camp
+viewer archived | own org, not assigned | audit:read | deny:role_not_allowed
+viewer archived | own org, not assigned | data:export | deny:archived_camp
+viewer archived | own org, not assigned | data:erase | deny:archived_camp
+viewer archived | own org, not assigned | people:read | allow
+viewer archived | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer archived | own org, not assigned | people:read_child_details | deny:archived_camp
+viewer archived | own org, not assigned | people:create | deny:archived_camp
+viewer archived | own org, not assigned | people:update | deny:archived_camp
+viewer archived | own org, not assigned | people:delete | deny:archived_camp
+viewer archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+viewer archived | own org, not assigned | memberships:manage | deny:archived_camp
+viewer archived | own org, not assigned | credentials:manage | deny:archived_camp
+viewer archived | own org, not assigned | attendance:read | deny:role_not_allowed
+viewer archived | own org, not assigned | attendance:record | deny:archived_camp
+viewer archived | own org, not assigned | attendance:override | deny:archived_camp
+viewer archived | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer archived | own org, not assigned | events:read | allow
+viewer archived | own org, not assigned | events:create | deny:archived_camp
+viewer archived | own org, not assigned | events:update | deny:archived_camp
+viewer archived | own org, not assigned | events:update_details | deny:archived_camp
+viewer archived | own org, not assigned | events:delete | deny:archived_camp
+viewer archived | own org, not assigned | classes:manage | deny:archived_camp
+viewer archived | own org, not assigned | classes:delete_with_classes | deny:archived_camp
+viewer archived | own org, not assigned | classes:publish | deny:archived_camp
+viewer archived | own org, not assigned | holds:manage | deny:archived_camp
+viewer archived | own org, not assigned | tasks:read | allow
+viewer archived | own org, not assigned | tasks:create | deny:archived_camp
+viewer archived | own org, not assigned | tasks:update | deny:archived_camp
+viewer archived | own org, not assigned | tasks:move | deny:archived_camp
+viewer archived | own org, not assigned | tasks:comment | deny:archived_camp
+viewer archived | own org, not assigned | tasks:delete | deny:archived_camp
+viewer archived | own org, not assigned | tasks:manage_board | deny:archived_camp
+viewer archived | own org, not assigned | registration:read | deny:role_not_allowed
+viewer archived | own org, not assigned | registration:submit | deny:archived_camp
+viewer archived | own org, not assigned | registration:manage | deny:archived_camp
+viewer archived | own org, not assigned | registration:confirm | deny:archived_camp
+viewer archived | own org, not assigned | registration:delete | deny:archived_camp
+viewer instructor | none | org:read | allow
+viewer instructor | none | org:update | deny:role_not_allowed
+viewer instructor | none | org:archive | deny:role_not_allowed
+viewer instructor | none | org:delete | deny:role_not_allowed
+viewer instructor | none | org:unarchive | deny:role_not_allowed
+viewer instructor | none | org:transfer_ownership | deny:role_not_allowed
+viewer instructor | none | members:read | deny:role_not_allowed
+viewer instructor | none | members:read_contact | deny:role_not_allowed
+viewer instructor | none | members:invite | deny:role_not_allowed
+viewer instructor | none | members:change_role | deny:role_not_allowed
+viewer instructor | none | members:set_options | deny:role_not_allowed
+viewer instructor | none | members:remove | deny:role_not_allowed
+viewer instructor | none | members:rename | deny:role_not_allowed
+viewer instructor | none | members:leave | allow
+viewer instructor | none | audit:read | deny:role_not_allowed
+viewer instructor | none | data:export | deny:role_not_allowed
+viewer instructor | none | data:erase | deny:role_not_allowed
+viewer instructor | none | people:read | deny:not_assigned
+viewer instructor | none | people:read_contact | deny:role_not_allowed
+viewer instructor | none | people:read_child_details | deny:role_not_allowed
+viewer instructor | none | people:create | deny:role_not_allowed
+viewer instructor | none | people:update | deny:role_not_allowed
+viewer instructor | none | people:delete | deny:role_not_allowed
+viewer instructor | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor | none | memberships:manage | deny:role_not_allowed
+viewer instructor | none | credentials:manage | deny:role_not_allowed
+viewer instructor | none | attendance:read | deny:not_assigned
+viewer instructor | none | attendance:record | deny:role_not_allowed
+viewer instructor | none | attendance:override | deny:role_not_allowed
+viewer instructor | none | attendance:export | deny:role_not_allowed
+viewer instructor | none | events:read | deny:not_assigned
+viewer instructor | none | events:create | deny:role_not_allowed
+viewer instructor | none | events:update | deny:role_not_allowed
+viewer instructor | none | events:update_details | deny:not_assigned
+viewer instructor | none | events:delete | deny:role_not_allowed
+viewer instructor | none | classes:manage | deny:role_not_allowed
+viewer instructor | none | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor | none | classes:publish | deny:role_not_allowed
+viewer instructor | none | holds:manage | deny:role_not_allowed
+viewer instructor | none | tasks:read | deny:role_not_allowed
+viewer instructor | none | tasks:create | deny:role_not_allowed
+viewer instructor | none | tasks:update | deny:role_not_allowed
+viewer instructor | none | tasks:move | deny:role_not_allowed
+viewer instructor | none | tasks:comment | deny:role_not_allowed
+viewer instructor | none | tasks:delete | deny:role_not_allowed
+viewer instructor | none | tasks:manage_board | deny:role_not_allowed
+viewer instructor | none | registration:read | deny:role_not_allowed
+viewer instructor | none | registration:submit | deny:role_not_allowed
+viewer instructor | none | registration:manage | deny:role_not_allowed
+viewer instructor | none | registration:confirm | deny:role_not_allowed
+viewer instructor | none | registration:delete | deny:role_not_allowed
+viewer instructor | own org, assigned | org:read | allow
+viewer instructor | own org, assigned | org:update | deny:role_not_allowed
+viewer instructor | own org, assigned | org:archive | deny:role_not_allowed
+viewer instructor | own org, assigned | org:delete | deny:role_not_allowed
+viewer instructor | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer instructor | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor | own org, assigned | members:read | deny:role_not_allowed
+viewer instructor | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer instructor | own org, assigned | members:invite | deny:role_not_allowed
+viewer instructor | own org, assigned | members:change_role | deny:role_not_allowed
+viewer instructor | own org, assigned | members:set_options | deny:role_not_allowed
+viewer instructor | own org, assigned | members:remove | deny:role_not_allowed
+viewer instructor | own org, assigned | members:rename | deny:role_not_allowed
+viewer instructor | own org, assigned | members:leave | allow
+viewer instructor | own org, assigned | audit:read | deny:role_not_allowed
+viewer instructor | own org, assigned | data:export | deny:role_not_allowed
+viewer instructor | own org, assigned | data:erase | deny:role_not_allowed
+viewer instructor | own org, assigned | people:read | allow
+viewer instructor | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer instructor | own org, assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor | own org, assigned | people:create | deny:role_not_allowed
+viewer instructor | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor | own org, assigned | people:delete | deny:role_not_allowed
+viewer instructor | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor | own org, assigned | memberships:manage | deny:role_not_allowed
+viewer instructor | own org, assigned | credentials:manage | deny:role_not_allowed
+viewer instructor | own org, assigned | attendance:read | allow
+viewer instructor | own org, assigned | attendance:record | deny:role_not_allowed
+viewer instructor | own org, assigned | attendance:override | deny:role_not_allowed
+viewer instructor | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor | own org, assigned | events:read | allow
+viewer instructor | own org, assigned | events:create | deny:role_not_allowed
+viewer instructor | own org, assigned | events:update | deny:role_not_allowed
+viewer instructor | own org, assigned | events:update_details | allow
+viewer instructor | own org, assigned | events:delete | deny:role_not_allowed
+viewer instructor | own org, assigned | classes:manage | deny:role_not_allowed
+viewer instructor | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor | own org, assigned | classes:publish | deny:role_not_allowed
+viewer instructor | own org, assigned | holds:manage | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:read | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:create | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:update | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:move | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:comment | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:delete | deny:role_not_allowed
+viewer instructor | own org, assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor | own org, assigned | registration:read | deny:role_not_allowed
+viewer instructor | own org, assigned | registration:submit | deny:role_not_allowed
+viewer instructor | own org, assigned | registration:manage | deny:role_not_allowed
+viewer instructor | own org, assigned | registration:confirm | deny:role_not_allowed
+viewer instructor | own org, assigned | registration:delete | deny:role_not_allowed
+viewer instructor | own org, not assigned | org:read | allow
+viewer instructor | own org, not assigned | org:update | deny:role_not_allowed
+viewer instructor | own org, not assigned | org:archive | deny:role_not_allowed
+viewer instructor | own org, not assigned | org:delete | deny:role_not_allowed
+viewer instructor | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer instructor | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:read | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:invite | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:change_role | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:set_options | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:remove | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:rename | deny:role_not_allowed
+viewer instructor | own org, not assigned | members:leave | allow
+viewer instructor | own org, not assigned | audit:read | deny:role_not_allowed
+viewer instructor | own org, not assigned | data:export | deny:role_not_allowed
+viewer instructor | own org, not assigned | data:erase | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:read | deny:not_assigned
+viewer instructor | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:create | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:delete | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor | own org, not assigned | memberships:manage | deny:role_not_allowed
+viewer instructor | own org, not assigned | credentials:manage | deny:role_not_allowed
+viewer instructor | own org, not assigned | attendance:read | deny:not_assigned
+viewer instructor | own org, not assigned | attendance:record | deny:role_not_allowed
+viewer instructor | own org, not assigned | attendance:override | deny:role_not_allowed
+viewer instructor | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor | own org, not assigned | events:read | deny:not_assigned
+viewer instructor | own org, not assigned | events:create | deny:role_not_allowed
+viewer instructor | own org, not assigned | events:update | deny:role_not_allowed
+viewer instructor | own org, not assigned | events:update_details | deny:not_assigned
+viewer instructor | own org, not assigned | events:delete | deny:role_not_allowed
+viewer instructor | own org, not assigned | classes:manage | deny:role_not_allowed
+viewer instructor | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor | own org, not assigned | classes:publish | deny:role_not_allowed
+viewer instructor | own org, not assigned | holds:manage | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:read | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:create | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:update | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:move | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:comment | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:delete | deny:role_not_allowed
+viewer instructor | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor | own org, not assigned | registration:read | deny:role_not_allowed
+viewer instructor | own org, not assigned | registration:submit | deny:role_not_allowed
+viewer instructor | own org, not assigned | registration:manage | deny:role_not_allowed
+viewer instructor | own org, not assigned | registration:confirm | deny:role_not_allowed
+viewer instructor | own org, not assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[] | none | org:read | allow
+viewer instructor options=[] | none | org:update | deny:role_not_allowed
+viewer instructor options=[] | none | org:archive | deny:role_not_allowed
+viewer instructor options=[] | none | org:delete | deny:role_not_allowed
+viewer instructor options=[] | none | org:unarchive | deny:role_not_allowed
+viewer instructor options=[] | none | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[] | none | members:read | deny:role_not_allowed
+viewer instructor options=[] | none | members:read_contact | deny:role_not_allowed
+viewer instructor options=[] | none | members:invite | deny:role_not_allowed
+viewer instructor options=[] | none | members:change_role | deny:role_not_allowed
+viewer instructor options=[] | none | members:set_options | deny:role_not_allowed
+viewer instructor options=[] | none | members:remove | deny:role_not_allowed
+viewer instructor options=[] | none | members:rename | deny:role_not_allowed
+viewer instructor options=[] | none | members:leave | allow
+viewer instructor options=[] | none | audit:read | deny:role_not_allowed
+viewer instructor options=[] | none | data:export | deny:role_not_allowed
+viewer instructor options=[] | none | data:erase | deny:role_not_allowed
+viewer instructor options=[] | none | people:read | deny:not_assigned
+viewer instructor options=[] | none | people:read_contact | deny:role_not_allowed
+viewer instructor options=[] | none | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[] | none | people:create | deny:role_not_allowed
+viewer instructor options=[] | none | people:update | deny:role_not_allowed
+viewer instructor options=[] | none | people:delete | deny:role_not_allowed
+viewer instructor options=[] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[] | none | memberships:manage | deny:role_not_allowed
+viewer instructor options=[] | none | credentials:manage | deny:role_not_allowed
+viewer instructor options=[] | none | attendance:read | deny:not_assigned
+viewer instructor options=[] | none | attendance:record | deny:role_not_allowed
+viewer instructor options=[] | none | attendance:override | deny:role_not_allowed
+viewer instructor options=[] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | none | events:read | deny:not_assigned
+viewer instructor options=[] | none | events:create | deny:role_not_allowed
+viewer instructor options=[] | none | events:update | deny:role_not_allowed
+viewer instructor options=[] | none | events:update_details | deny:not_assigned
+viewer instructor options=[] | none | events:delete | deny:role_not_allowed
+viewer instructor options=[] | none | classes:manage | deny:role_not_allowed
+viewer instructor options=[] | none | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[] | none | classes:publish | deny:role_not_allowed
+viewer instructor options=[] | none | holds:manage | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:read | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:create | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:update | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:move | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:comment | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:delete | deny:role_not_allowed
+viewer instructor options=[] | none | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[] | none | registration:read | deny:role_not_allowed
+viewer instructor options=[] | none | registration:submit | deny:role_not_allowed
+viewer instructor options=[] | none | registration:manage | deny:role_not_allowed
+viewer instructor options=[] | none | registration:confirm | deny:role_not_allowed
+viewer instructor options=[] | none | registration:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | org:read | allow
+viewer instructor options=[] | own org, assigned | org:update | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:read | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | members:leave | allow
+viewer instructor options=[] | own org, assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | data:export | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:read | allow
+viewer instructor options=[] | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:create | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | attendance:read | allow
+viewer instructor options=[] | own org, assigned | attendance:record | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | events:read | allow
+viewer instructor options=[] | own org, assigned | events:create | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | events:update | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | events:update_details | allow
+viewer instructor options=[] | own org, assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:read | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | org:read | allow
+viewer instructor options=[] | own org, not assigned | org:update | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:read | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | members:leave | allow
+viewer instructor options=[] | own org, not assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | data:export | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:read | deny:not_assigned
+viewer instructor options=[] | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:create | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | attendance:read | deny:not_assigned
+viewer instructor options=[] | own org, not assigned | attendance:record | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | events:read | deny:not_assigned
+viewer instructor options=[] | own org, not assigned | events:create | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | events:update | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | events:update_details | deny:not_assigned
+viewer instructor options=[] | own org, not assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:read | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | org:read | allow
+viewer instructor options=[teacher.check_in_out] | none | org:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | org:archive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | org:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | org:unarchive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:invite | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:change_role | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:set_options | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:remove | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:rename | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | members:leave | allow
+viewer instructor options=[teacher.check_in_out] | none | audit:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | data:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | data:erase | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | people:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | none | people:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | people:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | people:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | people:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | memberships:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | credentials:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | attendance:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | none | attendance:record | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | none | attendance:override | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | events:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | none | events:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | events:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | events:update_details | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | none | events:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | classes:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | classes:publish | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | holds:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:move | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:comment | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | registration:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | registration:submit | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | registration:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | registration:confirm | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | none | registration:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | org:read | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | org:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | members:leave | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | data:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:read | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | attendance:read | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | attendance:record | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | events:read | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | events:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | events:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | events:update_details | allow
+viewer instructor options=[teacher.check_in_out] | own org, assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | org:read | allow
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | org:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | members:leave | allow
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | data:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | attendance:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | attendance:record | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | events:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | events:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | events:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | events:update_details | deny:not_assigned
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out] | own org, not assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | org:read | allow
+viewer instructor options=[projects.read] | none | org:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | org:archive | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | org:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | org:unarchive | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:read_contact | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:invite | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:change_role | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:set_options | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:remove | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:rename | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | members:leave | allow
+viewer instructor options=[projects.read] | none | audit:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | data:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | data:erase | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:read | deny:not_assigned
+viewer instructor options=[projects.read] | none | people:read_contact | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | memberships:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | credentials:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | attendance:read | deny:not_assigned
+viewer instructor options=[projects.read] | none | attendance:record | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | attendance:override | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | events:read | deny:not_assigned
+viewer instructor options=[projects.read] | none | events:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | events:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | events:update_details | deny:not_assigned
+viewer instructor options=[projects.read] | none | events:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | classes:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | classes:publish | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | holds:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | tasks:read | allow
+viewer instructor options=[projects.read] | none | tasks:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | tasks:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | tasks:move | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | tasks:comment | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | tasks:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | registration:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | registration:submit | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | registration:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | registration:confirm | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | registration:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | org:read | allow
+viewer instructor options=[projects.read] | own org, assigned | org:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | members:leave | allow
+viewer instructor options=[projects.read] | own org, assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | data:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:read | allow
+viewer instructor options=[projects.read] | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | attendance:read | allow
+viewer instructor options=[projects.read] | own org, assigned | attendance:record | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | events:read | allow
+viewer instructor options=[projects.read] | own org, assigned | events:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | events:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | events:update_details | allow
+viewer instructor options=[projects.read] | own org, assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | tasks:read | allow
+viewer instructor options=[projects.read] | own org, assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | org:read | allow
+viewer instructor options=[projects.read] | own org, not assigned | org:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | members:leave | allow
+viewer instructor options=[projects.read] | own org, not assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | data:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:read | deny:not_assigned
+viewer instructor options=[projects.read] | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | attendance:read | deny:not_assigned
+viewer instructor options=[projects.read] | own org, not assigned | attendance:record | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | events:read | deny:not_assigned
+viewer instructor options=[projects.read] | own org, not assigned | events:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | events:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | events:update_details | deny:not_assigned
+viewer instructor options=[projects.read] | own org, not assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | tasks:read | allow
+viewer instructor options=[projects.read] | own org, not assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | org:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | none | org:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | org:archive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | org:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | org:unarchive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:invite | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:change_role | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:set_options | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:remove | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:rename | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | members:leave | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | none | audit:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | data:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | data:erase | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | memberships:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | credentials:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | attendance:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | none | attendance:record | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | none | attendance:override | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | events:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | none | events:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | events:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | events:update_details | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | none | events:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | classes:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | classes:publish | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | holds:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:move | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:comment | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | registration:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | registration:submit | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | registration:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | registration:confirm | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | none | registration:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | org:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | org:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | members:leave | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | data:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | attendance:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | attendance:record | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | events:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | events:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | events:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | events:update_details | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, assigned | registration:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | org:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | org:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | org:archive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | org:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | org:unarchive | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:invite | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:change_role | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:set_options | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:remove | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:rename | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | members:leave | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | audit:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | data:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | data:erase | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:read_contact | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:read_child_details | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | memberships:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | credentials:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | attendance:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | attendance:record | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | attendance:override | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | events:read | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | events:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | events:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | events:update_details | deny:not_assigned
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | events:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | classes:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | classes:delete_with_classes | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | classes:publish | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | holds:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:read | allow
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:create | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:update | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:move | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:comment | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:delete | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | tasks:manage_board | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | registration:read | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | registration:submit | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | registration:manage | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | registration:confirm | deny:role_not_allowed
+viewer instructor options=[teacher.check_in_out,projects.read] | own org, not assigned | registration:delete | deny:role_not_allowed"
+`;
