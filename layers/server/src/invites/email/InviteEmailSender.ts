@@ -67,7 +67,7 @@ export function createResendInviteEmailSender(
         }),
       });
       if (!response.ok) {
-        throw new Error(`Invite email was not sent (Resend answered ${response.status}).`);
+        throw new Error(`Email was not sent (Resend answered ${response.status}).`);
       }
 
       return { providerMessageId: await readResendMessageId(response) };

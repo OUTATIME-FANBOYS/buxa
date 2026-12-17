@@ -1,4 +1,4 @@
--- Session reminders (phase 6; docs/phases/06-comms-extras.md, decisions 4 and 5). Open PR #552 also claims 0032: whichever lands second renumbers.
+-- Session reminders (phase 6; docs/phases/06-comms-extras.md, decisions 4 and 5). Numbered 0033 after 0032_waivers.sql (merged to Phase6).
 --
 -- A reminder is one message to the families of one session, sent at a set time before the session ("what to bring"). Two tables:
 --   session_reminders: the reminder itself (session, staff-written body, send time, status).

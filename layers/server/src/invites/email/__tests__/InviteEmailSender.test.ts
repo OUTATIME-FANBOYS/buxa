@@ -90,7 +90,7 @@ describe('the Resend sender', () => {
       failure = error as Error;
     }
 
-    expect(failure?.message).toBe('Invite email was not sent (Resend answered 401).');
+    expect(failure?.message).toBe('Email was not sent (Resend answered 401).');
     expect(failure?.message).not.toContain(KEY);
   });
 
