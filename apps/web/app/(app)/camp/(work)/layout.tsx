@@ -9,7 +9,7 @@ import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import {
   checkInAccessOf,
-  teachingViewOf,
+  instructorViewOf,
   withMemberOptions,
 } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { ROUTES } from '@/config/routes';
@@ -37,7 +37,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
   const archived = camp?.archived ?? false;
-  const teaching = await teachingViewOf(camp ? toActor(session, camp) : null);
+  const teaching = await instructorViewOf(camp ? toActor(session, camp) : null);
   const notifications = await loadNotifications();
 
   return (

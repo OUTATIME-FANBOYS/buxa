@@ -3,7 +3,7 @@ import { CampFrame } from '@/components/views/camp';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import {
   checkInAccessOf,
-  teachingViewOf,
+  instructorViewOf,
   withMemberOptions,
 } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
@@ -12,7 +12,7 @@ import { loadNotifications } from '@buxa/server/composers/shared/notifications/l
 export default async function CampLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
-  const teaching = await teachingViewOf(camp ? toActor(session, camp) : null);
+  const teaching = await instructorViewOf(camp ? toActor(session, camp) : null);
   const checkInAccess = checkInAccessOf(camp ? await withMemberOptions(toActor(session, camp)) : null);
   const archivedCamps = await listArchivedCamps();
   const notifications = await loadNotifications();

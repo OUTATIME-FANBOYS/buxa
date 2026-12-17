@@ -1,6 +1,6 @@
 import { assertAllowed } from '../shared/auth/authorize';
 import { forbidden } from '../shared/http/errors';
-import { isTeachingView, serializeCalendar, type Actor, type FeedClass } from '@buxa/domain';
+import { isInstructorView, serializeCalendar, type Actor, type FeedClass } from '@buxa/domain';
 import { generateCalendarToken, hashCalendarToken, looksLikeCalendarToken } from './calendarToken';
 
 /*
@@ -51,8 +51,8 @@ export function createCalendarService({ repo }: { repo: CalendarRepository }): C
     },
 
     async rotateOwnToken(actor) {
-      // A personal link shows the instructor's own classes, so only the teaching view has one. Other people use the camp link.
-      if (!isTeachingView(actor)) {
+      // A personal link shows the instructor's own classes, so only the instructor view has one. Other people use the camp link.
+      if (!isInstructorView(actor)) {
         throw forbidden('Only an instructor has a personal calendar link');
       }
       const token = generateCalendarToken();

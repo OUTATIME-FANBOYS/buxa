@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate } from '@buxa/db';
 import { PgClassRepository } from './PgClassRepository';
-import { teacherScopeOf } from './teacherScope';
+import { instructorScopeOf } from './instructorScope';
 
 // The assigned-classes scope against real Postgres, as the request role. A teacher sees a class when its linked person (people.user_id)
 // is one of the class's instructors (session_instructors, migration 0051). Camp A: the teacher's linked person instructs sessionA.
@@ -62,7 +62,7 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         [orgA, teacherA],
       )
     ).rows[0].id;
-    // The instructor person role (migration 0069): the teaching view reads the person's classes through it.
+    // The instructor person role (migration 0069): the instructor view reads the person's classes through it.
     await pool.query(`INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'instructor')`, [
       orgA,
       teacherPersonA,
@@ -91,14 +91,14 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
   });
 
   it('a teacher sees the class its linked person instructs, and the campers in it', async () => {
-    const scope = await teacherScopeOf(repo, { userId: teacherA, orgId: orgA, role: 'viewer', instructor: true });
+    const scope = await instructorScopeOf(repo, { userId: teacherA, orgId: orgA, role: 'viewer', instructor: true });
     expect([...(scope?.classIds ?? [])]).toEqual([sessionA]);
     expect([...(scope?.camperIds ?? [])]).toEqual([personA]);
   });
 
   it('a teacher with no linked person sees no classes', async () => {
     expect(await repo.assignedClassIds(teacherB, orgB, teacherB)).toEqual([]);
-    const scope = await teacherScopeOf(repo, { userId: teacherB, orgId: orgB, role: 'viewer', instructor: true });
+    const scope = await instructorScopeOf(repo, { userId: teacherB, orgId: orgB, role: 'viewer', instructor: true });
     expect([...(scope?.classIds ?? [])]).toEqual([]);
   });
 

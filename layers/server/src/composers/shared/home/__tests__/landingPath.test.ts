@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({
   isInstructorIn: vi.fn(),
   guardedCamps: vi.fn(),
   getCurrentCamp: vi.fn(),
-  teachingViewOf: vi.fn(),
+  instructorViewOf: vi.fn(),
 }));
 vi.mock('../../../../shared/runtime', () => ({
   getRuntime: () => ({ repositories: { users: { isInstructorIn: h.isInstructorIn } }, pool: {} }),
@@ -17,7 +17,7 @@ vi.mock('../../../../shared/session/index', () => ({
   getCurrentCamp: h.getCurrentCamp,
   toActor: (_session: Session, camp: CampMembership) => ({ orgId: camp.orgId, role: camp.role }),
 }));
-vi.mock('../../members/withMemberOptions', () => ({ teachingViewOf: h.teachingViewOf }));
+vi.mock('../../members/withMemberOptions', () => ({ instructorViewOf: h.instructorViewOf }));
 
 const session = (memberships: { orgId: string; role: 'owner' | 'admin' | 'staff' | 'viewer' }[]): Session => ({
   user: { id: 'u-1', name: 'Ada', email: 'ada@example.com' } as Session['user'],
@@ -36,7 +36,7 @@ describe('landingPath', () => {
     h.isInstructorIn.mockReset().mockResolvedValue(false);
     h.guardedCamps.mockReset().mockResolvedValue([]);
     h.getCurrentCamp.mockReset().mockResolvedValue(null);
-    h.teachingViewOf.mockReset().mockResolvedValue(false);
+    h.instructorViewOf.mockReset().mockResolvedValue(false);
   });
 
   it('sends a signed-out visitor to the camp home', async () => {
@@ -67,27 +67,27 @@ describe('landingPath', () => {
     h.isInstructorIn.mockResolvedValue(true);
     const s = session([{ orgId: 'o-1', role: 'viewer' }]);
     h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'viewer'));
-    h.teachingViewOf.mockResolvedValueOnce(true);
+    h.instructorViewOf.mockResolvedValueOnce(true);
     expect(await landingPath(s)).toBe(ROUTES.myClasses);
-    expect(h.teachingViewOf).toHaveBeenCalledWith({ orgId: 'o-1', role: 'viewer' });
+    expect(h.instructorViewOf).toHaveBeenCalledWith({ orgId: 'o-1', role: 'viewer' });
   });
 
   it('keeps a teacher on the camp home when the camp they have selected is not one they teach in', async () => {
     h.isInstructorIn.mockResolvedValue(true);
     h.getCurrentCamp.mockResolvedValueOnce(camp('o-2', 'viewer'));
-    h.teachingViewOf.mockResolvedValueOnce(false);
+    h.instructorViewOf.mockResolvedValueOnce(false);
     expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(ROUTES.camp);
   });
 
   it('a teacher with staff access in any camp goes to the camp home, not My classes', async () => {
     h.isInstructorIn.mockResolvedValue(true);
     h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'viewer'));
-    h.teachingViewOf.mockResolvedValueOnce(true);
+    h.instructorViewOf.mockResolvedValueOnce(true);
     const s = session([
       { orgId: 'o-1', role: 'viewer' },
       { orgId: 'o-2', role: 'staff' },
     ]);
     expect(await landingPath(s)).toBe(ROUTES.camp);
-    expect(h.teachingViewOf).not.toHaveBeenCalled();
+    expect(h.instructorViewOf).not.toHaveBeenCalled();
   });
 });

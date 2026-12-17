@@ -114,7 +114,7 @@ describe.skipIf(!url)('member options (row-level security)', () => {
     expect(seenByA.rows.map(r => r.user_id)).toEqual([teacherA]);
   });
 
-  it('options stay on the person when the access level changes; they count only in the teaching view', async () => {
+  it('options stay on the person when the access level changes; they count only in the instructor view', async () => {
     await pool.query(`UPDATE org_members SET role = 'staff' WHERE org_id = $1 AND user_id = $2`, [campA, teacherA]);
     const left = await pool.query(`SELECT 1 FROM member_options WHERE org_id = $1 AND user_id = $2`, [campA, teacherA]);
     expect(left.rowCount).toBe(1);

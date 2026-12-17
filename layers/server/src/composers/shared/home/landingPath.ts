@@ -4,7 +4,7 @@ import { openableCamps, type Session } from '../../../shared/auth/session';
 import { getCurrentCamp, toActor } from '../../../shared/session/index';
 import { guardedCamps } from '../../../guardian/guardianPortal';
 import { getRuntime } from '../../../shared/runtime';
-import { teachingViewOf } from '../members/withMemberOptions';
+import { instructorViewOf } from '../members/withMemberOptions';
 
 /** The family area (docs/plans/portals.md, Homes). It sits outside the camp area, so it is not in ROUTES. */
 export const PARENT_HOME = '/parent';
@@ -32,7 +32,7 @@ export async function homeFactsFor(session: Session): Promise<HomeFacts> {
  * The page a signed-in person lands on: their home. Sign-in and the camp home both call this, so there is one place that decides.
  * With no session it is the camp home, the page the signed-out path always used.
  *
- * A teacher lands on My classes, but only while the camp they are working in is in the teaching view. A teacher who has another
+ * A teacher lands on My classes, but only while the camp they are working in is in the instructor view. A teacher who has another
  * camp selected, where they are not teaching, lands on the camp home instead of a page that would refuse them.
  */
 export async function landingPath(session: Session | null): Promise<string> {
@@ -45,7 +45,7 @@ export async function landingPath(session: Session | null): Promise<string> {
   }
   if (home === 'teacher') {
     const camp = await getCurrentCamp(session);
-    if (camp !== null && (await teachingViewOf(toActor(session, camp)))) {
+    if (camp !== null && (await instructorViewOf(toActor(session, camp)))) {
       return ROUTES.myClasses;
     }
   }

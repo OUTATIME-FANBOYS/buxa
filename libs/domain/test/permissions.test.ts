@@ -96,7 +96,7 @@ describe('role grants', () => {
   });
 });
 
-/** A viewer whose person is an instructor: the teaching view. */
+/** A viewer whose person is an instructor: the instructor view. */
 const teaching = (options?: Actor['options']): Actor => ({
   userId: 'me',
   orgId: ORG,
@@ -105,7 +105,7 @@ const teaching = (options?: Actor['options']): Actor => ({
   options,
 });
 
-describe('teaching view: assigned classes only', () => {
+describe('instructor view: assigned classes only', () => {
   const scoped: Action[] = ['events:read', 'events:update_details', 'people:read', 'attendance:read'];
 
   it('is refused the scoped actions unless the class is one it is assigned to', () => {
@@ -393,13 +393,13 @@ describe('members:set_options', () => {
     expect(set(as('owner', 'o'), target('viewer'))).toEqual({ allow: true });
   });
 
-  it('staff, viewers and instructors in the teaching view may not set options', () => {
+  it('staff, viewers and instructors in the instructor view may not set options', () => {
     expect(set(as('staff', 's'), target('viewer'))).toEqual({ allow: false, reason: 'role_not_allowed' });
     expect(set(as('viewer', 'v'), target('viewer'))).toEqual({ allow: false, reason: 'role_not_allowed' });
     expect(set(teaching(), target('viewer'))).toEqual({ allow: false, reason: 'role_not_allowed' });
   });
 
-  it('an option can be set only on an instructor in the teaching view', () => {
+  it('an option can be set only on an instructor in the instructor view', () => {
     expect(set(as('admin', 'a'), target('staff'))).toEqual({ allow: false, reason: 'option_not_for_role' });
     expect(set(as('owner', 'o'), target('viewer', 'them', false))).toEqual({
       allow: false,
@@ -426,7 +426,7 @@ describe('members:set_options', () => {
   });
 });
 
-describe('teaching view: no staff or admin right from teaching', () => {
+describe('instructor view: no staff or admin right from teaching', () => {
   const instructorStaff: Actor = { userId: 'me', orgId: ORG, role: 'staff', instructor: true };
 
   it('a viewer who teaches cannot read the team, settings, the audit log or invite anyone', () => {
@@ -441,7 +441,7 @@ describe('teaching view: no staff or admin right from teaching', () => {
     }
   });
 
-  it('a teaching viewer sees the restricted list only, and no tasks or contact details', () => {
+  it('a instructor viewer sees the restricted list only, and no tasks or contact details', () => {
     expect(can(teaching(), 'tasks:read', { orgId: ORG })).toBe(false);
     expect(can(teaching(), 'people:read_contact', { orgId: ORG, assignedToClass: true })).toBe(false);
   });

@@ -19,7 +19,7 @@ export async function notifyForAudit(db: Pick<PoolClient, 'query'>, event: Notif
   if (!rule) {
     return;
   }
-  // Each member's instructor flag decides the teaching view, so a teacher gets only what the teaching view may see (docs/ROLES.md).
+  // Each member's instructor flag decides the instructor view, so a teacher gets only what the instructor view may see (docs/ROLES.md).
   const members = await db.query<{ user_id: string; role: Role; instructor: boolean }>(
     `SELECT om.user_id, om.role,
             EXISTS (

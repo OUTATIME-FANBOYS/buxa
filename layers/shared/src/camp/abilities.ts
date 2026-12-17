@@ -27,7 +27,7 @@ const ABILITIES: readonly { action: Action; label: string }[] = [
 ];
 
 /**
- * What this access level is granted, from the same table the server checks. `teaching` is the teaching view (a viewer whose person is
+ * What this access level is granted, from the same table the server checks. `teaching` is the instructor view (a viewer whose person is
  * an instructor). Per-request rules (like not granting above your own role, or the assigned-classes scope) are not shown here.
  */
 export const abilitiesFor = (role: Role, teaching = false): { label: string; allowed: boolean }[] =>

@@ -10,7 +10,7 @@ import { navGroupsFor, PARENT_NAV_GROUPS } from '@buxa/shared';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
-import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { instructorViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
@@ -46,7 +46,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   const archived = camp?.archived ?? false;
-  const teaching = await teachingViewOf(camp ? toActor(session, camp) : null);
+  const teaching = await instructorViewOf(camp ? toActor(session, camp) : null);
   const notifications = await loadNotifications();
 
   return (

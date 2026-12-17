@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ROUTES } from '../../config/routes';
 import { navGroupsFor } from '../navItems';
 
-/** The teaching view: a viewer whose person is an instructor. It sees its own class screens only. */
+/** The instructor view: a viewer whose person is an instructor. It sees its own class screens only. */
 const teaching = { role: 'viewer' as const, teaching: true };
 
-describe('teaching view sidebar', () => {
+describe('instructor view sidebar', () => {
   it('shows My classes and nothing else (owner decision P1: the teaching sidebar is My classes alone)', () => {
     const groups = navGroupsFor(teaching);
     const labels = groups.flatMap(g => g.items.map(i => i.label));
@@ -33,7 +33,7 @@ describe('teaching view sidebar', () => {
     expect(withFlag).toEqual(plain);
   });
 
-  it('shows My classes only in the teaching view', () => {
+  it('shows My classes only in the instructor view', () => {
     for (const role of ['owner', 'admin', 'staff', 'viewer'] as const) {
       const labels = navGroupsFor({ role, teaching: false }).flatMap(g => g.items.map(i => i.label));
       expect(labels).not.toContain('My classes');

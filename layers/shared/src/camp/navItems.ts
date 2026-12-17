@@ -13,19 +13,19 @@ export interface NavItem {
    * Work and Admin items have no permission model yet, so they are absent here: access control for them is not built yet.
    */
   requires?: Action;
-  /** Hidden in the teaching view (a viewer whose person is an instructor), whatever else it is granted. */
+  /** Hidden in the instructor view (a viewer whose person is an instructor), whatever else it is granted. */
   hiddenWhenTeaching?: boolean;
-  /** Shown only in the teaching view, which shows nothing else (the teaching sidebar is My classes alone). */
+  /** Shown only in the instructor view, which shows nothing else (the teaching sidebar is My classes alone). */
   teachingOnly?: boolean;
-  /** In the teaching view, shown only to a teacher the admin gave project access (the projects.read option). Elsewhere, shown as normal. */
+  /** In the instructor view, shown only to a teacher the admin gave project access (the projects.read option). Elsewhere, shown as normal. */
   projectAccess?: boolean;
   /**
-   * In the teaching view, shown only to a teacher with check-in (the teacher.check_in_out option). Elsewhere, hidden: staff have
+   * In the instructor view, shown only to a teacher with check-in (the teacher.check_in_out option). Elsewhere, hidden: staff have
    * Attendance instead. Like projectAccess, the item carries the option's flag and the viewer says whether it holds it.
    */
   checkInAccess?: boolean;
   /**
-   * Also shown in the teaching view to a teacher with check-in (the teacher.check_in_out option), where the option stands in for
+   * Also shown in the instructor view to a teacher with check-in (the teacher.check_in_out option), where the option stands in for
    * `requires`. Elsewhere it is shown as normal. The server still scopes the page to the teacher's own campers.
    */
   teacherCheckIn?: boolean;
@@ -37,14 +37,14 @@ export interface NavGroup {
   /** The heading above the group. Empty for the group that holds Home. */
   label: string;
   items: readonly NavItem[];
-  /** Hidden in the teaching view, which sees its own class screens only. */
+  /** Hidden in the instructor view, which sees its own class screens only. */
   hiddenWhenTeaching?: boolean;
-  /** In the teaching view, shown only to a teacher with project access. Its items must also be marked `projectAccess`. */
+  /** In the instructor view, shown only to a teacher with project access. Its items must also be marked `projectAccess`. */
   projectAccess?: boolean;
 }
 
 /**
- * Who is looking at the sidebar: their access level, and whether they are in the teaching view (an instructor with viewer access).
+ * Who is looking at the sidebar: their access level, and whether they are in the instructor view (an instructor with viewer access).
  * `projectAccess` is true when a teaching-view person may read the project boards (the projects.read option).
  */
 export interface NavViewer {
@@ -130,14 +130,14 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
     }
     const teaching = viewer.teaching === true;
 
-    // The teaching view shows its own items, plus the project items when the teacher has project access, and the Students and
+    // The instructor view shows its own items, plus the project items when the teacher has project access, and the Students and
     // Check-in items when it has check-in. Everyone else sees every item that is not teaching-only or check-in-only.
     const teachingItemInView =
       item.checkInAccess === true || item.teacherCheckIn === true
         ? viewer.checkInAccess === true
         : item.teachingOnly === true || (item.projectAccess === true && viewer.projectAccess === true);
     const inView = teaching ? teachingItemInView : !item.teachingOnly && item.checkInAccess !== true;
-    // In the teaching view the check-in option grants attendance:record, which the role table does not carry.
+    // In the instructor view the check-in option grants attendance:record, which the role table does not carry.
     const granted =
       teaching && item.teacherCheckIn === true
         ? true
@@ -146,7 +146,7 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
     return inView && granted;
   });
 
-  // A child whose parent is not in view (Attendance, in the teaching view) is shown flat, not indented under nothing.
+  // A child whose parent is not in view (Attendance, in the instructor view) is shown flat, not indented under nothing.
   const visibleHrefs = new Set(visible.map(item => item.href));
 
   return visible.map(item => (item.under && !visibleHrefs.has(item.under) ? { ...item, under: undefined } : item));

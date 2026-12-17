@@ -7,11 +7,11 @@ import { ArchivedBanner, Shell } from '@/components/components/camp';
 interface Props {
   /** The role in the camp being worked in, or null when the person has no camp yet. Decides which camp items show. */
   role: Role | null;
-  /** True in the teaching view (an instructor with viewer access). */
+  /** True in the instructor view (an instructor with viewer access). */
   teaching?: boolean;
-  /** True when a teacher in the teaching view has project access (the projects.read option), so the Work items show. */
+  /** True when a teacher in the instructor view has project access (the projects.read option), so the Work items show. */
   projectAccess?: boolean;
-  /** True when a teacher in the teaching view has check-in, so the Students item shows. */
+  /** True when a teacher in the instructor view has check-in, so the Students item shows. */
   checkInAccess?: boolean;
   topBarStart?: ReactNode;
   /** Whatever the work pages need at the end of the top bar: search, save state, notifications, account. */

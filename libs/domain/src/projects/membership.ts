@@ -38,14 +38,14 @@ const grantsFor = (actor: Pick<Actor, 'role' | 'instructor'>): ReadonlySet<strin
 
 /**
  * Who may add or remove project members: the board permission (tasks:manage_board), which admin and owner hold. Staff and viewers may
- * not, even on a project they belong to. A person in the teaching view has no board permission either.
+ * not, even on a project they belong to. A person in the instructor view has no board permission either.
  */
 export const canManageProjectMembers = (actor: Pick<Actor, 'role' | 'instructor'>): boolean =>
   grantsFor(actor).has('tasks:manage_board');
 
 /**
  * Who may see a project: an admin or an owner sees every project in the camp (migration 0013). Staff and viewers see a project only as
- * a member of it, and so do instructors in the teaching view. An unknown role sees nothing.
+ * a member of it, and so do instructors in the instructor view. An unknown role sees nothing.
  */
 export const canSeeProject = (actor: Pick<Actor, 'role' | 'instructor'>, isMember: boolean): boolean =>
   isOrgAccess(actor.role) && (actor.role === 'admin' || actor.role === 'owner' || isMember);

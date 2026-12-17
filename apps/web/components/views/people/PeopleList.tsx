@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { can, isTeachingView } from '@buxa/domain';
+import { can, isInstructorView } from '@buxa/domain';
 import { Empty } from '@/components/components';
 import { loadHouseholdList, loadPeoplePageOrForbidden } from '@buxa/server/composers/index.server';
 import { currentActor } from '@buxa/server/composers/index.server';
@@ -20,8 +20,8 @@ const countLine = (n: number) => (n === 1 ? '1 person' : `${n} people`);
  */
 export async function PeopleList({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const actor = await currentActor();
-  // The teaching view has no People list: the sidebar hides it, and the address does not open it either.
-  if (!actor || isTeachingView(actor)) {
+  // The instructor view has no People list: the sidebar hides it, and the address does not open it either.
+  if (!actor || isInstructorView(actor)) {
     notFound();
   }
   const tab = resolvePeopleTab(searchParams.tab);

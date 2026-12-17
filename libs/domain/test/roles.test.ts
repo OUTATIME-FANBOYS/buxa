@@ -10,7 +10,7 @@ import {
   isOrgAccess,
   isPersonRole,
   isStaffRole,
-  isTeachingView,
+  isInstructorView,
   orgAccessLabel,
   personRoleLabel,
   primaryPersonRole,
@@ -106,13 +106,13 @@ describe('person roles (docs/ROLES.md)', () => {
   });
 });
 
-describe('the teaching view: an instructor with viewer access', () => {
+describe('the instructor view: an instructor with viewer access', () => {
   const instructor = (userId = 'teacher-1'): Actor => ({ userId, orgId: ORG, role: 'viewer', instructor: true });
 
   it('is the viewer access level with the instructor role, and nothing else', () => {
-    expect(isTeachingView(instructor())).toBe(true);
-    expect(isTeachingView({ role: 'viewer', instructor: false })).toBe(false);
-    expect(isTeachingView({ role: 'staff', instructor: true })).toBe(false);
+    expect(isInstructorView(instructor())).toBe(true);
+    expect(isInstructorView({ role: 'viewer', instructor: false })).toBe(false);
+    expect(isInstructorView({ role: 'staff', instructor: true })).toBe(false);
   });
 
   it('a teacher-era login sees only the classes it is assigned to', () => {
@@ -135,7 +135,7 @@ describe('the teaching view: an instructor with viewer access', () => {
     ).toBe(false);
   });
 
-  it('cannot invite anyone, so no invite can offer any access to the teaching view', () => {
+  it('cannot invite anyone, so no invite can offer any access to the instructor view', () => {
     expect(can(instructor(), 'members:invite', { orgId: ORG, newRole: 'viewer' })).toBe(false);
   });
 

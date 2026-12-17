@@ -13,7 +13,7 @@ export const CAMPER_ADA = '00000000-0000-4000-8000-0000000000a1';
 export const CAMPER_BEN = '00000000-0000-4000-8000-0000000000b2';
 export const CAMPER_CY = '00000000-0000-4000-8000-0000000000c3';
 
-/** An actor for a test role. `teacher` is an instructor in the teaching view: viewer access with the instructor flag (migration 0069). */
+/** An actor for a test role. `teacher` is an instructor in the instructor view: viewer access with the instructor flag (migration 0069). */
 export const as = (role: Role | 'teacher', orgId = ORG, userId = `user-${role}`): Actor =>
   role === 'teacher' ? { userId, orgId, role: 'viewer', instructor: true } : { userId, orgId, role };
 

@@ -10,7 +10,7 @@ export interface TeacherOptionState {
 }
 
 /**
- * Every teacher option the actor may change, for each instructor in the teaching view (members:set_options, per target and option).
+ * Every teacher option the actor may change, for each instructor in the instructor view (members:set_options, per target and option).
  * A pair the actor may not change is left out, so the page shows a switch only where the server would accept the change.
  */
 export async function loadTeacherOptions(actor: Actor, members: readonly Member[]): Promise<TeacherOptionState[]> {

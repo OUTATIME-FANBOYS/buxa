@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { Empty, PageHeader } from '@/components/components';
 import { Pill } from '@/components/elements';
 import { currentActor, loadMyStudents } from '@buxa/server/composers/index.server';
-import { isTeachingView } from '@buxa/domain';
+import { isInstructorView } from '@buxa/domain';
 
 /**
  * The campers enrolled in the teacher's own classes: name, class, and whether each is on site now. Read only, with no contact,
@@ -10,7 +10,7 @@ import { isTeachingView } from '@buxa/domain';
  */
 export async function MyStudents() {
   const actor = await currentActor();
-  if (!actor || !isTeachingView(actor)) {
+  if (!actor || !isInstructorView(actor)) {
     notFound();
   }
   const loaded = await loadMyStudents(actor);

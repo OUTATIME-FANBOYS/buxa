@@ -4,7 +4,7 @@ import { ROUTES } from '../../config/routes';
 import { CAMP_NAV, CAMP_NAV_GROUPS, isActive, navFor, navGroupsFor, type NavGroup } from '../navItems';
 import { roleAllows } from '../abilities';
 
-/** The sidebar viewer for an access level (no teaching view unless asked). */
+/** The sidebar viewer for an access level (no instructor view unless asked). */
 const viewer = (role: Role, teaching = false) => ({ role, teaching });
 const hrefs = (role: Role) => navFor(viewer(role)).map(item => item.href);
 const groupLabels = (groups: readonly NavGroup[]) => groups.map(group => group.label);
@@ -76,7 +76,7 @@ describe('the sidebar groups', () => {
 
 describe('navFor', () => {
   it('shows every item to staff and above that holds its permission; a viewer sees no attendance items (check-in, on site, attendance)', () => {
-    // The teaching view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
+    // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
     // Reports needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
       const expected = CAMP_NAV.filter(

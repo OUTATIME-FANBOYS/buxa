@@ -38,7 +38,7 @@ for (const role of roles) {
       actor: { userId: `u-${role}`, orgId: ORG, role, archived },
     });
   }
-  // A staff or admin instructor keeps their staff or admin grants; only a viewer instructor is in the teaching view.
+  // A staff or admin instructor keeps their staff or admin grants; only a viewer instructor is in the instructor view.
   people.push({ label: `${role} instructor`, actor: { userId: `u-${role}-i`, orgId: ORG, role, instructor: true } });
 }
 

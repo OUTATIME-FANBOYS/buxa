@@ -20,9 +20,9 @@ interface Props {
   archivedCamps?: readonly ArchivedCamp[];
   /** The person's notifications from the server (newest first) and how many are unread. */
   notifications?: { items: readonly NotificationItem[]; unread: number };
-  /** True in the teaching view (an instructor with viewer access): the sidebar shows its own class screens only. */
+  /** True in the instructor view (an instructor with viewer access): the sidebar shows its own class screens only. */
   teaching?: boolean;
-  /** True in the teaching view when the teacher has check-in (the Students item shows). */
+  /** True in the instructor view when the teacher has check-in (the Students item shows). */
   checkInAccess?: boolean;
   children: ReactNode;
 }
