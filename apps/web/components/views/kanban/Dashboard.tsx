@@ -1,38 +1,85 @@
 'use client';
 
-import type { CampHome } from '@buxa/shared/camp/campHomeTypes';
-import { useStore } from '@buxa/middleware/providers/providers';
-import { CheckInsPanel } from '@/components/components/kanban/home';
-import { HomeHeader } from '@/components/components/kanban/home';
-import { HomeStats } from '@/components/components/kanban/home';
-import { MembershipPanel } from '@/components/components/kanban/home';
-import { OnSiteAgePanel } from '@/components/components/kanban/home';
-import { UpcomingSessionsPanel } from '@/components/components/kanban/home';
-import { YourTasksPanel } from '@/components/components/kanban/home';
+import type { AdminHome, CampHomeData, HomeData } from '@buxa/shared/home/homeData';
+import { PageHeader } from '@/components/components';
+import { greetingFor } from '@buxa/shared';
+import {
+  CheckInsPanel,
+  NeedsAttentionCard,
+  SessionHealthCard,
+  TasksCard,
+  TodayCard,
+  UpcomingClassesCard,
+  campDayLabel,
+  campInstantDay,
+  campInstantTime,
+  type UpcomingClassRow,
+} from '@/components/components/kanban/home';
 
-/**
- * Home for the signed-in camp. Row by row: three numbers, the check-ins chart with the age-group bars beside it, membership status
- * with the next classes, then the open tasks given to the signed-in person (from the browser store). Each section says what it
- * shows, or why it cannot show anything, rather than leaving a blank.
- */
-export function Dashboard({ camp }: { camp: CampHome }) {
-  const { s, me, kindOf } = useStore();
-  const mine = s.tasks.filter(t => !t.archived && t.assigneeId === me?.id && kindOf(t) !== 'done');
-  const firstName = camp.firstName || me?.name.split(' ')[0] || '';
+/** The greeting for the hour on this screen. */
+const greeting = (firstName: string) => `${greetingFor(new Date().getHours())}, ${firstName}`;
+
+/** The admin home: needs attention, today, the session, tasks, the classes, and the check-in trend when there is data for it. */
+function AdminDashboard({ data }: { data: AdminHome }) {
+  const checkIns = data.checkInsByDay;
+  const hasCheckIns = checkIns !== null && checkIns.days.some(day => day.count > 0);
 
   return (
     <div className="page">
-      <HomeHeader firstName={firstName} camp={camp} />
-      <HomeStats camp={camp} />
-      <div className="home-row home-row-main">
-        <CheckInsPanel series={camp.checkInsByDay} />
-        <OnSiteAgePanel counts={camp.onSiteByAge} />
-      </div>
+      <PageHeader title={greeting(data.firstName)} subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`} />
+      <NeedsAttentionCard attention={data.attention} />
+      <TodayCard
+        day={data.camp.today}
+        today={data.today}
+        classesRunning={data.classesRunning}
+        staff={data.staffOnSite}
+      />
       <div className="home-row home-row-even">
-        <MembershipPanel counts={camp.membershipStatus} />
-        <UpcomingSessionsPanel sessions={camp.upcomingSessions} />
+        <SessionHealthCard health={data.sessionHealth} />
+        <TasksCard tasks={data.tasks} today={data.camp.today} />
       </div>
-      <YourTasksPanel tasks={mine} />
+      <UpcomingClassesCard
+        rows={data.upcomingClasses === null ? null : data.upcomingClasses.map(c => ({ ...c, id: c.id }))}
+      />
+      {hasCheckIns && <CheckInsPanel series={checkIns} />}
     </div>
   );
+}
+
+/** The plain camp home: a viewer who is not staff and not an instructor. Today at camp and the upcoming classes only. */
+function CampDashboard({ data }: { data: CampHomeData }) {
+  const { timeZone } = data.camp;
+  const rows: UpcomingClassRow[] | null =
+    data.upcomingClasses === null
+      ? null
+      : data.upcomingClasses.map(c => ({
+          id: c.id,
+          className: c.className,
+          day: campInstantDay(c.startsAt, timeZone),
+          time: campInstantTime(c.startsAt, timeZone),
+          location: c.location,
+        }));
+
+  return (
+    <div className="page">
+      <PageHeader title={greeting(data.firstName)} subtitle={`${data.camp.name} · ${campDayLabel(data.camp.today)}`} />
+      <TodayCard day={data.camp.today} today={data.today} classesRunning={null} staff={null} />
+      <UpcomingClassesCard rows={rows} />
+    </div>
+  );
+}
+
+/**
+ * Home for the signed-in person. The server chose the shape (getHomeData); this screen renders only what it sent. Cards with nothing
+ * to say are removed by the cards themselves.
+ */
+export function Dashboard({ data }: { data: HomeData }) {
+  if (data.kind === 'admin') {
+    return <AdminDashboard data={data} />;
+  }
+  if (data.kind === 'camp') {
+    return <CampDashboard data={data} />;
+  }
+
+  return null;
 }

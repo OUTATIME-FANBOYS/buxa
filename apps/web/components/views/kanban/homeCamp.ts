@@ -1,4 +1,5 @@
-import { loadCampHome } from '@buxa/server/composers/index.server';
+import { getHomeData } from '@buxa/server/composers/shared/home/getHomeData';
+import type { Session } from '@buxa/server/shared/auth/session';
 
-/** The camp facts for the home page, loaded on the server. Routes reach composers through the screens layer. */
-export const loadHomeCamp = () => loadCampHome();
+/** The signed-in person's home data, loaded on the server (getHomeData chooses the shape for their landing). */
+export const loadHomeData = (session: Session) => getHomeData(session);

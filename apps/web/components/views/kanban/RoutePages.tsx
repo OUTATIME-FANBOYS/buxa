@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import type { CampHome } from '@buxa/shared/camp/campHomeTypes';
+import type { HomeData } from '@buxa/shared/home/homeData';
 import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
 import { ROUTES, boardPath } from '@/config/routes';
 import { Empty } from '@/components/components';
@@ -17,9 +17,9 @@ import type { ArchivedCamp } from '@/actions/camp';
 import { WorkspaceCalendar } from './WorkspaceCalendar';
 import { Button } from '@/components/atoms';
 
-/** Home: one page for the camp (when there is one) and its staff tasks. */
-export function HomePage({ camp }: { camp: CampHome }) {
-  return <Dashboard camp={camp} />;
+/** Home: the signed-in person's home screen (admin or plain camp), shaped by the server. */
+export function HomePage({ data }: { data: HomeData }) {
+  return <Dashboard data={data} />;
 }
 
 export function TasksPage() {
