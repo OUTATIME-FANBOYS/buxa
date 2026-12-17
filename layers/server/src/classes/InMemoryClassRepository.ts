@@ -969,6 +969,20 @@ export class InMemoryClassRepository implements ClassRepository {
     return Promise.resolve(ids);
   }
 
+  camperBirthDatesIn(
+    _userId: string,
+    orgId: string,
+    camperIds: readonly string[],
+  ): Promise<{ camperId: string; dateOfBirth: string | null }[]> {
+    return settle(() =>
+      camperIds.flatMap(id => {
+        const camper = this.camperIn(orgId, id);
+
+        return camper ? [{ camperId: id, dateOfBirth: camper.dateOfBirth }] : [];
+      }),
+    );
+  }
+
   camperIdsIn(userId: string, orgId: string, classIds: readonly string[]): Promise<string[]> {
     const wanted = new Set(classIds);
     const ids = new Set<string>();

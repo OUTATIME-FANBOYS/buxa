@@ -191,7 +191,7 @@ export function createServices(
       orgs,
       clock,
     }),
-    ...createClassServices(repositories),
+    ...createClassServices(repositories, clock),
     registration: createRegistrationService(
       repositories.registration,
       badges =>
@@ -252,6 +252,7 @@ export function defaultGateDeps(): GateDeps {
 /** Classes, sessions, enrolments and the bulk import. Both storages come from `repositories` (Postgres in production). */
 function createClassServices(
   repositories: Repositories,
+  clock: Clock,
 ): Pick<Services, 'classes' | 'imports' | 'seatHolds' | 'groups'> {
   const timezoneOf = async (scope: { userId: string; orgId: string }): Promise<string> =>
     (await repositories.orgs.get(scope.userId, scope.orgId)).timezone;
@@ -262,7 +263,7 @@ function createClassServices(
   return {
     seatHolds: createSeatHoldService({ repo: repositories.seatHolds, classes, timezoneOf, holdMinutesOf }),
     groups: createGroupService({ repo: repositories.groups }),
-    classes: createClassService({ repo: classes, timezoneOf }),
+    classes: createClassService({ repo: classes, timezoneOf, clock }),
     imports: createImportService({ classes, imports: repositories.imports, timezoneOf }),
   };
 }

@@ -31,6 +31,9 @@ export const ROUTES = {
   myClasses: '/camp/my-classes',
   // A teacher's students: the campers enrolled in its classes, with whether each is on site. Needs the check-in option; teachers only.
   students: '/camp/students',
+  // The instructor portal (behind BUXA_INSTRUCTOR_PORTAL, off by default; see config/features.ts): a teacher's sessions and each
+  // class's roster, as names and ages. Teachers only; anyone else, or the flag off, gets not found.
+  portal: '/camp/portal',
   newSession: '/camp/sessions/new',
   sessionImport: '/camp/sessions/import',
   sessionImportTemplate: '/camp/sessions/import/template',
@@ -58,6 +61,9 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 
 /** A person's page. Ids are validated by the page, not here. */
 export const personPath = (id: string): string => `${ROUTES.people}/${encodeURIComponent(id)}`;
+
+/** One class's roster in the instructor portal: names and ages. */
+export const portalRosterPath = (classId: string): string => `${ROUTES.portal}/classes/${encodeURIComponent(classId)}`;
 
 /** One session: its classes and their enrolments. */
 export const sessionPath = (sessionId: string): string => `${ROUTES.sessions}/${encodeURIComponent(sessionId)}`;
