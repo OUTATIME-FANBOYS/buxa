@@ -71,6 +71,9 @@ describe('camera scanner', () => {
     await flush();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Camera access is blocked.');
     expect(host.textContent).toContain('Or cancel and find the name on the page.');
+    // The message names where the setting is on each phone, so a person can fix it without searching.
+    expect(host.textContent).toContain('On an iPhone: Settings, Safari, Camera, and choose Allow.');
+    expect(host.textContent).toContain('On Android Chrome: tap the lock icon in the address bar');
     act(() => buttonByText('Try again')?.click());
     expect(getUserMedia).toHaveBeenCalledTimes(2);
   });
@@ -82,7 +85,7 @@ describe('camera scanner', () => {
     await flush();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('The camera could not start.');
     expect(buttonByText('Try again')).toBeDefined();
-    expect(host.textContent).toContain('cancel and find the name on the page');
+    expect(host.textContent).toContain('If another app is using the camera, close it first.');
   });
 
   it('stop switches the camera off once it is running', async () => {
