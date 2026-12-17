@@ -20,6 +20,15 @@ export const CHART_DAYS = 60;
 /** Camp facts for the Home page, read through the same services the camp's own pages use. A fact the viewer may not read is null. */
 export async function loadCampHome(): Promise<CampHome> {
   const { session, actor } = await campContext();
+
+  return campHomeFor(actor, session.user.firstName);
+}
+
+/**
+ * The same facts for any actor in a camp, with the greeting name given. The home screens (getHomeData) call this, so the numbers and the
+ * permission checks are the ones the camp Home page uses.
+ */
+export async function campHomeFor(actor: Actor, firstName: string): Promise<CampHome> {
   const { services } = getRuntime();
   const org = await services.orgs.getCamp(actor);
   const today = toLocalDate(new Date(), org.timezone);
@@ -56,7 +65,7 @@ export async function loadCampHome(): Promise<CampHome> {
   return {
     campId: org.id,
     name: org.name,
-    firstName: session.user.firstName,
+    firstName,
     canRename: can(actor, 'org:update'),
     people: list ? list.length : null,
     onSite: onSiteEntries ? onSiteEntries.length : null,
