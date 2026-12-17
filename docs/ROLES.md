@@ -2,16 +2,18 @@
 
 This is the single reference for who someone is in Buxa and what they may do. The code, the database and the screens all use these keys and labels. Change this file first, then the code.
 
-**Status: proposal (v0.6).** Nothing here is implemented yet. It replaces the access model that is in the code today (see [Current state](#current-state)). Open questions are at the end.
+**Status: decided, target v0.7.** The decisions below are adopted as the basis for v0.7. Nothing is implemented yet, and no production launch involving children's data may happen until the release gate at the end is met. The access model in the code today is described under [Current state](#current-state).
 
-## Principle
+## Principles
 
-Every feature checks a **permission** (an action such as `attendance:record`). Nothing checks a role name directly.
-
-- An **access level** is a named preset: a fixed set of permissions a camp can hand out.
-- A **grant** adds one named permission to one person, for example a volunteer who may check people in.
-- A person's permissions are the union of their access level and their grants, limited by any window or scope that applies to them.
-- Every permission is granted **with a scope**: which records it covers. A person's access is the union of their (permission, scope) pairs. A scope never widens another scope.
+1. **Permissions, not roles.** Every feature checks a **permission** (an action such as `attendance:record`). Nothing checks a role name directly.
+2. **An access level is a preset.** It is a fixed set of permissions a camp can hand out.
+3. **A grant adds one permission to one person**, for example a volunteer who may check people in. A grant can carry an end date.
+4. **Every permission is granted with a scope**: which records it covers. A person's access is the union of their (permission, scope) pairs. A scope never widens another scope.
+5. **Deny by default.** If a permission, scope, assignment or consent record is missing, access is denied.
+6. **Enforced on the server.** Permissions are checked on every server request. Hiding a sidebar item or a button is never the control.
+7. **Grants never override safeguards.** No grant overrides an age restriction, an expired assignment, or a mandatory safeguard.
+8. **Every sensitive action is audited.** See [Audit](#audit).
 
 A portal (admin, organizer, instructor, participant, guardian) is only the shell a person sees. It is chosen from their permissions, and it grants nothing on its own.
 
@@ -28,13 +30,21 @@ Four levels, highest first. Each person in a camp has one level.
 
 Family links are not access levels. A guardian reaches their children through a guardian link, and a camper is a person record. See [Combined portals and scope](#combined-portals-and-scope).
 
+### Organizer access is granted individually
+
+An existing staff member does not automatically become an organizer. Each person is mapped by their actual responsibilities, starting from the least privilege they need. Someone who only checks people in, views rosters, reads project boards or manages tasks becomes a `participant` with the matching grants.
+
 ### Admin and organizer include the instructor view
 
-An admin or organizer can see classes, rosters and check-in without being an instructor. They do not need the `instructor` level to do so. The instructor rules (assigned classes only, access window) apply only to the `instructor` level.
+An admin or organizer can see classes, rosters and check-in without being an instructor. They do not need the `instructor` level to do so. The instructor rules (assigned classes only, access window, safe fields) apply only to the `instructor` level.
 
 ### Deletes
 
 Every delete action is admin only. An organizer can archive or edit, but cannot delete sensitive data (people, camper records, payments, the audit log).
+
+### Creator of a camp
+
+`created_by` records who created a camp. It is set once and is immutable. It grants nothing. Changing the camp's admins, or removing the original creator, does not change anyone's permissions automatically. A camp can have several admins.
 
 ## Combined portals and scope
 
@@ -56,29 +66,27 @@ Each action is checked for a (permission, scope) pair. Nothing is checked by por
 
 Maria is the guardian of Leo, a camper, and the instructor of the Art class. Sam and Ava are also in Art. Leo is also in Art.
 
-| Data                                       | Access | Why                                               |
-| ------------------------------------------ | ------ | ------------------------------------------------- |
-| Leo's full record, including medical notes | Yes    | `own children` scope (Leo is hers)                |
-| Art class roster: Sam, Ava, Leo            | Yes    | `assigned classes` scope (Art is assigned to her) |
-| Sam's and Ava's full records               | No     | `assigned classes` covers safe fields only        |
-| Pottery class, which she does not teach    | No     | Not assigned to her                               |
-| Another family's child's medical notes     | No     | Not her child, and not her class                  |
+| Data                                       | Access | Why                                                                 |
+| ------------------------------------------ | ------ | ------------------------------------------------------------------- |
+| Leo's full record, including medical notes | Yes    | `own children` scope (Leo is hers)                                  |
+| Art class roster: Sam, Ava, Leo            | Yes    | `assigned classes` scope (Art is assigned to her), safe fields only |
+| Sam's and Ava's full records               | No     | `assigned classes` covers safe fields only                          |
+| Pottery class, which she does not teach    | No     | Not assigned to her                                                 |
+| Another family's child's medical notes     | No     | Not her child, and not her class                                    |
 
 Leo's record is visible through two scopes. The `own children` scope gives the full record, so the `assigned classes` scope adds nothing for him. Each pair is checked on its own.
 
-### Example: a camper who volunteers
+### Example: a camper who helps at a desk
 
-Aisha is 14, a camper, and volunteers at the lake check-in desk.
+Aisha is 14, a camper, and helps at the lake check-in desk.
 
-| Data                                    | Access | Why                                                               |
-| --------------------------------------- | ------ | ----------------------------------------------------------------- |
-| Her own camper record                   | Yes    | `own record` scope                                                |
-| Check-in and check-out at the lake desk | Yes    | `participant.check_in_out` grant, `desk` scope, on the days given |
-| Any roster                              | No     | No `participant.roster_view` grant                                |
-| Other children's records                | No     | No scope covers them                                              |
-| Check-in at any other desk              | No     | Not the desk she was given                                        |
-
-Whether a volunteer under 18 may check children in is an open question (see [Minors and volunteers](#minors-and-volunteers)). Until it is decided, this example applies to adult volunteers only.
+| Data                                              | Access | Why                                                                                     |
+| ------------------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| Her own camper record                             | Yes    | `own record` scope                                                                      |
+| Checking children in or out herself               | No     | Under 18: no independent check-in (see [Minors and volunteers](#minors-and-volunteers)) |
+| Helping at the lake desk under an adult's account | Yes    | Supervised assistance. The adult holds the check-in and is responsible for it           |
+| Any roster                                        | No     | No `participant.roster_view` grant                                                      |
+| Other children's records                          | No     | No scope covers them                                                                    |
 
 ### Conflict of interest
 
@@ -86,10 +94,32 @@ A parent who is also an instructor or organizer may check in their own child. Th
 
 ## Minors and volunteers
 
-- **Age:** a volunteer is 13 or older. Anyone under 18 needs a consent record from a guardian before any grant is given.
-- **Under 18, grants:** no roster access. Check-in access is an open question (see below).
+- **Age, volunteers:** a volunteer is 13 or older.
+- **Consent:** anyone under 18 needs a consent record from a guardian before any grant is given. A grant without a consent record is denied.
+- **Under 18, check-in:** no independent check-in or check-out in the initial release. A teenager may assist at a desk under an adult's account and direct supervision, without holding check-in permissions of their own.
+- **Under 18, roster:** no roster access.
 - **Campers who volunteer:** a camper may also be a participant. Their own record stays under the `own record` scope, and they get no access to other campers' records beyond what a grant gives.
-- **Compliance:** data storage for minors must meet the rules that apply where the camp runs (for example COPPA in the US, GDPR in the EU). The rules here are the product's intent. Compliance needs review by someone qualified before launch.
+- **Compliance:** data storage for minors must meet the rules that apply where the camp runs (for example COPPA in the US, state privacy law such as California's, and GDPR in the EU). See the [release gate](#release-gate).
+
+### Login accounts for minors
+
+- **Under 13:** no independent login to the participant portal. Access is managed by a guardian or an organizer.
+- **13 to 17:** an optional individual login, with guardian consent and the safeguards in this section.
+- **Adults:** a normal individual login.
+- A guardian or organizer can administer a child's volunteer assignments.
+
+A child who volunteers at a desk does not get access to the whole camp application. Their access is only the assignment they were given.
+
+## Account model
+
+Four things are kept separate. They are not interchangeable.
+
+| Concept             | What it is                                                              |
+| ------------------- | ----------------------------------------------------------------------- |
+| Person record       | A human being in the camp's data (a camper, a guardian, a staff member) |
+| Login account       | A way for a person to sign in. Not every person has one                 |
+| Family relationship | A link between a guardian and a camper                                  |
+| Access grant        | A permission given to a person, with a scope and optionally an end date |
 
 ## Permission matrix
 
@@ -117,54 +147,99 @@ What each level holds by default. Grants can add to `participant` and `instructo
 
 A grant is a named permission given to one person, by an admin or an organizer. Keys follow `<level>.<capability>`, so the same word means the same thing everywhere.
 
-| Key                         | Given to    | Allows                                        |
-| --------------------------- | ----------- | --------------------------------------------- |
-| `instructor.check_in_out`   | instructor  | Check campers in and out of their own classes |
-| `participant.check_in_out`  | participant | Check people in and out (volunteer desk)      |
-| `participant.roster_view`   | participant | See the roster of the classes they are given  |
-| `participant.projects_read` | participant | Read the project boards                       |
+| Key                         | Given to    | Allows                                         |
+| --------------------------- | ----------- | ---------------------------------------------- |
+| `instructor.check_in_out`   | instructor  | Check campers in and out of their own classes  |
+| `participant.check_in_out`  | participant | Check people in and out (adult volunteer desk) |
+| `participant.roster_view`   | participant | See the roster of the classes they are given   |
+| `participant.projects_read` | participant | Read the project boards                        |
 
 A grant may carry an end date, so a volunteer's access stops on its own when the volunteering ends.
 
+Grants never override the rules above: the age restrictions, expired assignments and consent requirements apply to every grant.
+
 ## Instructor access window
 
-An instructor's access is limited in three ways. Each one is checked on every request.
+An instructor's access is limited at three levels. Each one is checked on every request. The effective access is the **intersection** of all of them.
 
-1. **Classes:** only the classes they are assigned to.
-2. **Dates:** a start and end date on the person's assignment. Outside it they see nothing, and nothing is deleted.
-3. **Days (optional):** for part-time instructors, the days of the week they work. Outside those days their check-in is refused.
+1. **Person assignment:** a start date and an end date for the instructor's overall authorization. Outside these dates, nothing is granted.
+2. **Class assignment:** which classes the instructor may access, with optional working days for each class. An instructor can teach different classes on different days.
+3. **Working days (optional, per class assignment):** the days of the week for that class.
+
+For example:
+
+| Assignment | Dates             | Days              |
+| ---------- | ----------------- | ----------------- |
+| Art        | June 1 to June 30 | Monday            |
+| Music      | June 5 to June 25 | Wednesday, Friday |
+
+An instructor can see Art on Mondays from June 1 to June 30, and Music on Wednesdays and Fridays from June 5 to June 25.
+
+An expired assignment stops granting access, but its records are kept. Nothing is deleted.
 
 Admins and organizers are not limited this way.
 
 ## Camper records
 
 - **Edit:** an admin, an organizer, or the camper's own guardian (through the family portal). No one else.
-- **View, instructor:** only the camper's name, class and safety notes the camp has marked as shared with instructors. Medical detail stays with admins and organizers.
+- **View, instructor:** only the safe fields in the allowlist below, for the instructor's own campers, in their window.
 - **View, participant:** nothing, unless granted `participant.roster_view`, which shows names only.
+
+### Safe fields for instructors
+
+Instructors get an explicit allowlist, not a general view of the record. Field-level permissions enforce it. Hiding a whole screen is not the control.
+
+| Information                     | Instructor access                                  |
+| ------------------------------- | -------------------------------------------------- |
+| Camper name and class           | Yes                                                |
+| Emergency instructions          | Yes, when needed for safety                        |
+| Relevant allergies              | Yes, when needed for safety                        |
+| Medical conditions              | Only essential, approved safety information        |
+| Medication details              | Only when necessary for an assigned responsibility |
+| Medical history                 | No                                                 |
+| Guardian contact information    | Only when required for an emergency                |
+| Billing and payment information | No                                                 |
+| Administrative notes            | No                                                 |
+
+An emergency exception applies. Hiding medical information from instructors must not stop them from receiving what they need to respond to an emergency. The allowlist itself is reviewed by the camp's safeguarding and medical policy owners.
+
+## Audit
+
+Every sensitive action is recorded with:
+
+- the **actor** (the user who acted)
+- the **affected person**
+- the **permission** and **scope** used
+- the **timestamp**
+- the **portal** used
+
+Sensitive actions include check-in and check-out, access to medical information, grants, and changes to family relationships.
 
 ## Naming
 
 The same word is used in the code, the database, the screens and this file. These are retired and must not appear again: `owner`, `staff`, `viewer`, `teacher`, `teaching view`, `admin_staff`.
 
-| Today                                     | Becomes                                         |
-| ----------------------------------------- | ----------------------------------------------- |
-| access `owner`                            | `admin` (creator kept as a field, `created_by`) |
-| access `admin`                            | `admin`                                         |
-| access `staff`                            | `organizer`                                     |
-| access `viewer`, with the instructor flag | `instructor`                                    |
-| access `viewer`, no instructor flag       | `participant`                                   |
-| person role `admin_staff`                 | `admin` or `organizer`, by access level         |
-| person role `instructor`                  | `instructor`                                    |
-| person role `participant`                 | `participant`                                   |
-| option `teacher.check_in_out`             | `instructor.check_in_out`                       |
-| option `projects.read`                    | `participant.projects_read`                     |
-| "teaching view", `isTeachingView`         | `instructor` view, `isInstructor`               |
+| Today                                     | Becomes                                                              |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| access `owner`                            | `admin` (creator kept in `created_by`)                               |
+| access `admin`                            | `admin`                                                              |
+| access `staff`                            | `organizer` or `participant`, mapped individually                    |
+| access `viewer`, with the instructor flag | `instructor`                                                         |
+| access `viewer`, no instructor flag       | `participant`                                                        |
+| person role `admin_staff`                 | Removed. Use the access level                                        |
+| person role `organizer`                   | Removed. Use the access level                                        |
+| person role `instructor`                  | Removed as a person role. Use the access level and class assignments |
+| person role `participant`                 | Removed as a person role. Use the access level and grants            |
+| option `teacher.check_in_out`             | `instructor.check_in_out`                                            |
+| option `projects.read`                    | `participant.projects_read`                                          |
+| "teaching view", `isTeachingView`         | `instructor` view, `isInstructor`                                    |
 
-Person roles `guardian` and `camper` stay. They describe family, not access.
+Person roles that remain are only the family relationships: `guardian` and `camper`. They describe family, not access.
 
 ## Migration
 
 - User accounts are kept.
+- Staff are mapped individually, starting from the least privilege they need.
 - Each person's permissions before and after the change are compared. The migration is not complete until nobody gains access or loses something they need.
 - Any migration that drops or replaces a constraint needs the `-- drop-approved:` line that `migration-drops.test.ts` checks for.
 - No change is run against a shared or production database without the owner's go-ahead.
@@ -177,13 +252,38 @@ For comparison, what the code does today:
 - Person roles: `admin_staff`, `organizer`, `instructor`, `participant`, `guardian`, `camper`.
 - Sidebar gating uses permissions and several special flags (`teachingOnly`, `hiddenWhenTeaching`, `projectAccess`, `checkInAccess`, `teacherCheckIn`). The flags are the part this proposal removes.
 
-## Open questions
+## Decisions
 
-1. **Owner to admin:** is a separate `created_by` field enough to record who created a camp?
-2. **Staff to organizer:** does every current staff member become an organizer, or do some need a narrower level?
-3. **Instructor window:** set per person (start and end dates), per class or session, or both?
-4. **Safe fields for instructors:** which safety notes (allergies, medical) may an instructor see for their own campers?
-5. **Participant login:** do child volunteers get a login, or is their access managed by a guardian or organizer?
-6. **Person roles:** should `admin_staff` and `organizer` stay as person roles for listing staff, or is the access level enough?
-7. **Under-18 check-in:** may a volunteer under 18 check children in at a desk, with guardian consent? The Aisha example assumes yes, and the minors rule says no until this is decided.
-8. **Compliance review:** who checks the minors and volunteer rules against COPPA, GDPR and any other rules for the camp's country before launch?
+| #   | Question                    | Decision                                                                                                              |
+| --- | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 1   | Owner to admin              | Admin level, with an immutable `created_by` field. Permissions do not depend on who created the camp.                 |
+| 2   | Staff to organizer          | Mapped individually, default to the least privilege needed. Some become participants with grants.                     |
+| 3   | Instructor window           | Person-level dates, class-level assignments, optional class-level working days. Effective access is the intersection. |
+| 4   | Safe fields for instructors | Explicit allowlist, reviewed by the safeguarding and medical policy owners. Emergency access is never blocked.        |
+| 5   | Participant login           | Under 13: no independent login. 13 to 17: optional, with guardian consent. Adults: normal login.                      |
+| 6   | Person roles                | Remove `admin_staff`, `organizer`, `instructor` and `participant` as person roles. Keep `guardian` and `camper`.      |
+| 7   | Under-18 check-in           | No independent check-in in the initial release. Supervised assistance under an adult's account is allowed.            |
+| 8   | Compliance review           | A release requirement. See the release gate.                                                                          |
+
+## Release gate
+
+No production launch involving children's personal information until all three reviews are complete.
+
+| Review                                       | Owner                                   |
+| -------------------------------------------- | --------------------------------------- |
+| Privacy and regulatory compliance            | Qualified privacy or legal professional |
+| Child safeguarding and volunteer eligibility | Camp safeguarding lead                  |
+| Technical access controls and auditability   | Engineering or security lead            |
+
+The reviews cover:
+
+- COPPA applicability in the US
+- State privacy laws, including California where applicable
+- GDPR applicability for European users
+- Guardian consent and age verification
+- Data retention and deletion
+- Medical and sensitive information handling
+- Access logs and incident response
+- Data processing agreements with service providers
+
+The safe-fields allowlist and the under-18 rules must be signed off by the safeguarding lead and the privacy review before implementation is considered production-ready.
