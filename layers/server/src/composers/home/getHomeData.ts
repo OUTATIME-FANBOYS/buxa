@@ -9,8 +9,8 @@ import {
   type LocalDate,
 } from '@buxa/domain';
 import type { Board, Class, RosterRow, Session, Task } from '@buxa/contracts';
-import type { ChildSession } from '../../guardian/guardianPortal';
-import { guardedCamps, guardedChildren, childSchedule } from '../../guardian/guardianPortal';
+import type { ChildCheckIn, ChildSession } from '../../guardian/guardianPortal';
+import { guardedCamps, guardedChildren, childCheckIns, childSchedule } from '../../guardian/guardianPortal';
 import { getRuntime } from '../../shared/runtime';
 import type { Session as SignedInSession } from '../../shared/auth/session';
 import type {
@@ -25,6 +25,9 @@ import type {
   HomeTask,
   NeedsAttention,
   ParentChild,
+  ParentClass,
+  ParentHome,
+  ParentWeekDay,
   SessionHealth,
   StaffOnSite,
   TaskSummary,
@@ -35,7 +38,7 @@ import { boardPath, groupsPath, placementPath, sessionPath } from '@buxa/shared/
 import { campHomeFor } from '../camp/campHome';
 import { loadSessionGroups, type SessionGroupsData } from '../groups/loadGroupsPage';
 import { landingContext } from './landingPath';
-import { classesOnCampDays, nextClassAfter } from './campSchedule';
+import { ageOn, campDayOf, classesOnCampDays, nextClassAfter } from './campSchedule';
 import { summarizeTasks, visibleTasksFor } from './visibleTasks';
 import type { Loaded } from '../common/loaded';
 
@@ -65,7 +68,7 @@ export async function getHomeData(session: SignedInSession): Promise<HomeData | 
   const firstName = session.user.firstName;
 
   if (kind === 'parent') {
-    return parentHome(session.user.id, firstName);
+    return parentHomeFor(session.user.id, firstName);
   }
   if (context.actor === null) {
     return null;
@@ -218,37 +221,64 @@ async function assignedClasses(actor: Actor): Promise<HomeClass[] | null> {
   return perSession.flat().map(c => ({ id: c.id, className: c.name, startsAt: c.startsAt, location: c.location }));
 }
 
-async function parentHome(userId: string, firstName: string): Promise<HomeData> {
+/**
+ * The family home for one guardian. Only the children this login guards (guardedChildren, row-level security in the database), each
+ * child's own schedule and check-ins, and the week in camp time. No task data is read here.
+ */
+export async function parentHomeFor(userId: string, firstName: string, now: Date = new Date()): Promise<ParentHome> {
   const { pool } = getRuntime();
   const children: ParentChild[] = [];
+  const classes: ParentClass[] = [];
   for (const camp of await guardedCamps(pool, userId)) {
-    const today: LocalDate = toLocalDate(new Date(), camp.timezone);
+    const today: LocalDate = toLocalDate(now, camp.timezone);
     for (const child of await guardedChildren(pool, userId, camp.orgId)) {
-      const schedule: ChildSession[] = await childSchedule(pool, userId, camp.orgId, child.id);
-      const thisWeek = classesOnCampDays(
-        schedule.map(s => ({
-          id: `${child.id}:${s.startsAt}`,
-          className: s.className,
-          startsAt: s.startsAt,
-          location: s.location,
-        })),
-        today,
-        WEEK_DAYS,
-        camp.timezone,
-      );
+      const [schedule, checkIns]: [ChildSession[], ChildCheckIn[]] = await Promise.all([
+        childSchedule(pool, userId, camp.orgId, child.id),
+        childCheckIns(pool, userId, camp.orgId, child.id),
+      ]);
+      const mine: ParentClass[] = schedule.map((s, i) => ({
+        id: `${child.id}:${s.startsAt}:${i}`,
+        childId: child.id,
+        childName: child.givenName,
+        className: s.className,
+        sessionName: s.sessionName,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        location: s.location,
+        timeZone: camp.timezone,
+      }));
+      const checkedIn = checkIns
+        .filter(c => campDayOf(c.checkedInAt, camp.timezone) === today)
+        .sort((a, b) => Date.parse(b.checkedInAt) - Date.parse(a.checkedInAt))[0];
       children.push({
         id: child.id,
         givenName: child.givenName,
         familyName: child.familyName,
+        age: ageOn(child.dateOfBirth, today),
         campId: camp.orgId,
         campName: camp.name,
         timeZone: camp.timezone,
-        thisWeek,
+        checkedInAt: checkedIn?.checkedInAt ?? null,
+        nextClass: mine.find(c => Date.parse(c.startsAt) >= now.getTime()) ?? null,
       });
+      classes.push(...classesOnCampDays(mine, today, WEEK_DAYS, camp.timezone));
     }
   }
 
-  return { kind: 'parent', firstName, children };
+  return { kind: 'parent', firstName, children, week: groupByCampDay(classes) };
+}
+
+/** Classes grouped by their camp-local day, earliest day first. Each class keeps its own camp zone for its day label. */
+function groupByCampDay(classes: readonly ParentClass[]): ParentWeekDay[] {
+  const byDay = new Map<string, ParentClass[]>();
+  for (const c of [...classes].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))) {
+    const day = campDayOf(c.startsAt, c.timeZone);
+    byDay.set(day, [...(byDay.get(day) ?? []), c]);
+  }
+
+  return [...byDay.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([day, dayClasses]) => ({ day, classes: dayClasses }));
 }
 
 /** The visible open tasks of the actor, with the status of each (by its column's kind), or null when they may not read tasks. */

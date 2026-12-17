@@ -46,3 +46,12 @@ export function addCampDays(day: LocalDate, n: number): LocalDate {
 
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
+
+/** Whole years between a date of birth (`YYYY-MM-DD`) and a camp-local day. A birthday counts on the day itself. */
+export function ageOn(dateOfBirth: string, today: LocalDate): number {
+  const [by, bm, bd] = dateOfBirth.split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
+  const hadBirthday = tm > bm || (tm === bm && td >= bd);
+
+  return ty - by - (hadBirthday ? 0 : 1);
+}

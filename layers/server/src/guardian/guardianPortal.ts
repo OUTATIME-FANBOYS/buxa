@@ -46,7 +46,7 @@ interface ChildRegistration {
 }
 
 /** A check-in as a guardian sees it: the day and time only. The method, the place and the device are never sent. */
-interface ChildCheckIn {
+export interface ChildCheckIn {
   checkedInAt: string;
   checkedOutAt: string | null;
 }

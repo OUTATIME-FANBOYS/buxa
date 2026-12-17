@@ -182,16 +182,41 @@ export interface TeacherHome {
   tasks: TaskSummary | null;
 }
 
-/** One child in a family's area, with the child's schedule for the next seven camp-local days. */
+/** One class a child is enrolled in, in the camp's own zone (the server converts once; the client never shifts a time). */
+export interface ParentClass {
+  id: string;
+  childId: string;
+  childName: string;
+  className: string;
+  /** The session the class belongs to, or null. */
+  sessionName: string | null;
+  startsAt: string;
+  endsAt: string;
+  location: string;
+  /** The camp's IANA zone. Times and days for this class are shown in it. */
+  timeZone: string;
+}
+
+/** One child in a family's area. The status and the next class come from the same permission layer as the child's page. */
 export interface ParentChild {
   id: string;
   givenName: string;
   familyName: string;
+  /** Whole years on the camp's today. */
+  age: number;
   campId: string;
   campName: string;
   timeZone: string;
-  /** The child's classes over the next seven camp-local days, today included. */
-  thisWeek: HomeClass[];
+  /** The latest check-in today (camp day), or null when the child has not arrived. */
+  checkedInAt: string | null;
+  /** The child's first class that has not started yet, or null when nothing is left. */
+  nextClass: ParentClass | null;
+}
+
+/** The classes on one camp-local day, across the viewer's children. `day` is `YYYY-MM-DD` in the zone of each class's camp. */
+export interface ParentWeekDay {
+  day: string;
+  classes: ParentClass[];
 }
 
 /** The family home. It shows only the viewer's own children; it has no task data. */
@@ -199,6 +224,8 @@ export interface ParentHome {
   kind: 'parent';
   firstName: string;
   children: ParentChild[];
+  /** The next seven camp-local days (today included), with only days that have a class. Earliest first. */
+  week: ParentWeekDay[];
 }
 
 /** The plain camp home: a viewer who is not staff and not an instructor. It shows today at camp and the upcoming classes. */
