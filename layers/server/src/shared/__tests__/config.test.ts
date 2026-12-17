@@ -14,7 +14,14 @@ describe('server config', () => {
       logLevel: 'info',
       devOutboxEnabled: false,
       assistantChildData: false,
+      remindersEnabled: false,
     });
+  });
+  it('keeps session reminders off unless REMINDERS_ENABLED is 1', () => {
+    expect(loadConfig(ok).remindersEnabled).toBe(false);
+    expect(loadConfig({ ...ok, REMINDERS_ENABLED: '0' }).remindersEnabled).toBe(false);
+    expect(loadConfig({ ...ok, REMINDERS_ENABLED: '1' }).remindersEnabled).toBe(true);
+    expect(() => loadConfig({ ...ok, REMINDERS_ENABLED: 'true' })).toThrow(/REMINDERS_ENABLED/);
   });
   it('keeps assistant child data off unless ASSISTANT_CHILD_DATA is 1', () => {
     expect(loadConfig(ok).assistantChildData).toBe(false);

@@ -66,6 +66,19 @@ describe('the Resend sender', () => {
     expect(body.to).toEqual(['jordan.lee@example.test']);
   });
 
+  it('returns the provider message id from Resend, and null when the answer has none', async () => {
+    const withId = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, () =>
+      Promise.resolve(new Response('{"id":"msg_123"}', { status: 200 })),
+    );
+    const withoutId = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, () =>
+      Promise.resolve(new Response('not json', { status: 200 })),
+    );
+    const email = { to: 'a@example.test', subject: 's', text: 't', html: '<p>t</p>' };
+
+    expect(await withId.send(email)).toEqual({ providerMessageId: 'msg_123' });
+    expect(await withoutId.send(email)).toEqual({ providerMessageId: null });
+  });
+
   it('reports a failed send by status only: no key, no response body', async () => {
     const fakeFetch = (() => Promise.resolve(new Response(`bad key ${KEY}`, { status: 401 }))) as typeof fetch;
     const sender = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, fakeFetch);
