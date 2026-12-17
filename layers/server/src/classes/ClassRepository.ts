@@ -1,4 +1,4 @@
-import type { Actor, DatesPlanClass, EnrolmentDecision, EnrolmentFacts, LocalDate } from '@buxa/domain';
+import type { Actor, DatesPlanClass, EnrolmentDecision, EnrolmentFacts } from '@buxa/domain';
 import type { OccurrenceCommand } from '@buxa/domain';
 import type {
   Class,
@@ -185,11 +185,10 @@ export interface ClassRepository {
   cancelEnrolment(actor: Actor, enrolmentId: string, note: string | null): Promise<Enrolment>;
   /**
    * The classes a teacher is assigned to in this camp: the classes whose instructors include the person linked to the teacher's
-   * login (people.user_id). Only members with the teacher role count. A teacher with no linked person has no classes. An assignment
-   * outside its window on `today` (its own dates and the class's working days, docs/ROLES.md) does not count. Used by the
+   * login (people.user_id). Only members with the teacher role count. A teacher with no linked person has no classes. Used by the
    * assigned-classes scope (instructorScope.ts).
    */
-  assignedClassIds(userId: string, orgId: string, teacherId: string, today: LocalDate): Promise<string[]>;
+  assignedClassIds(userId: string, orgId: string, teacherId: string): Promise<string[]>;
   /** The people with an enrolled (not waitlisted or cancelled) place in any of the classes. */
   camperIdsIn(userId: string, orgId: string, classIds: readonly string[]): Promise<string[]>;
   /** The date of birth of each camper listed (null when unknown). Only the date of birth is read: callers turn it into an age. */

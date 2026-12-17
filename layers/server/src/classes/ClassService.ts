@@ -3,15 +3,12 @@ import {
   classFieldsOutsideDetails,
   seriesFieldsOutsideDetails,
   classWithinSession,
-  isInstructorView,
   teachingDays,
   planSeries,
   planSessionDates,
-  toLocalDate,
   type Actor,
   type NamedClass,
 } from '@buxa/domain';
-import { systemClock, type Clock } from '../shared/clock';
 import {
   NewSessionInputSchema,
   type CancelEnrolmentInput,
@@ -46,6 +43,7 @@ import {
 import { createEnrolmentMethods } from './EnrolmentService';
 import { attempt, ok, type Outcome } from './outcome';
 import { ageOn, cancelReasonOf } from '@buxa/domain';
+import { systemClock, type Clock } from '../shared/clock';
 import { campToday } from '../shared/campDay';
 
 export type { Outcome, Failure, FailureReason } from './outcome';
@@ -172,7 +170,7 @@ export interface ClassServiceDeps {
   repo: ClassRepository;
   /** The camp's IANA zone (orgs.timezone). Used for the camp's local day and for wording refusals. */
   timezoneOf: (actor: Pick<Actor, 'userId' | 'orgId'>) => Promise<string>;
-  /** The current instant, for the camp's local day (ages and windows). Tests pass a fixed clock. */
+  /** The current instant, for the camp's local day (ages). Tests pass a fixed clock. */
   clock?: Clock;
 }
 
@@ -233,15 +231,10 @@ async function sessionIdsOf(repo: ClassRepository, actor: Actor, scope: Instruct
 }
 
 export function createClassService({ repo, timezoneOf, clock = systemClock }: ClassServiceDeps): ClassService {
-  // The instructor scope for this request, with the camp's local day (an assignment outside its window does not count).
-  // Only the instructor view reads the camp's day, so other roles do no extra work and see no change.
-  const scopeOf = async (actor: Actor) =>
-    isInstructorView(actor) ? instructorScopeOf(repo, actor, toLocalDate(clock(), await timezoneOf(actor))) : null;
-
   return {
     async listSessions(actor) {
       // A teacher sees only the sessions that hold one of its classes.
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
       const sessions = await repo.listSessions(actor.userId, actor.orgId);
       if (scope === null) {
@@ -253,7 +246,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listMyClasses(actor) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       if (scope === null) {
         return ok([]);
       }
@@ -297,7 +290,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async getSession(actor, sessionId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       const assignedToClass = scope === null ? undefined : (await sessionIdsOf(repo, actor, scope)).has(sessionId);
       assertAllowed(actor, 'events:read', { assignedToClass });
 
@@ -458,7 +451,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listSeries(actor, sessionId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -482,7 +475,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async getSeries(actor, seriesId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -505,7 +498,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listSeriesOccurrences(actor, seriesId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -519,7 +512,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async updateSeries(actor, seriesId, input) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       const detailsOnly = !can(actor, 'classes:manage');
       if (detailsOnly) {
         // A teacher may change the name of a series it teaches, and nothing else (as for a class: see updateClass).
@@ -632,7 +625,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listClasses(actor, sessionId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -646,7 +639,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async getClass(actor, classId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', {
         assignedToClass: scope === null ? undefined : scope.classIds.has(classId),
       });
@@ -683,7 +676,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async updateClass(actor, classId, input) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       const detailsOnly = !can(actor, 'classes:manage');
       if (detailsOnly) {
         assertAllowed(actor, 'events:update_details', {
@@ -733,7 +726,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
 
     async listEnrolments(actor, classId) {
       // Viewers see who is enrolled, by name. Contact details are not part of an enrolment at all.
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'people:read', {
         assignedToClass: scope === null ? undefined : scope.classIds.has(classId),
       });
@@ -742,7 +735,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listMyRoster(actor, classId) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       if (scope === null) {
         return [];
       }
@@ -773,7 +766,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
     },
 
     async listMyStudents(actor) {
-      const scope = await scopeOf(actor);
+      const scope = await instructorScopeOf(repo, actor);
       if (scope === null) {
         return [];
       }

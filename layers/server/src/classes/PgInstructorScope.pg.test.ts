@@ -4,9 +4,6 @@ import { migrate } from '@buxa/db';
 import { PgClassRepository } from './PgClassRepository';
 import { instructorScopeOf } from './instructorScope';
 
-// The camp's local day the scope is read on. The class runs on every weekday, so only the assignment's own dates decide (migration 0032).
-const TODAY = '2027-06-07';
-
 // The assigned-classes scope against real Postgres, as the request role. A teacher sees a class when its linked person (people.user_id)
 // is one of the class's instructors (session_instructors, migration 0051). Camp A: the teacher's linked person instructs sessionA.
 const url = process.env.DATABASE_URL;
@@ -20,7 +17,6 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
   let teacherB = '';
   let sessionA = '';
   let personA = '';
-  let teacherPersonA = '';
 
   beforeAll(async () => {
     await migrate(pool);
@@ -53,22 +49,14 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         [orgA, `A ${tag}`],
       )
     ).rows[0].id;
-    // The class (series) runs every day, so its working days do not limit these tests (classes.weekdays, migration 0019).
-    const seriesA = (
+    sessionA = (
       await pool.query<{ id: string }>(
-        `INSERT INTO classes (org_id, session_id, name, location, capacity, weekdays, series_starts_at, series_ends_at)
-         VALUES ($1, $2, 'Lake class', 'Lake', 10, ARRAY[1,2,3,4,5,6,7]::smallint[], now(), now() + interval '1 day') RETURNING id`,
+        `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+         VALUES ($1, $2, now(), now() + interval '1 hour', 'Lake', 10, 8, 1) RETURNING id`,
         [orgA, parentA],
       )
     ).rows[0].id;
-    sessionA = (
-      await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
-         VALUES ($1, $2, $3, now(), now() + interval '1 hour', 'Lake', 10, 8, 1) RETURNING id`,
-        [orgA, parentA, seriesA],
-      )
-    ).rows[0].id;
-    teacherPersonA = (
+    const teacherPersonA = (
       await pool.query<{ id: string }>(
         `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Tess', 'Teacher', $2, '1985-06-15', '+1 555 0100') RETURNING id`,
         [orgA, teacherA],
@@ -103,43 +91,20 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
   });
 
   it('a teacher sees the class its linked person instructs, and the campers in it', async () => {
-    const scope = await instructorScopeOf(
-      repo,
-      { userId: teacherA, orgId: orgA, role: 'viewer', instructor: true },
-      TODAY,
-    );
+    const scope = await instructorScopeOf(repo, { userId: teacherA, orgId: orgA, role: 'viewer', instructor: true });
     expect([...(scope?.classIds ?? [])]).toEqual([sessionA]);
     expect([...(scope?.camperIds ?? [])]).toEqual([personA]);
   });
 
   it('a teacher with no linked person sees no classes', async () => {
-    expect(await repo.assignedClassIds(teacherB, orgB, teacherB, TODAY)).toEqual([]);
-    const scope = await instructorScopeOf(
-      repo,
-      { userId: teacherB, orgId: orgB, role: 'viewer', instructor: true },
-      TODAY,
-    );
+    expect(await repo.assignedClassIds(teacherB, orgB, teacherB)).toEqual([]);
+    const scope = await instructorScopeOf(repo, { userId: teacherB, orgId: orgB, role: 'viewer', instructor: true });
     expect([...(scope?.classIds ?? [])]).toEqual([]);
   });
 
-  it('an assignment outside its own dates on today does not count, and counts again inside them', async () => {
-    const set = (starts: string | null, ends: string | null) =>
-      pool.query(
-        `UPDATE session_instructors SET starts_on = $1, ends_on = $2 WHERE org_id = $3 AND class_meeting_id = $4 AND person_id = $5`,
-        [starts, ends, orgA, sessionA, teacherPersonA],
-      );
-    await set('2027-06-08', null);
-    expect(await repo.assignedClassIds(teacherA, orgA, teacherA, TODAY)).toEqual([]);
-    await set(null, '2027-06-06');
-    expect(await repo.assignedClassIds(teacherA, orgA, teacherA, TODAY)).toEqual([]);
-    await set('2027-06-01', '2027-06-30');
-    expect(await repo.assignedClassIds(teacherA, orgA, teacherA, TODAY)).toEqual([sessionA]);
-    await set(null, null);
-  });
-
   it("a teacher in camp B has no classes in camp A, and camp A's classes are invisible to it", async () => {
-    expect(await repo.assignedClassIds(teacherA, orgB, teacherA, TODAY)).toEqual([]);
-    expect(await repo.assignedClassIds(teacherB, orgA, teacherB, TODAY)).toEqual([]);
+    expect(await repo.assignedClassIds(teacherA, orgB, teacherA)).toEqual([]);
+    expect(await repo.assignedClassIds(teacherB, orgA, teacherB)).toEqual([]);
     expect(await repo.camperIdsIn(teacherA, orgB, [sessionA])).toEqual([]);
     expect(await repo.getClass(teacherA, orgB, sessionA)).toBeNull();
   });
