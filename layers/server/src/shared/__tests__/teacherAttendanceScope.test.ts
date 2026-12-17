@@ -56,7 +56,6 @@ async function build() {
   const classes: ClassService = createClassService({
     repo: camp.repos.classes,
     timezoneOf: () => Promise.resolve('UTC'),
-    clock: camp.clock,
   });
 
   const unwrap = <T>(outcome: { ok: true; value: T } | { ok: false; failure: { message: string } }): T => {

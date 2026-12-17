@@ -64,12 +64,7 @@ export const classAt = (
 
 export function setup() {
   const repo = new InMemoryClassRepository(() => new Date('2027-07-01T00:00:00Z'));
-  // The camp's day is a Monday (2027-07-05), so a series that runs on Mondays is in an instructor's window.
-  const service = createClassService({
-    repo,
-    timezoneOf: () => settle(() => CAMP_TZ),
-    clock: () => new Date('2027-07-05T12:00:00Z'),
-  });
+  const service = createClassService({ repo, timezoneOf: () => settle(() => CAMP_TZ) });
   repo.seedCamper(ORG, CAMPER_ADA, 'Ada Lovelace', '2016-03-01'); // 11 in July 2027
   repo.seedCamper(ORG, CAMPER_BEN, 'Ben Carter', '2016-03-01');
   repo.seedCamper(ORG, CAMPER_CY, 'Cy Dunn', '2016-03-01');

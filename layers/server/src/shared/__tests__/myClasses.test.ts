@@ -22,11 +22,7 @@ async function build() {
   const store = camp.repos.classes as InMemoryClassRepository;
   store.seedTeacher(camp.orgId, 'teacher-two');
   const otherTeacher: Actor = { userId: 'teacher-two', orgId: camp.orgId, role: 'viewer', instructor: true };
-  const classes = createClassService({
-    repo: camp.repos.classes,
-    timezoneOf: () => Promise.resolve('UTC'),
-    clock: camp.clock,
-  });
+  const classes = createClassService({ repo: camp.repos.classes, timezoneOf: () => Promise.resolve('UTC') });
 
   const july = await classes.createSession(admin, JULY_SESSION);
   const august = await classes.createSession(admin, {
@@ -71,17 +67,17 @@ async function build() {
 }
 
 describe('listMyClasses', () => {
-  it('lists the teacher own classes grouped by session, in start order, on a day they run', async () => {
-    // The camp's day is 2027-07-10 (a Saturday). The August class runs on another weekday, so on this day it is outside the
-    // instructor access window (docs/ROLES.md) and is not listed. Only the July class, which runs on Saturdays, is.
-    const { classes, teacher, julyId } = await build();
+  it('lists the teacher own classes grouped by session, in start order', async () => {
+    const { classes, teacher, julyId, augustId } = await build();
     const mine = await classes.listMyClasses(teacher);
     if (!mine.ok) {
       throw new Error('expected a list');
     }
-    expect(mine.value.map(s => s.id)).toEqual([julyId]);
+    expect(mine.value.map(s => s.id)).toEqual([julyId, augustId]);
     const july = mine.value.find(s => s.id === julyId);
+    const august = mine.value.find(s => s.id === augustId);
     expect(july?.classes.map(c => c.name)).toEqual(['Robotics']);
+    expect(august?.classes.map(c => c.name)).toEqual(['Coding']);
     expect(july?.startsOn).toBe(JULY_SESSION.startsOn);
   });
 
