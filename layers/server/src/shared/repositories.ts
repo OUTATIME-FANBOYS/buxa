@@ -52,7 +52,7 @@ export interface Repositories {
   groups: GroupRepository;
   /** Registration forms and submissions. The Postgres adapter in production; the in-memory one is for tests. */
   registration: RegistrationRepository;
-  /** Seat holds for registration. Postgres only: the seat rules live in the database (migration 0023). */
+  /** Seat holds for registration. Postgres only: the seat rules live in the database. */
   seatHolds: SeatHoldRepository;
   /** The iCal feed token and the camp classes it reads. */
   calendar: CalendarRepository;

@@ -29,7 +29,7 @@ import {
 } from './errors';
 
 /** A failure a screen can show: a stable reason, the copy to show, and (for a refusal) the refusal itself. */
-export interface GroupFailure {
+interface GroupFailure {
   reason: string;
   message: string;
   refusal?: AssignmentRefusal;
@@ -50,7 +50,7 @@ export interface PlacementPreview {
   canOverride: boolean;
 }
 
-export interface GroupServiceDeps {
+interface GroupServiceDeps {
   repo: GroupRepository;
 }
 

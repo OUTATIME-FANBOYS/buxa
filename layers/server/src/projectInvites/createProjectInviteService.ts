@@ -56,7 +56,7 @@ function isIsoDate(value: string): boolean {
 
 /**
  * Project invites (issue #475). Only an admin, an owner or the project's creator may invite, and the database decides the same rule
- * (migration 0019). A known camp person with a login is added at once; anyone else gets a person record and an invite that expires in
+ *. A known camp person with a login is added at once; anyone else gets a person record and an invite that expires in
  * 7 days and works once.
  */
 export function createProjectInviteService({

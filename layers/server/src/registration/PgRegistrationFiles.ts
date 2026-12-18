@@ -118,7 +118,7 @@ export async function insertDocumentsInTx(
 }
 
 /**
- * Sets a document's review. The function (migration 0061) updates the file and the answer that names it together, and checks the
+ * Sets a document's review. The function updates the file and the answer that names it together, and checks the
  * caller's role itself. Audited without the file's name or contents.
  */
 export async function setDocumentReviewInTx(

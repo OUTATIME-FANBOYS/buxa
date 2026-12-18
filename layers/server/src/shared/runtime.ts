@@ -245,14 +245,14 @@ export function createServices(
 }
 
 /** What check-in with a family's email needs besides the repositories. The pepper is null when GATE_PEPPER is not set. */
-export interface GateDeps {
+interface GateDeps {
   pepper: string | null;
   sender: CodeSender;
   limiter: RateLimiter;
 }
 
 /** For tests and tools that build services without a runtime: no pepper (the gate answers 503) and a sender that keeps messages. */
-export function defaultGateDeps(): GateDeps {
+function defaultGateDeps(): GateDeps {
   return { pepper: null, sender: createMemoryCodeSender(), limiter: createMemoryRateLimiter() };
 }
 

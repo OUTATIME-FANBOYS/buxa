@@ -14,7 +14,7 @@ import {
 /*
  * The waiver service (docs/phases/06-comms-extras.md, Decisions 3). Staff publish a new version; a guardian or adult signs the current
  * version for a camper they guard. Every write goes through withOrg, so row-level security applies, and the database refuses any edit
- * to a version or a signature (migration 0032). This is the service layer only: the parent portal screens are a later item.
+ * to a version or a signature. This is the service layer only: the parent portal screens are a later item.
  */
 
 /** A staff action the actor's role does not allow. Maps to a 403 at the edge. */

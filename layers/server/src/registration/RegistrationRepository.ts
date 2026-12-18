@@ -85,7 +85,7 @@ export interface ClassLookup {
 }
 
 /** A child in a submission: the date of birth read from People (the age check and the placement both use it). */
-export interface SubmittedChild {
+interface SubmittedChild {
   camperId: string;
   dateOfBirth: LocalDate | null;
 }
@@ -165,7 +165,7 @@ export type ErasureRule = (facts: { status: RegistrationStatus; activeEnrolments
  * What a confirmation can reach while its transaction is open. Badges are written here, so a confirmation and the badges it
  * issues commit together or not at all.
  */
-export interface ConfirmationUnit {
+interface ConfirmationUnit {
   /** The people the registration names as campers: active, with the camper role, matching the camper's name and birth date. */
   campers(): Promise<string[]>;
   /** The badge repository inside the same transaction. Pass it to the credentials service. */
@@ -179,7 +179,7 @@ export type ConfirmationWork<T> = (unit: ConfirmationUnit) => Promise<T>;
  * Storage for registration forms and submissions. Callers decide whether something may happen (permissions, rules in
  * @buxa/domain); implementations persist it and audit it in the same transaction. Every method is scoped to the actor's camp.
  * A registration's sessions are derived from its places (registration_classes to sessions to classes); registration_sessions is no
- * longer written (migration 0054 note).
+ * longer written.
  */
 export interface RegistrationRepository {
   listForms(userId: string, orgId: string): Promise<RegistrationForm[]>;

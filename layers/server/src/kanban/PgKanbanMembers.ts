@@ -14,7 +14,7 @@ import { readBoard } from './PgKanbanReads';
 import { logActivity } from './PgKanbanWrites';
 
 /*
- * Project membership writes and reads (migration 0007). Each write runs in the caller's withOrg transaction, so row-level security applies:
+ * Project membership writes and reads. Each write runs in the caller's withOrg transaction, so row-level security applies:
  * only admins and owners can insert or delete a membership row, and a project the caller cannot see reads as not found. The rules about
  * who may be added or removed are the pure functions in libs/domain/src/projects/membership.ts; they run here, under a per-project
  * advisory lock, so two changes at once cannot leave a project with no members.
@@ -125,7 +125,7 @@ export async function removeMemberRow(db: PoolClient, actor: Actor, boardId: str
 
 /**
  * Changes one member's access. The creator's cannot change, and a member's access is set only when it differs (an unchanged value
- * writes nothing and logs nothing). Row-level security allows this to an admin or owner who can see the project (migration 0012).
+ * writes nothing and logs nothing). Row-level security allows this to an admin or owner who can see the project.
  */
 export async function setMemberAccessRow(
   db: PoolClient,

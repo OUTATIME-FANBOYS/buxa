@@ -3,13 +3,13 @@ import type { Actor } from '@buxa/domain';
 import type { InviteRecord, JoinProfile, MemberInviteRepository, SignedInPerson } from './MemberInviteRepository';
 
 /** An invite as it was just created or sent again. `token` is the raw link secret: shown once, never stored. */
-export interface IssuedInvite {
+interface IssuedInvite {
   invite: InviteRecord;
   token: string;
 }
 
 /** What the accept page may show a signed-in person. Null (from `preview`) means unusable, and says nothing more. */
-export type InvitePreview =
+type InvitePreview =
   | { kind: 'ready'; orgName: string; name: string; phone: string | null }
   | { kind: 'wrong-email' }
   | { kind: 'already-member'; orgName: string };

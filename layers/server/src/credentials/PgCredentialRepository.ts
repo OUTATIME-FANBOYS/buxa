@@ -25,7 +25,7 @@ const COLUMNS = 'id, person_id, issued_at, issued_by, revoked_at';
 /** A revoked badge keeps no sealed copy: only the active badge of a person can be shown. */
 const WIPE_SEALED = 'token_ciphertext = NULL, token_iv = NULL, token_auth_tag = NULL';
 
-/** A row of buxa_reveal_badge(): the request role cannot SELECT the sealed columns of credentials (migration 0057). */
+/** A row of buxa_reveal_badge(): the request role cannot SELECT the sealed columns of credentials. */
 interface SealedRow {
   credential_id: string;
   sealed_ciphertext: Buffer | null;
@@ -63,7 +63,7 @@ async function activeOf(db: Db, personId: string): Promise<CredentialRecord | nu
  * Runs a badge query in its own tenant transaction (the pool), or inside an open one (a confirmation writes its badges in its own
  * transaction, so both commit together).
  */
-export type CredentialScope = <T>(userId: string, orgId: string, work: (db: Db) => Promise<T>) => Promise<T>;
+type CredentialScope = <T>(userId: string, orgId: string, work: (db: Db) => Promise<T>) => Promise<T>;
 
 export const poolScope =
   (pool: Pool): CredentialScope =>

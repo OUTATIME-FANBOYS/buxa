@@ -7,7 +7,7 @@ import { RegistrationNotFoundError, RegistrationRefusedError } from './errors';
 import type { ErasureRule, WithdrawalRule } from './RegistrationRepository';
 
 /*
- * The registration lifecycle (migration 0054): withdraw, archive and erase. Each runs inside the caller's transaction (withOrg) and
+ * The registration lifecycle: withdraw, archive and erase. Each runs inside the caller's transaction (withOrg) and
  * audits itself there. The registration row is locked first, then the places are released through the existing hold and enrolment
  * paths, which take the class's lock (the order used everywhere: registration, then class).
  */

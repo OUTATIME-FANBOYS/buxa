@@ -53,7 +53,7 @@ export type { Outcome, Failure, FailureReason } from './outcome';
  * throws a 403) and returns an Outcome for the expected cases. Unexpected errors throw.
  */
 /** One of a teacher's classes, with only what the teacher needs to plan the day: no seats, no campers, no instructors. */
-export type AssignedClass = Pick<Class, 'id' | 'name' | 'ageRange' | 'startsAt' | 'endsAt' | 'location'>;
+type AssignedClass = Pick<Class, 'id' | 'name' | 'ageRange' | 'startsAt' | 'endsAt' | 'location'>;
 
 /** A session that holds at least one of the teacher's classes, and those classes in start order. */
 export interface AssignedSession {
@@ -65,7 +65,7 @@ export interface AssignedSession {
 }
 
 /** The classes a session date change would flag, and the ones that would refuse it (see previewSessionDates). */
-export interface SessionDatesPreview {
+interface SessionDatesPreview {
   outside: NamedClass[];
   blocked: NamedClass[];
 }
@@ -254,7 +254,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
       return attempt(
         async () => {
           const found = await Promise.all([...scope.classIds].map(id => repo.getClass(actor.userId, actor.orgId, id)));
-          // The teaching rule (@buxa/domain): a cancelled day is not a class on a teacher's plan (migration 0064).
+          // The teaching rule (@buxa/domain): a cancelled day is not a class on a teacher's plan.
           const classes = teachingDays(found.flatMap(c => (c ? [c] : [])));
           const sessionIds = [...new Set(classes.map(c => c.sessionId))];
           const sessions = await Promise.all(sessionIds.map(id => repo.getSession(actor.userId, actor.orgId, id)));

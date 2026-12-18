@@ -2,11 +2,11 @@ import type { PoolClient } from 'pg';
 import type { Actor } from '@buxa/domain';
 
 /**
- * Camper @-mentions on a task (table task_child_mentions, migration 0022). Row-level security lets members read them and staff and
+ * Camper @-mentions on a task (table task_child_mentions). Row-level security lets members read them and staff and
  * above write them. The foreign keys keep a mention inside the camp: a task or person from another camp is refused by the database.
  */
 
-export interface ChildMentionRow {
+interface ChildMentionRow {
   taskId: string;
   personId: string;
   name: string;

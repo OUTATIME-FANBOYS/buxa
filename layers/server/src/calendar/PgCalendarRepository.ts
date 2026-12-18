@@ -57,7 +57,7 @@ export class PgCalendarRepository implements CalendarRepository {
 
   listFeedClasses(tokenHash: Buffer): Promise<FeedClass[]> {
     return withOrg(this.pool, null, null, async db => {
-      // buxa_calendar_feed_classes (migration 0032) resolves the camp from the token and returns only its sessions.
+      // buxa_calendar_feed_classes resolves the camp from the token and returns only its sessions.
       const { rows } = await db.query<FeedClassRow>(
         'SELECT id, class_name, starts_at, ends_at, location FROM buxa_calendar_feed_classes($1)',
         [tokenHash],
@@ -69,7 +69,7 @@ export class PgCalendarRepository implements CalendarRepository {
 
   findTeacherByTokenHash(hash: Buffer): Promise<FeedCamp | null> {
     return withOrg(this.pool, null, null, async db => {
-      // buxa_teacher_for_calendar_token (migration 0033) returns nothing unless the token's holder is still a teacher.
+      // buxa_teacher_for_calendar_token returns nothing unless the token's holder is still a teacher.
       const { rows } = await db.query<{ camp_id: string; camp_name: string; camp_archived: boolean }>(
         'SELECT camp_id, camp_name, camp_archived FROM buxa_teacher_for_calendar_token($1)',
         [hash],
@@ -101,7 +101,7 @@ export class PgCalendarRepository implements CalendarRepository {
 
   listTeacherFeedClasses(tokenHash: Buffer): Promise<FeedClass[]> {
     return withOrg(this.pool, null, null, async db => {
-      // buxa_teacher_calendar_feed_classes (migration 0033) returns only the classes assigned to the token's teacher.
+      // buxa_teacher_calendar_feed_classes returns only the classes assigned to the token's teacher.
       const { rows } = await db.query<FeedClassRow>(
         'SELECT id, class_name, starts_at, ends_at, location FROM buxa_teacher_calendar_feed_classes($1)',
         [tokenHash],

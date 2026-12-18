@@ -70,7 +70,7 @@ export interface AttendanceService {
 }
 
 /** What the CSV holds: the filter's rows, the columns chosen, and how times are shown. */
-export interface AttendanceExportRequest {
+interface AttendanceExportRequest {
   filter: AttendanceFilter;
   fields: readonly AttendanceField[];
   display: FieldDisplay;
@@ -89,4 +89,4 @@ export interface AttendanceServiceDeps {
 }
 
 /** The class storage check-in reads: the teacher scope and the camp's sessions. */
-export type AttendanceClassSource = InstructorScopeSource & Pick<ClassRepository, 'listSessions'>;
+type AttendanceClassSource = InstructorScopeSource & Pick<ClassRepository, 'listSessions'>;

@@ -4,7 +4,7 @@ import type { CampClassSpan } from './ClassRepository';
 import { RecurrenceRefusedError } from './errors';
 
 /** A day a class is about to take: its camp date (YYYY-MM-DD) and its time range. */
-export interface PlacedDay {
+interface PlacedDay {
   date: string;
   startsAt: string;
   endsAt: string;
@@ -24,7 +24,7 @@ export function campDay(instant: string, timeZone: string): string {
  * The location rule (v0.4): a day may not overlap a class in the same location. Classes in other locations may overlap. Each day
  * is checked against `existing` and against the days accepted before it, so the later of two clashing days is the one refused.
  * Throws RecurrenceRefusedError('class_clash') with a message that names the other class, its location and its times, and writes
- * nothing (the caller has not written yet). The database enforces the same rule under concurrency (migration 0066).
+ * nothing (the caller has not written yet). The database enforces the same rule under concurrency.
  */
 export function assertNoLocationClash(
   subject: { name: string; location: string },

@@ -44,7 +44,7 @@ interface RoomLock {
   location: string;
 }
 
-export interface CurrentPlacement {
+interface CurrentPlacement {
   id: string;
   groupId: string;
   roomId: string;

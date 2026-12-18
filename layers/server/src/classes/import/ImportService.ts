@@ -25,7 +25,7 @@ import { importErrorReportCsv, importTemplateCsv } from './importCsv';
  * - Overrides: not in this version. A row that clashes is refused, and an admin fixes the row in the file.
  */
 
-export const MAX_FILE_NAME = 255;
+const MAX_FILE_NAME = 255;
 
 export interface ImportFile {
   fileName: string;
@@ -40,7 +40,7 @@ export interface ImportPreview {
   input: ImportRow[];
 }
 
-export interface ImportConfirmation {
+interface ImportConfirmation {
   fileName: string;
   counts: ImportPlan['counts'];
   results: RowResult[];
@@ -57,7 +57,7 @@ export interface ImportService {
   errorReport(actor: Actor, preview: ImportPreview): Promise<string>;
 }
 
-export interface ImportServiceDeps {
+interface ImportServiceDeps {
   classes: ClassRepository;
   imports: ImportRepository;
   /** The camp's IANA zone (orgs.timezone): the zone the file's times are written in. */

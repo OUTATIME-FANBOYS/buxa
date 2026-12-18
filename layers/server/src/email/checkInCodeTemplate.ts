@@ -4,7 +4,7 @@ import { renderEmail, type RenderedEmail } from './renderEmail';
  * The check-in code email (issue #408). It carries only what the family needs to type the code: the camp name, the code and its expiry.
  * No child, medical or guardian detail is an input, so none can reach the page.
  */
-export interface CheckInCodeEmailInput {
+interface CheckInCodeEmailInput {
   campName: string;
   code: string;
   expiresInMinutes: number;

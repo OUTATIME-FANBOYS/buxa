@@ -76,7 +76,7 @@ interface TaskRecord {
 }
 
 /** The task a line is about. A deleted task keeps its id (its row is kept); its line keeps the title it had. */
-export interface ActivityTask {
+interface ActivityTask {
   taskId: string | null;
   taskTitle: string | null;
 }

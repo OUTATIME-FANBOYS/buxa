@@ -23,16 +23,16 @@ const FOREIGN_KEY_VIOLATION = '23503';
 const UNIQUE_VIOLATION = '23505';
 const EXCLUSION_VIOLATION = '23P01';
 /** The exclusion constraint of migration 0066: two active days overlap in one location. Reached only by a race the lock did not cover. */
-export const LOCATION_CONSTRAINT = 'class_meetings_location_overlap';
+const LOCATION_CONSTRAINT = 'class_meetings_location_overlap';
 const LOCATION_RACE_MESSAGE =
   'Two classes in the same location cannot overlap. Choose other times, days or a location; nothing was saved.';
-export const SESSION_NAME_CONSTRAINT = 'sessions_org_name_normal_key';
+const SESSION_NAME_CONSTRAINT = 'sessions_org_name_normal_key';
 export const CAPACITY_CONSTRAINT = 'enrolments_capacity';
 /**
  * The camp-size floor triggers. Migration 0019 renamed the triggers, but the functions still raise these names: a series' class
  * rows (`classes`) raise the first, and the session meetings raise the second. Both mean the same refusal.
  */
-export const CAPACITY_FLOOR_CONSTRAINTS = ['class_series_capacity_floor', 'sessions_capacity_floor'] as const;
+const CAPACITY_FLOOR_CONSTRAINTS = ['class_series_capacity_floor', 'sessions_capacity_floor'] as const;
 
 /** True for a Postgres error with this SQLSTATE and, when given, this constraint name. Anything else (including non-errors) is false. */
 function isPgError(error: unknown, code: string, constraint: string | null): boolean {
@@ -68,7 +68,7 @@ export function translateClassWriteError(error: unknown): unknown {
   return error;
 }
 
-/** Turns the duplicate-place error of an enrolment (one active enrolment per child per series, migration 0061) into AlreadyEnrolledError. */
+/** Turns the duplicate-place error of an enrolment (one active enrolment per child per series) into AlreadyEnrolledError. */
 export function translateEnrolmentWriteError(error: unknown): unknown {
   if (isPgError(error, UNIQUE_VIOLATION, 'enrolments_one_active_series_idx')) {
     return new AlreadyEnrolledError();
@@ -77,7 +77,7 @@ export function translateEnrolmentWriteError(error: unknown): unknown {
   return error;
 }
 
-/** Turns the errors of a session delete into domain errors: a session that holds classes (migration 0035), or one not in the camp. */
+/** Turns the errors of a session delete into domain errors: a session that holds classes, or one not in the camp. */
 export function translateSessionDeleteError(error: unknown): unknown {
   if (isPgError(error, FOREIGN_KEY_VIOLATION, 'classes_has_classes')) {
     return new SessionHasClassesError();
@@ -95,7 +95,7 @@ export function translateSessionDeleteError(error: unknown): unknown {
   return translateClassWriteError(error);
 }
 
-/** Turns the unique index on session names (migration 0052) into SessionNameTakenError for the name that was written. */
+/** Turns the unique index on session names into SessionNameTakenError for the name that was written. */
 export function translateSessionNameError(error: unknown, sessionName: string): unknown {
   return isPgError(error, UNIQUE_VIOLATION, SESSION_NAME_CONSTRAINT) ? new SessionNameTakenError(sessionName) : error;
 }

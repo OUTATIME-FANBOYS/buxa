@@ -2,7 +2,7 @@ import type { ReminderStatus } from './reminderRules';
 
 /*
  * The storage port for reminders. The in-memory adapter below is what the tests use. It enforces the same rule the database does
- * (migration 0033): one send record per (reminder, recipient, session). claimSend is the idempotency gate: a send happens only when
+ *: one send record per (reminder, recipient, session). claimSend is the idempotency gate: a send happens only when
  * the claim succeeds, so a second run of the job finds the claim and sends nothing.
  */
 

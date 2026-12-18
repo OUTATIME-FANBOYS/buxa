@@ -8,7 +8,7 @@ import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from './
 
 /**
  * Signing in needs two lookups row-level security cannot scope (no organisation is known yet, or the lookup spans all of
- * them). Both are SECURITY DEFINER functions (migration 0009), called as the request role with no organisation set, so
+ * them). Both are SECURITY DEFINER functions, called as the request role with no organisation set, so
  * this adapter never uses a login that bypasses row-level security. See docs/security.md, section 2.
  */
 /** The columns every user read returns, with the names the User type uses. The SQL functions return the same columns. */

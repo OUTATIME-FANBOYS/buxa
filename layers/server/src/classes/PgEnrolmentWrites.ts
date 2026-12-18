@@ -31,10 +31,10 @@ import { lockSession, promoteWaitlist } from './PgSeats';
  * by this transaction is not waited for, so nothing deadlocks.
  */
 
-export interface LockedSession {
+interface LockedSession {
   facts: GatheredEnrolmentFacts['session'];
   capacity: number;
-  /** The class is flagged: its dates are outside its session's dates (migration 0059). Callers refuse it with classDatesRefusal. */
+  /** The class is flagged: its dates are outside its session's dates. Callers refuse it with classDatesRefusal. */
   datesOutsideSession: boolean;
 }
 
@@ -119,7 +119,7 @@ export async function hasMembershipInTx(db: Db, personId: string, classId: strin
   return rows[0].has;
 }
 
-/** Places taken: enrolled campers plus unexpired holds (migration 0025). The rule must see the holds, or it would promise a seat the trigger refuses. */
+/** Places taken: enrolled campers plus unexpired holds. The rule must see the holds, or it would promise a seat the trigger refuses. */
 export async function countTaken(db: Db, sessionId: string): Promise<number> {
   const { rows } = await db.query<{ taken: number }>(`SELECT session_seats_taken($1)::int AS taken`, [sessionId]);
 

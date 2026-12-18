@@ -59,7 +59,7 @@ export class CapacityBelowEnrolledError extends Error {
   }
 }
 
-/** The child already has an active place in this series: one active enrolment per child per series (migration 0061). */
+/** The child already has an active place in this series: one active enrolment per child per series. */
 export class AlreadyEnrolledError extends Error {
   readonly kind = 'already-enrolled';
   constructor() {
@@ -101,7 +101,7 @@ export class SessionHasClassesError extends Error {
   }
 }
 
-/** Another session in the camp already has this name, ignoring case and spaces (the unique index in migration 0052). */
+/** Another session in the camp already has this name, ignoring case and spaces (the unique index). */
 export class SessionNameTakenError extends Error {
   readonly kind = 'session-name-taken';
   constructor(readonly sessionName: string) {
@@ -216,7 +216,7 @@ export class EnrolmentRefusedError extends Error {
   }
 }
 
-export type EnrolmentRefusalError = SessionFullError | AgeOutOfRangeError | OverlapError | EnrolmentRefusedError;
+type EnrolmentRefusalError = SessionFullError | AgeOutOfRangeError | OverlapError | EnrolmentRefusedError;
 
 /** The error an adapter throws for a refused decision. */
 export function refusalError(refusal: Refusal): EnrolmentRefusalError {
@@ -282,7 +282,7 @@ export class RecurrenceRefusedError extends Error {
   }
 }
 
-export type ClassErrorKind =
+type ClassErrorKind =
   | 'already-enrolled'
   | 'occurrence-refused'
   | 'class-not-found'
@@ -318,7 +318,7 @@ export const isEnrolmentRefusal = (e: unknown): e is EnrolmentRefusalError =>
   typeof e.kind === 'string' &&
   ['session-full', 'age-out-of-range', 'overlap', 'enrolment-refused'].includes(e.kind);
 
-/** A class whose dates fall outside its session's dates is flagged: it takes no place, hold or registration until fixed (migration 0059). */
+/** A class whose dates fall outside its session's dates is flagged: it takes no place, hold or registration until fixed. */
 export class ClassDatesFlaggedError extends Error {
   readonly kind = 'class-dates-flagged';
   constructor() {

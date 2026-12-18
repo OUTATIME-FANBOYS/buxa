@@ -6,7 +6,7 @@ export const HIDDEN_TITLE = 'Task that mentions a camper';
 export const HIDDEN_DESCRIPTION = 'This task mentions a camper.';
 export const HIDDEN_SUBTASK = 'Hidden item';
 
-export interface TaskChildMentionRow {
+interface TaskChildMentionRow {
   taskId: string;
   personId: string;
   name: string;

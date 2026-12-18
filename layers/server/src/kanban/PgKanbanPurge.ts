@@ -3,10 +3,10 @@ import { withOrg } from '@buxa/db';
 import { errorName, type Logger } from '../shared/log';
 
 /** A soft-deleted task or column can be restored for this many days. The purge removes it after this. */
-export const PURGE_RETENTION_DAYS = 30;
+const PURGE_RETENTION_DAYS = 30;
 
 /** The rows one camp's purge removed, by table, and the activity lines whose text it removed (the lines are kept). */
-export interface PurgeCounts {
+interface PurgeCounts {
   tasks: number;
   subtasks: number;
   taskComments: number;
@@ -15,13 +15,13 @@ export interface PurgeCounts {
 }
 
 /** A camp to purge and an admin or owner of it. The purge runs as that member, so row-level security applies. */
-export interface PurgeCamp {
+interface PurgeCamp {
   orgId: string;
   /** NULL when the camp has no active owner or admin: such a camp cannot be purged and is skipped. */
   userId: string | null;
 }
 
-export interface PurgeRunTotals {
+interface PurgeRunTotals {
   camps: number;
   skipped: number;
   failed: number;

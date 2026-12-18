@@ -28,7 +28,7 @@ export interface InviteEmailSender {
   send(email: InviteEmail): Promise<EmailSendResult>;
 }
 
-export interface InviteEmailEnv {
+interface InviteEmailEnv {
   RESEND_API_KEY?: string;
   RESEND_EMAIL_DOMAIN?: string;
   NODE_ENV?: string;

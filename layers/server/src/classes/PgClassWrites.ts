@@ -164,7 +164,7 @@ export async function updateSessionRow(
 }
 
 /**
- * Deletes a session through buxa_delete_session_v2 (migration 0035). The database refuses a session that holds classes; the app
+ * Deletes a session through buxa_delete_session_v2. The database refuses a session that holds classes; the app
  * checks classes:manage with authorize() before it calls this. Audits `session.delete`.
  */
 export async function deleteSessionRow(db: Db, actor: Actor, sessionId: string, name: string): Promise<void> {
@@ -173,7 +173,7 @@ export async function deleteSessionRow(db: Db, actor: Actor, sessionId: string, 
 }
 
 /**
- * Deletes a session's classes (rows of `sessions`) and then the session, through buxa_delete_session_with_classes_v1 (migration 0052).
+ * Deletes a session's classes (rows of `sessions`) and then the session, through buxa_delete_session_with_classes_v1.
  * The function refuses a session whose classes hold enrolments, holds, registrations, check-ins or season passes, and deletes nothing
  * then. Audits `class.delete` for each class and `session.delete` for the session, in the same transaction.
  */
@@ -257,7 +257,7 @@ export async function publishSessionRow(db: Db, actor: Actor, sessionId: string)
   if (rows[0].status === 'archived') {
     throw new SessionNotDraftError('archived');
   }
-  // A session with a flagged class cannot go live until its dates are fixed (migration 0059).
+  // A session with a flagged class cannot go live until its dates are fixed.
   const flagged = await flaggedClassNames(db, actor.orgId, sessionId);
   if (flagged.length > 0) {
     throw new SessionPublishBlockedError(flagged);
@@ -267,7 +267,7 @@ export async function publishSessionRow(db: Db, actor: Actor, sessionId: string)
 }
 
 /**
- * Deletes a draft session with everything under it through buxa_delete_draft_session_v1 (migration 0053): its classes, and through
+ * Deletes a draft session with everything under it through buxa_delete_draft_session_v1: its classes, and through
  * the cascade its groups, rooms, assignments, instructor links and form links. The database refuses a session that is not a draft.
  * Audits `class.delete` for each class and `session.delete` with the counts, in the same transaction. The audit holds names and
  * counts of the session's own setup, no personal data.
@@ -410,7 +410,7 @@ export async function setOccurrenceStatusRow(
 
 /**
  * Inserts a class under a session and links its instructors. The name and ages are given here; the session's date range is
- * widened by the database trigger (migration 0022) so it covers the class. The session must exist in the camp.
+ * widened by the database trigger so it covers the class. The session must exist in the camp.
  */
 export async function insertClass(
   db: Db,
@@ -419,7 +419,7 @@ export async function insertClass(
   input: ClassRecord,
   seriesId: string | null = null,
 ): Promise<string> {
-  // A day written with no series (seriesId null) gets its own one-day series from the trigger (migration 0060); a series write passes it.
+  // A day written with no series (seriesId null) gets its own one-day series from the trigger; a series write passes it.
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, class_id)
      SELECT $1, p.id, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10::uuid
@@ -462,7 +462,7 @@ export async function insertClass(
 }
 
 /**
- * Updates a class's own fields and replaces its instructors. The camp-size floor is a trigger (migration 0008) and the function
+ * Updates a class's own fields and replaces its instructors. The camp-size floor is a trigger and the function
  * that replaces instructors is in migration 0022. Throws ClassNotFoundError when the class is not in the camp.
  */
 export async function updateClassRow(db: Db, actor: Actor, classId: string, input: ClassRecord): Promise<void> {
@@ -475,7 +475,7 @@ export async function updateClassRow(db: Db, actor: Actor, classId: string, inpu
     throw new ClassNotFoundError();
   }
   // The service refuses a class outside its session's dates before this runs, so a saved class is inside them and its flag is cleared
-  // here, in the same statement (migration 0059).
+  // here, in the same statement.
   await db.query(
     `UPDATE class_meetings
         SET name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
@@ -504,7 +504,7 @@ export async function updateClassRow(db: Db, actor: Actor, classId: string, inpu
   });
 }
 
-/** Deletes a class through buxa_delete_class (migration 0022), which refuses a class with enrolments. Audits `class.delete`. */
+/** Deletes a class through buxa_delete_class, which refuses a class with enrolments. Audits `class.delete`. */
 export async function deleteClassRow(db: Db, actor: Actor, classId: string, name: string): Promise<void> {
   await db.query('SELECT buxa_delete_class_v2($1, $2)', [actor.orgId, classId]);
   await recordAudit(db, { actor, action: 'class.delete', entity: 'class', entityId: classId, data: { name } });

@@ -112,7 +112,7 @@ export async function placeHoldInTransaction(db: Db, actor: Actor, request: Plac
   if (acceptance !== null && acceptance.status !== 'live') {
     throw new SessionNotLiveError(acceptance.status);
   }
-  // A flagged class (its dates are outside its session's) takes no hold until its dates are fixed (migration 0059).
+  // A flagged class (its dates are outside its session's) takes no hold until its dates are fixed.
   if (acceptance !== null && classDatesRefusal(acceptance.datesOutsideSession) !== null) {
     throw new ClassDatesFlaggedError();
   }

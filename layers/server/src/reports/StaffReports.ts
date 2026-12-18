@@ -58,7 +58,7 @@ export interface ReportResult<Row> {
   csv: string;
 }
 
-export interface StaffReportsDeps {
+interface StaffReportsDeps {
   classes: Pick<ClassService, 'listSessions' | 'listClasses'>;
   attendance: Pick<AttendanceService, 'log'>;
   /** The camp's IANA zone, for the camp-local day of each visit. */

@@ -113,7 +113,7 @@ export class KanbanValidationError extends Error {
 }
 
 /** True when the error carries this marker. Markers, not instanceof, so a module loaded twice still recognises its errors. */
-export function isKanbanError(error: unknown, kind: string): boolean {
+function isKanbanError(error: unknown, kind: string): boolean {
   return typeof error === 'object' && error !== null && 'kind' in error && error.kind === kind;
 }
 
