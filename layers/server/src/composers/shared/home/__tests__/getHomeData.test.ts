@@ -519,15 +519,17 @@ describe('getHomeData admin needs attention, session health and tasks', () => {
     ]);
     h.groups = { groups: [{ id: 'g1' }], assignments: [], campers: [{ id: 'p1', fittingGroupIds: ['g1'] }] };
     const data = await getHomeData(session);
-    expect((data as { sessionHealth: unknown }).sessionHealth).toEqual({
-      sessionId: 's1',
-      name: 'Summer',
-      href: '/camp/sessions/s1',
-      places: 50,
-      filled: 38,
-      waitlisted: 5,
-      unplaced: 1,
-    });
+    expect((data as { sessionHealth: unknown }).sessionHealth).toEqual([
+      {
+        sessionId: 's1',
+        name: 'Summer',
+        href: '/camp/sessions/s1',
+        places: 50,
+        filled: 38,
+        waitlisted: 5,
+        unplaced: 1,
+      },
+    ]);
   });
 
   it('staff on site counts staff roles only, against the staff the camp has', async () => {
@@ -559,7 +561,7 @@ describe('getHomeData admin needs attention, session health and tasks', () => {
     expect(data).toMatchObject({
       kind: 'admin',
       classesRunning: null,
-      sessionHealth: null,
+      sessionHealth: [],
       upcomingClasses: null,
       attention: { total: 1, items: [{ kind: 'task' }] },
       tasks: { open: 1, toDo: 1, inProgress: 0 },

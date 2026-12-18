@@ -96,6 +96,10 @@
   --hue-yellow: #a16207;
   --hue-yellow-ink: #713f12;
   --hue-yellow-soft: color-mix(in srgb, var(--hue-yellow) 18%, transparent);
+  /* Warning amber: a warm amber, not the lemon yellow above. The warn tone and the warning tags use it. */
+  --hue-amber: #b45309;
+  --hue-amber-ink: #92400e;
+  --hue-amber-soft: color-mix(in srgb, var(--hue-amber) 18%, transparent);
   --hue-lime: #4d7c0f;
   --hue-lime-ink: #365314;
   --hue-lime-soft: color-mix(in srgb, var(--hue-lime) 18%, transparent);
@@ -190,10 +194,10 @@
   --ok-soft: #12342a;
   --ok-ink: #6fe0ae;
   --f-ok: #22ae80;
-  --warn: #f2b045;
-  --warn-soft: #3a2c12;
-  --warn-ink: #f7c570;
-  --f-warn: #bd8a10;
+  --warn: #ff9f1a;
+  --warn-soft: #3d2a0c;
+  --warn-ink: #ffc766;
+  --f-warn: #f5a00b;
   --crit: #ff8a8b;
   --crit-soft: #3d2227;
   --crit-ink: #ffb3b4;
@@ -252,6 +256,9 @@
   --hue-yellow: #fde047;
   --hue-yellow-ink: #fef08a;
   --hue-yellow-soft: color-mix(in srgb, var(--hue-yellow) 16%, transparent);
+  --hue-amber: #ff9f1a;
+  --hue-amber-ink: #ffc766;
+  --hue-amber-soft: color-mix(in srgb, var(--hue-amber) 16%, transparent);
   --hue-lime: #bef264;
   --hue-lime-ink: #d9f99d;
   --hue-lime-soft: color-mix(in srgb, var(--hue-lime) 16%, transparent);
@@ -311,10 +318,10 @@
   --tone-f: var(--hue-green);
 }
 .tone-warn {
-  --tone: var(--hue-orange);
-  --tone-soft: var(--hue-orange-soft);
-  --tone-ink: var(--hue-orange-ink);
-  --tone-f: var(--hue-orange);
+  --tone: var(--hue-amber);
+  --tone-soft: var(--hue-amber-soft);
+  --tone-ink: var(--hue-amber-ink);
+  --tone-f: var(--hue-amber);
 }
 .tone-crit {
   --tone: var(--hue-red);

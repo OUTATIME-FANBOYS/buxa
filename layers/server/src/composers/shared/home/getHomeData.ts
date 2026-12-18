@@ -529,29 +529,30 @@ function daysBetween(from: LocalDate, to: LocalDate): number {
   return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
 }
 
-/** The health of the first live session, or null when there is none. Its figures come from the same series as its classes page. */
+/** The health of each live session, in start order. Empty when there are none or their classes cannot be read. Each figure comes from the same series as its session's classes page. */
 function sessionHealthFor(
   sessions: readonly Session[] | null,
   classes: Map<string, Class[]> | null,
   groups: Map<string, SessionGroupsData>,
-): SessionHealth | null {
-  const session = sessions?.[0];
-  if (!session || !classes) {
-    return null;
+): SessionHealth[] {
+  if (!sessions || !classes) {
+    return [];
   }
-  const totals = seriesTotals(classes.get(session.id) ?? []);
-  const placed = groups.get(session.id);
-  const unplaced = placed ? unplacedCampers(placed).length : null;
 
-  return {
-    sessionId: session.id,
-    name: session.name,
-    href: sessionPath(session.id),
-    places: totals.places,
-    filled: totals.filled,
-    waitlisted: totals.waitlisted,
-    unplaced,
-  };
+  return sessions.map(session => {
+    const totals = seriesTotals(classes.get(session.id) ?? []);
+    const placed = groups.get(session.id);
+
+    return {
+      sessionId: session.id,
+      name: session.name,
+      href: sessionPath(session.id),
+      places: totals.places,
+      filled: totals.filled,
+      waitlisted: totals.waitlisted,
+      unplaced: placed ? unplacedCampers(placed).length : null,
+    };
+  });
 }
 
 /** The campers with no camper place in this session's groups (the same pool the placement page lists). */

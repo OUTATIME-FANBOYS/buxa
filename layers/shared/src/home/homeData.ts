@@ -82,7 +82,7 @@ export interface NeedsAttention {
   items: AttentionItem[];
 }
 
-/** The session the admin home reads for session health: the first live session that has not ended. */
+/** The health of one live session that has not ended. The admin home lists one per live session. */
 export interface SessionHealth {
   sessionId: string;
   name: string;
@@ -131,8 +131,8 @@ export interface AdminHome {
   classesRunning: number | null;
   /** Null when the viewer may not read attendance or people. */
   staffOnSite: StaffOnSite | null;
-  /** Null when the viewer has no live session to show. */
-  sessionHealth: SessionHealth | null;
+  /** One entry per live session that has not ended, in start order. Empty when there is none. */
+  sessionHealth: SessionHealth[];
   /** Null when the viewer may not read classes. Empty when there are none. */
   upcomingClasses: AdminClass[] | null;
   /** Null when the viewer may not read attendance. */

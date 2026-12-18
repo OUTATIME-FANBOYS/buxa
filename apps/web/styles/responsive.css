@@ -4,6 +4,9 @@
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
+  .home-sessions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .grid-3 {
     grid-template-columns: 1fr 1fr;
   }
@@ -209,6 +212,9 @@
 }
 /* Phone: a stat's line drops below its number, and the chart cards' headers wrap. */
 @media (max-width: 560px) {
+  .home-sessions {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .stat.has-spark {
     grid-template-columns: 1fr;
   }

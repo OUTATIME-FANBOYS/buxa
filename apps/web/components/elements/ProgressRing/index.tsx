@@ -28,7 +28,7 @@ export function ProgressRing({
   stroke?: number;
   tone?: ProgressRingTone;
   summary?: string;
-  /** A small ring, such as one beside a stat number: the centre value uses the body size, so it fits inside the track. */
+  /** A small ring, such as one beside a stat number: the centre value uses the small size, so it fits inside the track. */
   compact?: boolean;
   /** Set false to leave the centre empty, for a small ring whose card already states the figure. */
   showValue?: boolean;
@@ -61,7 +61,7 @@ export function ProgressRing({
         </svg>
         {showValue && (
           <span
-            className={`buxa:absolute buxa:inset-0 buxa:grid buxa:place-content-center buxa:font-semibold buxa:tabular-nums buxa:text-[var(--text)] ${compact ? 'buxa:text-[length:var(--fs-b)]' : 'buxa:text-[length:var(--fs-h)]'}`}
+            className={`buxa:absolute buxa:inset-0 buxa:grid buxa:place-content-center buxa:font-semibold buxa:tabular-nums buxa:text-[var(--text)] ${compact ? 'buxa:text-[length:var(--fs-s)]' : 'buxa:text-[length:var(--fs-h)]'}`}
           >
             {percent}%
           </span>
