@@ -4,7 +4,7 @@ import { createSeatHoldService } from '../SeatHoldService';
 import type { PlaceHoldRequest, SeatHold, SeatHoldRepository } from '../SeatHoldRepository';
 
 const ORG = '22222222-2222-4222-8222-222222222222';
-/** `teacher` is a viewer whose person is an instructor (migration 0069): the instructor view. */
+/** `teacher` is a viewer whose person is an instructor: the instructor view. */
 const as = (role: Actor['role'] | 'teacher'): Actor =>
   role === 'teacher'
     ? { userId: '11111111-1111-4111-8111-111111111111', orgId: ORG, role: 'viewer', instructor: true }

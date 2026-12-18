@@ -85,7 +85,7 @@ export async function currentWaiver(pool: Pool, userId: string, orgId: string): 
 /**
  * Signs the current version for a camper. The signer must be the guardian linked to this login, and the camper a child that guardian
  * guards (or the signer's own person, for an adult). The database checks both and records the version, the time and the signer's name
- * (migration 0032, buxa_sign_waiver_v1). A later version does not change this signature.
+ * (buxa_sign_waiver_v1). A later version does not change this signature.
  */
 export async function signCurrentWaiver(
   pool: Pool,

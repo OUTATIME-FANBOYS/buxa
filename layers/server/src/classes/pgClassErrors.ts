@@ -13,8 +13,8 @@ import {
 } from './errors';
 
 /*
- * Driver errors never leave the adapter. The capacity trigger in migration 0008 raises a named check violation when a
- * session is full, and migration 0022 names the errors of a class write. These are the database errors that mean a business
+ * Driver errors never leave the adapter. The capacity trigger raises a named check violation when a
+ * session is full, and the class write functions name their errors. These are the database errors that mean a business
  * refusal, so they are the ones translated here.
  */
 
@@ -22,14 +22,14 @@ const CHECK_VIOLATION = '23514';
 const FOREIGN_KEY_VIOLATION = '23503';
 const UNIQUE_VIOLATION = '23505';
 const EXCLUSION_VIOLATION = '23P01';
-/** The exclusion constraint of migration 0066: two active days overlap in one location. Reached only by a race the lock did not cover. */
+/** The exclusion constraint: two active days overlap in one location. Reached only by a race the lock did not cover. */
 const LOCATION_CONSTRAINT = 'class_meetings_location_overlap';
 const LOCATION_RACE_MESSAGE =
   'Two classes in the same location cannot overlap. Choose other times, days or a location; nothing was saved.';
 const SESSION_NAME_CONSTRAINT = 'sessions_org_name_normal_key';
 export const CAPACITY_CONSTRAINT = 'enrolments_capacity';
 /**
- * The camp-size floor triggers. Migration 0019 renamed the triggers, but the functions still raise these names: a series' class
+ * The camp-size floor triggers. The triggers were renamed, but the functions still raise these names: a series' class
  * rows (`classes`) raise the first, and the session meetings raise the second. Both mean the same refusal.
  */
 const CAPACITY_FLOOR_CONSTRAINTS = ['class_series_capacity_floor', 'sessions_capacity_floor'] as const;

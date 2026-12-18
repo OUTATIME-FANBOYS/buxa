@@ -61,7 +61,7 @@ export async function removeFormFileInTx(db: Db, actor: Actor, formId: string, f
 }
 
 /**
- * A form attachment for a session. The file's form must cover the session in its published version (migration 0071: a family
+ * A form attachment for a session. The file's form must cover the session in its published version (a family
  * registers on that version, so a session only in the draft gives no file). A file of another form, or a session the published
  * version does not cover, reads as no row.
  */

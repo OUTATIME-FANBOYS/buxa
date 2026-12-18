@@ -47,7 +47,7 @@ const scheduleOf = (partial: Partial<SeriesSchedule> & Pick<SeriesSchedule, 'wee
 });
 
 // An edit of a series' days removes an active day only while no one has a place on the series. The removal runs through
-// buxa_delete_occurrences_v1 (migration 0066), which refuses it with the class-has-enrolments error; added days are written with the
+// buxa_delete_occurrences_v1, which refuses it with the class-has-enrolments error; added days are written with the
 // saved fields. These need a real Postgres (DATABASE_URL).
 describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
   const pool = new pg.Pool({ connectionString: url });

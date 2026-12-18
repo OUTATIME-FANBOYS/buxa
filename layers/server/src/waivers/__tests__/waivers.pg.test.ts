@@ -6,13 +6,13 @@ import { editWaiverVersion, WaiverImmutableError } from '@buxa/domain';
 import { currentWaiver, publishWaiverVersion, signCurrentWaiver, WaiverForbiddenError } from '../waivers';
 
 /*
- * Waivers against a real database (migration 0032): publishing, signing, and the immutability the database enforces. Runs as the
+ * Waivers against a real database: publishing, signing, and the immutability the database enforces. Runs as the
  * restricted app role through the service, so row-level security applies. Skipped without DATABASE_URL.
  */
 
 const url = process.env.DATABASE_URL;
 
-describe.skipIf(!url)('waivers: versioned, signed, immutable (migration 0032)', () => {
+describe.skipIf(!url)('waivers: versioned, signed, immutable', () => {
   const pool = new pg.Pool({ connectionString: url });
   const tag = randomBytes(5).toString('hex');
   let camp = '';

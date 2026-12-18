@@ -89,7 +89,7 @@ interface StoredOrg {
 export class InMemoryStore implements UserRepository, OrgRepository {
   readonly users = new Map<string, User & { authId: string }>();
   readonly orgs = new Map<string, StoredOrg>();
-  /** `expiresAt` is the team access end (migration 0043); absent or null means no expiry. */
+  /** `expiresAt` is the team access end; absent or null means no expiry. */
   readonly members: { orgId: string; userId: string; role: Role; expiresAt?: string | null }[] = [];
   /** Public so a test can read the people and badges a camp holds (the fake of the Postgres tables). */
   readonly database = new InMemoryDatabase();
@@ -374,7 +374,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve();
   }
 
-  /** The same rule as the database (migration 0043): the owner rule and the self rule are checked by the service, as for a role. */
+  /** The same rule as the database: the owner rule and the self rule are checked by the service, as for a role. */
   setMemberExpiry(actor: Actor, userId: string, expiresAt: string | null): Promise<void> {
     const member = this.members.find(m => m.orgId === actor.orgId && m.userId === userId);
     if (!member) {
@@ -463,7 +463,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
 }
 
 /**
- * Seat holds need the database (their capacity rule is in migration 0023), so the in-memory store has none. Holds are tested
+ * Seat holds need the database (their capacity rule is), so the in-memory store has none. Holds are tested
  * against Postgres in holds/__tests__; a test that reaches this stub fails loudly.
  */
 /** The camper people a registration's answers name: active, with the camper role, same name and birth date (see camperIdsInTx). */
@@ -488,7 +488,7 @@ export function camperIdsFor(
     .map(p => p.id);
 }
 
-/** Project summaries are stored under the board's own visibility in Postgres (migration 0026); the in-memory store has none. */
+/** Project summaries are stored under the board's own visibility in Postgres; the in-memory store has none. */
 const unavailableProjectSummaries: ProjectSummaryRepository = {
   readInput: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
   isVisible: () => Promise.reject(new Error('Project summaries are only available on Postgres')),

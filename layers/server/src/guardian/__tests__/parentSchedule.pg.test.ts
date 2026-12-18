@@ -12,7 +12,7 @@ import { childSchedule } from '../guardianPortal';
 
 const url = process.env.DATABASE_URL;
 
-describe.skipIf(!url)('guardian schedule: enrolled class meetings (migration 0023)', () => {
+describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
   const pool = new pg.Pool({ connectionString: url });
   const tag = randomBytes(5).toString('hex');
   let camp = '';

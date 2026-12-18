@@ -9,7 +9,7 @@ import { hashCalendarToken } from './calendarToken';
 
 const url = process.env.DATABASE_URL;
 
-// A teacher's own calendar link (migration 0033): it must show only the classes assigned to that teacher, in that camp.
+// A teacher's own calendar link: it must show only the classes assigned to that teacher, in that camp.
 describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
   const pool = new pg.Pool({ connectionString: url });
   beforeAll(async () => {
@@ -146,7 +146,7 @@ describe.skipIf(!url)('teacher calendar feed on Postgres', () => {
   });
 
   it('a person who stops being a teacher loses the link at once', async () => {
-    // A teacher is a viewer whose person holds the instructor role (migration 0069), so stopping is losing that role.
+    // A teacher is a viewer whose person holds the instructor role, so stopping is losing that role.
     await pool.query(
       `DELETE FROM person_roles WHERE org_id = $1 AND role = 'instructor'
          AND person_id IN (SELECT id FROM people WHERE org_id = $1 AND user_id = $2)`,

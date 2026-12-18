@@ -7,7 +7,7 @@ import { PgPeopleRepository } from './PgPeopleRepository';
 
 const url = process.env.DATABASE_URL;
 
-// buxa_delete_person (migration 0040) runs as the owner. Only the camp owner may delete, the person's memberships and credentials
+// buxa_delete_person runs as the owner. Only the camp owner may delete, the person's memberships and credentials
 // go with the person through the foreign-key cascades, and the deletion is audited. Runs only with DATABASE_URL (test:db).
 describe.skipIf(!url)('PgPeopleRepository.erase', () => {
   const pool = new pg.Pool({ connectionString: url });

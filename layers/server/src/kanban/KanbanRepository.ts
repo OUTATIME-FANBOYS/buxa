@@ -38,7 +38,7 @@ export type { ActivityItem, Board, Column, Comment, ProjectMember, Subtask, Task
 export interface KanbanRepository {
   /**
    * The boards the user can see, oldest first, each with its live columns in order. A board is visible to an admin, and otherwise to
-   * anyone who is one of its members, owners included (see can_see_project in migration 0007 and libs/domain/src/projects).
+   * anyone who is one of its members, owners included (see can_see_project and libs/domain/src/projects).
    */
   listBoards(userId: string, orgId: string): Promise<Board[]>;
   /** Every camp member, by name, for the assignee and member pickers. Any camp member may read it (tasks:read). */

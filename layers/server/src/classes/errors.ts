@@ -92,7 +92,7 @@ export class SeriesDaysInUseError extends Error {
 export const SESSION_HAS_CLASSES_MESSAGE =
   'This session has classes, so it cannot be deleted. Archive it, or delete its classes and the session.';
 
-/** A session (the parent) that still holds classes cannot be deleted. Migration 0035 refuses it at the database too. */
+/** A session (the parent) that still holds classes cannot be deleted. The database refuses it too. */
 export class SessionHasClassesError extends Error {
   readonly kind = 'session-has-classes';
   constructor() {

@@ -64,7 +64,7 @@ export async function createRegistrationFixture(
       [orgId, `Session ${tag}`],
     );
     const sessionId = parent.rows[0].id;
-    // Two classes in one location may not overlap in time (migration 0067), so SWIMMING, which overlaps ARCHERY for the child
+    // Two classes in one location may not overlap in time, so SWIMMING, which overlaps ARCHERY for the child
     // tests, is in its own location.
     const classRow = async (
       name: string,

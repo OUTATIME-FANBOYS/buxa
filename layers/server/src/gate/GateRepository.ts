@@ -54,7 +54,7 @@ export interface SealedLink {
 }
 
 /**
- * Storage for check-in with a family's email. The Postgres adapter calls the definer functions of migration 0068 (the gate has no
+ * Storage for check-in with a family's email. The Postgres adapter calls the definer functions (the gate has no
  * signed-in user, so the database itself checks each step); the in-memory adapter follows the same rules for tests. Each method that
  * writes also writes its audit row in the same transaction.
  */

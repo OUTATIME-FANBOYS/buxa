@@ -166,7 +166,7 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
 
 /**
  * The board's change marker, in one query. The board row carries it: a revision that goes up on every write to the board or anything on
- * it (migration 0014 keeps it with triggers), and the time of the last write. A board not visible to the reader has no row here, so it
+ * it (triggers keep it), and the time of the last write. A board not visible to the reader has no row here, so it
  * reads as no changes.
  */
 export async function readBoardChanges(db: PoolClient, boardId: string): Promise<BoardChanges> {

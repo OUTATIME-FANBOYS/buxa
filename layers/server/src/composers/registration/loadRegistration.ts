@@ -66,7 +66,7 @@ export function loadRegisterPage(actor: Actor, formId: string): Promise<Loaded<R
     const sessions = [];
     for (const session of published?.sessions ?? []) {
       // Only a live session is offered for registration. A draft is not open yet, and an archived one is closed (its classes and
-      // history stay; see migrations 0052 and 0053).
+      // history stay).
       const found = await runtime.services.classes.getSession(actor, session.id);
       if (found.ok && found.value.status !== 'live') {
         continue;

@@ -10,7 +10,7 @@ const CAMP = new Map([[ORG, 'Camp Pine']]);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const START = new Date('2027-07-01T09:00:00Z');
 
-/** `teacher` is a viewer whose person is an instructor (migration 0069): the instructor view. */
+/** `teacher` is a viewer whose person is an instructor: the instructor view. */
 const actor = (role: Role | 'teacher', userId = `user-${role}`): Actor =>
   role === 'teacher' ? { userId, orgId: ORG, role: 'viewer', instructor: true } : { userId, orgId: ORG, role };
 const ann = { userId: 'user-ann', email: 'ann@example.test' };

@@ -35,7 +35,7 @@ interface StoredInvite {
 }
 
 /**
- * Test double for the project invite repository. It applies the same rules as migration 0019: the invite's camp must match the
+ * Test double for the project invite repository. It applies the same rules as the database: the invite's camp must match the
  * session's camp when the session has one, the signed-in email must match, the invite must be pending, and the person must be unlinked
  * or linked to this login. Nothing here touches a database. Methods return resolved or rejected promises, as the other test doubles do.
  */

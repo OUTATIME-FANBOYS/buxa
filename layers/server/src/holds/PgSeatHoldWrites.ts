@@ -16,7 +16,7 @@ import {
 import type { ActiveHold, PlaceHoldRequest, SeatHold } from './SeatHoldRepository';
 
 /*
- * Seat holds, written inside the caller's transaction (withOrg). Capacity itself is enforced by the trigger in migration 0025,
+ * Seat holds, written inside the caller's transaction (withOrg). Capacity itself is enforced by the trigger,
  * under the session lock; this file takes the same lock first, frees expired holds, and then writes.
  */
 

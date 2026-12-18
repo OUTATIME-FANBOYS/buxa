@@ -19,7 +19,7 @@ import { documentRowsFor } from './documentRows';
  *
  * A form is read in two halves: the draft (name, season, sessions and questions as staff last saved them) and the published version
  * (what families register on, from registration_form_versions). The published session set comes from
- * buxa_form_published_session_ids, which falls back to the live rows for a version published before migration 0071.
+ * buxa_form_published_session_ids, which falls back to the live rows for a version published before its sessions were recorded.
  */
 
 /** The form row with its draft, its published version and its counts, as the list and the detail screens need it. */

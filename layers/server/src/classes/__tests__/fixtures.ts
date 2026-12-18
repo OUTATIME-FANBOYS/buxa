@@ -13,7 +13,7 @@ export const CAMPER_ADA = '00000000-0000-4000-8000-0000000000a1';
 export const CAMPER_BEN = '00000000-0000-4000-8000-0000000000b2';
 export const CAMPER_CY = '00000000-0000-4000-8000-0000000000c3';
 
-/** An actor for a test role. `teacher` is an instructor in the instructor view: viewer access with the instructor flag (migration 0069). */
+/** An actor for a test role. `teacher` is an instructor in the instructor view: viewer access with the instructor flag. */
 export const as = (role: Role | 'teacher', orgId = ORG, userId = `user-${role}`): Actor =>
   role === 'teacher' ? { userId, orgId, role: 'viewer', instructor: true } : { userId, orgId, role };
 
@@ -83,7 +83,7 @@ export async function classWithSession(
   cls: Omit<ClassInput, 'startsAt' | 'endsAt'> = robotics,
   times: { startsAt: string; endsAt: string; location?: string; instructorIds?: string[] } = monday9to12,
 ) {
-  // A test may make several of these in one camp, and session names are unique in a camp (migration 0052), so each is numbered.
+  // A test may make several of these in one camp, and session names are unique in a camp, so each is numbered.
   classWithSessionCount += 1;
   const session = await service.createSession(as('admin'), {
     ...JULY_SESSION,

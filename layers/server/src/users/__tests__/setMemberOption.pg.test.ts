@@ -46,7 +46,7 @@ describe.skipIf(!url)('PgUserRepository.setMemberOption audit', () => {
       teacherId,
       staffId,
     ]);
-    // The instructor: a person linked to the login, holding the instructor role (migration 0069).
+    // The instructor: a person linked to the login, holding the instructor role.
     const person = await pool.query<{ id: string }>(
       `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Tess', 'Teacher', $2, '1985-06-15', '+1 555 0100') RETURNING id`,
       [campId, teacherId],

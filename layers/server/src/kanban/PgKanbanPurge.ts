@@ -42,7 +42,7 @@ const NO_COUNTS: PurgeCounts = {
 
 /**
  * The camps that have a deleted task or column past the retention, with one active owner or admin of each. It reads ids only (no
- * titles, no contents). Migration 0008 defines the function: it is a definer, because a camp cannot be listed under row-level
+ * titles, no contents). The function is a definer, because a camp cannot be listed under row-level
  * security with no user in context, and it is granted to the request role only.
  */
 export async function listCampsToPurge(pool: Pool, retentionDays = PURGE_RETENTION_DAYS): Promise<PurgeCamp[]> {

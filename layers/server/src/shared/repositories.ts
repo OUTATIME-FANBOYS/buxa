@@ -66,7 +66,7 @@ export interface Repositories {
   kanban: KanbanRepository;
   /** The camp assistant: its drafts, the camp's kill switch and its audit rows. Postgres in production; in-memory for tests. */
   assistant: { drafts: DraftStore; killSwitch: KillSwitchStore; audit: AssistantAudit };
-  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own, in migration 0026. */
+  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own. */
   projectSummaries: ProjectSummaryRepository;
 }
 

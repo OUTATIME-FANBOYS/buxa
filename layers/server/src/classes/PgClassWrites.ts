@@ -19,7 +19,7 @@ import { sameSessionDetails, sessionEditAudit, type SessionDetails } from './ses
 
 /*
  * Writes for sessions (the parent rows) and classes (the time-range rows). Each write audits itself in the same transaction.
- * Table names follow migration 0022: a session is a row of `classes`, a class is a row of `sessions`.
+ * Table names are historical: a session is a row of `classes`, a class is a row of `sessions`.
  */
 
 /** Inserts a session (a date range that holds classes) and audits it. Returns its id. */
@@ -463,7 +463,7 @@ export async function insertClass(
 
 /**
  * Updates a class's own fields and replaces its instructors. The camp-size floor is a trigger and the function
- * that replaces instructors is in migration 0022. Throws ClassNotFoundError when the class is not in the camp.
+ * that replaces instructors is. Throws ClassNotFoundError when the class is not in the camp.
  */
 export async function updateClassRow(db: Db, actor: Actor, classId: string, input: ClassRecord): Promise<void> {
   // The row is locked first, and a class outside the camp is refused before anything is written.

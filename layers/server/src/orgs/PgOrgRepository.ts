@@ -84,7 +84,7 @@ export class PgOrgRepository implements OrgRepository {
 
   /**
    * Reads the zone it replaces and writes the new one in the same transaction, so the audit row holds both. The row policy lets
-   * only an admin or the owner update the camp; the grant lets the request role change `timezone` (0021).
+   * only an admin or the owner update the camp; the grant lets the request role change `timezone`.
    */
   setTimeZone(actor: Actor, timezone: string): Promise<void> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
@@ -117,7 +117,7 @@ export class PgOrgRepository implements OrgRepository {
 
   /**
    * The camp's seat hold length. The database checks the range and the row policy lets only an admin or the
-   * owner update it (0036). A refused update changes no row, so it is reported as the camp not being visible to the caller.
+   * owner update it. A refused update changes no row, so it is reported as the camp not being visible to the caller.
    */
   async setHoldMinutes(actor: Actor, minutes: number | null): Promise<void> {
     try {
@@ -249,7 +249,7 @@ export class PgOrgRepository implements OrgRepository {
   }
 }
 
-/** Maps the errors the 0013 functions raise to the ones the service and the client understand. Anything else is rethrown. */
+/** Maps the errors the membership functions raise to the ones the service and the client understand. Anything else is rethrown. */
 function mapCampFunctionError(error: unknown): unknown {
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
   const message = errorMessage(error);

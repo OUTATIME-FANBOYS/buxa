@@ -23,7 +23,7 @@ const standard = {
 };
 
 /*
- * Deleting a registration form in Postgres (migration 0070): the service and the database both refuse a form that a registration
+ * Deleting a registration form in Postgres: the service and the database both refuse a form that a registration
  * names; a form with none is deleted with its versions and covered sessions (by the existing cascades), and the delete is audited in
  * the same transaction with no personal data. Needs DATABASE_URL.
  */

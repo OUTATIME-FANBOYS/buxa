@@ -39,7 +39,7 @@ const toRecord = (row: InviteRow): ProjectInviteRecord => ({
   cancelledAt: row.cancelled_at ? toIso(row.cancelled_at) : null,
 });
 
-/** The constraint tags migration 0019 raises, mapped to the refusal they mean. */
+/** The constraint tags the database raises, mapped to the refusal they mean. */
 const REFUSALS = new Map<string, ProjectInviteRefusalReason>([
   ['invite_unusable', 'unusable'],
   ['invite_wrong_camp', 'wrong_camp'],
