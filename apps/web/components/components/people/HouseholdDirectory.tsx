@@ -2,7 +2,7 @@ import type { Household } from '@buxa/contracts';
 import { householdPath, ROUTES } from '@/config/routes';
 import { Pill } from '@/components/elements';
 import { HiddenField, SearchField, Button } from '@/components/atoms';
-import { householdRoleLabel } from './householdRoles';
+import { householdRoleLabel, householdRoleTone } from './householdRoles';
 
 const countLine = (n: number) => (n === 1 ? '1 household' : `${n} households`);
 
@@ -55,7 +55,9 @@ export function HouseholdDirectory({ households, query }: { households: readonly
                     {household.members.map(member => (
                       <li key={member.personId} className="people-member">
                         <span className="people-member-main">{`${member.givenName} ${member.familyName}`}</span>
-                        <Pill tone="neutral">{householdRoleLabel(member)}</Pill>
+                        <Pill tone={householdRoleTone(member)} dot={false}>
+                          {householdRoleLabel(member)}
+                        </Pill>
                       </li>
                     ))}
                   </ul>

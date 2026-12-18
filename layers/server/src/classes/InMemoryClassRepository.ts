@@ -154,6 +154,8 @@ export class InMemoryClassRepository implements ClassRepository {
   private readonly sessions = new Map<string, StoredSession>();
   private readonly classes = new Map<string, StoredClass>();
   private readonly enrolments = new Map<string, StoredEnrolment>();
+  /** Session memberships as memberships rows: `${orgId}|${personId}|${sessionId}` for each live one (revoked ones are removed). */
+  private readonly sessionMemberships = new Set<string>();
   private readonly campers = new Map<string, StoredCamper>();
   /** Person id to the name of the household the person belongs to (Postgres: household_members). */
   private readonly householdOf = new Map<string, string>();
@@ -179,6 +181,23 @@ export class InMemoryClassRepository implements ClassRepository {
   /** Test setup: the person is the login's roster person (as the invite accept links them). A teacher sees the classes it instructs. */
   linkPersonToLogin(personId: string, userId: string): void {
     this.loginOf.set(personId, userId);
+  }
+
+  /** Test setup: a live membership for the person in the session (the parent session, as memberships.session_id holds it). */
+  seedSessionMembership(orgId: string, personId: string, sessionId: string): void {
+    this.sessionMemberships.add(`${orgId}|${personId}|${sessionId}`);
+  }
+
+  /**
+   * Test setup: the person bought the session that this class belongs to, so the membership rule lets them enrol in it. The class
+   * must already exist; the membership is for its parent session, as the purchase makes it.
+   */
+  seedMembershipInClass(personId: string, classId: string): void {
+    const cls = this.classes.get(classId);
+    if (!cls) {
+      throw new Error(`seedMembershipInClass: no class ${classId}`);
+    }
+    this.sessionMemberships.add(`${cls.orgId}|${personId}|${cls.sessionId}`);
   }
 
   /** Test setup: a person's household, as household_members would link them. Used for the waitlist's family name. */
@@ -882,6 +901,7 @@ export class InMemoryClassRepository implements ClassRepository {
         },
         seatsTaken: this.takenPlaces(cls.id),
         camperDateOfBirth: camper.dateOfBirth,
+        camperHasMembership: this.sessionMemberships.has(`${actor.orgId}|${camper.id}|${cls.sessionId}`),
         camperActive: this.activeFor(actor.orgId, camper.id),
       };
       // The facts are read now and the write happens after the round trip, as in Postgres. Only the lock keeps them current.

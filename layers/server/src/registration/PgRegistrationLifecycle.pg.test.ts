@@ -15,6 +15,7 @@ import { PgOrgRepository } from '../orgs/PgOrgRepository';
 import { systemClock } from '../shared/clock';
 import { createClassService, type ClassService } from '../classes/ClassService';
 import { PgClassRepository } from '../classes/PgClassRepository';
+import { enrolAsBuyerService } from '../classes/__tests__/membershipFixture';
 
 /** A fixed test key (32 bytes, base64). Never a real key. */
 const TEST_KEY = Buffer.alloc(32, 3).toString('base64');
@@ -103,7 +104,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
         kind: 'registration-refused',
         reason: 'session_not_open',
       });
-      const refusedEnrol = await classes.enrol(admin, {
+      const refusedEnrol = await enrolAsBuyerService(pool, classes, admin, {
         classId: fx.classes.archery,
         camperId: fx.children.ada,
         waitlistIfFull: false,
@@ -122,7 +123,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
         'registrationId',
         expect.any(String),
       );
-      const enrol = await classes.enrol(admin, {
+      const enrol = await enrolAsBuyerService(pool, classes, admin, {
         classId: fx.classes.painting,
         camperId: fx.children.ben,
         waitlistIfFull: false,
@@ -152,7 +153,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       await expect(submit(formId, staff, [pick(fx.children.ada, fx.sessionId)])).rejects.toMatchObject({
         reason: 'session_not_open',
       });
-      const refused = await classes.enrol(admin, {
+      const refused = await enrolAsBuyerService(pool, classes, admin, {
         classId: fx.classes.archery,
         camperId: fx.children.ada,
         waitlistIfFull: false,
@@ -210,7 +211,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
     it('a live session with an enrolment is refused with the unenrol message, and nothing is deleted', async () => {
       const { fx, admin } = await campWithForm();
-      const enrolled = await classes.enrol(admin, {
+      const enrolled = await enrolAsBuyerService(pool, classes, admin, {
         classId: fx.classes.archery,
         camperId: fx.children.ada,
         waitlistIfFull: false,
@@ -240,11 +241,11 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       expect(row.withdrawnAt).toBeNull();
     });
 
-    it('withdrawing a pending registration releases its holds and keeps the record', async () => {
+    it('withdrawing a pending registration gives its place and membership back, and keeps the record', async () => {
       const { fx, formId, staff } = await campWithForm();
       await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const [before] = await rowsOf(staff, formId);
-      expect(before.classes[0].status).toBe('held');
+      expect(before.classes[0].status).toBe('enrolled');
 
       await registration.withdraw(staff, before.id);
 
@@ -252,8 +253,15 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       expect(after).toMatchObject({ id: before.id, status: 'withdrawn' });
       expect(after.withdrawnAt).not.toBeNull();
       expect(after.standard.camperFirstName).toBe('Ada');
-      expect(after.classes[0].status).toBe('expired');
-      expect((await sql(fx, 'SELECT 1 FROM seat_holds WHERE released_at IS NULL')).rowCount).toBe(0);
+      expect(after.classes[0].status).toBe('cancelled');
+      expect(
+        (await sql(fx, "SELECT 1 FROM enrolments WHERE person_id = $1 AND status <> 'cancelled'", [fx.children.ada]))
+          .rowCount,
+      ).toBe(0);
+      expect(
+        (await sql(fx, 'SELECT 1 FROM memberships WHERE person_id = $1 AND revoked_at IS NULL', [fx.children.ada]))
+          .rowCount,
+      ).toBe(0);
       expect(await actionsOf(fx)).toContain('registration.withdraw');
       await expect(registration.withdraw(staff, before.id)).rejects.toMatchObject({ reason: 'already_withdrawn' });
       await expect(registration.confirm(staff, before.id)).rejects.toMatchObject({ reason: 'not_pending' });
@@ -285,7 +293,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       const after = await rowsOf(staff, formId);
       expect(after.find(r => r.classes[0].camperId === fx.children.ben)?.classes[0]).toMatchObject({
         classId: fx.classes.archery,
-        status: 'held',
+        status: 'enrolled',
       });
     });
 

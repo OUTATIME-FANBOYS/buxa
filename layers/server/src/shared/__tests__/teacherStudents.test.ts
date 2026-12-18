@@ -3,7 +3,7 @@ import type { Actor } from '@buxa/domain';
 import { createClassService } from '../../classes/ClassService';
 import type { InMemoryClassRepository } from '../../classes/InMemoryClassRepository';
 import type { InMemoryGroupRepository } from '../../groups/InMemoryGroupRepository';
-import { painting, robotics, JULY_SESSION } from '../../classes/__tests__/fixtures';
+import { painting, robotics, JULY_SESSION, enrolAsMember } from '../../classes/__tests__/fixtures';
 import { createCamp, linkTeacher, thrown, type Camp } from './support';
 
 // The Students list is the teacher's own campers. The check-in option is what gives the page, so the teacher here has it.
@@ -71,13 +71,17 @@ async function build() {
     [roboticsId, lia.id],
     [paintingId, mo.id],
   ] as const) {
-    const r = await classes.enrol(admin, { classId, camperId, waitlistIfFull: false });
+    const r = await enrolAsMember(store, classes, admin, { classId, camperId, waitlistIfFull: false });
     if (!r.ok) {
       throw new Error(r.failure.message);
     }
   }
   // Painting is full for Lia: she is waitlisted, not enrolled.
-  const waitlisted = await classes.enrol(admin, { classId: paintingId, camperId: lia.id, waitlistIfFull: true });
+  const waitlisted = await enrolAsMember(store, classes, admin, {
+    classId: paintingId,
+    camperId: lia.id,
+    waitlistIfFull: true,
+  });
   if (!waitlisted.ok) {
     throw new Error(waitlisted.failure.message);
   }

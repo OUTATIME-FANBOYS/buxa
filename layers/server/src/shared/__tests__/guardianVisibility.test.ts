@@ -3,7 +3,7 @@ import type { Actor } from '@buxa/domain';
 import { createClassService } from '../../classes/ClassService';
 import type { InMemoryClassRepository } from '../../classes/InMemoryClassRepository';
 import type { InMemoryGroupRepository } from '../../groups/InMemoryGroupRepository';
-import { JULY_SESSION, robotics } from '../../classes/__tests__/fixtures';
+import { JULY_SESSION, robotics, enrolAsMember } from '../../classes/__tests__/fixtures';
 import { createCamp, linkTeacher, type Camp } from './support';
 
 // A teacher checks campers in only with the per-person option an admin turns on (MEMBER_OPTIONS). These tests are about what a
@@ -88,7 +88,10 @@ async function build() {
   if (!added.ok) {
     throw new Error(added.failure.message);
   }
-  if (!(await classes.enrol(admin, { classId: added.value.id, camperId: kim.id, waitlistIfFull: false })).ok) {
+  if (
+    !(await enrolAsMember(store, classes, admin, { classId: added.value.id, camperId: kim.id, waitlistIfFull: false }))
+      .ok
+  ) {
     throw new Error('enrol');
   }
 

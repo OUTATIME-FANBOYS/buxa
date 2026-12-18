@@ -41,8 +41,12 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
         </Link>
       </div>
       <div className="buxa:flex buxa:flex-wrap buxa:gap-2">
-        <Tag tone="neutral">To do · {tasks.toDo}</Tag>
-        <Tag tone="info">In progress · {tasks.inProgress}</Tag>
+        <Tag tone="neutral" glass>
+          To do · {tasks.toDo}
+        </Tag>
+        <Tag tone="info" glass>
+          In progress · {tasks.inProgress}
+        </Tag>
       </div>
       {tasks.toDo + tasks.inProgress > 0 && (
         <div

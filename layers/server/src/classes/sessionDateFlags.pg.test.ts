@@ -10,6 +10,7 @@ import {
   sessionInput,
   type ClassFixture,
 } from './__tests__/pgClassFixture';
+import { enrolAsBuyer } from './__tests__/membershipFixture';
 
 /*
  * The session date flag on Postgres (migration 0059): a shrink flags the classes outside the new dates in the same transaction as the
@@ -81,7 +82,7 @@ describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const late = await fx.repo.addClass(fx.actor, session.id, onJuly(20, 'Swim Stars'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    await fx.repo.enrol(fx.actor, { classId: late.id, camperId: camper }, enrolRule());
+    await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: late.id, camperId: camper }, enrolRule());
 
     await expect(fx.repo.updateSession(fx.actor, session.id, shrunk(session.name))).rejects.toBeInstanceOf(
       SessionDatesBlockedError,
@@ -112,7 +113,7 @@ describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
     await fx.repo.updateSession(fx.actor, session.id, shrunk(session.name));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
 
-    const attempt = fx.repo.enrol(fx.actor, { classId: late.id, camperId: camper }, enrolRule());
+    const attempt = enrolAsBuyer(pool, fx.repo, fx.actor, { classId: late.id, camperId: camper }, enrolRule());
 
     await expect(attempt).rejects.toBeInstanceOf(ClassDatesFlaggedError);
     await expect(attempt).rejects.toMatchObject({

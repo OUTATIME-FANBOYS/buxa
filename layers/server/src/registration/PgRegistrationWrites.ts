@@ -347,6 +347,15 @@ async function recordPurchaseInTx(db: Db, actor: Actor, registrationId: string, 
     }
     throw error;
   }
+  // The purchase makes the session membership, in the same transaction: enrolment (and a waitlist place) needs it. The membership runs
+  // for the session's own dates and is named after the session.
+  await db.query(
+    `INSERT INTO memberships (org_id, person_id, session_id, plan, starts_on, ends_on)
+     SELECT p.org_id, $2, p.id, LEFT(COALESCE(NULLIF(btrim(p.name), ''), 'Session'), 80), p.starts_on, p.ends_on
+       FROM sessions p
+      WHERE p.id = $1 AND p.org_id = $3`,
+    [purchase.sessionId, purchase.camperId, actor.orgId],
+  );
 }
 
 /**

@@ -22,6 +22,8 @@ export interface EnrolmentFacts {
   /** Enrolled campers only. */
   seatsTaken: number;
   camperDateOfBirth: LocalDate | null;
+  /** True when the camper holds a live (not revoked) membership for this session. Buying the session makes it (issue: session purchase flow). */
+  camperHasMembership: boolean;
   /** The camp-local day the session starts; the age is taken on this day. */
   sessionDay: LocalDate;
   camperActive: readonly ActiveEnrolmentFacts[];
@@ -42,6 +44,7 @@ export type EnrolmentDecision =
       status: 'enrolled' | 'waitlisted';
       overrode: { reason: string; clash: ActiveEnrolmentFacts } | null;
     }
+  | { kind: 'refuse'; reason: 'no_membership' }
   | { kind: 'refuse'; reason: 'age_unknown' }
   | { kind: 'refuse'; reason: 'age_out_of_range'; age: number; range: AgeRange }
   | { kind: 'refuse'; reason: 'overlap'; clash: ActiveEnrolmentFacts }
@@ -50,7 +53,7 @@ export type EnrolmentDecision =
   | { kind: 'refuse'; reason: 'override_not_allowed' };
 
 /**
- * The enrolment rules (spec decisions 2-4). Checked in this order: override validity, age, overlap, capacity.
+ * The enrolment rules (spec decisions 2-4). Checked in this order: override validity, membership, age, overlap, capacity.
  * Age and capacity are hard limits; only an overlap can be overridden, and only by an actor who may override.
  * Pure: the repository gathers the facts inside its transaction and calls this, so the rule and the write agree.
  */
@@ -62,6 +65,10 @@ export function decideEnrolment(f: EnrolmentFacts, o: EnrolmentOptions): Enrolme
     if (o.override.reason.trim() === '') {
       return { kind: 'refuse', reason: 'override_needs_reason' };
     }
+  }
+
+  if (!f.camperHasMembership) {
+    return { kind: 'refuse', reason: 'no_membership' };
   }
 
   if (f.camperDateOfBirth === null) {

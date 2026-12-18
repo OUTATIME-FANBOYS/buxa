@@ -103,6 +103,14 @@ export async function withdrawRegistrationInTx(
     'UPDATE session_purchases SET cancelled_at = now() WHERE registration_id = $1 AND cancelled_at IS NULL',
     [registrationId],
   );
+  // The membership the purchase made goes with it: a withdrawn purchase is not a live place to enrol in (issue: session purchase flow).
+  await db.query(
+    `UPDATE memberships m SET revoked_at = now(), revoked_reason = 'Registration withdrawn'
+       FROM session_purchases sp
+      WHERE sp.registration_id = $1 AND sp.org_id = m.org_id AND sp.person_id = m.person_id
+        AND sp.session_id = m.session_id AND m.revoked_at IS NULL`,
+    [registrationId],
+  );
   await recordAudit(db, {
     actor,
     action: 'registration.withdraw',

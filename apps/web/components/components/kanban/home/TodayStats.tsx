@@ -33,25 +33,28 @@ export function TodayStats({
         <StatCard
           label="Checked in today"
           value={today.checkedInToday}
+          tone="ok"
           icon="check"
           note="People checked in"
           spark={checkIns ? { values: checkIns, ariaLabel: 'Check-ins per day, last 14 days' } : undefined}
         />
       )}
       {today !== null && today.onSite !== null && (
-        <StatCard label="On site now" value={today.onSite} icon="users" note="Campers on site" />
+        <StatCard label="On site now" value={today.onSite} tone="info" icon="users" note="Campers on site" />
       )}
       {staff !== null && (
         <StatCard
           label="Staff on site"
           value={staff.onSite}
-          icon="shield"
+          tone="brand"
+          icon="user"
           note={`Of ${staff.total} staff`}
           figure={
             <ProgressRing
               value={staffPercent}
-              size={48}
-              stroke={6}
+              size={52}
+              stroke={5}
+              compact
               summary={`${staff.onSite} of ${staff.total} staff on site`}
             />
           }
@@ -61,6 +64,7 @@ export function TodayStats({
         <StatCard
           label="Classes running now"
           value={classesRunning}
+          tone="warn"
           icon="calendar"
           note={classesRunning === 1 ? 'Class in session' : 'Classes in session'}
         />

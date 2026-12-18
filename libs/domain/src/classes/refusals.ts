@@ -24,6 +24,8 @@ export function formatClash(clash: Pick<ActiveEnrolmentFacts, 'startsAt' | 'ends
 
 export function describeRefusal(r: Refusal, timeZone: string): string {
   switch (r.reason) {
+    case 'no_membership':
+      return 'This camper has no membership for this session. They need to buy the session first.';
     case 'age_unknown':
       return "Add this camper's date of birth before enrolling them, so their age can be checked.";
     case 'age_out_of_range':
