@@ -1,11 +1,7 @@
 import { notFound } from 'next/navigation';
 import { can, holdsAction } from '@buxa/domain';
-import { loadMembers, loadTeacherOptions } from '@buxa/server/composers/index.server';
-import { MembersTable } from '@/components/components/camp';
-import { PageHeader } from '@/components/components';
-import { Button } from '@/components/atoms';
-import { ROUTES } from '@/config/routes';
-import { campContext } from '@buxa/server/composers/index.server';
+import { loadMembers, loadTeacherOptions, campContext } from '@buxa/server/composers/index.server';
+import { TeamAccess } from '@/components/components/camp';
 
 export async function Members() {
   const { actor } = await campContext();
@@ -21,18 +17,14 @@ export async function Members() {
 
   return (
     <div className="page">
-      <PageHeader
-        title="Team access"
+      <TeamAccess
+        members={members}
         subtitle={subtitle}
-        actions={
-          canManage ? (
-            <Button href={ROUTES.membersManage} variant="primary" size="header" icon="shield">
-              Manage access
-            </Button>
-          ) : undefined
-        }
+        showEmail={can(actor, 'members:read_contact')}
+        teacherOptions={teacherOptions}
+        canManage={canManage}
+        currentUserId={actor.userId}
       />
-      <MembersTable members={members} showEmail={can(actor, 'members:read_contact')} teacherOptions={teacherOptions} />
     </div>
   );
 }

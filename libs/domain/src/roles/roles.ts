@@ -8,9 +8,12 @@
  * - Person roles (PERSON_ROLES): what a person is at camp. A person can hold several. They never change access.
  */
 
-/** Organization access, highest first. `priority` 0 is the most powerful. */
+/**
+ * Organization access, highest first. `priority` 0 is the most powerful. The top level is shown as "Organizer" so it reads the same as
+ * the Organizer person role; its stored key stays `owner` (the database, the audit log and every permission rule use that name).
+ */
 export const ORG_ACCESS = [
-  { key: 'owner', label: 'Owner', priority: 0 },
+  { key: 'owner', label: 'Organizer', priority: 0 },
   { key: 'admin', label: 'Admin', priority: 1 },
   { key: 'staff', label: 'Staff', priority: 2 },
   { key: 'viewer', label: 'Viewer', priority: 3 },
@@ -19,8 +22,8 @@ export type OrgAccess = (typeof ORG_ACCESS)[number]['key'];
 
 /** Person roles, highest priority first. Staff roles rank above family roles; `type` says which side a role is on. */
 export const PERSON_ROLES = [
-  { key: 'admin_staff', label: 'Admin staff', type: 'staff', priority: 0 },
-  { key: 'organizer', label: 'Organizer', type: 'staff', priority: 1 },
+  { key: 'organizer', label: 'Organizer', type: 'staff', priority: 0 },
+  { key: 'admin_staff', label: 'Admin staff', type: 'staff', priority: 1 },
   { key: 'instructor', label: 'Instructor', type: 'staff', priority: 2 },
   { key: 'participant', label: 'Participant', type: 'staff', priority: 3 },
   { key: 'guardian', label: 'Parent or guardian', type: 'family', priority: 4 },

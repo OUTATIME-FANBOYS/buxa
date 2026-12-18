@@ -9,6 +9,7 @@ import { withMemberOptions } from '@buxa/server/composers/shared/members/withMem
 import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
+import { loadHomeSwitch } from '@buxa/server/composers/shared/home/loadHomeSwitch';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
 /**
@@ -25,6 +26,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const archived = camp?.archived ?? false;
   const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
   const notifications = await loadNotifications();
+  const homeSwitch = await loadHomeSwitch(session);
 
   return (
     <WorkArea user={user} archived={archived}>
@@ -34,7 +36,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
           <TaskTopBar
-            account={<AccountMenu user={session.user} hasCamp={camp !== null} />}
+            account={<AccountMenu user={session.user} hasCamp={camp !== null} homeSwitch={homeSwitch} />}
             items={notifications.rows}
             unread={notifications.unread}
           />

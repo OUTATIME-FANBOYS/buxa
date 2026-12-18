@@ -14,7 +14,6 @@ export const ROUTES = {
   // Camp operations: need a signed-in session and a camp.
   members: '/camp/members',
   // Manage access: change each member's role. Needs members:change_role (admins and the owner).
-  membersManage: '/camp/members/manage',
   newCamp: '/camp/new',
   people: '/camp/people',
   // Opens the Add person pop-up on the People page (the page itself has no add address).

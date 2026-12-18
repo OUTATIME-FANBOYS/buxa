@@ -18,6 +18,7 @@ import { getCurrentCamp, toActor } from '../../../shared/session/index';
 import { guardedCamps } from '../../../guardian/guardianPortal';
 import { getRuntime } from '../../../shared/runtime';
 import { withMemberOptions } from '../members/withMemberOptions';
+import { preferredHome } from './homePreference';
 
 /** The family area (docs/plans/portals.md, Homes). It sits outside the camp area, so it is not in ROUTES. */
 export const PARENT_HOME = '/parent';
@@ -60,7 +61,7 @@ export async function homeFactsFor(session: Session): Promise<HomeFacts> {
   // A guardian link only decides the family home when the person has no camp access, so it is read only then.
   const guardian = camps.length === 0 && (await guardedCamps(getRuntime().pool, userId)).length > 0;
 
-  return { camps, guardian };
+  return { camps, guardian, preferred: await preferredHome() };
 }
 
 /** Everything the landing decision reads for one signed-in person, and the actor for their selected camp (null with no camp). */

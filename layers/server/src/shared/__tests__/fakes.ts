@@ -225,6 +225,16 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve(rows);
   }
 
+  endedMembershipsOf(userId: string): Promise<string[]> {
+    const names = this.members.flatMap(m => {
+      const o = this.orgs.get(m.orgId);
+
+      return m.userId === userId && o && !isLive(m) ? [o.name] : [];
+    });
+
+    return Promise.resolve(names);
+  }
+
   archive(actor: { userId: string; orgId: string }): Promise<{ archivedAt: string }> {
     const o = this.orgs.get(actor.orgId);
     if (!o) {
@@ -396,6 +406,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         email: u.email,
         role: m.role,
         instructor: this.instructors.has(`${orgId}:${u.id}`),
+        personRoles: this.instructors.has(`${orgId}:${u.id}`) ? ['instructor'] : [],
         expiresAt: m.expiresAt ?? null,
       });
     }

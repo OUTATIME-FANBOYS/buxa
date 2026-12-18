@@ -153,10 +153,13 @@ export class PgOrgRepository implements OrgRepository {
         role: Role;
         expires_at: Date | null;
         instructor: boolean;
+        person_roles: string[];
       }>(
         `SELECT u.id, u.name, u.email, m.role, m.expires_at,
                 EXISTS (SELECT 1 FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
-                         WHERE p.org_id = m.org_id AND p.user_id = m.user_id AND r.role = 'instructor') AS instructor
+                         WHERE p.org_id = m.org_id AND p.user_id = m.user_id AND r.role = 'instructor') AS instructor,
+                COALESCE((SELECT array_agg(r.role::text ORDER BY r.role::text) FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
+                           WHERE p.org_id = m.org_id AND p.user_id = m.user_id), '{}') AS person_roles
            FROM org_members m JOIN users u ON u.id = m.user_id ORDER BY u.name`,
       );
 
@@ -166,6 +169,7 @@ export class PgOrgRepository implements OrgRepository {
         email: r.email,
         role: r.role,
         instructor: r.instructor,
+        personRoles: r.person_roles,
         expiresAt: nullableIso(r.expires_at),
       }));
     });
@@ -182,11 +186,14 @@ export class PgOrgRepository implements OrgRepository {
     }
   }
 
-  /** buxa_change_member_role (migration 0039) checks the actor's role, the last owner and the archive, and writes the audit row. */
+  /**
+   * buxa_change_member_role (migrations 0001 and 0037) checks the signed-in actor's role, the rank rules, the last owner and the archive,
+   * and writes the audit row. The actor is read from the session inside the function, so only the camp, the person and the role are sent.
+   */
   async changeMemberRole(actor: Actor, userId: string, role: Role): Promise<void> {
     try {
       await withOrg(this.pool, actor.userId, actor.orgId, db =>
-        db.query('SELECT buxa_change_member_role($1, $2, $3, $4)', [actor.orgId, actor.userId, userId, role]),
+        db.query('SELECT buxa_change_member_role($1, $2, $3)', [actor.orgId, userId, role]),
       );
     } catch (error) {
       throw mapCampFunctionError(error);

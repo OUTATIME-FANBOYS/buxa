@@ -16,8 +16,9 @@ export const ROLE_TONE: Readonly<Record<Role, RoleTone>> = {
 
 /** The abilities worth showing a person, in plain words. */
 const ABILITIES: readonly { action: Action; label: string }[] = [
-  { action: 'members:read', label: 'See who is in the camp' },
+  { action: 'people:read', label: 'See who is in the camp' },
   { action: 'people:create', label: 'Add and edit people' },
+  { action: 'members:read', label: 'See team access' },
   { action: 'attendance:record', label: 'Record attendance' },
   { action: 'tasks:create', label: 'Create and move staff tasks' },
   { action: 'org:update', label: 'Rename the camp' },

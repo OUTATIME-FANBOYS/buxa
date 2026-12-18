@@ -64,6 +64,8 @@ export const MemberSchema = z.object({
   role: RoleSchema,
   /** True when this member's person holds the instructor role (the instructor view, with viewer access). */
   instructor: z.boolean(),
+  /** The person roles this member's person holds in the camp (guardian, instructor, ...), or none when they have no person record. */
+  personRoles: z.array(z.string()),
   /** When the team access ends (an ISO instant), or null for no expiry. */
   expiresAt: z.string().nullable(),
 });

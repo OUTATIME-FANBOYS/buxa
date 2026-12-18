@@ -12,6 +12,7 @@ import { pathFor, selectedCampFacts } from '@buxa/server/composers/shared/home/l
 import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
+import { loadHomeSwitch } from '@buxa/server/composers/shared/home/loadHomeSwitch';
 import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
 
 /**
@@ -35,6 +36,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
   const archived = camp?.archived ?? false;
   const notifications = await loadNotifications();
+  const homeSwitch = await loadHomeSwitch(session);
 
   return (
     // Keyed by camp: a camp switch keeps this layout mounted, so without a new key the board store would keep the old camp's boards.
@@ -45,7 +47,7 @@ export default async function WorkLayout({ children }: { children: ReactNode }) 
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
           <TaskTopBar
-            account={<AccountMenu user={session.user} hasCamp={camp !== null} />}
+            account={<AccountMenu user={session.user} hasCamp={camp !== null} homeSwitch={homeSwitch} />}
             items={notifications.rows}
             unread={notifications.unread}
           />

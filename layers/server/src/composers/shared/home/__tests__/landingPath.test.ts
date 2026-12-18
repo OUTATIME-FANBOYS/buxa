@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   instructor: false,
   options: [] as string[],
   parentPortal: true,
+  /** The portal stored in the buxa-home cookie. */
+  preferred: null as string | null,
 }));
 vi.mock('../../../../shared/runtime', () => ({
   getRuntime: () => ({
@@ -19,6 +21,7 @@ vi.mock('../../../../shared/runtime', () => ({
     config: { parentPortal: h.parentPortal },
   }),
 }));
+vi.mock('../homePreference', () => ({ preferredHome: () => Promise.resolve(h.preferred) }));
 vi.mock('../../../../guardian/guardianPortal', () => ({ guardedCamps: h.guardedCamps }));
 vi.mock('../../../../shared/session/index', () => ({
   getCurrentCamp: h.getCurrentCamp,

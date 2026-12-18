@@ -1,10 +1,12 @@
 import type { Member } from '@buxa/contracts';
-import { MEMBER_OPTIONS, type MemberOption } from '@buxa/domain';
+import { HOME_NAME, MEMBER_OPTIONS, portalsOf, type MemberOption, type PersonRole } from '@buxa/domain';
 import { Avatar } from '@/components/elements';
 import { Pill } from '@/components/elements';
 import { ROLE_LABEL, ROLE_TONE, expiryDay, expiryState, fmt } from '@buxa/shared';
 import { firstNameOf } from '@buxa/shared/names';
 import { TeacherOptionToggle } from './TeacherOptionToggle';
+import { RoleControl } from './AccessControls';
+import { ValidityEditCells } from './ValidityEditCells';
 
 /** The column heading for each teacher option a reader may change. */
 const OPTION_LABEL: Record<MemberOption, string> = {
@@ -13,45 +15,35 @@ const OPTION_LABEL: Record<MemberOption, string> = {
 };
 
 /**
- * Team access that has ended shows "Expired"; access ending within 14 days shows its date. A later end, or none, shows nothing.
- * The server already refuses an expired member; this pill only tells the reader why.
+ * When a person's access runs, as plain text: "Always on" with no end date, "Until <day>" before it, "Ended <day>" after.
+ * The server already refuses an ended member; this only tells the reader why.
  */
-function AccessEnds({ expiresAt, now }: { expiresAt: string | null; now: Date }) {
+function validityText(expiresAt: string | null, now: Date): string {
   if (!expiresAt) {
-    return null;
+    return 'Always on';
   }
-  const state = expiryState(expiresAt, now);
-  if (state === 'expired') {
-    return (
-      <Pill tone="crit" dot={false}>
-        Expired
-      </Pill>
-    );
-  }
-  if (state === 'soon') {
-    return (
-      <Pill tone="warn" dot={false}>
-        {`Expires ${fmt(expiryDay(expiresAt), true)}`}
-      </Pill>
-    );
-  }
+  const day = fmt(expiryDay(expiresAt), true);
 
-  return null;
+  return expiryState(expiresAt, now) === 'expired' ? `Ended ${day}` : `Until ${day}`;
 }
 
 /**
  * Email is shown only where the reader may see it (admins and above); everyone else sees names and roles.
  * `teacherOptions` is given only to a reader who may change a teacher's options: it lists each switch the reader may set, and whether it is on.
  * A teacher and option not in the list, and every other role, get no switch. A column appears only for an option with at least one switch.
+ * `manage` is given while Manage access is on: each role and each validity becomes a dropdown, and an Edit column opens the full panel.
+ * The reader's own row stays read-only, so nobody changes their own access.
  */
 export function MembersTable({
   members,
   showEmail,
   teacherOptions,
+  manage,
 }: {
   members: readonly Member[];
   showEmail: boolean;
   teacherOptions?: readonly { userId: string; option: MemberOption; on: boolean }[];
+  manage?: { currentUserId: string };
 }) {
   const shownOptions = MEMBER_OPTIONS.filter(option => (teacherOptions ?? []).some(t => t.option === option));
   const switches = new Map((teacherOptions ?? []).map(t => [`${t.userId}|${t.option}`, t.on]));
@@ -64,10 +56,13 @@ export function MembersTable({
           <tr>
             <th>Name</th>
             {showEmail && <th>Email</th>}
-            <th>Role</th>
+            <th>Access</th>
+            <th>Portals</th>
             {shownOptions.map(option => (
               <th key={option}>{OPTION_LABEL[option]}</th>
             ))}
+            <th>Validity</th>
+            {manage && <th>Edit</th>}
           </tr>
         </thead>
         <tbody>
@@ -80,10 +75,18 @@ export function MembersTable({
               </td>
               {showEmail && <td>{m.email}</td>}
               <td>
-                <Pill tone={ROLE_TONE[m.role]} dot={false}>
-                  {ROLE_LABEL[m.role]}
-                </Pill>
-                <AccessEnds expiresAt={m.expiresAt} now={now} />
+                {manage ? (
+                  <RoleControl member={m} isYou={m.id === manage.currentUserId} />
+                ) : (
+                  <Pill tone={ROLE_TONE[m.role]} dot={false}>
+                    {ROLE_LABEL[m.role]}
+                  </Pill>
+                )}
+              </td>
+              <td>
+                {portalsOf(m.role, m.personRoles as PersonRole[])
+                  .map(home => HOME_NAME[home])
+                  .join(', ') || 'None'}
               </td>
               {shownOptions.map(option => {
                 const key = `${m.id}|${option}`;
@@ -102,6 +105,19 @@ export function MembersTable({
                   </td>
                 );
               })}
+              {manage ? (
+                <ValidityEditCells
+                  member={m}
+                  isYou={m.id === manage.currentUserId}
+                  options={MEMBER_OPTIONS.filter(option => switches.has(`${m.id}|${option}`)).map(option => ({
+                    option,
+                    label: OPTION_LABEL[option],
+                    on: switches.get(`${m.id}|${option}`) ?? false,
+                  }))}
+                />
+              ) : (
+                <td>{validityText(m.expiresAt, now)}</td>
+              )}
             </tr>
           ))}
         </tbody>

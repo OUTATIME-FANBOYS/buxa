@@ -106,6 +106,9 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0033_guardian_update_own_contact.sql',
       '0034_session_reminders.sql',
       '0035_camp_messages.sql',
+      '0036_backfill_session_memberships.sql',
+      '0037_member_role_rules.sql',
+      '0038_ended_memberships.sql',
     ]);
   });
 

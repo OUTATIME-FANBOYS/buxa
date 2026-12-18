@@ -159,4 +159,12 @@ export class PgUserRepository implements UserRepository {
       return rows;
     });
   }
+
+  endedMembershipsOf(userId: string): Promise<string[]> {
+    return withOrg(this.pool, userId, null, async db => {
+      const { rows } = await db.query<{ org_name: string }>('SELECT org_name FROM buxa_ended_memberships_of()');
+
+      return rows.map(r => r.org_name);
+    });
+  }
 }

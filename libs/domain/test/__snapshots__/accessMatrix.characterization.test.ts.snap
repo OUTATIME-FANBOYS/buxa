@@ -980,7 +980,7 @@ staff | none | org:archive | deny:role_not_allowed
 staff | none | org:delete | deny:role_not_allowed
 staff | none | org:unarchive | deny:role_not_allowed
 staff | none | org:transfer_ownership | deny:role_not_allowed
-staff | none | members:read | allow
+staff | none | members:read | deny:role_not_allowed
 staff | none | members:read_contact | deny:role_not_allowed
 staff | none | members:invite | deny:missing_context
 staff | none | members:change_role | deny:role_not_allowed
@@ -1034,7 +1034,7 @@ staff | own org, assigned | org:archive | deny:role_not_allowed
 staff | own org, assigned | org:delete | deny:role_not_allowed
 staff | own org, assigned | org:unarchive | deny:role_not_allowed
 staff | own org, assigned | org:transfer_ownership | deny:role_not_allowed
-staff | own org, assigned | members:read | allow
+staff | own org, assigned | members:read | deny:role_not_allowed
 staff | own org, assigned | members:read_contact | deny:role_not_allowed
 staff | own org, assigned | members:invite | deny:missing_context
 staff | own org, assigned | members:change_role | deny:role_not_allowed
@@ -1088,7 +1088,7 @@ staff | own org, not assigned | org:archive | deny:role_not_allowed
 staff | own org, not assigned | org:delete | deny:role_not_allowed
 staff | own org, not assigned | org:unarchive | deny:role_not_allowed
 staff | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
-staff | own org, not assigned | members:read | allow
+staff | own org, not assigned | members:read | deny:role_not_allowed
 staff | own org, not assigned | members:read_contact | deny:role_not_allowed
 staff | own org, not assigned | members:invite | deny:missing_context
 staff | own org, not assigned | members:change_role | deny:role_not_allowed
@@ -1142,7 +1142,7 @@ staff archived | none | org:archive | deny:archived_camp
 staff archived | none | org:delete | deny:role_not_allowed
 staff archived | none | org:unarchive | deny:role_not_allowed
 staff archived | none | org:transfer_ownership | deny:archived_camp
-staff archived | none | members:read | allow
+staff archived | none | members:read | deny:role_not_allowed
 staff archived | none | members:read_contact | deny:role_not_allowed
 staff archived | none | members:invite | deny:archived_camp
 staff archived | none | members:change_role | deny:archived_camp
@@ -1196,7 +1196,7 @@ staff archived | own org, assigned | org:archive | deny:archived_camp
 staff archived | own org, assigned | org:delete | deny:role_not_allowed
 staff archived | own org, assigned | org:unarchive | deny:role_not_allowed
 staff archived | own org, assigned | org:transfer_ownership | deny:archived_camp
-staff archived | own org, assigned | members:read | allow
+staff archived | own org, assigned | members:read | deny:role_not_allowed
 staff archived | own org, assigned | members:read_contact | deny:role_not_allowed
 staff archived | own org, assigned | members:invite | deny:archived_camp
 staff archived | own org, assigned | members:change_role | deny:archived_camp
@@ -1250,7 +1250,7 @@ staff archived | own org, not assigned | org:archive | deny:archived_camp
 staff archived | own org, not assigned | org:delete | deny:role_not_allowed
 staff archived | own org, not assigned | org:unarchive | deny:role_not_allowed
 staff archived | own org, not assigned | org:transfer_ownership | deny:archived_camp
-staff archived | own org, not assigned | members:read | allow
+staff archived | own org, not assigned | members:read | deny:role_not_allowed
 staff archived | own org, not assigned | members:read_contact | deny:role_not_allowed
 staff archived | own org, not assigned | members:invite | deny:archived_camp
 staff archived | own org, not assigned | members:change_role | deny:archived_camp
@@ -1304,7 +1304,7 @@ staff instructor | none | org:archive | deny:role_not_allowed
 staff instructor | none | org:delete | deny:role_not_allowed
 staff instructor | none | org:unarchive | deny:role_not_allowed
 staff instructor | none | org:transfer_ownership | deny:role_not_allowed
-staff instructor | none | members:read | allow
+staff instructor | none | members:read | deny:role_not_allowed
 staff instructor | none | members:read_contact | deny:role_not_allowed
 staff instructor | none | members:invite | deny:missing_context
 staff instructor | none | members:change_role | deny:role_not_allowed
@@ -1358,7 +1358,7 @@ staff instructor | own org, assigned | org:archive | deny:role_not_allowed
 staff instructor | own org, assigned | org:delete | deny:role_not_allowed
 staff instructor | own org, assigned | org:unarchive | deny:role_not_allowed
 staff instructor | own org, assigned | org:transfer_ownership | deny:role_not_allowed
-staff instructor | own org, assigned | members:read | allow
+staff instructor | own org, assigned | members:read | deny:role_not_allowed
 staff instructor | own org, assigned | members:read_contact | deny:role_not_allowed
 staff instructor | own org, assigned | members:invite | deny:missing_context
 staff instructor | own org, assigned | members:change_role | deny:role_not_allowed
@@ -1412,7 +1412,7 @@ staff instructor | own org, not assigned | org:archive | deny:role_not_allowed
 staff instructor | own org, not assigned | org:delete | deny:role_not_allowed
 staff instructor | own org, not assigned | org:unarchive | deny:role_not_allowed
 staff instructor | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
-staff instructor | own org, not assigned | members:read | allow
+staff instructor | own org, not assigned | members:read | deny:role_not_allowed
 staff instructor | own org, not assigned | members:read_contact | deny:role_not_allowed
 staff instructor | own org, not assigned | members:invite | deny:missing_context
 staff instructor | own org, not assigned | members:change_role | deny:role_not_allowed
@@ -1466,7 +1466,7 @@ viewer | none | org:archive | deny:role_not_allowed
 viewer | none | org:delete | deny:role_not_allowed
 viewer | none | org:unarchive | deny:role_not_allowed
 viewer | none | org:transfer_ownership | deny:role_not_allowed
-viewer | none | members:read | allow
+viewer | none | members:read | deny:role_not_allowed
 viewer | none | members:read_contact | deny:role_not_allowed
 viewer | none | members:invite | deny:role_not_allowed
 viewer | none | members:change_role | deny:role_not_allowed
@@ -1520,7 +1520,7 @@ viewer | own org, assigned | org:archive | deny:role_not_allowed
 viewer | own org, assigned | org:delete | deny:role_not_allowed
 viewer | own org, assigned | org:unarchive | deny:role_not_allowed
 viewer | own org, assigned | org:transfer_ownership | deny:role_not_allowed
-viewer | own org, assigned | members:read | allow
+viewer | own org, assigned | members:read | deny:role_not_allowed
 viewer | own org, assigned | members:read_contact | deny:role_not_allowed
 viewer | own org, assigned | members:invite | deny:role_not_allowed
 viewer | own org, assigned | members:change_role | deny:role_not_allowed
@@ -1574,7 +1574,7 @@ viewer | own org, not assigned | org:archive | deny:role_not_allowed
 viewer | own org, not assigned | org:delete | deny:role_not_allowed
 viewer | own org, not assigned | org:unarchive | deny:role_not_allowed
 viewer | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
-viewer | own org, not assigned | members:read | allow
+viewer | own org, not assigned | members:read | deny:role_not_allowed
 viewer | own org, not assigned | members:read_contact | deny:role_not_allowed
 viewer | own org, not assigned | members:invite | deny:role_not_allowed
 viewer | own org, not assigned | members:change_role | deny:role_not_allowed
@@ -1628,7 +1628,7 @@ viewer archived | none | org:archive | deny:archived_camp
 viewer archived | none | org:delete | deny:role_not_allowed
 viewer archived | none | org:unarchive | deny:role_not_allowed
 viewer archived | none | org:transfer_ownership | deny:archived_camp
-viewer archived | none | members:read | allow
+viewer archived | none | members:read | deny:role_not_allowed
 viewer archived | none | members:read_contact | deny:role_not_allowed
 viewer archived | none | members:invite | deny:archived_camp
 viewer archived | none | members:change_role | deny:archived_camp
@@ -1682,7 +1682,7 @@ viewer archived | own org, assigned | org:archive | deny:archived_camp
 viewer archived | own org, assigned | org:delete | deny:role_not_allowed
 viewer archived | own org, assigned | org:unarchive | deny:role_not_allowed
 viewer archived | own org, assigned | org:transfer_ownership | deny:archived_camp
-viewer archived | own org, assigned | members:read | allow
+viewer archived | own org, assigned | members:read | deny:role_not_allowed
 viewer archived | own org, assigned | members:read_contact | deny:role_not_allowed
 viewer archived | own org, assigned | members:invite | deny:archived_camp
 viewer archived | own org, assigned | members:change_role | deny:archived_camp
@@ -1736,7 +1736,7 @@ viewer archived | own org, not assigned | org:archive | deny:archived_camp
 viewer archived | own org, not assigned | org:delete | deny:role_not_allowed
 viewer archived | own org, not assigned | org:unarchive | deny:role_not_allowed
 viewer archived | own org, not assigned | org:transfer_ownership | deny:archived_camp
-viewer archived | own org, not assigned | members:read | allow
+viewer archived | own org, not assigned | members:read | deny:role_not_allowed
 viewer archived | own org, not assigned | members:read_contact | deny:role_not_allowed
 viewer archived | own org, not assigned | members:invite | deny:archived_camp
 viewer archived | own org, not assigned | members:change_role | deny:archived_camp

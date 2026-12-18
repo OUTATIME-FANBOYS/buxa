@@ -212,7 +212,9 @@ describe.skipIf(!url)('authentication and organisation access', () => {
       expect((await call(v, { url: '/v1/org', org })).statusCode).toBe(200);
       expect((await call(v, { method: 'PATCH', url: '/v1/org', org, payload: { name: 'x' } })).statusCode).toBe(403);
       expect((await call(s, { method: 'PATCH', url: '/v1/org', org, payload: { name: 'x' } })).statusCode).toBe(403);
-      expect((await call(s, { url: '/v1/members', org })).json(MembersSchema).members).toHaveLength(4);
+      // Team access is for admins and owners: staff are refused, an admin lists all four.
+      expect((await call(s, { url: '/v1/members', org })).statusCode).toBe(403);
+      expect((await call(a, { url: '/v1/members', org })).json(MembersSchema).members).toHaveLength(4);
       const ok = await call(a, { method: 'PATCH', url: '/v1/org', org, payload: { name: 'Renamed' } });
       expect(ok.statusCode).toBe(200);
       expect(ok.json(NameBody).name).toBe('Renamed');

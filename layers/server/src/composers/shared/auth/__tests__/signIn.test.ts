@@ -13,12 +13,15 @@ const h = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   getSession: vi.fn(),
   landingPath: vi.fn(),
+  endedAccessMessage: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
 vi.mock('../../../../shared/availability', () => ({ isServiceRefused: h.isServiceRefused }));
 vi.mock('../../../../shared/session/nextClient', () => ({ requestSessionClient: h.requestSessionClient }));
 vi.mock('../../../../shared/session/index', () => ({ getSession: h.getSession }));
 vi.mock('../../home/landingPath', () => ({ landingPath: h.landingPath }));
+vi.mock('../../../../shared/auth/endedAccess', () => ({ endedAccessMessage: h.endedAccessMessage }));
 
 const form = (email: string, password: string) => {
   const data = new FormData();
@@ -33,7 +36,10 @@ describe('signIn action', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.isServiceRefused.mockResolvedValue(false);
-    h.requestSessionClient.mockResolvedValue({ auth: { signInWithPassword: h.signInWithPassword } });
+    h.requestSessionClient.mockResolvedValue({
+      auth: { signInWithPassword: h.signInWithPassword, signOut: h.signOut },
+    });
+    h.endedAccessMessage.mockResolvedValue(null);
     h.getSession.mockResolvedValue(null);
     h.landingPath.mockResolvedValue(ROUTES.camp);
   });
@@ -63,6 +69,30 @@ describe('signIn action', () => {
     await expect(signIn(idle, form('a@b.co', 'right'))).rejects.toThrow('REDIRECT /parent');
     expect(h.signInWithPassword).toHaveBeenCalledWith({ email: 'a@b.co', password: 'right' });
     expect(h.landingPath).toHaveBeenCalledWith(null);
+  });
+
+  it('keeps the person on the sign-in page, signed out, when their access has ended', async () => {
+    h.signInWithPassword.mockResolvedValueOnce({ error: null });
+    h.getSession.mockResolvedValueOnce({ user: { id: 'u-1' }, memberships: [] });
+    h.endedAccessMessage.mockResolvedValueOnce('Your access to Camp Lake has ended. Check with the camp owner.');
+    const state = await signIn(idle, form('a@b.co', 'right'));
+    expect(state).toEqual({
+      status: 'error',
+      message: 'Your access to Camp Lake has ended. Check with the camp owner.',
+    });
+    expect(h.signOut).toHaveBeenCalledTimes(1);
+    expect(h.redirect).not.toHaveBeenCalled();
+  });
+
+  it('does not stop a person who follows an invite link, even with ended access', async () => {
+    h.signInWithPassword.mockResolvedValueOnce({ error: null });
+    h.getSession.mockResolvedValueOnce({ user: { id: 'u-1' }, memberships: [] });
+    h.endedAccessMessage.mockResolvedValue('ended');
+    const data = form('a@b.co', 'right');
+    const invite = `/invite/${'a'.repeat(43)}`;
+    data.set('next', invite);
+    await expect(signIn(idle, data)).rejects.toThrow(`REDIRECT ${invite}`);
+    expect(h.signOut).not.toHaveBeenCalled();
   });
 
   it('sends the camp home when the person is a camp member and no next page is given', async () => {
