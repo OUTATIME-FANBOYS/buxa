@@ -9,6 +9,8 @@ import { CHOOSE_ONE_HOUSEHOLD, failure, success, type ActionState } from '@buxa/
 import { getRuntime } from '../../../shared/runtime';
 import { currentActor } from './camp';
 import { expectedFailure, NO_CAMP } from './failures';
+import { RELATIONSHIP_NEEDED } from '../../../people/rules';
+import { isHttpError } from '../../../shared/http/errors';
 import { field, fieldAll, parseWith } from '@buxa/shared';
 
 /**
@@ -52,6 +54,7 @@ export async function updatePersonAction(_previous: ActionState, form: FormData)
         householdId: existingHousehold === '' ? undefined : existingHousehold,
         newHouseholdName: newHouseholdName === '' ? undefined : newHouseholdName,
         relationship: field(form, 'relationship') === '' ? undefined : field(form, 'relationship'),
+        responsibility: field(form, 'responsibility') === '' ? undefined : field(form, 'responsibility'),
       })
     : null;
   if (household && !household.ok) {
@@ -67,6 +70,11 @@ export async function updatePersonAction(_previous: ActionState, form: FormData)
       household?.ok ? household.data : undefined,
     );
   } catch (error) {
+    // The relationship is a field on the form, so its refusal is shown under that field, not as a general message.
+    if (isHttpError(error) && error.message === RELATIONSHIP_NEEDED) {
+      return failure('Check the highlighted fields.', { relationship: RELATIONSHIP_NEEDED });
+    }
+
     return expectedFailure(error, 'Could not save the changes.');
   }
 

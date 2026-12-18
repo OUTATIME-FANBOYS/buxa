@@ -71,10 +71,9 @@ describe('PersonForm: sections follow the roles', () => {
       expect(h.label('Date of birth')).toBeDefined();
     });
 
-    it('shows the Parent or guardian section, with the household email and household', () => {
-      expect(h.legend('Parent or guardian')).toBeDefined();
-      expect(h.label('Household email')).toBeDefined();
+    it('shows the Household section, with the household email inside it', () => {
       expect(h.legend('Household')).toBeDefined();
+      expect(h.label('Household email')).toBeDefined();
     });
 
     it('has no emergency contact section: the pop-up does not ask for one', () => {
@@ -92,10 +91,10 @@ describe('PersonForm: sections follow the roles', () => {
       expect(h.input('phone')?.getAttribute('aria-required')).toBe('true');
     });
 
-    it('lists the sections in order: camper details, roles, then parent or guardian', () => {
+    it('lists the sections in order: camper details, roles, then household', () => {
       const names = legendNames();
       // The Roles legend carries a required mark, so it is matched by its start.
-      const at = ['Camper details', 'Roles', 'Parent or guardian'].map(name =>
+      const at = ['Camper details', 'Roles', 'Household'].map(name =>
         names.findIndex(legend => legend.startsWith(name)),
       );
       expect(at.every(i => i >= 0)).toBe(true);
@@ -112,7 +111,7 @@ describe('PersonForm: sections follow the roles', () => {
     it('hides the parent section and the emergency contact, and keeps Email and Phone on the form', () => {
       renderAdd();
       click('participant');
-      expect(h.legend('Parent or guardian')).toBeUndefined();
+      expect(h.legend('Household')).toBeUndefined();
       expect(h.legend('Emergency contact')).toBeUndefined();
       expect(h.legend('Household')).toBeUndefined();
       expect(h.legend('Person details')).toBeDefined();
@@ -144,16 +143,16 @@ describe('PersonForm: sections follow the roles', () => {
     it('hides the parent section for an instructor as well', () => {
       renderAdd();
       click('instructor');
-      expect(h.legend('Parent or guardian')).toBeUndefined();
+      expect(h.legend('Household')).toBeUndefined();
       expect(h.legend('Camper details')).toBeUndefined();
     });
   });
 
   describe('add a parent or guardian', () => {
-    it('shows the parent section but no emergency contact, since the emergency contact is for a camper', () => {
+    it('shows the household section but no emergency contact, since the emergency contact is for a camper', () => {
       renderAdd();
       click('guardian');
-      expect(h.legend('Parent or guardian')).toBeDefined();
+      expect(h.legend('Household')).toBeDefined();
       expect(h.legend('Person details')).toBeDefined();
       expect(h.legend('Emergency contact')).toBeUndefined();
     });
@@ -172,7 +171,7 @@ describe('PersonForm: sections follow the roles', () => {
     it('shows Camper details for a camper, and the parent section, but no emergency contact (it is edited on the page)', () => {
       renderEdit(['camper']);
       expect(h.legend('Camper details')).toBeDefined();
-      expect(h.legend('Parent or guardian')).toBeDefined();
+      expect(h.legend('Household')).toBeDefined();
       expect(h.legend('Emergency contact')).toBeUndefined();
       expect(h.input('emergencyContactName')).toBeNull();
     });

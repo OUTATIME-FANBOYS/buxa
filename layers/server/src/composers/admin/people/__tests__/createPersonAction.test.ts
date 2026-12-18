@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROUTES, personPath } from '@buxa/shared/config/routes';
 import { idle } from '@buxa/shared';
-import { forbidden } from '../../../../shared/http/errors';
+import { badRequest, forbidden } from '../../../../shared/http/errors';
 import { createPersonAction } from '../createPersonAction';
 import { CAMPER_NEEDS_HOUSEHOLD, CHOOSE_ONE_HOUSEHOLD, NEW_HOUSEHOLD_NO_GUARDIAN } from '@buxa/shared';
 import { formOf, IDS } from './form';
@@ -40,6 +40,19 @@ describe('createPersonAction', () => {
       fieldErrors: { givenName: 'Required.', familyName: 'Required.', roles: 'Pick a role.' },
     });
     expect(h.people.create).not.toHaveBeenCalled();
+  });
+
+  it('shows "Say how they are related." under the relationship field, not as a general message', async () => {
+    h.people.create.mockRejectedValue(badRequest('Say how they are related.'));
+    const state = await createPersonAction(
+      idle,
+      formOf({ ...adult, roles: ['guardian'], responsibility: 'not_guardian', newHouseholdName: 'Lee family' }),
+    );
+    expect(state).toMatchObject({
+      status: 'error',
+      message: 'Check the highlighted fields.',
+      fieldErrors: { relationship: 'Say how they are related.' },
+    });
   });
 
   it.each([

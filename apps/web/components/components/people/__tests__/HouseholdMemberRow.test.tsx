@@ -13,6 +13,7 @@ const member = {
   givenName: 'Jo',
   familyName: 'Cole',
   relationship: 'Mother',
+  roles: ['guardian'] as const,
   isGuardian: true,
   canPickup: true,
 } as unknown as HouseholdMember;

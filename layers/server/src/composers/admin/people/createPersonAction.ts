@@ -14,10 +14,12 @@ import {
   NEW_HOUSEHOLD_NO_GUARDIAN,
 } from '@buxa/shared';
 import { expectedFailure, NO_CAMP } from './failures';
+import { RELATIONSHIP_NEEDED } from '../../../people/rules';
+import { isHttpError } from '../../../shared/http/errors';
 import { dropBlank, field, fieldAll, parseWith } from '@buxa/shared';
 
 /** Blank phone and date of birth are kept, so the schema's own messages are the ones shown (both are required on add). */
-const OPTIONAL = ['email', 'householdId', 'relationship'] as const;
+const OPTIONAL = ['email', 'householdId', 'relationship', 'responsibility'] as const;
 
 /**
  * The emergency contact's form fields are named apart from the person's own (`phone` is the person's). The schema reports its
@@ -56,6 +58,7 @@ export async function createPersonAction(_previous: ActionState, form: FormData)
       roles: fieldAll(form, 'roles'),
       householdId: field(form, 'householdId'),
       relationship: field(form, 'relationship'),
+      responsibility: field(form, 'responsibility'),
     },
     OPTIONAL,
   );
@@ -100,6 +103,11 @@ export async function createPersonAction(_previous: ActionState, form: FormData)
       emergencyContact: emergency?.ok ? emergency.data : undefined,
     });
   } catch (error) {
+    // The relationship is a field on the form, so its refusal is shown under that field, not as a general message.
+    if (isHttpError(error) && error.message === RELATIONSHIP_NEEDED) {
+      return failure('Check the highlighted fields.', { relationship: RELATIONSHIP_NEEDED });
+    }
+
     return expectedFailure(error, 'Could not add the person.');
   }
 

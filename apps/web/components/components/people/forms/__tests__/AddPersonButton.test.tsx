@@ -127,6 +127,7 @@ describe('AddPersonButton (the People page)', () => {
     );
     // The first name is required in the browser, so it is filled in: the action's own refusal is what this test checks.
     requirePresent(form.querySelector<HTMLInputElement>('input[name="givenName"]'), 'givenName').value = 'Ada';
+    requirePresent(form.querySelector<HTMLInputElement>('input[name="familyName"]'), 'familyName').value = 'Lovelace';
     requirePresent(form.querySelector<HTMLInputElement>('input[name="phone"]'), 'phone').value = '555-0100';
     act(() => form.requestSubmit());
     await flush();
@@ -187,6 +188,10 @@ describe('AddPersonButton (the People page)', () => {
       'givenName',
     );
     given.value = 'Ada';
+    requirePresent(
+      requirePresent(dialog(), 'dialog()').querySelector<HTMLInputElement>('input[name="familyName"]'),
+      'familyName',
+    ).value = 'Lovelace';
     requirePresent(
       requirePresent(dialog(), 'dialog()').querySelector<HTMLInputElement>('input[name="phone"]'),
       'phone',

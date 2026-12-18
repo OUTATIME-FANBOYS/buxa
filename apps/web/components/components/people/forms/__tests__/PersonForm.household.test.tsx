@@ -77,9 +77,9 @@ describe('PersonForm (edit): the Household section is pre-filled from the person
     expect(h.select('householdId')?.value).toBe('');
   });
 
-  it('keeps the New household name blank when the household is already chosen', () => {
+  it('hides the New household name when a household is already chosen', () => {
     renderEdit([{ id: LEE.id, name: LEE.name, members: [] }]);
-    expect(h.input('newHouseholdName')?.value).toBe('');
+    expect(h.input('newHouseholdName')).toBeNull();
   });
 });
 
@@ -109,6 +109,7 @@ describe('PersonForm (add): a camper must join a household with a parent or guar
     });
     act(() => requirePresent(h.role('camper'), 'camper').click());
     requirePresent(h.input('givenName'), 'givenName').value = 'Ada';
+    requirePresent(h.input('familyName'), 'familyName').value = 'Lovelace';
     requirePresent(h.input('phone'), 'phone').value = '555-0100';
     act(() => requirePresent(host.querySelector('form'), 'form').requestSubmit());
     await flush();

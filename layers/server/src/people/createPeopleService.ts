@@ -2,6 +2,7 @@ import { PersonPhoneSchema, RequiredDateOfBirthSchema } from '@buxa/contracts';
 import type {
   EmergencyContact,
   EmergencyContactInput,
+  GuardianResponsibility,
   HouseholdLinkInput,
   NewPersonInput,
   Person,
@@ -10,7 +11,16 @@ import type {
   PersonPatchInput,
   PersonSummary,
 } from '@buxa/contracts';
-import { can, isMinor, isInstructorView, MAX_SEARCH_RESULTS, pageSpan, type Actor, type LocalDate } from '@buxa/domain';
+import {
+  can,
+  isMinor,
+  isInstructorView,
+  MAX_SEARCH_RESULTS,
+  pageSpan,
+  type Actor,
+  type CampRole,
+  type LocalDate,
+} from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
 import { assignedTo, instructorScopeOf } from '../classes/instructorScope';
 import { badRequest, conflict, notFound } from '../shared/http/errors';
@@ -115,17 +125,41 @@ const requireRelationship = (relationship: string | undefined): string => {
   return relationship;
 };
 
-/** What a guardian is recorded as when they join a household: their own name, so the form asks nothing. Shown as "Guardian" anyway. */
+/** What a guardian is recorded as when they join a household and give no relationship. */
 const GUARDIAN_RELATIONSHIP = 'Guardian';
 
 /**
- * The relationship stored when a person joins a household on creation. A parent or guardian is the household's head, so no relationship
- * is needed and the form does not ask for one. Anyone else (a camper) must say how they are related.
+ * The guardian and pick-up flags a responsibility means for a person with these roles. Only the guardian role can be a guardian,
+ * and pick-up is only ever with a guardian, so the three responsibilities are the whole set of outcomes.
  */
-const creationRelationshipOf = (relationship: string | undefined, isGuardian: boolean): string =>
-  isGuardian && (relationship === undefined || relationship.trim() === '')
-    ? GUARDIAN_RELATIONSHIP
-    : requireRelationship(relationship);
+const flagsFor = (
+  roles: readonly CampRole[],
+  responsibility: GuardianResponsibility,
+): { isGuardian: boolean; canPickup: boolean } => {
+  const isGuardian = isGuardianRole(roles) && responsibility !== 'not_guardian';
+
+  return { isGuardian, canPickup: isGuardian && responsibility === 'guardian_pickup' };
+};
+
+/** What a parent who is not a guardian is recorded as when no relationship is typed. */
+const GENERIC_FAMILY_RELATIONSHIP = 'Family member';
+
+/**
+ * The relationship stored when a person joins a household on creation. A blank one is defaulted for a parent or guardian: "Guardian"
+ * for a guardian, "Family member" for a parent who is not one. Anyone else (a camper) must say how they are related.
+ */
+const creationRelationshipOf = (relationship: string | undefined, isGuardian: boolean, parentRole: boolean): string => {
+  if (relationship === undefined || relationship.trim() === '') {
+    if (isGuardian) {
+      return GUARDIAN_RELATIONSHIP;
+    }
+    if (parentRole) {
+      return GENERIC_FAMILY_RELATIONSHIP;
+    }
+  }
+
+  return requireRelationship(relationship);
+};
 
 /**
  * Whether the actor sees custody information: memberships, guardian and pick-up flags, badge status. Staff and above only, the
@@ -267,7 +301,8 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     input: NewPersonInput,
   ): Promise<PersonHouseholdLink | undefined> {
     const camper = input.roles.includes('camper');
-    const isGuardian = isGuardianRole(input.roles);
+    // The guardian flag needs the guardian role and a responsibility that is not "not a guardian"; pick-up needs a guardian.
+    const { isGuardian, canPickup } = flagsFor(input.roles, input.responsibility ?? 'guardian');
     if (input.householdId !== undefined) {
       const household = await people.getHousehold(actor.userId, actor.orgId, input.householdId);
       if (!household) {
@@ -279,9 +314,9 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
       return {
         householdId: input.householdId,
-        relationship: creationRelationshipOf(input.relationship, isGuardian),
+        relationship: creationRelationshipOf(input.relationship, isGuardian, isGuardianRole(input.roles)),
         isGuardian,
-        canPickup: false,
+        canPickup,
       };
     }
     if (input.newHouseholdName !== undefined) {
@@ -291,9 +326,9 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
 
       return {
         newHouseholdName: input.newHouseholdName,
-        relationship: creationRelationshipOf(input.relationship, isGuardian),
+        relationship: creationRelationshipOf(input.relationship, isGuardian, isGuardianRole(input.roles)),
         isGuardian,
-        canPickup: false,
+        canPickup,
       };
     }
     if (camper) {
@@ -564,13 +599,22 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       }
 
       if (current && input.householdId === current.id) {
-        // Still in the same household: only the relationship can change, and only if one is given.
+        // Still in the same household: the relationship and the responsibility can change. A blank relationship keeps the current one.
         const member = current.members.find(m => m.personId === personId);
-        const relationship = input.relationship?.trim() ?? '';
-        if (relationship === '' || relationship === member?.relationship) {
+        const relationship = input.relationship?.trim() || member?.relationship || '';
+        const flags =
+          input.responsibility !== undefined
+            ? flagsFor(finalRoles, input.responsibility)
+            : { isGuardian: member?.isGuardian ?? isGuardianRole(finalRoles), canPickup: member?.canPickup ?? false };
+        const unchanged =
+          relationship === member?.relationship &&
+          flags.isGuardian === (member?.isGuardian ?? false) &&
+          flags.canPickup === (member?.canPickup ?? false);
+        if (unchanged || relationship === '') {
           return;
         }
-        if (member?.canPickup) {
+        // Authorising pickup is its own permission, needed to grant it or to clear it from someone who has it.
+        if (flags.canPickup || member?.canPickup) {
           assertAllowed(actor, 'people:authorise_pickup');
         }
         await guard(() =>
@@ -578,8 +622,8 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
             householdId: current.id,
             personId,
             relationship,
-            isGuardian: member?.isGuardian ?? isGuardianRole(finalRoles),
-            canPickup: member?.canPickup ?? false,
+            isGuardian: flags.isGuardian,
+            canPickup: flags.canPickup,
           }),
         );
 
@@ -587,7 +631,8 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       }
 
       // Joining a household: an existing one, or a new one with this name. Everything is checked before anything is written.
-      const relationship = requireRelationship(input.relationship);
+      const moveFlags = flagsFor(finalRoles, input.responsibility ?? 'guardian');
+      const relationship = creationRelationshipOf(input.relationship, moveFlags.isGuardian, isGuardianRole(finalRoles));
       let existingId: string | undefined;
       if (input.householdId !== undefined) {
         const target = await people.getHousehold(actor.userId, orgId, input.householdId);
@@ -614,7 +659,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
           householdId,
           personId,
           relationship,
-          isGuardian: isGuardianRole(finalRoles),
+          isGuardian: moveFlags.isGuardian,
           canPickup: false,
         }),
       );
