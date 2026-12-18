@@ -93,8 +93,9 @@
   --hue-orange: #c2410c;
   --hue-orange-ink: #7c2d12;
   --hue-orange-soft: color-mix(in srgb, var(--hue-orange) 18%, transparent);
-  --hue-yellow: #a16207;
-  --hue-yellow-ink: #713f12;
+  /* Yellow is the warm amber too: one yellow across the app (brand pills, On track, progress). */
+  --hue-yellow: #b45309;
+  --hue-yellow-ink: #92400e;
   --hue-yellow-soft: color-mix(in srgb, var(--hue-yellow) 18%, transparent);
   /* Warning amber: a warm amber, not the lemon yellow above. The warn tone and the warning tags use it. */
   --hue-amber: #b45309;
@@ -253,8 +254,8 @@
   --hue-orange: #fdba74;
   --hue-orange-ink: #fed7aa;
   --hue-orange-soft: color-mix(in srgb, var(--hue-orange) 16%, transparent);
-  --hue-yellow: #fde047;
-  --hue-yellow-ink: #fef08a;
+  --hue-yellow: #ff9f1a;
+  --hue-yellow-ink: #ffc766;
   --hue-yellow-soft: color-mix(in srgb, var(--hue-yellow) 16%, transparent);
   --hue-amber: #ff9f1a;
   --hue-amber-ink: #ffc766;

@@ -8,14 +8,14 @@ export type RoleTone = 'role-owner' | 'role-admin' | 'role-staff' | 'role-viewer
  * line there and the pill follows. A test keeps tokens.css in step with these maps.
  */
 export type PillHue =
-  'pink' | 'red' | 'orange' | 'yellow' | 'lime' | 'green' | 'teal' | 'blue' | 'violet' | 'purple' | 'grey';
+  'pink' | 'red' | 'orange' | 'amber' | 'yellow' | 'lime' | 'green' | 'teal' | 'blue' | 'violet' | 'purple' | 'grey';
 
-/** The hue of each tone: neutral grey, brand yellow, ok green, warn orange, crit red, agent purple, info blue. */
+/** The hue of each tone: neutral grey, brand yellow, ok green, warn amber, crit red, agent purple, info blue. */
 export const TONE_HUE: Readonly<Record<Tone, PillHue>> = {
   neutral: 'grey',
   brand: 'yellow',
   ok: 'green',
-  warn: 'orange',
+  warn: 'amber',
   crit: 'red',
   agent: 'purple',
   info: 'blue',
