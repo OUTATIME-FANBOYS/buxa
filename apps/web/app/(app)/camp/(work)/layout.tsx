@@ -7,13 +7,13 @@ import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
-import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
-import { pathFor, selectedCampFacts } from '@buxa/server/composers/shared/home/landingPath';
+import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
+import { pathFor, selectedCampFacts } from '@buxa/server/composers/home/landingPath';
 import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
-import { loadHomeSwitch } from '@buxa/server/composers/shared/home/loadHomeSwitch';
-import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
+import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 /**
  * The shell for the work pages: home, tasks, projects, boards, calendar and reports.

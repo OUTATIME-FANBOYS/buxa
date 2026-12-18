@@ -64,8 +64,8 @@ vi.mock('@buxa/server/shared/session/index', () => ({
     role: camp.role,
   }),
 }));
-vi.mock('@buxa/server/composers/admin/camp/selectCampAction', () => ({ selectCampAction: async () => {} }));
-vi.mock('@buxa/server/composers/shared/auth/signOut', () => ({ signOut: async () => {} }));
+vi.mock('@buxa/server/composers/camp/selectCampAction', () => ({ selectCampAction: async () => {} }));
+vi.mock('@buxa/server/composers/auth/signOut', () => ({ signOut: async () => {} }));
 vi.mock('@/components/components/camp/NewCampForm', () => ({
   NewCampForm: ({ first }: { first: boolean }) => `NEW-CAMP-${first ? 'FIRST' : 'EXTRA'}`,
 }));

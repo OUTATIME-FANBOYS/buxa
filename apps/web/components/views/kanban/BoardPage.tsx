@@ -14,7 +14,7 @@ import { CalendarView } from '@/components/components/kanban/board-views';
 import { ListView } from '@/components/components/kanban/board-views';
 import { TimelineView } from '@/components/components/kanban/board-views';
 import { FilterBar, ProjectSummaryButton, ProjectSwitcher } from '@/components/components/kanban';
-import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
+import type { ProjectSummaryView } from '@buxa/server/composers/projectSummary/summaryView';
 import { ProjectDialog, ShareProjectDialog } from '@/components/components/kanban/dialogs';
 import { emptyFilter, matchesFilter, sortTasks } from '@buxa/shared';
 import { diffDays, fmt, today } from '@buxa/shared';

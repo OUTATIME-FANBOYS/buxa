@@ -4,7 +4,7 @@ import { NewCampForm } from '@/components/components/camp';
 import { HomePage } from '@/components/views/kanban';
 import { loadHomeData } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession } from '@buxa/server/shared/session/index';
-import { landingPath } from '@buxa/server/composers/shared/home/landingPath';
+import { landingPath } from '@buxa/server/composers/home/landingPath';
 import { ROUTES } from '@/config/routes';
 
 export const metadata: Metadata = { title: 'Home' };

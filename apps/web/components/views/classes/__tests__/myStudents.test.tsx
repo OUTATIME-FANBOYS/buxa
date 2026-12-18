@@ -20,7 +20,7 @@ const services = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ notFound, redirect: vi.fn() }));
 vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
-vi.mock('@buxa/server/composers/admin/people/camp', () => ({
+vi.mock('@buxa/server/composers/common/camp', () => ({
   currentActor: () =>
     settle(() =>
       session.role

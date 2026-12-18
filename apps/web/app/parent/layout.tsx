@@ -6,7 +6,7 @@ import { ROUTES } from '@/config/routes';
 import { PARENT_NAV_GROUPS } from '@buxa/shared';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getOptionalSession } from '@buxa/server/shared/session/index';
-import { loadHomeSwitch } from '@buxa/server/composers/shared/home/loadHomeSwitch';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
 
 /**
