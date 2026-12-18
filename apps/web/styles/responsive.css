@@ -19,8 +19,9 @@
   .topbar {
     padding: 0 var(--s3);
   }
+  /* minmax(0, 1fr), not 1fr: a plain 1fr grows to its widest child and pushes the page wider than the phone. */
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     position: fixed;
@@ -211,6 +212,22 @@
     grid-column: 1;
     grid-row: auto;
     margin-top: var(--s2);
+  }
+}
+/* Touch: the nav links, tabs and chips reach the 44px touch target; the checkbox rows grow with their label. */
+@media (pointer: coarse) {
+  .sidebar nav a,
+  .segmented button,
+  .filter-chip,
+  .people-check {
+    min-height: var(--control-touch);
+  }
+  .segmented button {
+    height: auto;
+  }
+  .filter-chip-remove {
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
   }
 }
 @media (prefers-reduced-motion: reduce) {

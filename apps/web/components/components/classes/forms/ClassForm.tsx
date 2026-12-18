@@ -114,7 +114,7 @@ export function ClassForm({
       {!detailsOnly && (
         <>
           {/* Three equal columns (33%) on one row; the labels and inputs start on the same line. */}
-          <div className="buxa:grid buxa:grid-cols-3 buxa:gap-[var(--s3)] buxa:items-start">
+          <div className="buxa:grid buxa:grid-cols-3 buxa:max-[720px]:grid-cols-1 buxa:gap-[var(--s3)] buxa:items-start">
             <NumberField
               label="Youngest age"
               isRequired
@@ -144,7 +144,7 @@ export function ClassForm({
             />
           </div>
           {/* Starts and Ends: two equal columns (50%), side by side. */}
-          <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+          <div className="buxa:grid buxa:grid-cols-2 buxa:max-[480px]:grid-cols-1 buxa:gap-[var(--s3)] buxa:items-end">
             <DateTimeField
               label="Starts"
               isRequired

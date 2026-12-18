@@ -4,7 +4,14 @@ import { updateProfileAction } from '../updateProfileAction';
 import { updateTimeFormatAction } from '../updateTimeFormatAction';
 import { startWorld } from '../../../admin/camp/__tests__/support';
 
-const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), revalidatePath: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  revalidatePath: vi.fn(),
+  updateUser: vi.fn(async (_u: unknown) => ({ error: null as Error | null })),
+}));
+vi.mock('../../../../shared/session/nextClient', () => ({
+  requestSessionClient: async () => ({ auth: { updateUser: mocks.updateUser } }),
+}));
 vi.mock('../../../../shared/session', async importOriginal => ({
   ...(await importOriginal<object>()),
   requireSession: mocks.requireSession,
@@ -31,6 +38,23 @@ describe('updateProfileAction', () => {
     expect(state).toEqual({ status: 'success', message: 'Profile saved' });
     expect(world.store.users.get(priya)).toMatchObject({ firstName: 'Test', lastName: 'User', name: 'Test User' });
     expect(mocks.revalidatePath).toHaveBeenCalledWith(ROUTES.camp, 'layout');
+  });
+
+  it('writes the full name to the sign-in account metadata, the one the verifier reads', async () => {
+    signInAs(priya);
+    await updateProfileAction({ firstName: 'Test', lastName: 'User' });
+    expect(mocks.updateUser).toHaveBeenCalledWith({ data: { name: 'Test User', full_name: 'Test User' } });
+  });
+
+  it('says the sign-in account did not update when the auth write fails, and keeps the camp name', async () => {
+    signInAs(priya);
+    mocks.updateUser.mockResolvedValueOnce({ error: new Error('down') });
+    const state = await updateProfileAction({ firstName: 'Test', lastName: 'User' });
+    expect(state).toEqual({
+      status: 'error',
+      message: 'Your name is saved in the camp, but your sign-in account did not update. Try again.',
+    });
+    expect(world.store.users.get(priya)).toMatchObject({ name: 'Test User' });
   });
 
   it('the session the greeting and account menu read carries the first name', async () => {

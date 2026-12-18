@@ -55,6 +55,12 @@ exit. The owner's checks for them (phone timing, install and sign-in from a phon
 
 Auto-scheduling, SSO, native apps, non-US payments. Agent approvals inside the camp flows are now phase 5 (see `docs/phases/05-staff-board.md`, "AI assistant").
 
+## Next phase: waitlist promotion window
+
+When a seat frees in a full class, the first waitlisted camper is offered it for a fixed time (48 hours), not enrolled at once. They confirm and pay within the window; if they do, they are enrolled. If not, the seat passes to the next person on the waitlist. Today the first waitlisted camper is enrolled immediately when a seat frees.
+
+Needs: an "offered" state on the waitlist entry with an expiry time, a job that moves the offer on when the time passes, a notice to the parent, and the online payment step (phase 8). The seat hold already expires and releases a place, so it can be reused for the offer. The purchase flow it belongs to is the session purchase flow in the project notes (membership first, then enrol or waitlist, with the waitlist charge pending).
+
 ## Future: on-the-spot registration with payment (phase 8)
 
 A camp can register someone at the desk, on the day, and take payment there. It builds on the membership link to sessions (migration 0042), so the registration creates a membership for the chosen session, and the payment step is added in phase 8 with Stripe. Not started; recorded so the membership and payment work stays aligned.
