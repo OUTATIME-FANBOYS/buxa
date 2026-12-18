@@ -35,6 +35,7 @@ function AdminDashboard({ data }: { data: AdminHome }) {
         staff={data.staffOnSite}
         checkIns={lastFourteen}
       />
+      {hasCheckIns && <CheckInsPanel series={checkIns} />}
       <div className="home-row home-row-even">
         <NeedsAttentionCard attention={data.attention} />
         <TasksCard tasks={data.tasks} today={data.camp.today} />
@@ -43,7 +44,6 @@ function AdminDashboard({ data }: { data: AdminHome }) {
       <UpcomingClassesCard
         rows={data.upcomingClasses === null ? null : data.upcomingClasses.map(c => ({ ...c, id: c.id }))}
       />
-      {hasCheckIns && <CheckInsPanel series={checkIns} />}
     </div>
   );
 }

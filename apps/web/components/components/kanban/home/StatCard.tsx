@@ -22,7 +22,9 @@ interface StatCardProps {
 /** One number in a stats row, in one palette tone. */
 export function StatCard({ label, value, note, tone = 'neutral', icon, strong, change, spark, figure }: StatCardProps) {
   return (
-    <div className={`stat tone-${tone} ${strong ? 'stat-strong' : ''} ${spark ? 'has-spark' : ''}`}>
+    <div
+      className={`stat tone-${tone} ${strong ? 'stat-strong' : ''} ${spark ? 'has-spark' : ''} ${figure ? 'buxa:relative' : ''}`}
+    >
       <span className="stat-top">
         <span className="stat-label">{label}</span>
         {change ? (
@@ -32,25 +34,19 @@ export function StatCard({ label, value, note, tone = 'neutral', icon, strong, c
         ) : (
           icon && (
             <span className="stat-icon" aria-hidden="true">
-              <Icon name={icon} size={16} />
+              <Icon name={icon} size={12} />
             </span>
           )
         )}
       </span>
-      {figure ? (
-        <span className="buxa:flex buxa:items-center buxa:justify-between buxa:gap-3 buxa:pt-2">
-          <span className="stat-num">{value}</span>
-          {figure}
-        </span>
-      ) : (
-        <span className="stat-num">{value}</span>
-      )}
+      <span className="stat-num">{value}</span>
       {spark && (
         <span className="stat-spark">
           <Sparkline values={spark.values} ariaLabel={spark.ariaLabel} tone={tone} />
         </span>
       )}
       {note && <span className="muted small">{note}</span>}
+      {figure && <span className="stat-figure">{figure}</span>}
     </div>
   );
 }

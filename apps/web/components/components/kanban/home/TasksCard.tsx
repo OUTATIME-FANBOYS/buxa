@@ -41,10 +41,10 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
         </Link>
       </div>
       <div className="buxa:flex buxa:flex-wrap buxa:gap-2">
-        <Tag tone="neutral" glass>
+        <Tag dot={false} tone="neutral" glass>
           To do · {tasks.toDo}
         </Tag>
-        <Tag tone="info" glass>
+        <Tag dot={false} tone="info" glass>
           In progress · {tasks.inProgress}
         </Tag>
       </div>
@@ -76,7 +76,9 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
                 <div>
                   <div>Task hidden</div>
                   <div className="muted small">Mentions a child. Needs child details access.</div>
-                  <Tag tone="neutral">Restricted</Tag>
+                  <Tag dot={false} glass tone="neutral">
+                    Restricted
+                  </Tag>
                 </div>
               ) : (
                 <div>
@@ -86,7 +88,11 @@ export function TasksCard({ tasks, today }: { tasks: AdminTasks | null; today: s
                   <div className="muted small">{task.boardName}</div>
                 </div>
               )}
-              {due && <Tag tone={due.tone}>{due.text}</Tag>}
+              {due && (
+                <Tag dot={false} glass tone={due.tone}>
+                  {due.text}
+                </Tag>
+              )}
               {task.assigneeId === null ? (
                 <span
                   className="buxa:block buxa:size-6 buxa:rounded-full buxa:border buxa:border-dashed buxa:border-[var(--line-strong)]"
