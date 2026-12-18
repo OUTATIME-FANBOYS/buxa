@@ -102,6 +102,23 @@ export async function lockClass(db: Db, classId: string): Promise<LockedSession>
   };
 }
 
+/**
+ * True when the camper holds a live (not revoked) membership for the session that this class belongs to. Read under the class's lock
+ * by the callers, so the rule sees the membership the write is based on.
+ */
+export async function hasMembershipInTx(db: Db, personId: string, classId: string): Promise<boolean> {
+  const { rows } = await db.query<{ has: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM memberships m
+         JOIN class_meetings cm ON cm.session_id = m.session_id AND cm.org_id = m.org_id
+        WHERE cm.id = $1 AND m.person_id = $2 AND m.revoked_at IS NULL
+     ) AS has`,
+    [classId, personId],
+  );
+
+  return rows[0].has;
+}
+
 /** Places taken: enrolled campers plus unexpired holds (migration 0025). The rule must see the holds, or it would promise a seat the trigger refuses. */
 export async function countTaken(db: Db, sessionId: string): Promise<number> {
   const { rows } = await db.query<{ taken: number }>(`SELECT session_seats_taken($1)::int AS taken`, [sessionId]);
@@ -138,6 +155,7 @@ export async function enrolInTransaction(
     session: session.facts,
     seatsTaken: await countTaken(db, session.facts.sessionId),
     camperDateOfBirth: dateOfBirth,
+    camperHasMembership: await hasMembershipInTx(db, request.camperId, session.facts.sessionId),
     camperActive,
   };
   const decision = rule(facts);

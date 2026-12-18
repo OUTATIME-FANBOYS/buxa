@@ -16,9 +16,6 @@ import { PgOrgRepository } from '../orgs/PgOrgRepository';
 import { systemClock } from '../shared/clock';
 import { createClassService, type ClassService } from '../classes/ClassService';
 import { PgClassRepository } from '../classes/PgClassRepository';
-import { createSeatHoldService, type SeatHoldService } from '../holds/SeatHoldService';
-import { PgSeatHoldRepository } from '../holds/PgSeatHoldRepository';
-import { backdateHolds } from '../holds/__tests__/holdFixture';
 
 /** A fixed test key (32 bytes, base64). Never a real key. */
 const TEST_KEY = Buffer.alloc(32, 3).toString('base64');
@@ -40,7 +37,7 @@ const standard = {
 /*
  * Registration by session in Postgres. The family chooses a session and the children; the system places each child in a class of the
  * session (the first class, by start time, with a free place and no clash), or waitlists them on the first class that fits when every
- * class is full. A child's place is a seat hold (15 minutes); confirmation creates the enrolment. Each test has its own camp (see
+ * class is full. A paid purchase takes its place at once: the child is enrolled, and a child in a full class is waitlisted. Each test has its own camp (see
  * registrationFixture.ts): the session has archery (2 places), swimming (2, overlapping archery), painting (1) and climbing (another day).
  * Needs DATABASE_URL (docs/CONTRIBUTING.md).
  */
@@ -64,12 +61,6 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
   const classes: ClassService = createClassService({
     repo: new PgClassRepository(pool),
     timezoneOf: () => Promise.resolve('UTC'),
-  });
-  const seats: SeatHoldService = createSeatHoldService({
-    repo: new PgSeatHoldRepository(pool),
-    classes: new PgClassRepository(pool),
-    timezoneOf: () => Promise.resolve('UTC'),
-    holdMinutesOf: () => Promise.resolve(null),
   });
   const tag = randomBytes(4).toString('hex');
 
@@ -153,19 +144,27 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     return rows[0].n;
   }
 
-  it('a child takes one place in a session: the first class with a free place is held, and a second registration for the session is refused', async () => {
+  it('a child takes one place in a session: the first class with a free place is taken, and a second registration for the session is refused', async () => {
     const { fx, formId, staff } = await campWithForm();
     const outcome = await submit(formId, staff, [choose(fx.children.ada, fx.sessionId)]);
 
     const [row] = await rowsOf(staff, formId);
     expect(row.id).toBe(outcome.registrationId);
     expect(row.classes.map(c => [c.classId, c.status, c.paymentStatus])).toEqual([
-      [fx.classes.archery, 'held', 'unpaid'],
+      [fx.classes.archery, 'enrolled', 'unpaid'],
     ]);
     expect(outcome.placements).toMatchObject([
       { camperId: fx.children.ada, sessionId: fx.sessionId, kind: 'placed', className: 'Archery', message: null },
     ]);
-    expect(await liveHolds(fx)).toBe(1);
+    expect(await liveHolds(fx)).toBe(0);
+    // The purchase makes the session membership, which the enrolment rule needs.
+    const memberships = await withOrg(pool, fx.userId, fx.orgId, db =>
+      db.query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM memberships WHERE person_id = $1 AND session_id = $2 AND revoked_at IS NULL',
+        [fx.children.ada, fx.sessionId],
+      ),
+    );
+    expect(memberships.rows[0].n).toBe(1);
 
     // The purchase rule: one place per child per session, however many classes the session has (issue #459).
     await expect(submit(formId, staff, [choose(fx.children.ada, fx.sessionId)])).rejects.toMatchObject({
@@ -210,10 +209,10 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
       classId: fx.classes.archery,
       status: 'waitlisted',
     });
-    expect(await liveHolds(fx)).toBe(4);
+    expect(await liveHolds(fx)).toBe(0);
   }, 30_000);
 
-  it('siblings in one registration each hold their own place in the same class', async () => {
+  it('siblings in one registration each take their own place in the same class', async () => {
     const { fx, formId, staff } = await campWithForm();
     const cleo = await sibling(fx, 'Cleo', '2014-06-01');
 
@@ -223,13 +222,13 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     expect(row.classes).toHaveLength(2);
     expect(row.classes.map(c => [c.camperId, c.classId, c.status])).toEqual(
       expect.arrayContaining([
-        [fx.children.ada, fx.classes.archery, 'held'],
-        [cleo, fx.classes.archery, 'held'],
+        [fx.children.ada, fx.classes.archery, 'enrolled'],
+        [cleo, fx.classes.archery, 'enrolled'],
       ]),
     );
   });
 
-  it('two families racing for the last place of a class: one holds it, the other is placed in the next class', async () => {
+  it('two families racing for the last place of a class: one takes it, the other is placed in the next class', async () => {
     const { fx, formId, staff } = await campWithForm();
     const otherFormId = await secondForm(fx);
     await setCapacity(fx, [fx.classes.archery], 1);
@@ -241,13 +240,13 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     ]);
 
     const placed = [...(await rowsOf(staff, formId)), ...(await rowsOf(staff, otherFormId))].map(r => r.classes[0]);
-    expect(placed.map(c => c.status)).toEqual(['held', 'held']);
+    expect(placed.map(c => c.status)).toEqual(['enrolled', 'enrolled']);
     expect(placed.filter(c => c.classId === fx.classes.archery)).toHaveLength(1);
     expect(placed.map(c => c.classId)).toContain(fx.classes.swimming);
-    expect(await liveHolds(fx)).toBe(2);
+    expect(await liveHolds(fx)).toBe(0);
   });
 
-  it('confirmation creates one enrolment per held place and releases each hold as completed', async () => {
+  it('confirmation keeps the enrolment the purchase made, and releases no hold (none was taken)', async () => {
     const { fx, formId, staff } = await campWithForm();
     await submit(formId, staff, [choose(fx.children.ada, fx.sessionId)]);
     const [row] = await rowsOf(staff, formId);
@@ -263,7 +262,7 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     const holds = await withOrg(pool, fx.userId, fx.orgId, db =>
       db.query<{ release_reason: string | null }>(`SELECT release_reason FROM seat_holds`),
     );
-    expect(holds.rows.map(h => h.release_reason)).toEqual(['completed']);
+    expect(holds.rows).toEqual([]);
     const [confirmed] = await rowsOf(staff, formId);
     expect(confirmed.classes.map(c => c.status)).toEqual(['enrolled']);
   });
@@ -298,17 +297,6 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     );
     expect(eveStatus.rows.map(r => r.status)).toEqual(['enrolled']);
   }, 30_000);
-
-  it('the expiry job still frees a hold that ran out before confirmation, and the place shows as expired', async () => {
-    const { fx, formId, staff } = await campWithForm();
-    await submit(formId, staff, [choose(fx.children.ada, fx.sessionId)]);
-    await backdateHolds(pool, 'org_id = $1', [fx.orgId]);
-
-    const sweep = await seats.releaseExpiredHoldsEverywhere();
-    expect(sweep.released).toBeGreaterThanOrEqual(1);
-    const [row] = await rowsOf(staff, formId);
-    expect(row.classes[0].status).toBe('expired');
-  });
 
   it('payment is unpaid by default, and staff mark it paid only with a note, which is kept', async () => {
     const { fx, formId, staff } = await campWithForm();
@@ -391,7 +379,7 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
     expect(await rowsOf(staff, formId)).toEqual([]);
   });
 
-  it('a series of three days takes one place in the session, confirming enrols the child once, and a second registration is refused', async () => {
+  it('a series of three days takes one place in the session, confirming keeps one enrolment, and a second registration is refused', async () => {
     const { fx, formId, staff, admin } = await campWithForm();
     // Three days (Sat, Sun, Mon) inside the session's dates, one series at its own location. Its first day is the earliest in the session.
     const made = await classes.addSeries(admin, fx.sessionId, {
@@ -421,7 +409,8 @@ describe.skipIf(!url)('registration by session in Postgres', () => {
 
     const outcome = await submit(formId, staff, [choose(fx.children.ada, fx.sessionId)]);
     expect(outcome.placements[0]).toMatchObject({ kind: 'placed', className: 'Art Camp' });
-    expect(await seriesRows('seat_holds', 'AND t.released_at IS NULL')).toBe(1);
+    expect(await seriesRows('enrolments', "AND t.status = 'enrolled'")).toBe(1);
+    expect(await seriesRows('seat_holds', 'AND t.released_at IS NULL')).toBe(0);
 
     const [first] = await rowsOf(staff, formId);
     if (!first) {

@@ -15,6 +15,8 @@ export interface ClassContractFixture {
    * `householdName` (a test family when not given).
    */
   addSeatHold(classId: string, hold: { expiresAt: string; released: boolean; householdName?: string }): Promise<void>;
+  /** The camper bought the session that the class belongs to (a live session membership), so the membership rule lets them enrol. */
+  addMembership(camperId: string, classId: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -153,8 +155,11 @@ export function classRepositoryContract(factory: ClassContractFactory): void {
 
       return { seatsTaken: cls?.seatsTaken, waitlisted: cls?.waitlisted };
     };
-    const enrol = (classId: string, camperId: string, waitlistIfFull = false) =>
-      fx.repo.enrol(fx.actor, { classId, camperId }, rule(waitlistIfFull));
+    const enrol = async (classId: string, camperId: string, waitlistIfFull = false) => {
+      await fx.addMembership(camperId, classId);
+
+      return fx.repo.enrol(fx.actor, { classId, camperId }, rule(waitlistIfFull));
+    };
 
     it('enrols campers up to the camp size, and counts the places taken', async () => {
       const classId = await classOf(2);

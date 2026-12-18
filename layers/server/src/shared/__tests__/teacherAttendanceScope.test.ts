@@ -6,7 +6,7 @@ import type { AttendanceFilterOptions, AttendanceQuery, CheckInRecord } from '..
 import { InMemoryAttendanceRepository } from '../../attendance/InMemoryAttendanceRepository';
 import { createClassService, type ClassService } from '../../classes/ClassService';
 import type { InMemoryClassRepository } from '../../classes/InMemoryClassRepository';
-import { painting, robotics, JULY_SESSION } from '../../classes/__tests__/fixtures';
+import { painting, robotics, JULY_SESSION, enrolAsMember } from '../../classes/__tests__/fixtures';
 import type { InMemoryDatabase } from '../../people/InMemoryDatabase';
 import { createAttendanceService } from '../../attendance/createAttendanceService';
 import { createCamp, linkTeacher, thrown, type Camp } from './support';
@@ -107,8 +107,8 @@ async function build() {
   };
   const kim = await camper('Kim');
   const mo = await camper('Mo');
-  unwrap(await classes.enrol(admin, { classId: roboticsId, camperId: kim, waitlistIfFull: false }));
-  unwrap(await classes.enrol(admin, { classId: paintingId, camperId: mo, waitlistIfFull: false }));
+  unwrap(await enrolAsMember(store, classes, admin, { classId: roboticsId, camperId: kim, waitlistIfFull: false }));
+  unwrap(await enrolAsMember(store, classes, admin, { classId: paintingId, camperId: mo, waitlistIfFull: false }));
 
   const repo = new ClassAwareAttendance(camp.store.database);
   repo.choices = {

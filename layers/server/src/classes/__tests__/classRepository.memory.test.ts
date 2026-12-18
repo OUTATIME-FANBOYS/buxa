@@ -22,6 +22,7 @@ function createMemoryClassFixture(): Promise<ClassContractFixture> {
       return Promise.resolve(id);
     },
     addSeatHold: (classId, hold) => settle(() => repo.seedSeatHold(classId, hold)),
+    addMembership: (camperId, classId) => settle(() => repo.seedMembershipInClass(camperId, classId)),
     close: () => Promise.resolve(),
   });
 }

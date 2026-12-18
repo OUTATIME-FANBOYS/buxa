@@ -430,18 +430,18 @@ describe('PersonScreen', () => {
   it('shows the household card as links: the name, the role in it, Can collect child, and Open household', async () => {
     const html = render(await PersonScreen({ id: ID.ben }));
     expect(html).toContain('Lee family');
-    expect(html).toContain('Child');
+    expect(html).not.toContain('>Child<');
     expect(html).toContain(`href="/camp/households/${ID.household}"`);
     expect(html).toContain('Open household');
     expect(html).not.toContain('Can collect child');
   });
 
-  it('shows the Guardian role and the Can collect child tag for a guardian with pick-up on the person page', async () => {
+  it('shows the Can collect child tag, and no role tag, for a guardian with pick-up on the person page', async () => {
     services.people.get.mockResolvedValueOnce(
       person({ id: ID.anna, givenName: 'Anna', roles: ['guardian'], households: [household] }),
     );
     const html = render(await PersonScreen({ id: ID.anna }));
-    expect(html).toContain('Guardian');
+    expect(html).not.toContain('Guardian');
     expect(html).toContain('Can collect child');
   });
 

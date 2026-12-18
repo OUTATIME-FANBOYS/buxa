@@ -125,7 +125,7 @@ export function decideConfirmation(status: RegistrationStatus): RegistrationDeci
   return status === 'pending' ? { allow: true } : { allow: false, reason: 'not_pending' };
 }
 
-/** A registration can be withdrawn once. Withdrawing keeps the record, releases its holds and cancels its enrolments. */
+/** A registration can be withdrawn once. Withdrawing keeps the record, cancels its enrolments and revokes the membership its purchase made. */
 export function decideWithdrawal(status: RegistrationStatus): RegistrationDecision {
   return status === 'withdrawn' ? { allow: false, reason: 'already_withdrawn' } : { allow: true };
 }

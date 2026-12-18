@@ -1,5 +1,5 @@
 import type { Actor, Role } from '@buxa/domain';
-import type { ClassInput, NewSessionInput } from '@buxa/contracts';
+import type { ClassInput, EnrolInput, NewSessionInput } from '@buxa/contracts';
 import { createClassService } from '../ClassService';
 import { InMemoryClassRepository } from '../InMemoryClassRepository';
 import { settle } from '@buxa/domain';
@@ -108,4 +108,20 @@ export async function classWithSession(
   }
 
   return { sessionId: session.value.id, classId: added.value.id };
+}
+
+/**
+ * Test helper: the camper bought the session first (a live session membership), then the enrolment is made. The membership rule
+ * refuses an enrolment without one, so each test that is about something else states the purchase here. The refusal itself is
+ * tested without this helper.
+ */
+export function enrolAsMember(
+  seed: { seedMembershipInClass(personId: string, classId: string): void },
+  classes: { enrol(actor: Actor, input: EnrolInput): ReturnType<ReturnType<typeof createClassService>['enrol']> },
+  actor: Actor,
+  input: EnrolInput,
+) {
+  seed.seedMembershipInClass(input.camperId, input.classId);
+
+  return classes.enrol(actor, input);
 }

@@ -4,6 +4,7 @@ import { migrate } from '@buxa/db';
 import type { SeriesRecord } from '../ClassRepository';
 import { ClassHasEnrolmentsError, ClassNotFoundError } from '../errors';
 import { auditActions, createClassFixture, enrolRule, makeSession, type ClassFixture } from './pgClassFixture';
+import { enrolAsBuyer } from './membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -74,7 +75,13 @@ describe.skipIf(!url)('deleting a class series on Postgres', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const series = await fx.repo.addSeries(fx.actor, session.id, threeDaySeries('Pottery camp'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    const enrolment = await fx.repo.enrol(fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
+    const enrolment = await enrolAsBuyer(
+      pool,
+      fx.repo,
+      fx.actor,
+      { classId: series.anchorClassId, camperId: camper },
+      enrolRule(),
+    );
 
     await expect(fx.repo.deleteSeries(fx.actor, series.id)).rejects.toBeInstanceOf(ClassHasEnrolmentsError);
 
@@ -89,7 +96,13 @@ describe.skipIf(!url)('deleting a class series on Postgres', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const series = await fx.repo.addSeries(fx.actor, session.id, threeDaySeries('Swim camp'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    const enrolment = await fx.repo.enrol(fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
+    const enrolment = await enrolAsBuyer(
+      pool,
+      fx.repo,
+      fx.actor,
+      { classId: series.anchorClassId, camperId: camper },
+      enrolRule(),
+    );
     await fx.repo.cancelEnrolment(fx.actor, enrolment.id, null);
 
     await expect(fx.repo.deleteSeries(fx.actor, series.id)).rejects.toBeInstanceOf(ClassHasEnrolmentsError);
@@ -101,7 +114,7 @@ describe.skipIf(!url)('deleting a class series on Postgres', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const series = await fx.repo.addSeries(fx.actor, session.id, threeDaySeries('Drama camp'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    await fx.repo.enrol(fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
+    await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
     const days = await fx.repo.listSeriesOccurrences(fx.actor.userId, fx.orgA, series.id);
     const otherDay = days.find(d => d.id !== series.anchorClassId);
     expect(otherDay).toBeDefined();

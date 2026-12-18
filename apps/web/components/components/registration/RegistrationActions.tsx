@@ -151,7 +151,7 @@ export function RegistrationActions({
           label="Withdraw"
           icon="undo"
           confirmLabel="Confirm withdraw"
-          warning="Withdrawing releases its holds and cancels its enrolments. The record is kept."
+          warning="Withdrawing cancels its enrolments and the session membership. The record is kept."
         />
       )}
       <Step

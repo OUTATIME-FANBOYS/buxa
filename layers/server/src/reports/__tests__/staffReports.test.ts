@@ -3,7 +3,7 @@ import type { AttendanceFilter } from '@buxa/contracts';
 import type { Actor } from '@buxa/domain';
 import { createClassService, type ClassService } from '../../classes/ClassService';
 import type { InMemoryClassRepository } from '../../classes/InMemoryClassRepository';
-import { JULY_SESSION, painting, robotics } from '../../classes/__tests__/fixtures';
+import { JULY_SESSION, painting, robotics, enrolAsMember } from '../../classes/__tests__/fixtures';
 import { createCamp, thrown, type Camp } from '../../shared/__tests__/support';
 import { createStaffReports, type StaffReports } from '../StaffReports';
 
@@ -76,10 +76,10 @@ async function build(): Promise<{
   const mo = await camper('Mo');
   const ben = await camper('Ben');
   const cy = await camper('Cy');
-  unwrap(await classes.enrol(admin, { classId: roboticsId, camperId: kim, waitlistIfFull: false }));
-  unwrap(await classes.enrol(admin, { classId: roboticsId, camperId: ben, waitlistIfFull: false }));
-  unwrap(await classes.enrol(admin, { classId: roboticsId, camperId: cy, waitlistIfFull: true }));
-  unwrap(await classes.enrol(admin, { classId: paintingId, camperId: mo, waitlistIfFull: false }));
+  unwrap(await enrolAsMember(store, classes, admin, { classId: roboticsId, camperId: kim, waitlistIfFull: false }));
+  unwrap(await enrolAsMember(store, classes, admin, { classId: roboticsId, camperId: ben, waitlistIfFull: false }));
+  unwrap(await enrolAsMember(store, classes, admin, { classId: roboticsId, camperId: cy, waitlistIfFull: true }));
+  unwrap(await enrolAsMember(store, classes, admin, { classId: paintingId, camperId: mo, waitlistIfFull: false }));
 
   const visit = {
     method: 'manual' as const,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Actor } from '@buxa/domain';
 import { createClassService } from './ClassService';
 import type { InMemoryClassRepository } from './InMemoryClassRepository';
-import { painting, robotics, JULY_SESSION } from './__tests__/fixtures';
+import { painting, robotics, JULY_SESSION, enrolAsMember } from './__tests__/fixtures';
 import { createCamp, linkTeacher, thrown, type Camp } from '../shared/__tests__/support';
 
 /*
@@ -61,7 +61,7 @@ async function build() {
   store.seedCamper(camp.orgId, CY, 'Cy Dolan', '2019-01-01');
   store.seedCamper(camp.orgId, DAN, 'Dan Young', '2019-07-10'); // 8 on the day
   for (const camperId of [ADA, BEN, CY, DAN]) {
-    const enrolled = await classes.enrol(admin, {
+    const enrolled = await enrolAsMember(store, classes, admin, {
       classId: added.value.id,
       camperId,
       waitlistIfFull: false,

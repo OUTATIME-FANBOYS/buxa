@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassInput } from '@buxa/contracts';
-import { CAMPER_ADA, JULY_SESSION, as, robotics, setup } from './__tests__/fixtures';
+import { CAMPER_ADA, JULY_SESSION, as, enrolAsMember, robotics, setup } from './__tests__/fixtures';
 
 /*
  * Session date edits flag the classes that fall outside the new dates (migration 0059). These tests run against the in-memory
@@ -93,7 +93,9 @@ describe('a shrink flags the classes outside the new dates', () => {
 describe('a shrink with people on an affected class is refused, and nothing changes', () => {
   it('refuses when an affected class has an enrolment, names it, and saves nothing', async () => {
     const { service, repo, sessionId, late } = await setupLive();
-    expectOk(await service.enrol(as('admin'), { classId: late, camperId: CAMPER_ADA, waitlistIfFull: false }));
+    expectOk(
+      await enrolAsMember(repo, service, as('admin'), { classId: late, camperId: CAMPER_ADA, waitlistIfFull: false }),
+    );
     const auditBefore = repo.audit.length;
 
     const outcome = await service.updateSession(as('admin'), sessionId, SHRUNK);
@@ -127,10 +129,14 @@ describe('a shrink with people on an affected class is refused, and nothing chan
 
 describe('a flagged class takes no places', () => {
   it('refuses an enrolment into a flagged class, with the owner-approved message', async () => {
-    const { service, sessionId, late } = await setupLive();
+    const { repo, service, sessionId, late } = await setupLive();
     expectOk(await service.updateSession(as('admin'), sessionId, SHRUNK));
 
-    const outcome = await service.enrol(as('admin'), { classId: late, camperId: CAMPER_ADA, waitlistIfFull: false });
+    const outcome = await enrolAsMember(repo, service, as('admin'), {
+      classId: late,
+      camperId: CAMPER_ADA,
+      waitlistIfFull: false,
+    });
 
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) {
@@ -140,10 +146,14 @@ describe('a flagged class takes no places', () => {
   });
 
   it('an enrolment into a class that is not flagged still works', async () => {
-    const { service, sessionId, early } = await setupLive();
+    const { repo, service, sessionId, early } = await setupLive();
     expectOk(await service.updateSession(as('admin'), sessionId, SHRUNK));
 
-    const outcome = await service.enrol(as('admin'), { classId: early, camperId: CAMPER_ADA, waitlistIfFull: false });
+    const outcome = await enrolAsMember(repo, service, as('admin'), {
+      classId: early,
+      camperId: CAMPER_ADA,
+      waitlistIfFull: false,
+    });
 
     expect(outcome.ok).toBe(true);
   });
@@ -172,7 +182,7 @@ describe('a session with a flagged class cannot go live', () => {
 
 describe('fixing a flagged class', () => {
   it('a class saved with dates inside the session clears its flag and can take places again', async () => {
-    const { service, sessionId, late } = await setupLive();
+    const { repo, service, sessionId, late } = await setupLive();
     expectOk(await service.updateSession(as('admin'), sessionId, SHRUNK));
 
     expectOk(
@@ -186,9 +196,10 @@ describe('fixing a flagged class', () => {
 
     const fixed = expectOk(await service.getClass(as('admin'), late));
     expect(fixed.datesOutsideSession).toBe(false);
-    expect((await service.enrol(as('admin'), { classId: late, camperId: CAMPER_ADA, waitlistIfFull: false })).ok).toBe(
-      true,
-    );
+    expect(
+      (await enrolAsMember(repo, service, as('admin'), { classId: late, camperId: CAMPER_ADA, waitlistIfFull: false }))
+        .ok,
+    ).toBe(true);
   });
 
   it('a class edit that moves a class outside the session is refused, with the owner-approved message', async () => {

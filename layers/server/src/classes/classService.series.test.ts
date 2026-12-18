@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NewSeriesInput } from '@buxa/contracts';
 import { isHttpError } from '../shared/http/errors';
-import { CAMPER_ADA, JULY_SESSION, ORG, as, monday9to12, robotics, setup } from './__tests__/fixtures';
+import { CAMPER_ADA, JULY_SESSION, ORG, as, monday9to12, robotics, setup, enrolAsMember } from './__tests__/fixtures';
 
 const expect403 = async (p: Promise<unknown>) => {
   const err = await p.then(
@@ -69,7 +69,7 @@ describe('class series: writing one series', () => {
   });
 
   it('one child enrolled once in a five-day series holds one place, not five', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(
       as('admin'),
@@ -81,7 +81,7 @@ describe('class series: writing one series', () => {
     }
     expect(made.value.occurrenceCount).toBe(5);
 
-    const enrolled = await service.enrol(as('admin'), {
+    const enrolled = await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -90,7 +90,7 @@ describe('class series: writing one series', () => {
 
     const [listed] = await service.listSeries(as('admin'), sessionId).then(r => (r.ok ? r.value : []));
     expect(listed.seatsTaken).toBe(1);
-    const again = await service.enrol(as('admin'), {
+    const again = await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -235,13 +235,13 @@ describe('class series: the edit is the New class form, saved against the days',
   });
 
   it('refuses a change that removes a day a child is enrolled on, names the child, and changes nothing', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(as('admin'), sessionId, series());
     if (!made.ok) {
       throw new Error(made.failure.message);
     }
-    const enrolled = await service.enrol(as('admin'), {
+    const enrolled = await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -268,13 +268,13 @@ describe('class series: the edit is the New class form, saved against the days',
   });
 
   it('a change that only adds days goes through while a child is enrolled', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(as('admin'), sessionId, series());
     if (!made.ok) {
       throw new Error(made.failure.message);
     }
-    await service.enrol(as('admin'), {
+    await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -291,13 +291,13 @@ describe('class series: the edit is the New class form, saved against the days',
   });
 
   it('a change to camp size or location is saved while a child is enrolled, and the days are kept', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(as('admin'), sessionId, series());
     if (!made.ok) {
       throw new Error(made.failure.message);
     }
-    await service.enrol(as('admin'), {
+    await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
