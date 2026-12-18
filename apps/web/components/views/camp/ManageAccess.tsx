@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { can } from '@buxa/domain';
+import { holdsAction } from '@buxa/domain';
 import { loadMembers, campContext } from '@buxa/server/composers/index.server';
 import { ManageAccessTable } from '@/components/components/camp';
 import { PageHeader } from '@/components/components';
@@ -9,7 +9,7 @@ import { ROUTES } from '@/config/routes';
 /** Manage access: each member's role, changed one row at a time. Only people who may change roles see it. */
 export async function ManageAccess() {
   const { actor } = await campContext();
-  if (!can(actor, 'members:change_role')) {
+  if (!holdsAction(actor, 'members:change_role')) {
     notFound();
   }
   const { members } = await loadMembers(actor);
