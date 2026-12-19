@@ -51,7 +51,7 @@ const toRecord = (row: ProposalRow): ProposalRecord => ({
 });
 
 /**
- * Postgres adapter for proposals (migration 0025). Every call runs in the signed-in user's camp transaction, so row-level security
+ * Postgres adapter for proposals. Every call runs in the signed-in user's camp transaction, so row-level security
  * and the guard triggers apply. The audit row for each change is written by recordAudit in the same transaction.
  */
 export class PgProposalRepository implements ProposalRepository {

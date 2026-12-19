@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import type { HomeData } from '@buxa/shared/home/homeData';
-import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
+import type { ProjectSummaryView } from '@buxa/server/composers/projectSummary/summaryView';
 import { ROUTES, boardPath } from '@/config/routes';
 import { Empty } from '@/components/components';
 import { useStore } from '@buxa/middleware/providers/providers';

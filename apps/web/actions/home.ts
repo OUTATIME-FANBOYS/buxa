@@ -3,8 +3,8 @@
 import { redirect } from 'next/navigation';
 import { landingFor, qualifyingHomes, type Home } from '@buxa/domain';
 import { getSession } from '@buxa/server/shared/session/index';
-import { homeFactsFor, landingContext, pathFor } from '@buxa/server/composers/shared/home/landingPath';
-import { parseHome, rememberHome } from '@buxa/server/composers/shared/home/homePreference';
+import { homeFactsFor, landingContext, pathFor } from '@buxa/server/composers/home/landingPath';
+import { parseHome, rememberHome } from '@buxa/server/composers/home/homePreference';
 import { ROUTES } from '@/config/routes';
 
 /**

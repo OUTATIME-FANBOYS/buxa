@@ -4,7 +4,7 @@ import type { MessageRepository } from './MessageRepository';
 
 /*
  * Camp messages on the home (phase 6, home dashboards). An admin or owner posts a short plain-text message to a role or a class;
- * teachers and guardians see the ones that match them. The database (row-level security, migration 0035) is the gate; this service
+ * teachers and guardians see the ones that match them. The database (row-level security) is the gate; this service
  * checks the permission and the input first, then filters the loaded list with the same audience rule (messagesVisibleTo), so the
  * home never shows a message the database would refuse.
  */

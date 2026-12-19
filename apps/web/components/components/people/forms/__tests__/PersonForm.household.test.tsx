@@ -9,14 +9,14 @@ import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { ConfirmDialog } from '@/components/components';
 import { LEE, PERSON, formHelpers } from './personFormFixtures';
 const loadHouseholds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
-vi.mock('@buxa/server/composers/admin/people/loadHouseholdChoicesAction', () => ({
+vi.mock('@buxa/server/composers/people/loadHouseholdChoicesAction', () => ({
   loadHouseholdChoicesAction: loadHouseholds,
 }));
 
 const createPerson = vi.hoisted(() => vi.fn());
-vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({ createPersonAction: createPerson }));
+vi.mock('@buxa/server/composers/people/createPersonAction', () => ({ createPersonAction: createPerson }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => idle),
 }));
 

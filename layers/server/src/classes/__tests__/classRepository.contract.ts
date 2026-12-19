@@ -137,11 +137,11 @@ export function classRepositoryContract(factory: ClassContractFactory): void {
 
     /** A session with one class of the given camp size. Returns the class id, which is what enrolments and holds name. */
     const classOf = async (capacity: number): Promise<string> => {
-      // Each session gets its own name: session names are unique per camp (migration 0052), and the tests share one camp.
+      // Each session gets its own name: session names are unique per camp, and the tests share one camp.
       sessionNumber += 1;
       const session = await fx.repo.createSession(fx.actor, { ...SESSION, name: `${SESSION.name} ${sessionNumber}` });
       await fx.repo.publishSession(fx.actor, session.id);
-      // Each class has its own location: classes in one location may not overlap (migration 0066), and these days overlap.
+      // Each class has its own location: classes in one location may not overlap, and these days overlap.
       const cls = await fx.repo.addClass(fx.actor, session.id, {
         ...ROBOTICS,
         capacity,

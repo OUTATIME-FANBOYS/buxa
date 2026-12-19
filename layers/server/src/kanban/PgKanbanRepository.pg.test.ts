@@ -142,7 +142,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
       }
     });
 
-    it('shows an owner a project they are not on, and hides it from staff who are not on it (migration 0013)', async () => {
+    it('shows an owner a project they are not on, and hides it from staff who are not on it', async () => {
       const fx = await createFixture(pool);
       try {
         const board = await fx.repo.createBoard(fx.actor, {

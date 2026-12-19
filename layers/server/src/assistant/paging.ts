@@ -21,7 +21,7 @@ export interface PageInfo {
 }
 
 /** A cursor the person or the model sent back: `after` is null for the first page, or the id the page starts after. */
-export type ParsedCursor = { ok: true; after: string | null } | { ok: false };
+type ParsedCursor = { ok: true; after: string | null } | { ok: false };
 
 /** The call a cursor is bound to. A cursor from one call does not work for any other. */
 export interface CursorBinding {

@@ -28,7 +28,7 @@ export function samplePerson(overrides: Partial<NewPersonRecord> = {}): NewPerso
   return {
     givenName: 'Ada',
     familyName: 'Lovelace',
-    // Phone and date of birth are required for every person (migration 0074). An adult's values are used by default.
+    // Phone and date of birth are required for every person. An adult's values are used by default.
     dateOfBirth: '1985-06-15',
     email: null,
     phone: '+1 555 0100',

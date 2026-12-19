@@ -23,6 +23,4 @@ export const emailTokens = {
   brandSoft: '#d3eaea',
 } as const;
 
-export type EmailColour = keyof typeof emailTokens;
-
 export const emailFontStack = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";

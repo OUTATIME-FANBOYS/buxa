@@ -24,10 +24,6 @@ export class MemberHasNoPersonError extends Error {
   }
 }
 
-/** True for a MemberHasNoPersonError from any copy of this module (see isHttpError for why not `instanceof`). */
-export const isMemberHasNoPerson = (error: unknown): error is MemberHasNoPersonError =>
-  error instanceof Error && 'kind' in error && error.kind === 'member-has-no-person';
-
 export interface UserRepository {
   /** Finds our user for a verified identity, creating it on first sign-in. Linked by the provider's id, never by email. */
   upsertFromIdentity(identity: Identity): Promise<User>;

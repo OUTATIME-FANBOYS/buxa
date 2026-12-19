@@ -91,16 +91,16 @@ interface StoredClass extends ClassRecord {
   id: string;
   orgId: string;
   sessionId: string;
-  /** The dates flag (migration 0059): the class falls outside its session's dates. */
+  /** The dates flag: the class falls outside its session's dates. */
   datesOutsideSession: boolean;
-  /** The series this day belongs to (migration 0060). */
+  /** The series this day belongs to. */
   seriesId: string;
-  /** Cancelled days keep their row and their reason (migration 0060). */
+  /** Cancelled days keep their row and their reason. */
   status: OccurrenceStatus;
   cancelReason: string | null;
 }
 
-/** A series: the shared fields its days were written with, and its weekdays (migration 0060). */
+/** A series: the shared fields its days were written with, and its weekdays. */
 interface StoredSeries extends SeriesFields {
   id: string;
   orgId: string;
@@ -163,7 +163,7 @@ export class InMemoryClassRepository implements ClassRepository {
   private readonly series = new Map<string, StoredSeries>();
   /** Camp id to the user ids that hold the teacher role there. */
   private readonly teacherUsers = new Map<string, Set<string>>();
-  /** Person id to the login (user id) linked to that person (people.user_id, migration 0051). */
+  /** Person id to the login (user id) linked to that person (people.user_id). */
   private readonly loginOf = new Map<string, string>();
   private readonly locks = new Map<string, Promise<void>>();
 
@@ -737,7 +737,7 @@ export class InMemoryClassRepository implements ClassRepository {
         throw new SessionNotFoundError();
       }
       this.requireInstructorsInCamp(actor.orgId, input.instructorIds);
-      // A day written on its own gets a series of its own, as the database trigger does (migration 0060).
+      // A day written on its own gets a series of its own, as the database trigger does.
       const seriesId = randomUUID();
       this.series.set(seriesId, {
         id: seriesId,
@@ -767,7 +767,7 @@ export class InMemoryClassRepository implements ClassRepository {
         throw new CapacityBelowEnrolledError();
       }
       Object.assign(row, input, { instructorIds: [...new Set(input.instructorIds)] });
-      // The service refused a class outside its session's dates, so a saved class is inside them: its flag is cleared (migration 0059).
+      // The service refused a class outside its session's dates, so a saved class is inside them: its flag is cleared.
       row.datesOutsideSession = false;
       this.record(actor, 'class.update', 'class', classId, {
         startsAt: row.startsAt,
@@ -786,7 +786,7 @@ export class InMemoryClassRepository implements ClassRepository {
       if (!row) {
         throw new ClassNotFoundError();
       }
-      // A day is part of its series (migration 0065): the series' enrolments and holds refuse the delete, as in Postgres.
+      // A day is part of its series: the series' enrolments and holds refuse the delete, as in Postgres.
       const key = this.seriesKey(classId);
       const placesOrHolds =
         [...this.enrolments.values()].some(e => this.seriesKey(e.classId) === key) ||
@@ -1250,7 +1250,7 @@ export class InMemoryClassRepository implements ClassRepository {
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   }
 
-  /** The key a place is counted under: the series of the day the row points at (migration 0061). */
+  /** The key a place is counted under: the series of the day the row points at. */
   private seriesKey(classId: string): string {
     return this.classes.get(classId)?.seriesId ?? classId;
   }

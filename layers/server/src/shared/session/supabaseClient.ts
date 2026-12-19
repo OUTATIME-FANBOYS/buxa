@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { publicEnv } from '@buxa/shared/config/env';
 import { hardenAll } from './cookies';
 
-export interface CookieStore {
+interface CookieStore {
   getAll(): { name: string; value: string }[];
   setAll: SetAllCookies;
 }

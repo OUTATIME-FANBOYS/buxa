@@ -22,7 +22,7 @@ vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services })
 vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => Promise.resolve({ user: { clockFormat: null } }),
 }));
-vi.mock('@buxa/server/composers/admin/people/camp', () => ({
+vi.mock('@buxa/server/composers/common/camp', () => ({
   currentActor: () =>
     settle(() =>
       session.role
@@ -37,7 +37,7 @@ vi.mock('@buxa/server/composers/admin/people/camp', () => ({
 }));
 
 // The teacher's own badge (the section that shows on My classes). Empty here, so the class tests read the classes only.
-vi.mock('@buxa/server/composers/admin/people/loadProfileBadges', () => ({
+vi.mock('@buxa/server/composers/people/loadProfileBadges', () => ({
   loadProfileBadges: () => Promise.resolve({ campName: 'Camp Lake', badges: [] }),
 }));
 

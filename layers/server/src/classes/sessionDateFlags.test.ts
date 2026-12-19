@@ -3,7 +3,7 @@ import type { ClassInput } from '@buxa/contracts';
 import { CAMPER_ADA, JULY_SESSION, as, enrolAsMember, robotics, setup } from './__tests__/fixtures';
 
 /*
- * Session date edits flag the classes that fall outside the new dates (migration 0059). These tests run against the in-memory
+ * Session date edits flag the classes that fall outside the new dates. These tests run against the in-memory
  * repository; the Postgres file (sessionDateFlags.pg.test.ts) runs the same rules on the database.
  */
 

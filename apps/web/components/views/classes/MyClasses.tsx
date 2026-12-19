@@ -3,7 +3,7 @@ import { Empty, PageHeader } from '@/components/components';
 import { ProfileBadges } from '@/components/components/people/badge';
 import { Pill } from '@/components/elements';
 import { campClock, currentActor, loadMyClasses } from '@buxa/server/composers/index.server';
-import { loadProfileBadges } from '@buxa/server/composers/admin/people/loadProfileBadges';
+import { loadProfileBadges } from '@buxa/server/composers/people/loadProfileBadges';
 import { isInstructorView } from '@buxa/domain';
 import { formatCampDateTime, formatCampTime } from '@buxa/shared';
 

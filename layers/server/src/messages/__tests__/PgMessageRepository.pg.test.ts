@@ -7,7 +7,7 @@ import { PgMessageRepository } from '../PgMessageRepository';
 import { listMessagesFor, markMessagesRead, postMessage } from '../messageService';
 
 /*
- * Camp messages through the Postgres adapter (migration 0035): the post is audited in the same transaction, the audit row carries the
+ * Camp messages through the Postgres adapter: the post is audited in the same transaction, the audit row carries the
  * audience and never the body, and the home reads and marks read through row-level security. Skipped without DATABASE_URL.
  */
 const url = process.env.DATABASE_URL;

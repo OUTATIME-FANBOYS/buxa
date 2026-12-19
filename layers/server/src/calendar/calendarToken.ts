@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 /** A feed token: 256 bits from the OS CSPRNG, as 43 base64url characters. Long enough that a URL cannot be guessed. */
-export const CALENDAR_TOKEN_BYTES = 32;
+const CALENDAR_TOKEN_BYTES = 32;
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 export const generateCalendarToken = (): string => randomBytes(CALENDAR_TOKEN_BYTES).toString('base64url');

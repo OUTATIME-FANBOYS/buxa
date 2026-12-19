@@ -7,7 +7,7 @@ import { browserClockFormat } from '@buxa/shared/clockPreference';
 import { Avatar } from '@/components/elements';
 import { Menu } from '@/components/components';
 import { HOME_NAME, type Home } from '@buxa/domain';
-import type { HomeSwitch } from '@buxa/server/composers/shared/home/loadHomeSwitch';
+import type { HomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import { signOut } from '@/actions/auth';
 import { switchHomeAction } from '@/actions/home';
 import { updateTimeFormatAction } from '@/actions/account';

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isUuid } from '@buxa/domain';
 import { instructorPortalOn } from '@buxa/shared/config/features';
-import { currentCampActor, loadPortalRoster } from '@buxa/server/composers/operations/portal/loadPortal';
+import { currentCampActor, loadPortalRoster } from '@buxa/server/composers/portal/loadPortal';
 import { PortalRoster } from '@/components/views/portal';
 
 export const metadata: Metadata = { title: 'Roster' };

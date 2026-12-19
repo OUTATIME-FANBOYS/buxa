@@ -13,16 +13,16 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
 vi.mock('@buxa/server/shared/session/index', () => ({ getSession: h.getSession }));
-vi.mock('@buxa/server/composers/shared/home/landingPath', async () => {
-  const actual = await vi.importActual<typeof import('@buxa/server/composers/shared/home/landingPath')>(
-    '@buxa/server/composers/shared/home/landingPath',
+vi.mock('@buxa/server/composers/home/landingPath', async () => {
+  const actual = await vi.importActual<typeof import('@buxa/server/composers/home/landingPath')>(
+    '@buxa/server/composers/home/landingPath',
   );
 
   return { ...actual, homeFactsFor: h.homeFactsFor, landingContext: h.landingContext };
 });
-vi.mock('@buxa/server/composers/shared/home/homePreference', async () => {
-  const actual = await vi.importActual<typeof import('@buxa/server/composers/shared/home/homePreference')>(
-    '@buxa/server/composers/shared/home/homePreference',
+vi.mock('@buxa/server/composers/home/homePreference', async () => {
+  const actual = await vi.importActual<typeof import('@buxa/server/composers/home/homePreference')>(
+    '@buxa/server/composers/home/homePreference',
   );
 
   return { ...actual, rememberHome: h.rememberHome };

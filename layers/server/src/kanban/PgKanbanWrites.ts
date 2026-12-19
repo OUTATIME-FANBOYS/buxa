@@ -76,7 +76,7 @@ interface TaskRecord {
 }
 
 /** The task a line is about. A deleted task keeps its id (its row is kept); its line keeps the title it had. */
-export interface ActivityTask {
+interface ActivityTask {
   taskId: string | null;
   taskTitle: string | null;
 }
@@ -107,7 +107,7 @@ export async function insertBoard(db: PoolClient, actor: Actor, input: BoardInpu
     [boardId, actor.orgId, input.name, input.description, input.deadline, actor.userId],
   );
   // The creator's membership row comes first: an owner sees (and so may write to) the board only as a member, and the columns and the
-  // activity line below need that. Migration 0007 lets this one row through before the board has any member (is_board_creator).
+  // activity line below need that. The database lets this one row through before the board has any member (is_board_creator).
   await db.query(
     `INSERT INTO project_members (org_id, board_id, person_id, role, added_by) VALUES ($1, $2, $3, 'creator', $3)`,
     [actor.orgId, boardId, actor.userId],

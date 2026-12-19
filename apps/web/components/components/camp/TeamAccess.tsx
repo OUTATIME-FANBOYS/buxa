@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Member } from '@buxa/contracts';
 import type { MemberOption } from '@buxa/domain';
 import { Button } from '@/components/atoms';
-import { PageHeader } from '@/components/components/shared/PageHeader';
+import { PageHeader } from '@/components/components/shared';
 import { MembersTable } from './MembersTable';
 
 /**

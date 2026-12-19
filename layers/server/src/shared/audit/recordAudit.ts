@@ -9,7 +9,7 @@ export interface AuditActor {
   orgId: string;
 }
 
-export interface AuditEntry {
+interface AuditEntry {
   actor: AuditActor;
   action: AuditAction;
   entity: string;

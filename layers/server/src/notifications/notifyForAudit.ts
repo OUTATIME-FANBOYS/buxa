@@ -3,7 +3,7 @@ import type { AuditAction, Role } from '@buxa/domain';
 import { NOTIFY_RULES, recipientsFor } from './rules';
 
 /** The write that happened: the camp, who did it, what it was, and the entity it touched. */
-export interface NotifyEvent {
+interface NotifyEvent {
   orgId: string;
   actorUserId: string | null;
   action: AuditAction;
@@ -30,7 +30,7 @@ export async function notifyForAudit(db: Pick<PoolClient, 'query'>, event: Notif
       WHERE om.org_id = $1`,
     [event.orgId],
   );
-  // A class's teachers are the logins linked to its instructors (people.user_id, migration 0051).
+  // A class's teachers are the logins linked to its instructors (people.user_id).
   const teachers = rule.assignedTeachers
     ? await db.query<{ user_id: string }>(
         `SELECT p.user_id FROM session_instructors si

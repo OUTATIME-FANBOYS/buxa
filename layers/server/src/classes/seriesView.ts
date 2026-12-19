@@ -3,17 +3,17 @@ import type { OccurrenceStatus } from '@buxa/domain';
 import type { SeriesFields } from './ClassRepository';
 
 /** A series as the in-memory repository stores it: its shared fields and its id and session. */
-export interface SeriesSource extends SeriesFields {
+interface SeriesSource extends SeriesFields {
   id: string;
   sessionId: string;
   weekdays: number[];
-  /** The series' first and last allowed times, as instants (migration 0060). */
+  /** The series' first and last allowed times, as instants. */
   seriesStartsAt: string;
   seriesEndsAt: string;
 }
 
 /** One day of a series, as the in-memory repository stores it. */
-export interface SeriesDay {
+interface SeriesDay {
   id: string;
   startsAt: string;
   endsAt: string;
@@ -21,14 +21,14 @@ export interface SeriesDay {
 }
 
 /** The counts and names a series view reads from the rest of the store. */
-export interface SeriesPlaces {
+interface SeriesPlaces {
   seatsTaken(classId: string): number;
   waitlisted(classId: string): number;
   instructorName(personId: string): string;
 }
 
 /**
- * Builds the Series read model from a series and its days, the way the Postgres read does (migrations 0060 and 0061): clock times and
+ * Builds the Series read model from a series and its days, the way the Postgres read does: clock times and
  * days in the camp's zone, counts per day, the anchor the first active day (or the first day), and the seats and the waitlist of the
  * anchor, which count the whole series. `days` are in start order.
  */

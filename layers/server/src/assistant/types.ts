@@ -8,8 +8,7 @@ export const ASSISTANT_DISABLED_MESSAGE =
 
 export const ASSISTANT_FORBIDDEN_MESSAGE = 'Your role cannot do this';
 
-export const DRAFT_STATUSES = ['pending', 'confirmed', 'changed', 'refused', 'expired'] as const;
-export type DraftStatus = (typeof DRAFT_STATUSES)[number];
+export type DraftStatus = 'pending' | 'confirmed' | 'changed' | 'refused' | 'expired';
 
 /** The person's own identity in the camp. The assistant never has one of its own. */
 export type AssistantCaller = Pick<Actor, 'userId' | 'orgId'>;
@@ -68,7 +67,7 @@ export interface AssistantAuditData {
 }
 
 /** One read tool call: the record ids it returned and the field names it dropped. Never a value, never the request text. */
-export interface AssistantReadAuditData {
+interface AssistantReadAuditData {
   via: 'camp_assistant';
   tool: string;
   recordIds: string[];

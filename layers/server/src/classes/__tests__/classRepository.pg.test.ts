@@ -292,7 +292,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
 
     // Enrolment refuses a camper with no date of birth. Since migration 0074 no such person can be stored, so the refusal is now
     // the database's: a camper with an unknown date of birth is not created at all.
-    it('a camper whose date of birth is unknown cannot be stored (migration 0074)', async () => {
+    it('a camper whose date of birth is unknown cannot be stored', async () => {
       await expect(fx.addPerson(fx.orgA, null, 'Nodob')).rejects.toThrow(/date_of_birth/);
     });
 

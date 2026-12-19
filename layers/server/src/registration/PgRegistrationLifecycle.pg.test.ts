@@ -35,7 +35,7 @@ const standard = {
 };
 
 /*
- * The session lifecycle and the registration lifecycle in Postgres (migrations 0053 and 0054): a draft or archived session takes no
+ * The session lifecycle and the registration lifecycle in Postgres: a draft or archived session takes no
  * registration or enrolment, going live opens it; a registration can be withdrawn (holds released, enrolments cancelled, record
  * kept), archived, or erased with its answers; registration_sessions is no longer written. Needs DATABASE_URL.
  */

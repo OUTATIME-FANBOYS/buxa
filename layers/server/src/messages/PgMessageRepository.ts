@@ -5,7 +5,7 @@ import { recordAudit } from '../shared/audit/recordAudit';
 import type { MessageRepository, MessageViewerContext, NewCampMessage } from './MessageRepository';
 
 /*
- * The Postgres adapter. Every call runs through withOrg as the signed-in user, so row-level security (migration 0035) decides what
+ * The Postgres adapter. Every call runs through withOrg as the signed-in user, so row-level security decides what
  * is read and written. The insert and its audit row share one transaction, so a rolled-back post leaves no audit row behind.
  */
 

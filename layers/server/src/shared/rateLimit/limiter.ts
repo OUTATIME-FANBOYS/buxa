@@ -43,7 +43,7 @@ export const RATE_RULES = {
 export const rateKey = (rule: RateRule, identity: string): string =>
   createHash('sha256').update(`${rule.name}\u0000${identity}`).digest('hex');
 
-/** Counts hits in the `rate_limits` table through rate_limit_hit() (migration 0010). The database clock decides the window. */
+/** Counts hits in the `rate_limits` table through rate_limit_hit(). The database clock decides the window. */
 export function createPgRateLimiter(pool: Pool): RateLimiter {
   return {
     async hit(rule, identity) {

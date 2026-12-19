@@ -72,7 +72,7 @@ export interface Prepared {
   next: unknown;
 }
 
-export type RunResult = { ok: true; resultId: string | null } | { ok: false; message: string };
+type RunResult = { ok: true; resultId: string | null } | { ok: false; message: string };
 
 export type Tool = ReadTool | WriteTool;
 

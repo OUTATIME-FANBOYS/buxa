@@ -91,7 +91,7 @@ export class MemoryPrivilegeError extends Error {
 const isStaff = (role: Role | undefined): boolean => role === 'owner' || role === 'admin' || role === 'staff';
 
 /**
- * The gate's storage in memory, following the rules of migration 0068 and the domain's numbers. For tests: the audit rows, codes
+ * The gate's storage in memory, following the database's rules and the domain's numbers. For tests: the audit rows, codes
  * and devices are kept in arrays the tests can read. Not shared between processes.
  */
 export class InMemoryGateRepository implements GateRepository {

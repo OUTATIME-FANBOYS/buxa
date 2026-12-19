@@ -37,7 +37,7 @@ export interface OrgService {
   changeMemberRole(actor: Actor, input: ChangeMemberRoleInput): Promise<void>;
   /**
    * Needs members:change_role, with the same owner rule as a role change: an admin cannot expire an owner. Sets the day the
-   * member's access ends, or clears it. An expired member has no access to the camp (see migration 0043).
+   * member's access ends, or clears it. An expired member has no access to the camp.
    */
   setMemberExpiry(actor: Actor, input: SetMemberExpiryInput): Promise<void>;
   /** Owner only. Hides the camp and keeps all its data. */

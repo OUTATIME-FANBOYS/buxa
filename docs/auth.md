@@ -93,7 +93,7 @@ An invite is sent from Add person with the Instructor role. The invited person o
 - Email verification relies on Supabase's "Confirm email" setting, not on a claim in the token (`user_metadata` is user-editable, so `email_verified` there proves nothing). In production, if that setting is off, the API answers 503 on every route and the app shows a maintenance page instead of its pages and forms (checked on first use, not at process start). Revisit when invitations link people by email.
 - `org_members` is read-only for request handling (migration `0006`); the only write path is organisation creation, through the `buxa_create_org` function. Member-management routes must add narrow write policies, not widen the read one.
 - Multi-factor authentication for staff accounts that see children's data is not enforced yet.
-- **Sign-up email confirmation does not work end to end yet.** The sign-up call (`layers/server/src/composers/shared/auth/signUp.ts`) sets no `emailRedirectTo`, and the app has no `/auth` route that exchanges the emailed link. The link therefore does not finish in this app. Fix the code and the dashboard together (see the next section).
+- **Sign-up email confirmation does not work end to end yet.** The sign-up call (`layers/server/src/composers/auth/signUp.ts`) sets no `emailRedirectTo`, and the app has no `/auth` route that exchanges the emailed link. The link therefore does not finish in this app. Fix the code and the dashboard together (see the next section).
 
 ## Sign-up confirmation: the gap and the fix
 
@@ -108,7 +108,7 @@ Keep "Confirm email" on (see the limit above). Do not put the project URL or any
 
 ## In the browser: cookie sessions
 
-The browser never holds a token. Sign-in, sign-up and sign-out are Server Actions (`apps/web/actions/auth.ts`, with the composers in `layers/server/src/composers/shared/auth/`); Supabase's session lives in **HttpOnly cookies**
+The browser never holds a token. Sign-in, sign-up and sign-out are Server Actions (`apps/web/actions/auth.ts`, with the composers in `layers/server/src/composers/auth/`); Supabase's session lives in **HttpOnly cookies**
 (`@supabase/ssr`, with HttpOnly forced on every cookie), so a script that got into the page cannot read it. `proxy.ts` refreshes the session on each request.
 Pages are Server Components: `layers/server/src/shared/session` (`getSession`, `requireSession`, `getCurrentCamp`) reads the access token from the cookie and verifies it with
 **our** verifier (the same one the bearer API uses; one definition in `layers/server/src/shared/auth/sessionFromToken.ts`), so a tampered or expired cookie means signed out.

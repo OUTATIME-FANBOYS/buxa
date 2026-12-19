@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 /** An invite token: 256 bits from the OS CSPRNG, as 43 base64url characters. Shown once; the database keeps only its hash. */
-export const INVITE_TOKEN_BYTES = 32;
+const INVITE_TOKEN_BYTES = 32;
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 export const generateInviteToken = (): string => randomBytes(INVITE_TOKEN_BYTES).toString('base64url');

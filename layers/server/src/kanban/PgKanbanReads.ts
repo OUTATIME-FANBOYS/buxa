@@ -1,9 +1,8 @@
 import type { PoolClient } from 'pg';
 import type { ActivityItem, Board, BoardChanges, CampPerson, Column, Comment, Subtask, Task } from '@buxa/contracts';
+import { toIso } from '../people/pgRows';
 import { TaskNotFoundError } from './errors';
 import { ACTIVITY_LIMIT } from './rules';
-
-const iso = (d: Date): string => d.toISOString();
 
 /*
  * Reads for the staff board. Each query runs inside withOrg, so row-level security already limits it to the camp the user is a member
@@ -155,7 +154,7 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
 
   return rows.map(r => ({
     id: r.id,
-    at: iso(r.at),
+    at: toIso(r.at),
     actorId: r.actor_id,
     boardId: r.board_id,
     taskId: r.task_id,
@@ -167,7 +166,7 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
 
 /**
  * The board's change marker, in one query. The board row carries it: a revision that goes up on every write to the board or anything on
- * it (migration 0014 keeps it with triggers), and the time of the last write. A board not visible to the reader has no row here, so it
+ * it (triggers keep it), and the time of the last write. A board not visible to the reader has no row here, so it
  * reads as no changes.
  */
 export async function readBoardChanges(db: PoolClient, boardId: string): Promise<BoardChanges> {
@@ -181,17 +180,7 @@ export async function readBoardChanges(db: PoolClient, boardId: string): Promise
     return { changedAt: null, revision: 0 };
   }
 
-  return { changedAt: row.changed_at ? iso(row.changed_at) : null, revision: Number(row.revision) };
-}
-
-/** The board a task is on, or throws TaskNotFoundError. Used to check a task before a write. */
-export async function taskBoardId(db: PoolClient, taskId: string): Promise<string> {
-  const row = (await db.query<{ board_id: string }>(`SELECT board_id FROM tasks WHERE id = $1`, [taskId])).rows[0];
-  if (!row) {
-    throw new TaskNotFoundError();
-  }
-
-  return row.board_id;
+  return { changedAt: row.changed_at ? toIso(row.changed_at) : null, revision: Number(row.revision) };
 }
 
 async function loadTasks(db: PoolClient, where: string, params: unknown[], order: string): Promise<Task[]> {
@@ -236,7 +225,7 @@ function boardOf(b: BoardRow, columns: ColumnRow[]): Board {
     name: b.name,
     description: b.description,
     deadline: b.deadline,
-    createdAt: iso(b.created_at),
+    createdAt: toIso(b.created_at),
     columns: columns.map(c => ({ id: c.id, version: c.version, name: c.name, kind: c.kind })),
   };
 }
@@ -247,7 +236,7 @@ function taskOf(r: TaskRow, subtasks: SubtaskRow[], comments: CommentRow[]): Tas
     id: c.id,
     authorId: c.author_id,
     body: c.body,
-    at: iso(c.created_at),
+    at: toIso(c.created_at),
   }));
 
   return {
@@ -262,8 +251,8 @@ function taskOf(r: TaskRow, subtasks: SubtaskRow[], comments: CommentRow[]): Tas
     start: r.start,
     due: r.due,
     archived: r.archived,
-    completedAt: r.completed_at ? iso(r.completed_at) : null,
-    createdAt: iso(r.created_at),
+    completedAt: r.completed_at ? toIso(r.completed_at) : null,
+    createdAt: toIso(r.created_at),
     createdBy: r.created_by,
     subtasks: subtaskOut,
     // Raw, not yet presented: the service sets these per viewer (see KanbanService presentTask).

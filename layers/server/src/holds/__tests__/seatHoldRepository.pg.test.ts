@@ -38,7 +38,7 @@ async function addHousehold(
 
 /**
  * Moves a hold's expiry into the past, as if its time had passed, without waiting for the clock. The request role cannot change an
- * expiry (migration 0055), so this runs as the test login with triggers off for the one statement.
+ * expiry, so this runs as the test login with triggers off for the one statement.
  */
 async function expireHoldNow(fx: ClassFixture, _orgId: string, holdId: string): Promise<void> {
   const client = await fx.pool.connect();

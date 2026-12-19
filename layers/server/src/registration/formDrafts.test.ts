@@ -8,7 +8,7 @@ import { adaFixture, registrantPeople } from './__tests__/registrantPeople';
 import { RegistrationFormNoSessionsError, RegistrationRefusedError } from './errors';
 
 /*
- * The whole form is a draft until it is published (migration 0071). Saving a draft changes the draft only: families register on the
+ * The whole form is a draft until it is published. Saving a draft changes the draft only: families register on the
  * published version, and the Registration page shows the published name and version. A publish copies the draft into the version.
  */
 

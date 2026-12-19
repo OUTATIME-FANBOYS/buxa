@@ -5,7 +5,7 @@ import { forbidden, notFound } from '../shared/http/errors';
 import type { ProjectSummaryRepository, StoredProjectSummary } from './ProjectSummaryRepository';
 
 /** How many past summaries a project shows. The latest is first. */
-export const SUMMARY_LIST_LIMIT = 20;
+const SUMMARY_LIST_LIMIT = 20;
 
 export interface ProjectSummaryService {
   /** Writes a fresh summary of a project now, stores it and audits the request. Needs project visibility (tasks:read). */

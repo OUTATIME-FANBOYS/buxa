@@ -88,7 +88,7 @@ export interface ModelRequest {
   results: Array<{ tool: ToolName; data: unknown[]; note?: string; nextCursor?: string | null }>;
 }
 
-export interface BuildRequestInput {
+interface BuildRequestInput {
   request: string;
   results?: ToolResultInput[];
 }

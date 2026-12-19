@@ -7,7 +7,7 @@ import { Button, Icon } from '@/components/atoms';
 import { Pill } from '@/components/elements';
 import { Dialog } from '@/components/components/shared';
 import type { ProjectSummaryBody, SummarySection } from '@buxa/domain';
-import type { ProjectSummaryView } from '@buxa/server/composers/operations/projectSummary/summaryView';
+import type { ProjectSummaryView } from '@buxa/server/composers/projectSummary/summaryView';
 
 /** One section of the drawer: its label, the one-line answer, and each item as a card with a status pill. */
 function SummarySectionView({ section }: { section: SummarySection }) {

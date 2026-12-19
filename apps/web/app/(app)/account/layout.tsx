@@ -11,9 +11,9 @@ import { instructorPortalOn } from '@buxa/shared/config/features';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
-import { withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
-import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
+import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 /**
  * The shell for the profile page. It needs a session, not a camp: with no camp, the camp switcher shows its empty state and
