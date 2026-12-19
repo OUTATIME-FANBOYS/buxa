@@ -43,7 +43,7 @@ const isStaffLevel = (access: OrgAccess): boolean => orgAccessPriority(access) <
  * - volunteer: the participant person role, while the volunteer home is live (rule 4);
  * - family: a guardian link (rule 1).
  * Which one a person lands on without a stored choice is the first of these in HOME_ORDER (see resolveHome), so a guardian with no
- * other role still lands on family, and an organizer who is also a parent lands on camp.
+ * other role still lands on family, and an admin who is also a parent lands on camp.
  */
 export function qualifyingHomes(facts: HomeFacts, volunteerLive = VOLUNTEER_HOME_LIVE): Home[] {
   const staff = facts.camps.some(camp => isStaffLevel(camp.access));

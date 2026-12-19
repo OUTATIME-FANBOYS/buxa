@@ -2,15 +2,15 @@ import { PERSON_ROLES, type PersonRole } from '../roles/roles';
 
 /**
  * The only role sets a person may hold, as sets: order does not matter. Every other combination is refused by the form and the
- * server actions. Staff roles (Admin staff, Organizer, Instructor, Participant) are one at a time; the only pairs are a family role
+ * server actions. Staff roles (Admin, Organizer, Instructor, Participant) are one at a time; the only pairs are a family role
  * with one of the allowed extras.
  */
 export const ALLOWED_ROLE_SETS: readonly (readonly PersonRole[])[] = [
   ['camper'],
   ['camper', 'participant'],
   ['guardian'],
+  ['guardian', 'admin_staff'],
   ['guardian', 'instructor'],
-  ['guardian', 'organizer'],
   ['guardian', 'participant'],
   ['admin_staff'],
   ['instructor'],

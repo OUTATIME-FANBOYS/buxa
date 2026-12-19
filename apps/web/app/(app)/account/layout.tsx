@@ -13,6 +13,7 @@ import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/ses
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
 import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 /**
@@ -22,6 +23,7 @@ import { loadNotifications } from '@buxa/server/composers/notifications/loadNoti
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
+  const homeSwitch = await loadHomeSwitch(session);
   if (camp === null) {
     // No camp: the board store has nothing to load (it reads camp data), so the page gets the plain shell. A guardian gets the
     // guardian's navigation, and anyone else gets the same navigation as the camp's first-run screen.
@@ -35,7 +37,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           topBarEnd={
             <>
               <HeaderTools items={[]} unread={0} />
-              <AccountMenu user={session.user} hasCamp={false} />
+              <AccountMenu user={session.user} hasCamp={false} homeSwitch={homeSwitch} />
             </>
           }
         >
@@ -58,7 +60,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
           <TaskTopBar
-            account={<AccountMenu user={session.user} hasCamp={camp !== null} />}
+            account={<AccountMenu user={session.user} hasCamp={camp !== null} homeSwitch={homeSwitch} />}
             items={notifications.rows}
             unread={notifications.unread}
           />

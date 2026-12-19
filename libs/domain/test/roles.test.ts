@@ -57,7 +57,7 @@ describe('person roles (docs/ROLES.md)', () => {
 
   it('gives the labels the screens show, and the camp role labels come from the same table', () => {
     expect(personRoleLabel('guardian')).toBe('Parent or guardian');
-    expect(personRoleLabel('admin_staff')).toBe('Admin staff');
+    expect(personRoleLabel('admin_staff')).toBe('Admin');
     expect([...CAMP_ROLES]).toEqual([...PERSON_ROLE_KEYS]);
     for (const role of PERSON_ROLE_KEYS) {
       expect(CAMP_ROLE_LABELS[role]).toBe(personRoleLabel(role));
@@ -80,7 +80,7 @@ describe('person roles (docs/ROLES.md)', () => {
     expect(primaryPersonRole(['participant', 'instructor'])).toBe('instructor');
   });
 
-  it('shows an admin staff and an instructor as Admin staff', () => {
+  it('shows an admin and an instructor as Admin', () => {
     expect(primaryPersonRole(['instructor', 'admin_staff'])).toBe('admin_staff');
   });
 
