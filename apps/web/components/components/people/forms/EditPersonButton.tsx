@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import type { Person } from '@buxa/contracts';
 import { FormPopUp } from '@/components/components';
 import { Button } from '@/components/atoms';
-import { loadPersonAction } from '@/actions/people';
+import { changeMemberRoleAction } from '@/actions/camp';
+import { loadAccessSuggestionAction, loadPersonAction } from '@/actions/people';
+import { ROLE_LABEL, idle } from '@buxa/shared';
+import { firstNameOf } from '@buxa/shared/names';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { PersonForm } from './PersonForm';
 import { useHouseholdChoices } from './useHouseholdChoices';
@@ -45,7 +48,7 @@ export function EditPersonButton({
       setOpen(true);
     }
   }, [initiallyOpen]);
-  const { toast } = useUi();
+  const { toast, confirm } = useUi();
   const formId = `edit-person-form-${personId}`;
 
   useEffect(() => {
@@ -73,11 +76,35 @@ export function EditPersonButton({
 
   const close = useCallback(() => setOpen(false), []);
   const saved = useCallback(
-    (message: string) => {
+    async (message: string) => {
       toast(message);
       setOpen(false);
+      // Roles can call for more access than the person's login has. Only someone who may grant it is offered the change, and nothing
+      // changes until they confirm.
+      const offer = await loadAccessSuggestionAction(personId).catch(() => null);
+      if (!offer) {
+        return;
+      }
+      const to = ROLE_LABEL[offer.to];
+      const agreed = await confirm({
+        title: `Set ${firstNameOf(offer.name)}'s access to ${to} as well?`,
+        body: `Their roles call for ${to} access, and they have ${ROLE_LABEL[offer.from]}. Roles alone never change access.`,
+        confirmLabel: `Set access to ${to}`,
+      });
+      if (!agreed) {
+        return;
+      }
+      const form = new FormData();
+      form.set('userId', offer.userId);
+      form.set('role', offer.to);
+      const result = await changeMemberRoleAction(idle, form);
+      if (result.status === 'success') {
+        toast(`Access set to ${to}.`);
+      } else if (result.status === 'error') {
+        toast(result.message, { tone: 'error' });
+      }
     },
-    [toast],
+    [toast, confirm, personId],
   );
   const openPopUp = () => {
     setLoaded({ status: 'loading' });
@@ -137,7 +164,7 @@ function EditPersonForm({
   formId: string;
   person: Person;
   onPendingChange: (pending: boolean) => void;
-  onSaved: (message: string) => void;
+  onSaved: (message: string) => void | Promise<void>;
 }) {
   const households = useHouseholdChoices();
   if (households.status === 'loading') {

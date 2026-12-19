@@ -15,6 +15,7 @@ import { loadHouseholdChoicesAction as loadHouseholdChoicesActionImpl } from '@b
 import { revokeMembershipAction as revokeMembershipActionImpl } from '@buxa/server/composers/people/revokeMembershipAction';
 import { unlinkHouseholdAction as unlinkHouseholdActionImpl } from '@buxa/server/composers/people/unlinkHouseholdAction';
 import { deletePeopleAction as deletePeopleActionImpl } from '@buxa/server/composers/people/deletePeopleAction';
+import { loadAccessSuggestionAction as loadAccessSuggestionActionImpl } from '@buxa/server/composers/members/loadAccessSuggestionAction';
 import { updateEmergencyContactAction as updateEmergencyContactActionImpl } from '@buxa/server/composers/people/updateEmergencyContactAction';
 
 // Server action wrappers for the people screens. Client components import this module, never @buxa/server. Next.js allows only
@@ -82,3 +83,7 @@ export async function updateEmergencyContactAction(...args: Parameters<typeof up
 
 /** What deleting people returns (the ids deleted and the ids refused). */
 export type PeopleDeletion = Awaited<ReturnType<typeof deletePeopleActionImpl>>;
+
+export async function loadAccessSuggestionAction(...args: Parameters<typeof loadAccessSuggestionActionImpl>) {
+  return loadAccessSuggestionActionImpl(...args);
+}

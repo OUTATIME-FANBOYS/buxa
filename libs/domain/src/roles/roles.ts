@@ -96,3 +96,20 @@ export const primaryPersonRole = (roles: readonly PersonRole[]): PersonRole | nu
 
   return highest(roles.filter(isStaffRole)) ?? highest(roles.filter(role => !isStaffRole(role)));
 };
+
+/**
+ * The access level a person's roles call for, as a default and a check (never a grant on its own): Organizer is the owner level and
+ * Admin the admin level; every other role starts at Viewer (an Instructor is a Viewer with the instructor view). The highest role
+ * decides. Someone with no role calls for nothing above Viewer.
+ */
+export const impliedAccess = (roles: readonly PersonRole[]): OrgAccess => {
+  if (roles.includes('organizer')) {
+    return 'owner';
+  }
+
+  return roles.includes('admin_staff') ? 'admin' : 'viewer';
+};
+
+/** True when the access a person holds is weaker than their roles call for, like an Admin who only has Viewer access. */
+export const accessBelowRoles = (access: OrgAccess, roles: readonly PersonRole[]): boolean =>
+  orgAccessPriority(access) > orgAccessPriority(impliedAccess(roles));

@@ -154,12 +154,14 @@ export class PgOrgRepository implements OrgRepository {
         expires_at: Date | null;
         instructor: boolean;
         person_roles: string[];
+        person_id: string | null;
       }>(
         `SELECT u.id, u.name, u.email, m.role, m.expires_at,
                 EXISTS (SELECT 1 FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
                          WHERE p.org_id = m.org_id AND p.user_id = m.user_id AND r.role = 'instructor') AS instructor,
                 COALESCE((SELECT array_agg(r.role::text ORDER BY r.role::text) FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
-                           WHERE p.org_id = m.org_id AND p.user_id = m.user_id), '{}') AS person_roles
+                           WHERE p.org_id = m.org_id AND p.user_id = m.user_id), '{}') AS person_roles,
+                (SELECT p.id FROM people p WHERE p.org_id = m.org_id AND p.user_id = m.user_id LIMIT 1) AS person_id
            FROM org_members m JOIN users u ON u.id = m.user_id ORDER BY u.name`,
       );
 
@@ -170,6 +172,7 @@ export class PgOrgRepository implements OrgRepository {
         role: r.role,
         instructor: r.instructor,
         personRoles: r.person_roles,
+        personId: r.person_id,
         expiresAt: nullableIso(r.expires_at),
       }));
     });
