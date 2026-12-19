@@ -11,7 +11,7 @@ import { createCamp, linkTeacher, type Camp } from '../../../shared/__tests__/su
  * must never appear in anything the loader returns. Camp day is 10 July 2027 (UTC).
  */
 
-const h = vi.hoisted(() => ({ classes: undefined, portalOn: true }));
+const h = vi.hoisted(() => ({ classes: undefined as unknown as object, portalOn: true }));
 vi.mock('../../../shared/runtime', () => ({ getRuntime: () => ({ services: { classes: h.classes } }) }));
 vi.mock('../../../shared/session/index', () => ({
   requireSession: vi.fn(),
