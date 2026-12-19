@@ -15,6 +15,12 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
+// Sign-in reads the guardian link to decide the landing; these people guard no children, and the pool here is a fake.
+vi.mock('../../../guardian/guardianPortal', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../guardian/guardianPortal')>()),
+  guardedCamps: () => Promise.resolve([]),
+}));
+
 import { ROUTES } from '@buxa/shared/config/routes';
 import { idle } from '@buxa/shared';
 import { InMemoryStore } from '../../../shared/__tests__/fakes';
