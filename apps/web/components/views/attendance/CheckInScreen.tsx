@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/components';
 import { CheckInConsole, CheckInTabs } from '@/components/components/attendance';
 import { DeskFamilyCheckIn, PhonesVerifiedPanel, type DeviceLine } from '@/components/components/attendance/gate';
 import { campActor, campClock, loadCheckInSessions, loadDeskDevices } from '@buxa/server/composers/index.server';
-import { checkInAccessOf, withMemberOptions } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { checkInAccessOf, withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
 

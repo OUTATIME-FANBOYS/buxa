@@ -62,7 +62,7 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         [orgA, teacherA],
       )
     ).rows[0].id;
-    // The instructor person role (migration 0069): the instructor view reads the person's classes through it.
+    // The instructor person role: the instructor view reads the person's classes through it.
     await pool.query(`INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'instructor')`, [
       orgA,
       teacherPersonA,

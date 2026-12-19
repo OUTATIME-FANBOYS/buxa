@@ -393,8 +393,8 @@ export class PgClassRepository implements ClassRepository {
       if (!isUuid(teacherId)) {
         return [];
       }
-      // An instructor's classes are the classes its linked person (people.user_id) is an instructor of (migration 0051). The joins
-      // check the instructor view (viewer access and the instructor person role, migration 0069), so anyone else has no classes here.
+      // An instructor's classes are the classes its linked person (people.user_id) is an instructor of. The joins
+      // check the instructor view (viewer access and the instructor person role), so anyone else has no classes here.
       const { rows } = await db.query<{ class_meeting_id: string }>(
         `SELECT si.class_meeting_id
            FROM people p

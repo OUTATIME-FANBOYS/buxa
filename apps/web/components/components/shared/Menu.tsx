@@ -12,6 +12,8 @@ import { Popover } from './Popover';
  */
 export interface MenuItem {
   label: string;
+  /** A line of muted text under the label, such as what the choice allows. Shown on leaf rows only. */
+  description?: string;
   icon?: string;
   onSelect?: () => void;
   href?: string;
@@ -37,11 +39,15 @@ function MenuIcon({ name }: { name: string }) {
 }
 
 // A menu row. Rows are buttons (or links) that carry the shared button styles, so every override they need is forced (!).
-const ROW =
-  'buxa:box-border buxa:flex! buxa:items-center buxa:justify-start! buxa:text-left! buxa:font-normal! buxa:gap-[var(--s3)] buxa:h-[34px]! buxa:pl-[5px]! buxa:pr-[var(--s3)]! buxa:py-0! buxa:rounded-[var(--r-1)]! buxa:whitespace-nowrap buxa:w-full! buxa:no-underline buxa:text-[inherit]! buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none! buxa:disabled:opacity-[0.4]! buxa:disabled:cursor-default!';
+const ROW_BASE =
+  'buxa:box-border buxa:flex! buxa:items-center buxa:justify-start! buxa:text-left! buxa:font-normal! buxa:gap-[var(--s3)] buxa:pr-[var(--s3)]! buxa:rounded-[var(--r-1)]! buxa:whitespace-nowrap buxa:w-full! buxa:no-underline buxa:text-[inherit]! buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none! buxa:disabled:opacity-[0.4]! buxa:disabled:cursor-default!';
+// A one-line row: a fixed height, centred.
+const ROW = `${ROW_BASE} buxa:h-[34px]! buxa:pointer-coarse:h-[var(--control-touch)]! buxa:pl-[5px]! buxa:py-0!`;
+// A row with a description under its label: as tall as its two lines, with room above and below.
+const ROW_DESCRIBED = `${ROW_BASE} buxa:h-auto! buxa:min-h-[34px]! buxa:pointer-coarse:min-h-[var(--control-touch)]! buxa:pl-[var(--s3)]! buxa:py-[var(--s2)]!`;
 // A choice in a flyout: a radio-style row, as wide as the flyout and left aligned.
 export const CHOICE =
-  'buxa:box-border buxa:flex! buxa:items-center buxa:font-normal! buxa:gap-[var(--s3)] buxa:h-[32px]! buxa:px-[var(--s3)]! buxa:py-0! buxa:border-0! buxa:rounded-[var(--r-1)]! buxa:bg-transparent! buxa:[font:inherit]! buxa:text-[inherit]! buxa:whitespace-nowrap buxa:w-full! buxa:justify-start! buxa:text-left! buxa:cursor-pointer buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none!';
+  'buxa:box-border buxa:flex! buxa:items-center buxa:font-normal! buxa:gap-[var(--s3)] buxa:h-[32px]! buxa:pointer-coarse:h-[var(--control-touch)]! buxa:px-[var(--s3)]! buxa:py-0! buxa:border-0! buxa:rounded-[var(--r-1)]! buxa:bg-transparent! buxa:[font:inherit]! buxa:text-[inherit]! buxa:whitespace-nowrap buxa:w-full! buxa:justify-start! buxa:text-left! buxa:cursor-pointer buxa:hover:bg-[var(--hover)]! buxa:focus-visible:bg-[var(--hover)]! buxa:focus-visible:outline-none!';
 export const CHECK = 'buxa:ml-auto buxa:text-[var(--accent)]';
 
 /** A menu item that opens a group of choices beneath it. */
@@ -222,7 +228,16 @@ export function Menu({
     const content = (
       <>
         {it.icon && <MenuIcon name={it.icon} />}
-        <span>{it.label}</span>
+        {it.description ? (
+          <span className="buxa:grid buxa:gap-[var(--s1)] buxa:text-left">
+            <span>{it.label}</span>
+            <span className="buxa:text-[length:var(--fs-xs,12px)] buxa:font-normal buxa:text-[var(--text-3)]">
+              {it.description}
+            </span>
+          </span>
+        ) : (
+          <span>{it.label}</span>
+        )}
         {it.checked && <Icon name="check" size={14} className={`menu-check ${CHECK}`} />}
       </>
     );
@@ -232,7 +247,7 @@ export function Menu({
           key={i}
           role="menuitem"
           href={it.href}
-          className={`${it.danger ? 'danger' : ''} ${ROW}`}
+          className={`${it.danger ? 'danger' : ''} ${it.description ? ROW_DESCRIBED : ROW}`}
           onClick={() => {
             close();
             it.onSelect?.();
@@ -250,7 +265,7 @@ export function Menu({
         role="menuitem"
         type="button"
         disabled={it.disabled}
-        className={`${it.danger ? 'danger buxa:text-[var(--crit)]!' : ''} ${ROW}`}
+        className={`${it.danger ? 'danger buxa:text-[var(--crit)]!' : ''} ${it.description ? ROW_DESCRIBED : ROW}`}
         onClick={() => {
           close();
           btn.current?.focus();

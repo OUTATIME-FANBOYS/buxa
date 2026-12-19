@@ -103,9 +103,9 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   /** Camp membership: each login's role in each camp, and the name shown for it. */
   private members = new Map<string, Role>();
   private names = new Map<string, string>();
-  /** Project membership (migration 0007). A row is kept only while the person is on the project. */
+  /** Project membership. A row is kept only while the person is on the project. */
   private projectMembers: StoredProjectMember[] = [];
-  /** Camper @-mentions on tasks (migration 0022). This store does not model campers, so a name comes from the name map, or 'Camper'. */
+  /** Camper @-mentions on tasks. This store does not model campers, so a name comes from the name map, or 'Camper'. */
   private childMentions: Array<{ orgId: string; taskId: string; personId: string }> = [];
 
   /** Registers a login's membership of a camp with its role. Defaults keep older tests: an owner, named 'Camp member'. */
@@ -766,7 +766,7 @@ export class InMemoryKanbanRepository implements KanbanRepository {
   }
 
   /**
-   * Whether the login may see the project: the same rule as can_see_project in migration 0013, read from libs/domain. An admin and an owner see every project;
+   * Whether the login may see the project: the same rule as can_see_project, read from libs/domain. An admin and an owner see every project;
    * everyone else, owners included, sees it only as a project member.
    */
   private canSee(orgId: string, userId: string, boardId: string): boolean {

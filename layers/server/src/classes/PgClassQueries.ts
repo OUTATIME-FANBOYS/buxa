@@ -7,7 +7,7 @@ import { ClassNotFoundError, EnrolmentNotFoundError, SessionNotFoundError } from
  * Reads for sessions, classes and enrolments, and the row-to-record mapping. Every query runs inside withOrg, so row-level
  * security decides what is visible; the org is never in the SQL. Instants are formatted as ISO strings by the mappers.
  *
- * Table names follow migration 0022, which kept them: the `classes` table holds the sessions (the parents), and the `sessions`
+ * Table names are historical: the `classes` table holds the sessions (the parents), and the `sessions`
  * table holds the classes (the time-range rows). Enrolments point at the `sessions` table.
  */
 

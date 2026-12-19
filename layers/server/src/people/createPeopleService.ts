@@ -73,7 +73,7 @@ function assertBirthAndPhone(dateOfBirth: string | undefined, phone: string | un
 /** Blank text means "no value" for the optional contact fields. */
 const blankToNull = (value: string | null): string | null => (value === null || value.trim() === '' ? null : value);
 
-/** An email is stored in lower case, so one address is one value (migration 0056 makes it unique in a camp). */
+/** An email is stored in lower case, so one address is one value (the database makes it unique in a camp). */
 const emailOrNull = (value: string | null): string | null => {
   const email = blankToNull(value);
 

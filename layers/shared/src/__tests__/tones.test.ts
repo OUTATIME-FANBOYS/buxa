@@ -8,12 +8,12 @@ describe('KIND_TONE', () => {
 });
 
 describe('the pill hue maps', () => {
-  it('give each tone its rainbow hue: ok green, warn orange, crit red, info blue, brand yellow, agent purple, neutral grey', () => {
+  it('give each tone its hue: ok green, warn amber, crit red, info blue, brand yellow, agent purple, neutral grey', () => {
     expect(TONE_HUE).toEqual({
       neutral: 'grey',
       brand: 'yellow',
       ok: 'green',
-      warn: 'orange',
+      warn: 'amber',
       crit: 'red',
       agent: 'purple',
       info: 'blue',

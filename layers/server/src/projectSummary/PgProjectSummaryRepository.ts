@@ -6,7 +6,7 @@ import type { NewProjectSummary, ProjectSummaryRepository, StoredProjectSummary 
 
 /*
  * Postgres adapter for project summaries. Each call runs in withOrg, so row-level security limits it to the projects the person can
- * see (migration 0026, which is the board's own visibility).
+ * see (the board's own visibility).
  *
  * PRIVACY: readInput is the only read the summary agent makes. Its SELECTs name the title, column name, due day, finished flag and
  * activity line fields and nothing else: no description, comment, subtask, mention, registration or child detail. The fields are the

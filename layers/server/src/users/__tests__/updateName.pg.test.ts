@@ -6,7 +6,7 @@ import { PgUserRepository } from '../PgUserRepository';
 
 const url = process.env.DATABASE_URL;
 
-// The saved profile name goes through buxa_set_user_name (migration 0017), sign-in must keep it, and the first and last name
+// The saved profile name goes through buxa_set_user_name, sign-in must keep it, and the first and last name
 // are kept in step with the full name by the users_sync_names trigger.
 describe.skipIf(!url)('PgUserRepository names and clock format', () => {
   const pool = new pg.Pool({ connectionString: url, max: 2 });

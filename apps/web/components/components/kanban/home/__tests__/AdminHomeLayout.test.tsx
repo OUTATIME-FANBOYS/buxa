@@ -29,7 +29,7 @@ const admin = {
   today: { onSite: 12, checkedInToday: 20 },
   classesRunning: 2,
   staffOnSite: { onSite: 3, total: 4 },
-  sessionHealth: null,
+  sessionHealth: [],
   upcomingClasses: [],
   checkInsByDay: null,
   tasks: {

@@ -7,7 +7,7 @@ import { RegistrationNotFoundError, RegistrationRefusedError } from './errors';
 import type { ErasureRule, WithdrawalRule } from './RegistrationRepository';
 
 /*
- * The registration lifecycle (migration 0054): withdraw, archive and erase. Each runs inside the caller's transaction (withOrg) and
+ * The registration lifecycle: withdraw, archive and erase. Each runs inside the caller's transaction (withOrg) and
  * audits itself there. The registration row is locked first, then the places are released through the existing hold and enrolment
  * paths, which take the class's lock (the order used everywhere: registration, then class).
  */
@@ -149,7 +149,7 @@ export async function setRegistrationArchivedInTx(
 }
 
 /**
- * Erases a registration with all its answers (migration 0054, buxa_delete_registration_v1). The rule is checked first: a confirmed
+ * Erases a registration with all its answers (buxa_delete_registration_v1). The rule is checked first: a confirmed
  * registration that still has enrolments must be withdrawn first. A registration that was never confirmed has its holds released and
  * its waitlist entries cancelled, so no place is left behind. Audits `registration.delete` with the form and the number of places
  * only: no answer, name or contact detail goes into the audit entry.

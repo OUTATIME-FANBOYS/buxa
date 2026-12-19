@@ -71,7 +71,8 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
-const VIEWER: Action[] = ['org:read', 'members:read', 'people:read', 'events:read', 'tasks:read', 'members:leave'];
+// Team access (members:read) is for admins and owners only, as docs/ROLES.md sets out: viewers and staff do not see who has access.
+const VIEWER: Action[] = ['org:read', 'people:read', 'events:read', 'tasks:read', 'members:leave'];
 const STAFF: Action[] = [
   ...VIEWER,
   'people:read_contact',
@@ -98,6 +99,7 @@ const STAFF: Action[] = [
 ];
 const ADMIN: Action[] = [
   ...STAFF,
+  'members:read',
   'classes:delete_with_classes',
   'classes:publish',
   'org:create',

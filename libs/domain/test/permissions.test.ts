@@ -27,7 +27,7 @@ const MATRIX: Record<Action, string> = {
   'org:delete': '...Y',
   'org:unarchive': '..YY',
   'org:transfer_ownership': '...Y',
-  'members:read': 'YYYY',
+  'members:read': '..YY',
   'members:read_contact': '..YY',
   'members:invite': '.YYY',
   'members:change_role': '..YY',
@@ -451,7 +451,8 @@ describe('instructor view: no staff or admin right from teaching', () => {
 
   it('a plain viewer (not an instructor) keeps the viewer grants without the class restriction', () => {
     expect(can(as('viewer'), 'people:read', { orgId: ORG })).toBe(true);
-    expect(can(as('viewer'), 'members:read', { orgId: ORG })).toBe(true);
+    // Team access is admins and owners only (docs/ROLES.md), so a viewer cannot read the member list.
+    expect(can(as('viewer'), 'members:read', { orgId: ORG })).toBe(false);
     expect(can(as('viewer'), 'tasks:read', { orgId: ORG })).toBe(true);
   });
 

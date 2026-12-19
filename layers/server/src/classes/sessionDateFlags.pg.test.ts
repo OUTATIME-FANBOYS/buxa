@@ -13,7 +13,7 @@ import {
 import { enrolAsBuyer } from './__tests__/membershipFixture';
 
 /*
- * The session date flag on Postgres (migration 0059): a shrink flags the classes outside the new dates in the same transaction as the
+ * The session date flag on Postgres: a shrink flags the classes outside the new dates in the same transaction as the
  * save, a flagged class does not widen its session, takes no enrolment, is not listed publicly, and blocks a publish. Runs only with
  * DATABASE_URL, on a migrated database.
  */
@@ -27,7 +27,7 @@ const onJuly = (day: number, name: string) => ({
   endsAt: `2027-07-${String(day).padStart(2, '0')}T12:00:00+10:00`,
 });
 
-describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
+describe.skipIf(!url)('session date flag on Postgres', () => {
   const pool = new pg.Pool({ connectionString: url });
   beforeAll(async () => {
     await migrate(pool);
@@ -98,7 +98,7 @@ describe.skipIf(!url)('session date flag on Postgres (migration 0059)', () => {
     const late = await fx.repo.addClass(fx.actor, session.id, onJuly(20, 'Swim Stars'));
     await fx.repo.updateSession(fx.actor, session.id, shrunk(session.name));
 
-    // A write to the flagged class's times fires the widen trigger (0022). With the flag set, it must leave the session alone.
+    // A write to the flagged class's times fires the widen trigger. With the flag set, it must leave the session alone.
     await withOrg(pool, fx.actor.userId, fx.orgA, db =>
       db.query(`UPDATE class_meetings SET ends_at = '2027-07-20T12:00:00+10:00' WHERE id = $1`, [late.id]),
     );

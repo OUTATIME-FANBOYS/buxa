@@ -90,7 +90,7 @@ export interface ConfirmOutcome {
 }
 
 /** What a family's submission reports back: the registration id, and what each child got in each session (placed, waitlisted or refused). */
-export interface SubmissionOutcome {
+interface SubmissionOutcome {
   registrationId: string;
   placements: PlacementLine[];
 }
@@ -261,7 +261,7 @@ function requireRegistrationId(registrationId: string): string {
 }
 
 /** Builds the credentials service over a given badge repository (the confirmation's transaction, in production). */
-export type CredentialsFor = (credentials: CredentialRepository) => CredentialService;
+type CredentialsFor = (credentials: CredentialRepository) => CredentialService;
 
 export function createRegistrationService(
   repo: RegistrationRepository,

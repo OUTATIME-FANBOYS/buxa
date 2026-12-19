@@ -37,7 +37,7 @@ export class PgSeatHoldRepository implements SeatHoldRepository {
     return withOrg(this.pool, actor.userId, actor.orgId, db => promoteWaitlistInTransaction(db, actor, sessionId));
   }
 
-  /** A SECURITY DEFINER function (migration 0043) lists the camps and one member of each, so the job can see their holds. */
+  /** A SECURITY DEFINER function lists the camps and one member of each, so the job can see their holds. */
   async campsWithExpiredHolds(): Promise<{ orgId: string; userId: string }[]> {
     const { rows } = await this.pool.query<{ org_id: string; user_id: string | null }>(
       `SELECT org_id, user_id FROM buxa_orgs_with_expired_holds()`,

@@ -48,13 +48,13 @@ export function TodayStats({
           value={staff.onSite}
           tone="brand"
           icon="user"
-          note={`Of ${staff.total} staff`}
+          note={`of ${staff.total} staff`}
           figure={
             <ProgressRing
               value={staffPercent}
-              size={52}
-              stroke={5}
-              compact
+              size={28}
+              stroke={3}
+              showValue={false}
               summary={`${staff.onSite} of ${staff.total} staff on site`}
             />
           }

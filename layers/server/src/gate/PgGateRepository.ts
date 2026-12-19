@@ -42,7 +42,7 @@ const toChild = (r: ChildRow): GateChild => ({
 
 /**
  * Postgres adapter for check-in with a family's email. The camp-less calls run as the request role with no user and no camp, and
- * reach the database only through the definer functions of migration 0068. The camp calls run under withOrg, so row-level security
+ * reach the database only through the gate's definer functions. The camp calls run under withOrg, so row-level security
  * (and the function's own checks) decide what the signed-in person may see.
  */
 export class PgGateRepository implements GateRepository {

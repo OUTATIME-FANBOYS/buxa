@@ -28,8 +28,8 @@ import type {
  * Postgres errors are translated here, into the domain errors in ./errors.ts, before they leave this file.
  */
 
-/** The session set is replaced by a function (migration 0023): the request role has no DELETE on it. */
-export async function replaceSessions(db: Db, actor: Actor, formId: string, sessionIds: string[]): Promise<void> {
+/** The session set is replaced by a function: the request role has no DELETE on it. */
+async function replaceSessions(db: Db, actor: Actor, formId: string, sessionIds: string[]): Promise<void> {
   try {
     await db.query('SELECT buxa_replace_form_sessions_v2($1, $2, $3::uuid[])', [actor.orgId, formId, sessionIds]);
   } catch (error) {
@@ -169,7 +169,7 @@ export async function publishFormRow(db: Db, actor: Actor, formId: string): Prom
 
 /**
  * Deletes a form that no registration names. The count and the row lock are taken in this transaction, so a registration cannot be
- * added between the check and the delete. The database function (migration 0070) refuses the same case as a backstop; its refusal
+ * added between the check and the delete. The database function refuses the same case as a backstop; its refusal
  * is translated here, so the caller sees the same error either way.
  */
 export async function deleteFormInTx(db: Db, actor: Actor, formId: string, rule: FormDeletionRule): Promise<void> {
@@ -227,7 +227,7 @@ export async function insertRegistrationInTx(
   rule: RegistrationRule,
   place: PlacementRule,
 ): Promise<SubmittedRegistration> {
-  // The sessions a family may ask for are the published version's (migration 0071), never the draft's.
+  // The sessions a family may ask for are the published version's, never the draft's.
   const { rows } = await db.query<{ published_version: number | null; session_ids: string[] }>(
     `SELECT f.published_version, buxa_form_published_session_ids(f.org_id, f.id)::text[] AS session_ids
        FROM registration_forms f WHERE f.id = $1 FOR UPDATE OF f`,
@@ -236,7 +236,7 @@ export async function insertRegistrationInTx(
   if (rows.length === 0) {
     throw new RegistrationFormNotFoundError();
   }
-  // A session takes registrations only while it is live (migration 0053). A draft or archived session of the form is closed: a
+  // A session takes registrations only while it is live. A draft or archived session of the form is closed: a
   // submission that names it is refused. A session that is archived by archived_at alone (an older release) is closed too.
   const sessions = await db.query<{ id: string; closed: boolean }>(
     `SELECT c.id, (c.status <> 'live' OR c.archived_at IS NOT NULL) AS closed

@@ -5,12 +5,12 @@ export interface SeatHold {
   id: string;
   sessionId: string;
   householdId: string;
-  /** The child the place is held for. Null only on a hold released before holds were per child (migration 0055). */
+  /** The child the place is held for. Null only on a hold released before holds were per child. */
   personId: string | null;
   createdAt: string;
   expiresAt: string;
   releasedAt: string | null;
-  /** `completed` is set when a registration is confirmed and its enrolment is created (migration 0043). */
+  /** `completed` is set when a registration is confirmed and its enrolment is created. */
   releaseReason: 'cancelled' | 'expired' | 'completed' | null;
 }
 
@@ -44,7 +44,7 @@ export interface SeatHoldRepository {
   releaseHold(actor: Actor, holdId: string): Promise<SeatHold>;
   /** Releases every expired hold in one camp and promotes waitlists. Safe to run twice. Returns how many were released. */
   releaseExpiredHolds(userId: string | null, orgId: string): Promise<number>;
-  /** The camps that have expired holds not yet released, each with a member to run the cleanup as (migration 0043). */
+  /** The camps that have expired holds not yet released, each with a member to run the cleanup as. */
   campsWithExpiredHolds(): Promise<{ orgId: string; userId: string }[]>;
   /** The holds that hold a place in a class right now (unreleased and not yet expired), oldest first. Throws ClassNotFoundError. */
   listActiveHolds(userId: string, orgId: string, sessionId: string): Promise<ActiveHold[]>;

@@ -25,6 +25,8 @@ A portal (admin, organizer, instructor, participant, guardian) is only the shell
 
 Four levels, highest first. Each person in a camp has one level.
 
+> **Screen names today.** The access levels are `owner`, `admin`, `staff` and `viewer`. The top level is shown as **Organizer** on every screen, so it reads the same as the Organizer person role: Organizer, then Admin, in Team access and in Add person. Only the label changed; the stored key is still `owner`.
+
 | Key           | Label       | Who                                                        | Summary                                                                                                       |
 | ------------- | ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `admin`       | Admin       | Creates camps, runs one or more camps                      | Everything, including deleting the camp and sensitive data, team access, settings and the audit log           |

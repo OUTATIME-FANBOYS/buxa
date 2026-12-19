@@ -6,6 +6,7 @@ import { ROUTES } from '@/config/routes';
 import { PARENT_NAV_GROUPS } from '@buxa/shared';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getOptionalSession } from '@buxa/server/shared/session/index';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
 
 /**
@@ -24,6 +25,7 @@ export default async function ParentLayout({ children }: { children: ReactNode }
   }
   const camps = await guardedCamps(getRuntime().pool, session.user.id);
   const label = camps[0]?.name ?? 'Your family';
+  const homeSwitch = await loadHomeSwitch(session);
 
   return (
     <AppShellProviders>
@@ -34,7 +36,7 @@ export default async function ParentLayout({ children }: { children: ReactNode }
         topBarEnd={
           <>
             <HeaderTools items={[]} unread={0} />
-            <AccountMenu user={session.user} hasCamp={false} />
+            <AccountMenu user={session.user} hasCamp={false} homeSwitch={homeSwitch} />
           </>
         }
       >

@@ -43,7 +43,7 @@ const SELECT_CHECK_INS = `
       ) cs ON true
   ) AS visit`;
 
-export const toCheckIn = (row: CheckInRow): CheckInRecord => ({
+const toCheckIn = (row: CheckInRow): CheckInRecord => ({
   id: row.id,
   personId: row.person_id,
   checkedInAt: toIso(row.checked_in_at),

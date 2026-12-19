@@ -10,8 +10,8 @@ import { ConfirmDialog } from '@/components/components';
 import { LEE, formHelpers } from './personFormFixtures';
 
 const actions = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({ createPersonAction: actions.create }));
-vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/people/createPersonAction', () => ({ createPersonAction: actions.create }));
+vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
   updatePersonAction: vi.fn(),
 }));
 

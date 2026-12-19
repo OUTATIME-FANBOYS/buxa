@@ -4,7 +4,7 @@ import { attempt, type Outcome } from '../classes/outcome';
 import type { CampActiveHold, ClassRepository } from '../classes/ClassRepository';
 import type { ActiveHold, SeatHold, SeatHoldRepository } from './SeatHoldRepository';
 
-export interface PlaceHoldInput {
+interface PlaceHoldInput {
   /** The class (a row of `sessions`) to hold a place in. */
   classId: string;
   householdId: string;
@@ -41,12 +41,12 @@ export interface SeatHoldService {
 }
 
 /** What the all-camps cleanup did: how many camps it visited and how many holds it released. */
-export interface ExpiredHoldsSweep {
+interface ExpiredHoldsSweep {
   camps: number;
   released: number;
 }
 
-export interface SeatHoldServiceDeps {
+interface SeatHoldServiceDeps {
   repo: SeatHoldRepository;
   /** The camp-wide read of live holds (one query, in the class repository). */
   classes: Pick<ClassRepository, 'listCampActiveHolds'>;

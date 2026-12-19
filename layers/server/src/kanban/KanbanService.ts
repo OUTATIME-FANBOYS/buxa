@@ -42,17 +42,16 @@ import {
 export type TaskUpdateOutcome = { kind: 'ok'; task: Task } | { kind: 'conflict'; currentVersion: number; task: Task };
 
 /** A column update or move: the saved column, or the stored column when `expectedVersion` was stale (nothing written). */
-export type ColumnOutcome =
-  { kind: 'ok'; column: Column } | { kind: 'conflict'; currentVersion: number; column: Column };
+type ColumnOutcome = { kind: 'ok'; column: Column } | { kind: 'conflict'; currentVersion: number; column: Column };
 
 /** A column delete: done, or the stored column when `expectedVersion` was stale (nothing written). */
-export type ColumnDeleteOutcome = { kind: 'ok' } | { kind: 'conflict'; currentVersion: number; column: Column };
+type ColumnDeleteOutcome = { kind: 'ok' } | { kind: 'conflict'; currentVersion: number; column: Column };
 
 /** A board edit: the saved board, or the stored board when `expectedVersion` was stale (nothing written). */
-export type BoardOutcome = { kind: 'ok'; board: Board } | { kind: 'conflict'; currentVersion: number; board: Board };
+type BoardOutcome = { kind: 'ok'; board: Board } | { kind: 'conflict'; currentVersion: number; board: Board };
 
 /** A board delete: done, or the stored board when `expectedVersion` was stale (nothing written). */
-export type BoardDeleteOutcome = { kind: 'ok' } | { kind: 'conflict'; currentVersion: number; board: Board };
+type BoardDeleteOutcome = { kind: 'ok' } | { kind: 'conflict'; currentVersion: number; board: Board };
 
 /**
  * What a screen or an API route may ask of the staff board. Each method checks its permission first (a denial is a 403, so a viewer
@@ -101,7 +100,7 @@ export interface KanbanService {
   removeChildMention(actor: Actor, taskId: string, personId: string): Promise<void>;
 }
 
-export interface KanbanServiceDeps {
+interface KanbanServiceDeps {
   repo: KanbanRepository;
 }
 

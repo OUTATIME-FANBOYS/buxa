@@ -31,7 +31,7 @@ export function NeedsAttentionCard({ attention }: { attention: NeedsAttention | 
     <section className="panel" aria-labelledby="needs-attention-title">
       <div className="panel-head">
         <h2 id="needs-attention-title">Needs attention</h2>
-        <Tag tone="warning">
+        <Tag dot={false} glass tone="warning">
           {attention.total} {attention.total === 1 ? 'item' : 'items'}
         </Tag>
       </div>
@@ -41,7 +41,7 @@ export function NeedsAttentionCard({ attention }: { attention: NeedsAttention | 
             key={item.id}
             className="buxa:grid buxa:grid-cols-[auto_minmax(0,1fr)_auto] buxa:items-center buxa:gap-4 buxa:border-t buxa:border-[var(--line)] buxa:py-3 first:buxa:border-t-0 first:buxa:pt-0"
           >
-            <Tag tone={KIND_TONE[item.kind]} glass>
+            <Tag dot={false} tone={KIND_TONE[item.kind]} glass>
               {KIND_LABEL[item.kind]}
             </Tag>
             <div className="buxa:min-w-0">

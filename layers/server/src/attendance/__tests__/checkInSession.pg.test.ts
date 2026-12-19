@@ -8,7 +8,7 @@ import { samplePerson, type RepositoryFixture } from '../../people/__tests__/fix
 const url = process.env.DATABASE_URL;
 const MORNING = '2027-07-10T08:00:00.000Z';
 
-/** The session columns on check_ins (migration 0049): a nullable session and an unassigned flag, row-level security as before. */
+/** The session columns on check_ins: a nullable session and an unassigned flag, row-level security as before. */
 describe.skipIf(!url)('per-session check-in columns on Postgres', () => {
   const pool = new pg.Pool({ connectionString: url, max: 3, application_name: 'buxa-checkin-session' });
   let fx: RepositoryFixture;

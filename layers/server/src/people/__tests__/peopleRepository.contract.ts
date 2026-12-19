@@ -80,7 +80,7 @@ export function peopleRepositoryContract(factory: RepositoryFactory): void {
       });
 
       it('can clear an optional field', async () => {
-        // Phone and date of birth are required (migration 0074), so the optional field here is the email.
+        // Phone and date of birth are required, so the optional field here is the email.
         const created = await fx.repos.people.create(fx.actor, samplePerson({ email: 'ada@example.test' }));
         const updated = await fx.repos.people.update(fx.actor, created.id, { email: null });
         expect(updated.email).toBeNull();

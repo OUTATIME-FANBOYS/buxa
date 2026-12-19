@@ -10,8 +10,7 @@ import { PARENTS_LABEL, STUDENTS_LABEL } from './ageGroups';
 
 /**
  * People checked in per camp-local day, as columns with the day's total on each and a date under it. A range picker chooses 7, 14 or 30
- * days, and each comes with a change against the same number of days before. The table under the chart is the full text alternative,
- * and it carries the parents and students split when this viewer may see it. A null series means the viewer's role may not read
+ * days, and each comes with a change against the same number of days before. A null series means the viewer's role may not read
  * attendance, so the panel says that instead.
  */
 export function CheckInsPanel({ series }: { series: CheckInsByDay | null }) {
@@ -77,51 +76,6 @@ export function CheckInsPanel({ series }: { series: CheckInsByDay | null }) {
               The split between {PARENTS_LABEL} and {STUDENTS_LABEL} is not shown for your role.
             </p>
           )}
-          <details className="home-table-alt">
-            <summary className="link">Show as a table</summary>
-            <table className="home-table">
-              <caption className="sr-only">Check-ins per day, last {range} days</caption>
-              {split ? (
-                <>
-                  <thead>
-                    <tr>
-                      <th scope="col">Day</th>
-                      <th scope="col">{PARENTS_LABEL}</th>
-                      <th scope="col">{STUDENTS_LABEL}</th>
-                      <th scope="col">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {days.map(day => (
-                      <tr key={day.date}>
-                        <td>{shortDate(day.date)}</td>
-                        <td>{day.count - (day.minors ?? 0)}</td>
-                        <td>{day.minors ?? 0}</td>
-                        <td>{day.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </>
-              ) : (
-                <>
-                  <thead>
-                    <tr>
-                      <th scope="col">Day</th>
-                      <th scope="col">People checked in</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {days.map(day => (
-                      <tr key={day.date}>
-                        <td>{shortDate(day.date)}</td>
-                        <td>{day.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </>
-              )}
-            </table>
-          </details>
         </>
       )}
     </ChartCard>

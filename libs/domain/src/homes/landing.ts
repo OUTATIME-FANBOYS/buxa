@@ -1,7 +1,7 @@
 /**
  * Where a signed-in person is sent: the camp home, the family area, or My classes. Pure, like resolveHome: facts in, a target out.
  *
- * The decision never names a route. The adapter in layers/server (composers/shared/home/landingPath.ts) turns a target into a path.
+ * The decision never names a route. The adapter in layers/server (composers/home/landingPath.ts) turns a target into a path.
  * Nothing here grants access: each page still checks permissions on the server.
  */
 

@@ -105,7 +105,24 @@ describe('TodayCard', () => {
 
 describe('SessionHealthCard', () => {
   it('renders nothing without a live session', () => {
-    expect(renderToStaticMarkup(<SessionHealthCard health={null} />)).toBe('');
+    expect(renderToStaticMarkup(<SessionHealthCard health={[]} />)).toBe('');
+  });
+
+  it('shows one panel for each live session', () => {
+    const one: SessionHealth = {
+      sessionId: 's1',
+      name: 'Art Session',
+      href: '/camp/sessions/s1',
+      places: 8,
+      filled: 2,
+      waitlisted: 0,
+      unplaced: 1,
+    };
+    const two: SessionHealth = { ...one, sessionId: 's2', name: 'Summer Session', href: '/camp/sessions/s2' };
+    const html = renderToStaticMarkup(<SessionHealthCard health={[one, two]} />);
+    expect(html).toContain('Art Session');
+    expect(html).toContain('Summer Session');
+    expect(html.match(/<section/g)?.length).toBe(2);
   });
 
   it('shows places filled, the waitlist and the link to the session', () => {
@@ -118,7 +135,7 @@ describe('SessionHealthCard', () => {
       waitlisted: 5,
       unplaced: 3,
     };
-    const html = renderToStaticMarkup(<SessionHealthCard health={health} />);
+    const html = renderToStaticMarkup(<SessionHealthCard health={[health]} />);
     expect(html).toContain('38 of 50 places filled');
     expect(html).toContain('5 waitlisted');
     expect(html).toContain('3 unplaced');

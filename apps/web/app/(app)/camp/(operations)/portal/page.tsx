@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { instructorPortalOn } from '@buxa/shared/config/features';
-import { getHomeData } from '@buxa/server/composers/shared/home/getHomeData';
+import { getHomeData } from '@buxa/server/composers/home/getHomeData';
 import { requireSession } from '@buxa/server/shared/session/index';
 import { TeacherHome } from '@/components/views/portal';
 

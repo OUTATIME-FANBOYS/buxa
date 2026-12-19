@@ -6,7 +6,7 @@ import { NotConfigured } from '@/components/components/shared/auth';
 import { SignInForm } from '@/components/components/shared/auth';
 import { MAINTENANCE_PATH, isServiceRefused } from '@buxa/server/shared/availability';
 import { getSession } from '@buxa/server/shared/session/index';
-import { landingPath } from '@buxa/server/composers/shared/home/landingPath';
+import { landingPath } from '@buxa/server/composers/home/landingPath';
 import { explicitNext, safeNext } from '@buxa/shared/invites/invitePath';
 
 export const metadata: Metadata = { title: 'Sign in' };

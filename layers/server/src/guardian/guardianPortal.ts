@@ -1,16 +1,16 @@
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { credentialPayload } from '@buxa/domain';
-import { generateInviteToken, hashInviteToken, looksLikeInviteToken } from '../invites/inviteToken';
+import { hashInviteToken, looksLikeInviteToken } from '../invites/inviteToken';
 import type { BadgeCipher, SealedToken } from '../credentials/badgeCipher';
 
 /*
- * The parent portal's data access (docs/specs/parent-portal.md; migration 0022). Every read runs through withOrg as the parent's
+ * The parent portal's data access (docs/specs/parent-portal.md). Every read runs through withOrg as the parent's
  * login, so row-level security decides which children a parent sees. These functions add no access rule of their own: a parent
- * who is not a guardian gets empty results, and the staff path (issueGuardianLink) needs the staff role the database checks.
+ * who is not a guardian gets empty results.
  */
 
-export interface GuardedCamp {
+interface GuardedCamp {
   orgId: string;
   name: string;
   /** The camp's own time zone (an IANA name). Session times are shown in it, the same as the camp's staff see them. */
@@ -38,7 +38,7 @@ export interface ChildMembership {
   revokedAt: string | null;
 }
 
-export interface ChildRegistration {
+interface ChildRegistration {
   registrationId: string;
   status: string;
   submittedAt: string;
@@ -46,13 +46,13 @@ export interface ChildRegistration {
 }
 
 /** A check-in as a guardian sees it: the day and time only. The method, the place and the device are never sent. */
-export interface ChildCheckIn {
+interface ChildCheckIn {
   checkedInAt: string;
   checkedOutAt: string | null;
 }
 
 /** The contact details a guardian may change for themself. */
-export interface OwnContactInput {
+interface OwnContactInput {
   phone: string;
   email: string | null;
 }
@@ -65,9 +65,6 @@ export interface ChildSession {
   startsAt: string;
   endsAt: string;
 }
-
-/** Days a one-time guardian link stays valid (the table default; kept here for the staff screen text). */
-export const GUARDIAN_LINK_DAYS = 7;
 
 const iso = (value: Date | string | null): string | null => (value === null ? null : new Date(value).toISOString());
 
@@ -103,27 +100,6 @@ export async function acceptGuardianLink(
 
     return rows[0] ? { campId: rows[0].camp_id, guardianPersonId: rows[0].guardian_person_id } : null;
   });
-}
-
-/**
- * Staff issue a one-time link for a guardian's person row. The token is returned once, to be shown to staff and passed on. Only
- * its hash is stored. The database refuses the insert unless the caller is staff, admin or owner of the camp.
- */
-export async function issueGuardianLink(
-  pool: Pool,
-  actorUserId: string,
-  campId: string,
-  guardianPersonId: string,
-): Promise<{ token: string; expiresInDays: number }> {
-  const token = generateInviteToken();
-  await withOrg(pool, actorUserId, campId, db =>
-    db.query(
-      `INSERT INTO guardian_link_invites (org_id, person_id, token_hash, created_by) VALUES (current_org(), $1, $2, $3)`,
-      [guardianPersonId, hashInviteToken(token), actorUserId],
-    ),
-  );
-
-  return { token, expiresInDays: GUARDIAN_LINK_DAYS };
 }
 
 /** The children the login guards in one camp. Row-level security returns only the children of the guardian's households. */
@@ -327,7 +303,7 @@ export async function childSchedule(
 }
 
 /**
- * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1, migration 0033)
+ * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1)
  * finds the guardian's own person from the login and the camp, and checks the guardian link before it writes. No person id is passed in,
  * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database.
  */

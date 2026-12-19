@@ -52,7 +52,7 @@ export interface Repositories {
   groups: GroupRepository;
   /** Registration forms and submissions. The Postgres adapter in production; the in-memory one is for tests. */
   registration: RegistrationRepository;
-  /** Seat holds for registration. Postgres only: the seat rules live in the database (migration 0023). */
+  /** Seat holds for registration. Postgres only: the seat rules live in the database. */
   seatHolds: SeatHoldRepository;
   /** The iCal feed token and the camp classes it reads. */
   calendar: CalendarRepository;
@@ -66,7 +66,7 @@ export interface Repositories {
   kanban: KanbanRepository;
   /** The camp assistant: its drafts, the camp's kill switch and its audit rows. Postgres in production; in-memory for tests. */
   assistant: { drafts: DraftStore; killSwitch: KillSwitchStore; audit: AssistantAudit };
-  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own, in migration 0026. */
+  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own. */
   projectSummaries: ProjectSummaryRepository;
 }
 

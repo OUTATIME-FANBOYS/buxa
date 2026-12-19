@@ -11,7 +11,7 @@ const ROLE_COLUMNS: readonly { role: Role; label: string }[] = [
   { role: 'viewer', label: 'Viewer' },
   { role: 'staff', label: 'Staff' },
   { role: 'admin', label: 'Admin' },
-  { role: 'owner', label: 'Owner' },
+  { role: 'owner', label: 'Organizer' },
 ];
 
 const WORDS: Record<Coverage, string> = { all: 'All', some: 'Some', none: 'None' };

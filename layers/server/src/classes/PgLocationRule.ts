@@ -3,13 +3,13 @@ import { type Db } from '../people/pgRows';
 import { assertNoLocationClash, dayOf, type ExistingPlace } from './locationClash';
 
 /** The times a write puts a class on. */
-export interface PlacedTimes {
+interface PlacedTimes {
   startsAt: string;
   endsAt: string;
 }
 
 /**
- * The location rule under a write (v0.4, migration 0066). Takes a transaction lock on the camp's location, so two writes for one place
+ * The location rule under a write (v0.4). Takes a transaction lock on the camp's location, so two writes for one place
  * run one after the other, then reads the active classes in that place and applies the rule the service applies (assertNoLocationClash).
  * Runs inside the caller's transaction, so the check and the write commit or fail together. The exclusion constraint on sessions is the
  * last line of defence; this check is what gives the readable refusal, and it is the one that sees the rows another write has just

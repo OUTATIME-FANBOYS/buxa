@@ -35,7 +35,7 @@ vi.mock('@buxa/server/shared/session/index', () => ({
   getCurrentCamp: () => settle(() => session.camp),
   toActor: (_s: unknown, camp: Membership) => ({ userId: 'u1', orgId: camp.orgId, role: camp.role }),
 }));
-vi.mock('@buxa/server/composers/admin/people/camp', () => ({
+vi.mock('@buxa/server/composers/common/camp', () => ({
   currentActor: () =>
     settle(() => (session.camp ? { userId: 'u1', orgId: session.camp.orgId, role: session.camp.role } : null)),
 }));
