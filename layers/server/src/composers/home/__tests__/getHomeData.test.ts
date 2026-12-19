@@ -17,15 +17,17 @@ const h = vi.hoisted(() => ({
   groups: null as null | Record<string, unknown>,
   onSite: [] as { person: { roles: string[] } }[],
   people: [] as { roles: string[]; archived: boolean }[],
-  guardedCamps: [] as { orgId: string; name: string; timezone: string }[],
-  children: [] as { id: string; givenName: string; familyName: string; dateOfBirth: string }[],
-  schedule: [] as {
-    sessionName: string | null;
-    className: string;
-    location: string;
-    startsAt: string;
-    endsAt: string;
-  }[],
+  /** The camps and children each login guards: the mock scopes every guardian read to the login, as row-level security does. */
+  guardedCamps: new Map<string, { orgId: string; name: string; timezone: string }[]>(),
+  childrenByUser: new Map<string, { id: string; givenName: string; familyName: string; dateOfBirth: string }[]>(),
+  schedules: new Map<
+    string,
+    { sessionName: string | null; className: string; location: string; startsAt: string; endsAt: string }[]
+  >(),
+  checkIns: new Map<string, { checkedInAt: string; checkedOutAt: string | null }[]>(),
+  scheduleCalls: [] as string[],
+  /** The guardian's login for the current call. Set by each test. */
+  user: 'u-1',
 }));
 
 vi.mock('../landingPath', () => ({ landingContext: () => Promise.resolve(h.ctx) }));
@@ -64,12 +66,18 @@ vi.mock('../../../shared/runtime', () => ({
   }),
 }));
 vi.mock('../../../guardian/guardianPortal', () => ({
-  guardedCamps: () => Promise.resolve(h.guardedCamps),
-  guardedChildren: () => Promise.resolve(h.children),
-  childSchedule: () => Promise.resolve(h.schedule),
+  guardedCamps: (_pool: unknown, userId: string) => Promise.resolve(h.guardedCamps.get(userId) ?? []),
+  guardedChildren: (_pool: unknown, userId: string) => Promise.resolve(h.childrenByUser.get(userId) ?? []),
+  childSchedule: (_pool: unknown, _userId: string, _camp: string, childId: string) => {
+    h.scheduleCalls.push(childId);
+
+    return Promise.resolve(h.schedules.get(childId) ?? []);
+  },
+  childCheckIns: (_pool: unknown, _userId: string, _camp: string, childId: string) =>
+    Promise.resolve(h.checkIns.get(childId) ?? []),
 }));
 
-import { getHomeData } from '../getHomeData';
+import { getHomeData, parentHomeFor } from '../getHomeData';
 
 const session = { user: { id: 'u-1', firstName: 'Ada' } } as never;
 const SESSION = {
@@ -144,9 +152,11 @@ beforeEach(() => {
       ].map(c => ({ ...CLASS, ...c, endsAt: addHour(c.startsAt) })),
     ],
   ]);
-  h.guardedCamps = [];
-  h.children = [];
-  h.schedule = [];
+  h.guardedCamps = new Map();
+  h.childrenByUser = new Map();
+  h.schedules = new Map();
+  h.checkIns = new Map();
+  h.scheduleCalls = [];
   h.roster = [];
   h.rosterRefused = false;
   h.rosterCalls = [];
@@ -272,40 +282,145 @@ describe('getHomeData returns only the variant for the landing kind', () => {
     expect((data as { thisWeek: { id: string }[] }).thisWeek.map(c => c.id)).toEqual(['mon', 'fri']);
   });
 
-  it('parent: only the viewers own children, with their week in camp time and no task data', async () => {
-    h.ctx = {
-      facts: { home: 'family', parentPortalOn: true, instructorPortalOn: false, selectedCamp: null },
-      access: null,
-      actor: null,
+  describe('parent home (guardian of child A)', () => {
+    const ava = { id: 'k1', givenName: 'Ava', familyName: 'Ng', dateOfBirth: '2015-02-01' };
+    const ben = { id: 'k2', givenName: 'Ben', familyName: 'Ng', dateOfBirth: '2012-06-20' };
+    const clay = {
+      sessionName: 'Art Session',
+      className: 'Clay',
+      location: 'Studio',
+      // 09:00 on Mon 11 Jan 2027 in Los Angeles (PST, UTC-8).
+      startsAt: '2027-01-11T17:00:00.000Z',
+      endsAt: '2027-01-11T18:00:00.000Z',
     };
-    h.guardedCamps = [{ orgId: 'o1', name: 'Lake Camp', timezone: 'America/Los_Angeles' }];
-    h.children = [{ id: 'k1', givenName: 'Ava', familyName: 'Ng', dateOfBirth: '2015-02-01' }];
-    h.schedule = [
-      {
-        sessionName: null,
-        className: 'Clay',
-        location: 'Studio',
-        startsAt: '2027-01-11T17:00:00.000Z',
-        endsAt: '2027-01-11T18:00:00.000Z',
-      },
-    ];
-    const data = await getHomeData(session);
-    expect(data).toEqual({
-      kind: 'parent',
-      firstName: 'Ada',
-      children: [
-        {
-          id: 'k1',
-          givenName: 'Ava',
-          familyName: 'Ng',
-          campId: 'o1',
-          campName: 'Lake Camp',
-          timeZone: 'America/Los_Angeles',
-          thisWeek: [expect.objectContaining({ className: 'Clay', location: 'Studio' })],
-        },
-      ],
+
+    beforeEach(() => {
+      h.ctx = {
+        facts: { home: 'family', parentPortalOn: true, instructorPortalOn: false, selectedCamp: null },
+        access: null,
+        actor: null,
+      };
+      h.guardedCamps = new Map([['u-1', [{ orgId: 'o1', name: 'Lake Camp', timezone: 'America/Los_Angeles' }]]]);
+      h.childrenByUser = new Map([
+        ['u-1', [ava]],
+        ['u-2', [ben]],
+      ]);
+      h.schedules = new Map([
+        ['k1', [clay]],
+        ['k2', [{ ...clay, className: 'Swim', location: 'Lake' }]],
+      ]);
+      h.checkIns = new Map();
+      h.scheduleCalls = [];
     });
-    expect(data).not.toHaveProperty('tasks');
+
+    it('returns the children the login guards, with the status, age and next class, and no task data', async () => {
+      const now = new Date('2027-01-11T16:00:00.000Z'); // 08:00 in camp time
+      const data = await parentHomeFor('u-1', 'Ada', now);
+      expect(data).toEqual({
+        kind: 'parent',
+        firstName: 'Ada',
+        children: [
+          {
+            id: 'k1',
+            givenName: 'Ava',
+            familyName: 'Ng',
+            age: 11,
+            campId: 'o1',
+            campName: 'Lake Camp',
+            timeZone: 'America/Los_Angeles',
+            checkedInAt: null,
+            nextClass: {
+              id: expect.any(String),
+              childId: 'k1',
+              childName: 'Ava',
+              className: 'Clay',
+              sessionName: 'Art Session',
+              startsAt: clay.startsAt,
+              endsAt: clay.endsAt,
+              location: 'Studio',
+              timeZone: 'America/Los_Angeles',
+            },
+          },
+        ],
+        week: [expect.objectContaining({ day: '2027-01-11' })],
+      });
+      expect(data).not.toHaveProperty('tasks');
+    });
+
+    it('guardian of child A never sees child B: B is not read and does not appear', async () => {
+      const data = await parentHomeFor('u-1', 'Ada', new Date('2027-01-11T16:00:00.000Z'));
+      expect(data.children.map(c => c.id)).toEqual(['k1']);
+      expect(JSON.stringify(data)).not.toContain('Ben');
+      expect(JSON.stringify(data)).not.toContain('k2');
+      expect(h.scheduleCalls).toEqual(['k1']);
+    });
+
+    it('the status is "checked in" with the camp-day check-in only, not yesterday or another zone day', async () => {
+      h.checkIns = new Map([
+        [
+          'k1',
+          [
+            // Mon 11 Jan 10:12 PST: today in camp time.
+            { checkedInAt: '2027-01-11T18:12:00.000Z', checkedOutAt: null },
+            // Sun 10 Jan 17:00 PST: yesterday.
+            { checkedInAt: '2027-01-11T01:00:00.000Z', checkedOutAt: '2027-01-11T02:00:00.000Z' },
+          ],
+        ],
+      ]);
+      const data = await parentHomeFor('u-1', 'Ada', new Date('2027-01-11T19:00:00.000Z'));
+      expect(data.children[0].checkedInAt).toBe('2027-01-11T18:12:00.000Z');
+    });
+
+    it('the week keeps a class on its camp day, so a 9:00 class does not shift to the day before for a viewer far away', async () => {
+      const previousTz = process.env.TZ;
+      // A viewer far ahead of the camp (Tokyo): the server still groups by the camp's zone.
+      process.env.TZ = 'Asia/Tokyo';
+      try {
+        h.schedules = new Map([['k1', [clay]]]);
+        const data = await parentHomeFor('u-1', 'Ada', new Date('2027-01-11T16:00:00.000Z'));
+        expect(data.week.map(d => d.day)).toEqual(['2027-01-11']);
+        expect(data.week[0].classes[0].startsAt).toBe(clay.startsAt);
+      } finally {
+        process.env.TZ = previousTz;
+      }
+    });
+
+    it('an evening class in the camp zone stays on the camp day (no 8-hour shift to the next day)', async () => {
+      h.schedules = new Map([
+        [
+          'k1',
+          [
+            // 20:30 PST on Mon 11 Jan: 04:30 UTC on Tue 12 Jan. Still Mon 11 Jan in camp time.
+            {
+              sessionName: null,
+              className: 'Night',
+              location: 'Hall',
+              startsAt: '2027-01-12T04:30:00.000Z',
+              endsAt: '2027-01-12T05:30:00.000Z',
+            },
+          ],
+        ],
+      ]);
+      const data = await parentHomeFor('u-1', 'Ada', new Date('2027-01-11T16:00:00.000Z'));
+      expect(data.week.map(d => d.day)).toEqual(['2027-01-11']);
+    });
+
+    it('a guardian with no children sees an empty family home, not the camp', async () => {
+      h.childrenByUser = new Map();
+      const data = await parentHomeFor('u-9', 'Ada', new Date('2027-01-11T16:00:00.000Z'));
+      expect(data).toEqual({ kind: 'parent', firstName: 'Ada', children: [], week: [] });
+    });
+
+    it('through getHomeData the family kind returns the same family data', async () => {
+      h.ctx = {
+        facts: { home: 'family', parentPortalOn: true, instructorPortalOn: false, selectedCamp: null },
+        access: null,
+        actor: null,
+      };
+      const data = await getHomeData(session);
+      expect(data).toEqual(expect.objectContaining({ kind: 'parent', firstName: 'Ada' }));
+      expect(data).not.toHaveProperty('tasks');
+    });
   });
 
   it('returns null when there is no camp to show a camp home for', async () => {

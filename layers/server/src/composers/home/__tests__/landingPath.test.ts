@@ -91,6 +91,18 @@ describe('landingPath (the adapter around landingFor)', () => {
     expect(h.guardedCamps).not.toHaveBeenCalled();
   });
 
+  it('sends a guardian who also has viewer access to the camp home, not the family area (the My children card links there)', async () => {
+    h.guardedCamps.mockResolvedValueOnce([{ orgId: 'o-1', name: 'Camp' }]);
+    h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'viewer'));
+    expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(ROUTES.camp);
+  });
+
+  it('sends a guardian who also has staff access to the camp home, not the family area', async () => {
+    h.guardedCamps.mockResolvedValueOnce([{ orgId: 'o-1', name: 'Camp' }]);
+    h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'staff'));
+    expect(await landingPath(session([{ orgId: 'o-1', role: 'staff' }]))).toBe(ROUTES.camp);
+  });
+
   it('sends a person with no guardian link and no camp access to the camp home', async () => {
     expect(await landingPath(session([]))).toBe(ROUTES.camp);
   });
