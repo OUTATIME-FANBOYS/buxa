@@ -7,7 +7,7 @@ import { ROLE_LABEL, abilitiesFor, expiryDay, fmt, roleAllows } from '@buxa/shar
 import { firstNameOf } from '@buxa/shared/names';
 import { Button, DatePicker, Icon } from '@/components/atoms';
 import { Avatar } from '@/components/elements';
-import { Dialog } from '@/components/components/shared/Dialog';
+import { Dialog } from '@/components/components/shared';
 import { RoleControl, dayFromToday, useMemberExpiry } from './AccessControls';
 import { TeacherOptionToggle } from './TeacherOptionToggle';
 

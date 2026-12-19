@@ -6,7 +6,7 @@ import { ORG_ACCESS, type OrgAccess } from '@buxa/domain';
 import { ROLE_LABEL, expiryDay, fmt, idle, type ActionState } from '@buxa/shared';
 import { changeMemberRoleAction, setMemberExpiryAction } from '@/actions/camp';
 import { Icon } from '@/components/atoms';
-import { Menu, type MenuItem } from '@/components/components/shared/Menu';
+import { Menu, type MenuItem } from '@/components/components/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { firstNameOf } from '@buxa/shared/names';
 
