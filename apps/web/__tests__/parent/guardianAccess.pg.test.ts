@@ -11,7 +11,7 @@ import { migrate, withOrg } from '@buxa/db';
  */
 
 const url = process.env.DATABASE_URL;
-const h = vi.hoisted(() => ({ pool: undefined as unknown, userId: '' }));
+const h = vi.hoisted(() => ({ pool: undefined as import('pg').Pool | undefined, userId: '' }));
 
 vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({ pool: h.pool, config: { parentPortal: true } }),
