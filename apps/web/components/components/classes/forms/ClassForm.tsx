@@ -11,6 +11,20 @@ import { ActionMessage } from './ActionMessage';
 import { InstructorPicker } from './InstructorPicker';
 import { WeekdayField } from './WeekdayField';
 
+/** The first and last day of the session a class belongs to (YYYY-MM-DD), or null when the session has none set. */
+export interface SessionDates {
+  startsOn: string | null;
+  endsOn: string | null;
+}
+
+/** The datetime-local bounds for a session's days: its first day at 00:00 to its last day at 23:59. */
+export function classTimeBounds(dates?: SessionDates): { min?: string; max?: string } {
+  return {
+    min: dates?.startsOn ? `${dates.startsOn}T00:00` : undefined,
+    max: dates?.endsOn ? `${dates.endsOn}T23:59` : undefined,
+  };
+}
+
 export interface InstructorChoice {
   id: string;
   name: string;
@@ -30,6 +44,7 @@ export interface InstructorChoice {
 export function ClassForm({
   sessionId,
   sessionName,
+  sessionDates,
   instructors,
   variant = 'page',
   formId,
@@ -40,6 +55,8 @@ export function ClassForm({
 }: {
   sessionId: string;
   sessionName: string;
+  /** The session's first and last day: the Starts and Ends fields only offer days inside them. */
+  sessionDates?: SessionDates;
   instructors: readonly InstructorChoice[];
   variant?: 'page' | 'dialog';
   /** The id the dialog footer's submit button names with its `form` attribute. */
@@ -55,6 +72,7 @@ export function ClassForm({
   const [state, seriesAction, pending] = useActionState(saveAction, idle);
   const [noWeekday, setNoWeekday] = useState(false);
   const zone = useBrowserZone();
+  const bounds = classTimeBounds(sessionDates);
   // Starts and Ends are posted as typed; the server reads their dates and times in the camp's clock.
   const submit = (data: FormData) => {
     // A class needs at least one day. With none ticked, the form says so and sends nothing. A teacher posts no days.
@@ -149,6 +167,8 @@ export function ClassForm({
               label="Starts"
               isRequired
               name="startsAt"
+              minValue={bounds.min}
+              maxValue={bounds.max}
               defaultValue={series?.startsLocal ?? null}
               error={err('startsAt')}
             />
@@ -156,6 +176,8 @@ export function ClassForm({
               label="Ends"
               isRequired
               name="endsAt"
+              minValue={bounds.min}
+              maxValue={bounds.max}
               defaultValue={series?.endsLocal ?? null}
               error={err('endsAt')}
             />

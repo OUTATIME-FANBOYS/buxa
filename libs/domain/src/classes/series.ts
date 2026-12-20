@@ -79,6 +79,12 @@ export function planSeries(input: SeriesPlanInput, timeZone: string): SeriesPlan
   if (input.endsLocal <= input.startsLocal) {
     return { ok: false, message: 'The series must end after it starts.' };
   }
+  if (starts[2] === ends[2]) {
+    return {
+      ok: false,
+      message: 'Starts and Ends have the same time. Each day runs from the Starts time to the Ends time.',
+    };
+  }
   const startInstant = parseCampLocal(input.startsLocal, timeZone);
   const endInstant = parseCampLocal(input.endsLocal, timeZone);
   if (!startInstant.ok || !endInstant.ok) {

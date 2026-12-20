@@ -1,16 +1,20 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 /*
  * A labelled date and time. Plain HTML: a native datetime-local input, whose value is exactly the YYYY-MM-DDTHH:MM string the
  * server parses (the time is read in the camp's own zone, which the form says above the fields). Uncontrolled: it submits with
- * the form through `name`, and starts from `defaultValue`.
+ * the form through `name`, and starts from `defaultValue`. The typed value is kept in the field's own state, so a failed save
+ * (which makes React reset a form's uncontrolled inputs) does not empty it. `minValue` and `maxValue` (YYYY-MM-DDTHH:MM) grey out
+ * the days outside them in the device's picker and mark a typed value outside them invalid.
  */
 export interface DateTimeFieldProps {
   label: string;
   name: string;
   defaultValue?: string | null;
+  minValue?: string;
+  maxValue?: string;
   /** Validation message. When set the field is invalid and the message replaces the hint. */
   error?: string | null;
   hint?: ReactNode;
@@ -23,6 +27,8 @@ export function DateTimeField({
   label,
   name,
   defaultValue,
+  minValue,
+  maxValue,
   error,
   hint,
   isRequired,
@@ -32,6 +38,7 @@ export function DateTimeField({
   const generated = useId();
   const inputId = id ?? generated;
   const hintId = `${inputId}-hint`;
+  const [value, setValue] = useState(defaultValue ?? '');
 
   return (
     <div className="select-field buxa:grid buxa:gap-[var(--s2)] buxa:min-w-0">
@@ -53,7 +60,10 @@ export function DateTimeField({
         required={isRequired}
         aria-required={isRequired || undefined}
         autoFocus={autoFocus}
-        defaultValue={defaultValue ?? ''}
+        value={value}
+        onChange={e => setValue(e.target.value)}
+        min={minValue}
+        max={maxValue}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error || hint ? hintId : undefined}
         className="select-field__input buxa:min-w-0 buxa:aria-[invalid=true]:border-[var(--crit)]"
