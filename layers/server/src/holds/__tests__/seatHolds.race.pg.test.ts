@@ -13,6 +13,7 @@ import {
   uniqueLocation,
   type ClassFixture,
 } from '../../classes/__tests__/pgClassFixture';
+import { enrolAsBuyer } from '../../classes/__tests__/membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -122,7 +123,9 @@ describe.skipIf(!url)('seat hold races on Postgres', () => {
               expiresAt: holdExpiresAt(new Date()),
             }),
           ),
-          ...campers.map(camperId => fx.repo.enrol(fx.actor, { classId: cls.id, camperId }, enrolRule())),
+          ...campers.map(camperId =>
+            enrolAsBuyer(fx.pool, fx.repo, fx.actor, { classId: cls.id, camperId }, enrolRule()),
+          ),
         ];
         const results = await Promise.allSettled(calls);
 
@@ -160,7 +163,7 @@ describe.skipIf(!url)('seat hold races on Postgres', () => {
             personId: household.personId,
             expiresAt: holdExpiresAt(new Date()),
           }),
-          fx.repo.enrol(fx.actor, { classId: cls.id, camperId: camper }, enrolRule()),
+          enrolAsBuyer(fx.pool, fx.repo, fx.actor, { classId: cls.id, camperId: camper }, enrolRule()),
         ]);
 
         const wins = results.filter(r => r.status === 'fulfilled');

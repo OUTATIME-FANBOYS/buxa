@@ -3,7 +3,6 @@ import {
   classDatesRefusal,
   decideEnrolment,
   describeRefusal,
-  holdExpiresAt,
   isUuid,
   toLocalDate,
   type Actor,
@@ -12,9 +11,16 @@ import {
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { activeFactsFor } from '../classes/PgClassQueries';
-import { isClassError, isEnrolmentRefusal } from '../classes/errors';
-import { countTaken, enrolInTransaction, insertEnrolment, lockCamper, lockClass } from '../classes/PgEnrolmentWrites';
-import { placeHoldInTransaction, releaseExpiredHoldsInSession } from '../holds/PgSeatHoldWrites';
+import { isEnrolmentRefusal } from '../classes/errors';
+import {
+  countTaken,
+  enrolInTransaction,
+  hasMembershipInTx,
+  insertEnrolment,
+  lockCamper,
+  lockClass,
+} from '../classes/PgEnrolmentWrites';
+import { releaseExpiredHoldsInSession } from '../holds/PgSeatHoldWrites';
 import { RegistrationClassNotFoundError, RegistrationRefusedError } from './errors';
 import type { ClassLookup, PlacementStock } from './RegistrationRepository';
 import { placementSessions } from './placementSessions';
@@ -36,19 +42,6 @@ async function timeZoneInTx(db: Db, orgId: string): Promise<string> {
   const { rows } = await db.query<{ timezone: string }>('SELECT timezone FROM orgs WHERE id = $1', [orgId]);
 
   return rows[0]?.timezone ?? 'UTC';
-}
-
-/**
- * The household a child belongs to, recorded on the hold (a child with none cannot hold a place). The first by id when the child is in
- * several. The hold is for the child, so the choice does not decide who may hold the class.
- */
-async function householdOfInTx(db: Db, personId: string): Promise<string | null> {
-  const { rows } = await db.query<{ household_id: string }>(
-    'SELECT household_id FROM household_members WHERE person_id = $1 ORDER BY household_id LIMIT 1',
-    [personId],
-  );
-
-  return rows[0]?.household_id ?? null;
 }
 
 /**
@@ -165,6 +158,7 @@ export async function takeClassPlaceInTx(
       session: session.facts,
       seatsTaken: await countTaken(db, session.facts.sessionId),
       camperDateOfBirth: dateOfBirth,
+      camperHasMembership: await hasMembershipInTx(db, selection.camperId, selection.classId),
       sessionDay: toLocalDate(new Date(session.facts.startsAt), timeZone),
       camperActive,
     },
@@ -174,46 +168,21 @@ export async function takeClassPlaceInTx(
     throw new RegistrationRefusedError('class_refused', describeRefusal(decision, timeZone));
   }
 
-  let holdId: string | null = null;
-  let enrolmentId: string | null = null;
-  if (decision.status === 'waitlisted') {
-    enrolmentId = await insertEnrolment(
-      db,
-      actor,
-      { classId: selection.classId, camperId: selection.camperId },
-      session,
-      decision,
-    );
-  } else {
-    const householdId = await householdOfInTx(db, selection.camperId);
-    if (householdId === null) {
-      throw new RegistrationRefusedError('camper_no_household');
-    }
-    try {
-      holdId = (
-        await placeHoldInTransaction(db, actor, {
-          sessionId: selection.classId,
-          householdId,
-          personId: selection.camperId,
-          expiresAt: holdExpiresAt(new Date()),
-        })
-      ).id;
-    } catch (error) {
-      if (isClassError(error, 'hold-exists')) {
-        throw new RegistrationRefusedError(
-          'class_refused',
-          'This child already holds a place in that class. Release that hold first.',
-        );
-      }
-      throw error;
-    }
-  }
+  // The purchase is paid, so the place is taken now: the camper is enrolled, or put on the waitlist when the class is full. The seat
+  // hold is no longer used for a registration; staff confirmation settles nothing for these places.
+  const enrolmentId = await insertEnrolment(
+    db,
+    actor,
+    { classId: selection.classId, camperId: selection.camperId },
+    session,
+    decision,
+  );
 
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO registration_classes
        (org_id, registration_id, class_meeting_id, person_id, hold_id, enrolment_id)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [actor.orgId, registrationId, selection.classId, selection.camperId, holdId, enrolmentId],
+     VALUES ($1, $2, $3, $4, NULL, $5) RETURNING id`,
+    [actor.orgId, registrationId, selection.classId, selection.camperId, enrolmentId],
   );
 
   return rows[0].id;

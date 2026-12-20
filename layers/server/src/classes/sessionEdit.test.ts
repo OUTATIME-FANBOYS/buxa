@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isHttpError } from '../shared/http/errors';
-import { CAMPER_ADA, JULY_SESSION, as, classWithSession, setup } from './__tests__/fixtures';
+import { CAMPER_ADA, JULY_SESSION, as, classWithSession, setup, enrolAsMember } from './__tests__/fixtures';
 
 const EDIT = {
   name: 'Winter camp',
@@ -139,9 +139,13 @@ describe('delete session', () => {
   });
 
   it('refuses a session whose class has enrolments, and keeps the enrolments', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId, classId } = await classWithSession(service);
-    const enrolled = await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    const enrolled = await enrolAsMember(repo, service, as('staff'), {
+      classId,
+      camperId: CAMPER_ADA,
+      waitlistIfFull: false,
+    });
     expect(enrolled.ok).toBe(true);
     const outcome = await service.deleteSession(as('admin'), sessionId);
     expect(outcome.ok).toBe(false);

@@ -1,6 +1,6 @@
 # High-level design: Buxa
 
-Status: draft for review. Date: 2026-12-05. Companion: [BRD](BRD.md). Decisions: [adr/](adr/). Security detail: [security.md](security.md). Deployment: [deploy.md](deploy.md).
+Status: draft for review. Date: 2026-12-05, updated 2026-12-17. Companion: [BRD](BRD.md). Decisions: [adr/](adr/). Security detail: [security.md](security.md). Deployment: [deploy.md](deploy.md).
 
 This document describes how Buxa is built at a level an engineer can use to find their way around. It names the parts, how they talk, and the rules that hold across them. It does not repeat the code. Where this document and the code disagree, the code and the migrations are right and this document needs updating.
 
@@ -68,7 +68,7 @@ Each feature in `layers/server` follows the same shape, so a new engineer can re
 - **Tenant context:** `withOrg(pool, userId, orgId, fn)` starts a transaction, switches to the application role, and sets the user and camp for the policies. Every application query runs through it.
 - **Security functions:** `current_org()`, `current_user_id()`, `is_member(org)`, `can_see_project(board)`, `can_edit_project(board)` and `is_board_creator(board)` are `SECURITY DEFINER`, so policies can check membership without granting broad read access to the membership table.
 - **Audit:** the `audit_log` table is written by the service layer in the same transaction as the change, and only admins and owners can read it.
-- **Background work:** a purge job removes soft-deleted staff board rows, one camp at a time, under that camp's row-level security. The route is `/api/cron/purge-deleted-board-rows`. **No scheduler calls it yet:** the Cloudflare cron worker in `apps/ops/cloudflare-cron` and the Vercel cron in `apps/web/vercel.json` call only `/api/cron/close-visits`. See [security.md](security.md), section 9.
+- **Background work:** scheduled jobs are route handlers under `/api/cron`, guarded by `CRON_SECRET`. The Cloudflare cron worker in `apps/ops/cloudflare-cron` and the Vercel cron in `apps/web/vercel.json` call only `/api/cron/close-visits`. **No scheduler in the repo calls the other two**, `/api/cron/purge-deleted-board-rows` (removes soft-deleted staff board rows, one camp at a time) and `/api/cron/release-expired-holds`. See [security.md](security.md), section 9, and [deploy.md](deploy.md).
 
 ### 4.4 Sign-in
 
@@ -76,19 +76,22 @@ Supabase Auth issues the session. The app verifies it on each request, then find
 
 ## 5. Data model (summary)
 
-| Area                   | Main tables                                                                                          | Notes                                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Tenancy and access     | `orgs`, `users`, `org_members`, `member_options`                                                     | One row per camp, per login, per camp role. Per-person options per camp.                                             |
-| People                 | `people`, `households`, `household_members`, `person_roles`                                          | A person is separate from a login; a person may hold several functions.                                              |
-| Memberships and badges | `memberships`, `credentials`                                                                         | Memberships are date ranges. Credentials store a hash only.                                                          |
-| Attendance             | `check_ins`, `gate_verification_codes`, `camp_gates`, `device_tokens`                                | Check-in and check-out per person, with the collector recorded; gate devices.                                        |
-| Sessions and classes   | `sessions`, `classes`, `class_meetings`, `session_instructors`, `enrolments`                         | A session is the programme a camp sells. A class repeats on weekdays; a class meeting is one dated occurrence of it. |
-| Placement              | `groups`, `rooms`, `assignments`                                                                     | Groups and rooms inside a session. Each person is placed in one group and one room, as a camper or as staff.         |
-| Registration and seats | `registration_forms`, `registrations`, `registration_sessions`, `seat_holds`, `session_purchases`    | Forms and their versions, sign-ups, holds and seats. Purchases are planned for phase 8.                              |
-| Communication          | `notifications`, `member_invites`, `camp_calendar_tokens`, `member_calendar_tokens`                  | In-app notifications, invites and calendar feed tokens.                                                              |
-| Abuse protection       | `rate_limits`                                                                                        | Counts requests per key for the Postgres rate limiter.                                                               |
-| Staff board            | `boards`, `board_columns`, `tasks`, `subtasks`, `task_comments`, `project_members`, `board_activity` | Soft delete, versions for conflict checks, member access edit or view.                                               |
-| Audit                  | `audit_log`                                                                                          | Append-only from the app's point of view.                                                                            |
+| Area                   | Main tables                                                                                                             | Notes                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Tenancy and access     | `orgs`, `users`, `org_members`, `member_options`                                                                        | One row per camp, per login, per camp role. Per-person options per camp.                                             |
+| People                 | `people`, `households`, `household_members`, `person_roles`                                                             | A person is separate from a login; a person may hold several functions.                                              |
+| Memberships and badges | `memberships`, `credentials`                                                                                            | Memberships are date ranges. A badge token is looked up by its hash and also stored encrypted.                       |
+| Attendance             | `check_ins`, `gate_verification_codes`, `camp_gates`, `device_tokens`                                                   | Check-in and check-out per person, with the collector recorded; gate devices.                                        |
+| Sessions and classes   | `sessions`, `classes`, `class_meetings`, `session_instructors`, `enrolments`                                            | A session is the programme a camp sells. A class repeats on weekdays; a class meeting is one dated occurrence of it. |
+| Placement              | `groups`, `rooms`, `assignments`                                                                                        | Groups and rooms inside a session. Each person is placed in one group and one room, as a camper or as staff.         |
+| Registration and seats | `registration_forms`, `registrations`, `registration_sessions`, `seat_holds`, `session_purchases`                       | Forms and their versions, sign-ups, holds and seats. Purchases are planned for phase 8.                              |
+| Communication          | `notifications`, `member_invites`, `camp_calendar_tokens`, `member_calendar_tokens`                                     | In-app notifications, invites and calendar feed tokens.                                                              |
+| Waivers and reminders  | `waiver_versions`, `waiver_signatures`, `session_reminders`, `reminder_sends`                                           | Waiver versions are immutable once published. Reminders are behind a flag.                                           |
+| Parent portal          | `guardian_logins`, `guardian_link_invites`                                                                              | Links a guardian's login to a person, apart from camp membership. Behind a flag.                                     |
+| Assistant and agents   | `assistant_drafts`, `proposals`, `project_summaries`, `task_child_mentions`                                             | Drafts and proposals wait for a person to approve them.                                                              |
+| Abuse protection       | `rate_limits`                                                                                                           | Counts requests per key for the Postgres rate limiter.                                                               |
+| Staff board            | `boards`, `board_columns`, `tasks`, `subtasks`, `task_comments`, `project_members`, `project_invites`, `board_activity` | Soft delete, versions for conflict checks, member access edit or view.                                               |
+| Audit                  | `audit_log`                                                                                                             | Append-only from the app's point of view.                                                                            |
 
 Migrations are numbered in `libs/db/migrations`. The migration tests keep the list of applied migrations in order. The table list above is a summary, not the full schema: read the migrations for exact columns.
 
@@ -97,16 +100,16 @@ Migrations are numbered in `libs/db/migrations`. The migration tests keep the li
 ### 6.1 Check-in
 
 1. Staff scan a badge or search by name on a staff device.
-2. The composer checks the staff member's permission for check-in.
+2. The service checks permission for check-in: staff and above, or an instructor with the check-in option, for their own classes.
 3. The service looks up the badge hash. An unknown or revoked code returns a neutral reply and records nothing.
-4. For a known person, the service checks the membership status for today and records a visit.
+4. For a known person, the service checks the membership status for today and records a visit. When a session is running that day, the check-in must name the session. An admin can override an invalid membership with a reason.
 5. The on-site list updates for the camp.
 
 ### 6.2 Check-out with guardian pickup
 
 1. Staff open a child's visit on the on-site screen.
 2. The service loads the household links. A child needs an authorised collector; an adult may leave alone.
-3. Staff choose the collector. The service refuses anyone not authorised for pickup.
+3. Staff choose the collector. The service refuses anyone not authorised for pickup, unless an admin overrides with a reason.
 4. The visit closes and the attendance log records who collected the child.
 
 ### 6.3 Staff board: sharing a project
@@ -124,16 +127,16 @@ The camp selector writes the chosen camp to a cookie and reloads the page. The s
 
 ## 7. Cross-cutting concerns
 
-| Concern         | Approach                                                                                                                           |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Authorisation   | Role table in `libs/domain`, checked in services and enforced by row-level security.                                               |
-| Validation      | Zod schemas at every boundary. Invalid input returns a field-level error.                                                          |
-| Errors          | Refusals are typed (for example `kanban-validation`). Unexpected errors are logged with a request id and return a generic message. |
-| Logging         | Structured logs with request ids. Personal data is not written to logs.                                                            |
-| Audit           | Written in the same transaction as the change it records.                                                                          |
-| Time            | Camp time zone from camp settings. Date-only values are stored as days, not instants.                                              |
-| Configuration   | Environment variables. Local secrets live in `apps/web/.env.local`, which is not committed.                                        |
-| Feature rollout | Phases are built behind exit criteria in [ROADMAP.md](ROADMAP.md).                                                                 |
+| Concern         | Approach                                                                                                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorisation   | Role table in `libs/domain`, checked in services and enforced by row-level security.                                                                                                   |
+| Validation      | Zod schemas at every boundary. Invalid input returns a field-level error.                                                                                                              |
+| Errors          | Refusals are typed (for example `kanban-validation`). Unexpected errors are logged with a request id and return a generic message.                                                     |
+| Logging         | Structured logs with request ids. Personal data is not written to logs.                                                                                                                |
+| Audit           | Written in the same transaction as the change it records.                                                                                                                              |
+| Time            | Camp time zone from camp settings. Date-only values are stored as days, not instants.                                                                                                  |
+| Configuration   | Environment variables. Local secrets live in `apps/web/.env.local`, which is not committed.                                                                                            |
+| Feature rollout | Phases are built behind exit criteria in [ROADMAP.md](ROADMAP.md). Unreleased features are off unless their flag is `1`: `PARENT_PORTAL`, `REMINDERS_ENABLED`, `ASSISTANT_CHILD_DATA`. |
 
 ## 8. Deployment and environments
 
@@ -141,7 +144,7 @@ The camp selector writes the chosen camp to a cookie and reloads the page. The s
 - **Migrations:** applied during the production build, before `next build`. A failed migration fails the build, so the previous deployment keeps serving. Preview builds do not touch the schema.
 - **Local development:** Postgres in Docker (`docker-compose.yml`), with `npm run db:migrate` and the seed scripts for mock data.
 - **Tests:** unit tests for domain and services; database tests against a real Postgres with row-level security enabled; end-to-end checks on a built app before a release.
-- **Branches:** feature branches into the phase branch (currently `Phase5`), phase branches into `develop`, and `develop` into `main` for tagged releases. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Branches:** feature branches into the current phase branch (`PhaseN`), phase branches into `develop`, and `develop` into `main` for tagged releases. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 9. Non-functional targets
 
@@ -165,7 +168,7 @@ The camp selector writes the chosen camp to a cookie and reloads the page. The s
 
 ## 11. Open design questions
 
-1. **Families:** do guardians get their own sign-in in phase 6, or are they served through staff? This changes the identity model.
+1. **Families:** guardians get their own sign-in, built in phase 6 behind `PARENT_PORTAL` (see [specs/parent-portal.md](specs/parent-portal.md)). Turning it on waits for the security and privacy reviews.
 2. **Offline check-in:** the roadmap excludes it. Confirm before a camp with poor signal is onboarded.
 3. **Plans and entitlements (phase 7):** where should feature flags be enforced, in the domain layer or at the database?
 4. **Payments (phase 8):** which provider, and whether card data ever touches Buxa's servers (the design assumes it does not).

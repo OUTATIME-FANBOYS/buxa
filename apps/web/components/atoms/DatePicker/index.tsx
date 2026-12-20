@@ -24,6 +24,8 @@ export interface DatePickerProps {
   /** Shows the value, which still submits with the form, but cannot be changed here (filled in from another record). */
   isReadOnly?: boolean;
   id?: string;
+  /** A shorter field, for a dialog or a row where the standard height is too tall. */
+  compact?: boolean;
 }
 
 export function DatePicker({
@@ -41,6 +43,7 @@ export function DatePicker({
   isDisabled,
   isReadOnly,
   id,
+  compact,
 }: DatePickerProps) {
   const generated = useId();
   const inputId = id ?? generated;
@@ -74,7 +77,7 @@ export function DatePicker({
         aria-describedby={[describedBy, error || hint ? hintId : undefined].filter(Boolean).join(' ') || undefined}
         {...controlled}
         onChange={e => onChange?.(e.target.value === '' ? null : e.target.value)}
-        className={`select-field__input buxa:min-w-0 buxa:aria-[invalid=true]:border-[var(--crit)]${isReadOnly ? ' field-readonly' : ''}`}
+        className={`select-field__input buxa:min-w-0 buxa:aria-[invalid=true]:border-[var(--crit)]${compact ? ' buxa:h-[36px]! buxa:py-0!' : ''}${isReadOnly ? ' field-readonly' : ''}`}
       />
       {error ? (
         <p id={hintId} className="field-error" role="alert">

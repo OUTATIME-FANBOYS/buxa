@@ -7,7 +7,13 @@ const allowed = (role: Parameters<typeof abilitiesFor>[0]) =>
     .map(a => a.label);
 
 describe('abilitiesFor (read from the same grants the server uses)', () => {
-  it('viewer only looks', () => expect(allowed('viewer')).toEqual(['See who is in the camp']));
+  it('viewer only looks: sees who is in the camp, and nothing else', () =>
+    expect(allowed('viewer')).toEqual(['See who is in the camp']));
+  it('team access is admin and owner only, named apart from the camp list', () => {
+    expect(allowed('staff')).toContain('See who is in the camp');
+    expect(allowed('staff')).not.toContain('See team access');
+    expect(allowed('admin')).toContain('See team access');
+  });
   it('staff can work but not administer', () => {
     expect(allowed('staff')).toContain('Record attendance');
     expect(allowed('staff')).not.toContain('Rename the camp');

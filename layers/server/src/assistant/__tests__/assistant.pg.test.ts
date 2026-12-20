@@ -9,7 +9,7 @@ import type { AssistantCaller, DraftRecord } from '../types';
 const url = process.env.DATABASE_URL;
 
 /**
- * The assistant on Postgres: drafts and the kill switch are per person and per camp under row-level security (migration 0021). A
+ * The assistant on Postgres: drafts and the kill switch are per person and per camp under row-level security. A
  * draft is visible only to the person who made it, in their camp. Only the camp's owner can turn the assistant on.
  */
 describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decision, owner-only kill switch', () => {

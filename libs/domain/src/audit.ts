@@ -102,5 +102,6 @@ export const AUDIT_ACTIONS = [
   'proposal.rejected',
   'proposal.applied',
   'proposal.expired',
+  'message.post',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

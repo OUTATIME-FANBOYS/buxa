@@ -3,7 +3,6 @@ import type { Household } from '@buxa/contracts';
 import { householdPath, peopleTabPath } from '@/config/routes';
 import { Pill } from '@/components/elements';
 import { Button } from '@/components/atoms';
-import { householdRoleLabel } from './householdRoles';
 
 export interface HouseholdPanelProps {
   personId: string;
@@ -42,8 +41,11 @@ export function HouseholdPanel({ personId, households }: HouseholdPanelProps) {
             </div>
             {me ? (
               <div className="row">
-                <Pill tone="neutral">{householdRoleLabel(me)}</Pill>
-                {me.canPickup === true && <Pill tone="ok">Can collect child</Pill>}
+                {me.canPickup === true && (
+                  <Pill tone="ok" dot={false}>
+                    Can collect child
+                  </Pill>
+                )}
               </div>
             ) : (
               <p className="muted">Not listed in this household.</p>

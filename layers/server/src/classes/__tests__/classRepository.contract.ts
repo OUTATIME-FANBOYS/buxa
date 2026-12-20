@@ -15,6 +15,8 @@ export interface ClassContractFixture {
    * `householdName` (a test family when not given).
    */
   addSeatHold(classId: string, hold: { expiresAt: string; released: boolean; householdName?: string }): Promise<void>;
+  /** The camper bought the session that the class belongs to (a live session membership), so the membership rule lets them enrol. */
+  addMembership(camperId: string, classId: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -135,11 +137,11 @@ export function classRepositoryContract(factory: ClassContractFactory): void {
 
     /** A session with one class of the given camp size. Returns the class id, which is what enrolments and holds name. */
     const classOf = async (capacity: number): Promise<string> => {
-      // Each session gets its own name: session names are unique per camp (migration 0052), and the tests share one camp.
+      // Each session gets its own name: session names are unique per camp, and the tests share one camp.
       sessionNumber += 1;
       const session = await fx.repo.createSession(fx.actor, { ...SESSION, name: `${SESSION.name} ${sessionNumber}` });
       await fx.repo.publishSession(fx.actor, session.id);
-      // Each class has its own location: classes in one location may not overlap (migration 0066), and these days overlap.
+      // Each class has its own location: classes in one location may not overlap, and these days overlap.
       const cls = await fx.repo.addClass(fx.actor, session.id, {
         ...ROBOTICS,
         capacity,
@@ -153,8 +155,11 @@ export function classRepositoryContract(factory: ClassContractFactory): void {
 
       return { seatsTaken: cls?.seatsTaken, waitlisted: cls?.waitlisted };
     };
-    const enrol = (classId: string, camperId: string, waitlistIfFull = false) =>
-      fx.repo.enrol(fx.actor, { classId, camperId }, rule(waitlistIfFull));
+    const enrol = async (classId: string, camperId: string, waitlistIfFull = false) => {
+      await fx.addMembership(camperId, classId);
+
+      return fx.repo.enrol(fx.actor, { classId, camperId }, rule(waitlistIfFull));
+    };
 
     it('enrols campers up to the camp size, and counts the places taken', async () => {
       const classId = await classOf(2);

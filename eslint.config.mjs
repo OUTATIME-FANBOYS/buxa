@@ -105,6 +105,41 @@ export default tseslint.config(
     },
   },
 
+  // Server boundary: the web app talks to the server through composers (and the session and runtime helpers in shared/), never to a
+  // repository, a Pg* class or a service directly. Type imports are fine. Tests may build what they like.
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/__tests__/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@buxa/server/*/*Repository',
+                '@buxa/server/*/Pg*',
+                '@buxa/server/*/*Service',
+                '@buxa/server/*/*/Pg*',
+              ],
+              message:
+                'Go through a composer (@buxa/server/composers/<feature>) instead of reaching a repository or service.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Two existing direct uses, kept until each moves behind a composer.
+  {
+    files: [
+      'apps/web/app/camps/[[]slug]/sessions/[[]sessionId]/page.tsx',
+      'apps/web/app/api/cron/purge-deleted-board-rows/route.ts',
+    ],
+    rules: { '@typescript-eslint/no-restricted-imports': 'off' },
+  },
+
   // Scripts, tests and CLI entry points may use console.log.
   {
     files: consoleAllowed,

@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { ORG_ACCESS_KEYS, type Role } from '@buxa/domain';
+import { holdsAction, ORG_ACCESS_KEYS, type Role } from '@buxa/domain';
 import { ROUTES } from '../../config/routes';
-import { CAMP_NAV, CAMP_NAV_GROUPS, isActive, navFor, navGroupsFor, type NavGroup } from '../navItems';
-import { roleAllows } from '../abilities';
+import {
+  CAMP_NAV,
+  CAMP_NAV_GROUPS,
+  isActive,
+  navFor,
+  navGroupsFor,
+  navViewerOf,
+  PARENT_NAV_GROUPS,
+  type NavGroup,
+} from '../navItems';
 
-/** The sidebar viewer for an access level (no teaching view unless asked). */
-const viewer = (role: Role, teaching = false) => ({ role, teaching });
+/** The sidebar viewer for an access level (no instructor view unless asked). */
+const viewer = (role: Role, teaching = false) => navViewerOf({ role, instructor: teaching });
+/** Whether a sidebar item is shown to an access level, the way the server builds the viewer. */
+const shownTo = (role: Role, item: (typeof CAMP_NAV)[number]) =>
+  (item.portals ?? ['camp']).includes('camp') && (!item.requires || holdsAction({ role }, item.requires));
 const hrefs = (role: Role) => navFor(viewer(role)).map(item => item.href);
 const groupLabels = (groups: readonly NavGroup[]) => groups.map(group => group.label);
 
@@ -16,10 +27,10 @@ describe('the sidebar groups', () => {
 
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
-      ['Home'],
-      ['Sessions', 'My classes', 'Registration', 'Attendance', 'Check-in', 'On site'],
-      ['My tasks', 'Projects', 'Boards', 'Calendar'],
-      ['People', 'Team access', 'Reports'],
+      ['Home', 'Home'],
+      ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
+      ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
+      ['People', 'Team access'],
     ]);
   });
 
@@ -69,32 +80,25 @@ describe('the sidebar groups', () => {
       Home: undefined,
       'My tasks': undefined,
       Projects: undefined,
-      Reports: 'audit:read',
+      Stats: 'audit:read',
     });
   });
 });
 
 describe('navFor', () => {
   it('shows every item to staff and above that holds its permission; a viewer sees no attendance items (check-in, on site, attendance)', () => {
-    // The teaching view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
-    // Reports needs audit:read, which only admin and owner hold, so staff see every other item.
+    // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
+    // Stats needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
-      const expected = CAMP_NAV.filter(
-        item => !item.teachingOnly && (!item.requires || roleAllows(role, item.requires)),
-      ).map(item => item.href);
+      const expected = CAMP_NAV.filter(item => shownTo(role, item)).map(item => item.href);
       expect(hrefs(role)).toEqual(expected);
     }
-    expect(hrefs('staff')).not.toContain(ROUTES.reports);
-    expect(hrefs('admin')).toContain(ROUTES.reports);
-    expect(hrefs('owner')).toContain(ROUTES.reports);
+    expect(hrefs('staff')).not.toContain(ROUTES.stats);
+    expect(hrefs('admin')).toContain(ROUTES.stats);
+    expect(hrefs('owner')).toContain(ROUTES.stats);
     const attendance: string[] = [ROUTES.checkIn, ROUTES.onSite, ROUTES.attendance, ROUTES.registration];
     expect(hrefs('viewer')).toEqual(
-      CAMP_NAV.filter(
-        item =>
-          !item.teachingOnly &&
-          (!item.requires || roleAllows('viewer', item.requires)) &&
-          !attendance.includes(item.href),
-      ).map(item => item.href),
+      CAMP_NAV.filter(item => shownTo('viewer', item) && !attendance.includes(item.href)).map(item => item.href),
     );
   });
 
@@ -148,5 +152,51 @@ describe('isActive', () => {
     expect(isActive(ROUTES.members, members)).toBe(true);
     expect(isActive(`${ROUTES.members}/42`, members)).toBe(true);
     expect(isActive(`${ROUTES.members}ship`, members)).toBe(false);
+  });
+});
+
+describe('the first item and the groups, per viewer', () => {
+  const rows = [
+    {
+      who: 'owner',
+      viewer: navViewerOf({ role: 'owner', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'admin',
+      viewer: navViewerOf({ role: 'admin', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'staff',
+      viewer: navViewerOf({ role: 'staff', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'plain viewer',
+      viewer: navViewerOf({ role: 'viewer', instructor: false }),
+      groups: ['', 'Operations', 'Work', 'Admin'],
+    },
+    {
+      who: 'teacher with board access, portal on',
+      viewer: navViewerOf({ role: 'viewer', instructor: true, options: ['projects.read'] }, true),
+      groups: ['', 'Operations', 'Work'],
+    },
+    {
+      who: 'teacher without board access, portal on',
+      viewer: navViewerOf({ role: 'viewer', instructor: true, options: [] }, true),
+      groups: ['', 'Operations'],
+    },
+  ] as const;
+
+  it.each(rows)('$who: Home is first, then the groups they may see', ({ viewer, groups }) => {
+    const shown = navGroupsFor(viewer);
+    expect(shown[0]?.items[0]?.label).toBe('Home');
+    expect(groupLabels(shown)).toEqual(groups);
+  });
+
+  it('guardian only: the first item is the guardian home (My children), and the groups are the guardian ones', () => {
+    expect(PARENT_NAV_GROUPS[0]?.items[0]).toMatchObject({ href: ROUTES.parent, label: 'My children' });
+    expect(groupLabels(PARENT_NAV_GROUPS)).toEqual(['', 'Family']);
   });
 });

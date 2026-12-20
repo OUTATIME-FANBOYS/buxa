@@ -7,7 +7,7 @@ import { RegistrationNotFoundError, RegistrationRefusedError } from './errors';
 import type { ErasureRule, WithdrawalRule } from './RegistrationRepository';
 
 /*
- * The registration lifecycle (migration 0054): withdraw, archive and erase. Each runs inside the caller's transaction (withOrg) and
+ * The registration lifecycle: withdraw, archive and erase. Each runs inside the caller's transaction (withOrg) and
  * audits itself there. The registration row is locked first, then the places are released through the existing hold and enrolment
  * paths, which take the class's lock (the order used everywhere: registration, then class).
  */
@@ -103,6 +103,14 @@ export async function withdrawRegistrationInTx(
     'UPDATE session_purchases SET cancelled_at = now() WHERE registration_id = $1 AND cancelled_at IS NULL',
     [registrationId],
   );
+  // The membership the purchase made goes with it: a withdrawn purchase is not a live place to enrol in (issue: session purchase flow).
+  await db.query(
+    `UPDATE memberships m SET revoked_at = now(), revoked_reason = 'Registration withdrawn'
+       FROM session_purchases sp
+      WHERE sp.registration_id = $1 AND sp.org_id = m.org_id AND sp.person_id = m.person_id
+        AND sp.session_id = m.session_id AND m.revoked_at IS NULL`,
+    [registrationId],
+  );
   await recordAudit(db, {
     actor,
     action: 'registration.withdraw',
@@ -141,7 +149,7 @@ export async function setRegistrationArchivedInTx(
 }
 
 /**
- * Erases a registration with all its answers (migration 0054, buxa_delete_registration_v1). The rule is checked first: a confirmed
+ * Erases a registration with all its answers (buxa_delete_registration_v1). The rule is checked first: a confirmed
  * registration that still has enrolments must be withdrawn first. A registration that was never confirmed has its holds released and
  * its waitlist entries cancelled, so no place is left behind. Audits `registration.delete` with the form and the number of places
  * only: no answer, name or contact detail goes into the audit entry.

@@ -39,7 +39,7 @@ const toRecord = (row: InviteRow): ProjectInviteRecord => ({
   cancelledAt: row.cancelled_at ? toIso(row.cancelled_at) : null,
 });
 
-/** The constraint tags migration 0019 raises, mapped to the refusal they mean. */
+/** The constraint tags the database raises, mapped to the refusal they mean. */
 const REFUSALS = new Map<string, ProjectInviteRefusalReason>([
   ['invite_unusable', 'unusable'],
   ['invite_wrong_camp', 'wrong_camp'],
@@ -56,7 +56,7 @@ function refusalOf(error: unknown): ProjectInviteRefusalReason | null {
 }
 
 /**
- * Postgres adapter for project invites (migration 0019). Only the token hash is passed in and stored. Row-level security limits every
+ * Postgres adapter for project invites. Only the token hash is passed in and stored. Row-level security limits every
  * write to a project the caller may invite to; accept runs in buxa_accept_project_invite, which checks the camp, the email and the person.
  */
 export class PgProjectInviteRepository implements ProjectInviteRepository {

@@ -4,7 +4,9 @@ import type { Member } from '@buxa/contracts';
 import { MembersTable } from '@/components/components/camp';
 import { ROLE_TONE } from '@buxa/shared';
 
-const members = [{ id: 'm-1', name: 'Rosa Delgado', email: 'rosa@example.com', role: 'owner' }] as unknown as Member[];
+const members = [
+  { id: 'm-1', name: 'Rosa Delgado', email: 'rosa@example.com', role: 'owner', personRoles: [] },
+] as unknown as Member[];
 
 describe('MembersTable', () => {
   it('shows names and roles, and the email only where the reader may see it', () => {
@@ -23,10 +25,11 @@ describe('MembersTable', () => {
       email: `${role}@example.com`,
       role,
       instructor: false,
+      personRoles: [],
       expiresAt: null,
     }));
     const html = renderToStaticMarkup(<MembersTable members={rows} showEmail={false} />);
-    expect(html).toMatch(/pill tone-role-owner">Owner</);
+    expect(html).toMatch(/pill tone-role-owner">Organizer</);
     expect(html).toMatch(/pill tone-role-admin">Admin</);
     expect(html).toMatch(/pill tone-role-staff">Staff</);
     expect(html).toMatch(/pill tone-role-viewer">Viewer</);
@@ -41,44 +44,84 @@ describe('MembersTable', () => {
   });
   it('shows a check-in switch only for the teachers the reader may change, and no column without them', () => {
     const rows = [
-      { id: 'm-t', name: 'Ana Ruiz', email: 'ana@example.com', role: 'viewer', instructor: true },
-      { id: 'm-s', name: 'Sam Lee', email: 'sam@example.com', role: 'staff', instructor: false },
+      {
+        id: 'm-t',
+        name: 'Ana Ruiz',
+        email: 'ana@example.com',
+        role: 'viewer',
+        instructor: true,
+        personRoles: ['instructor'],
+      },
+      { id: 'm-s', name: 'Sam Lee', email: 'sam@example.com', role: 'staff', instructor: false, personRoles: [] },
     ] as unknown as Member[];
     const none = renderToStaticMarkup(<MembersTable members={rows} showEmail={false} />);
     expect(none).not.toContain('Check-in and check-out');
     expect(none).not.toContain('type="checkbox"');
 
     const withSwitch = renderToStaticMarkup(
-      <MembersTable members={rows} showEmail={false} teacherOptions={[{ userId: 'm-t', on: true }]} />,
+      <MembersTable
+        members={rows}
+        showEmail={false}
+        teacherOptions={[{ userId: 'm-t', option: 'instructor.check_in_out', on: true }]}
+      />,
     );
     expect(withSwitch).toContain('Check-in and check-out');
+    expect(withSwitch).not.toContain('Project boards');
     expect(withSwitch.match(/type="checkbox"/g)).toHaveLength(1);
-    expect(withSwitch).toContain('Check in and out, for');
+    expect(withSwitch).toContain('Check-in and check-out, for');
     expect(withSwitch).toMatch(/type="checkbox"[^>]*checked/);
   });
 
-  describe('team access expiry pills', () => {
+  it('shows a Project boards column with its own switch for each teacher the reader may allow', () => {
+    const rows = [
+      {
+        id: 'm-t',
+        name: 'Tess Teacher',
+        role: 'viewer',
+        instructor: true,
+        personRoles: ['instructor'],
+        expiresAt: null,
+      },
+    ] as unknown as Member[];
+    const html = renderToStaticMarkup(
+      <MembersTable
+        members={rows}
+        showEmail={false}
+        teacherOptions={[{ userId: 'm-t', option: 'projects.read', on: false }]}
+      />,
+    );
+    expect(html).toContain('Project boards');
+    expect(html).not.toContain('Check-in and check-out');
+    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+    expect(html).toContain('Project boards, for');
+  });
+
+  describe('team access validity', () => {
     const daysFromNow = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
     const row = (expiresAt: string | null) =>
-      [{ id: 'm-x', name: 'Ines Park', email: 'ines@example.com', role: 'staff', expiresAt }] as unknown as Member[];
+      [
+        { id: 'm-x', name: 'Ines Park', email: 'ines@example.com', role: 'staff', personRoles: [], expiresAt },
+      ] as unknown as Member[];
 
-    it('shows an Expired pill for a membership whose expiry is in the past', () => {
+    it('shows plain text, not a tag, with an Ended date for access that has ended', () => {
       const html = renderToStaticMarkup(<MembersTable members={row(daysFromNow(-1))} showEmail={false} />);
-      expect(html).toContain('>Expired<');
-    });
-
-    it('shows Expires with the date for an expiry within 14 days', () => {
-      const soon = daysFromNow(5);
-      const html = renderToStaticMarkup(<MembersTable members={row(soon)} showEmail={false} />);
-      expect(html).toMatch(/Expires [A-Z][a-z]{2} \d{1,2}, \d{4}/);
+      expect(html).toContain('<th>Validity</th>');
+      expect(html).toMatch(/<td>Ended [A-Z][a-z]{2} \d{1,2}, \d{4}<\/td>/);
       expect(html).not.toContain('>Expired<');
+      expect(html).not.toContain('Expires');
     });
 
-    it('shows neither pill when there is no expiry, or it is more than 14 days away', () => {
-      const none = renderToStaticMarkup(<MembersTable members={row(null)} showEmail={false} />);
-      expect(none).not.toContain('Expire');
-      const later = renderToStaticMarkup(<MembersTable members={row(daysFromNow(60))} showEmail={false} />);
-      expect(later).not.toContain('Expire');
+    it('shows Until with the date for access that has not ended, however far away', () => {
+      for (const days of [5, 60]) {
+        const html = renderToStaticMarkup(<MembersTable members={row(daysFromNow(days))} showEmail={false} />);
+        expect(html).toMatch(/<td>Until [A-Z][a-z]{2} \d{1,2}, \d{4}<\/td>/);
+        expect(html).not.toContain('Expires');
+      }
+    });
+
+    it('shows Always on when there is no end date', () => {
+      const html = renderToStaticMarkup(<MembersTable members={row(null)} showEmail={false} />);
+      expect(html).toContain('<td>Always on</td>');
     });
   });
 });

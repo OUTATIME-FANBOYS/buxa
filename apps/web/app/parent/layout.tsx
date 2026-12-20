@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import { notFound } from 'next/navigation';
 import { AccountMenu, HeaderTools, Shell } from '@/components/components/camp';
 import { AppShellProviders } from '@/components/components';
 import { ROUTES } from '@/config/routes';
 import { PARENT_NAV_GROUPS } from '@buxa/shared';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getOptionalSession } from '@buxa/server/shared/session/index';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
 
 /**
@@ -13,12 +15,17 @@ import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
  * to sign in). A signed-in person with no guardian link still gets the shell; their pages show the empty state.
  */
 export default async function ParentLayout({ children }: { children: ReactNode }) {
+  // The portal is behind PARENT_PORTAL (config, off by default): off, every /parent route is not found.
+  if (!getRuntime().config.parentPortal) {
+    notFound();
+  }
   const session = await getOptionalSession();
   if (!session) {
     return <AppShellProviders>{children}</AppShellProviders>;
   }
   const camps = await guardedCamps(getRuntime().pool, session.user.id);
   const label = camps[0]?.name ?? 'Your family';
+  const homeSwitch = await loadHomeSwitch(session);
 
   return (
     <AppShellProviders>
@@ -29,7 +36,7 @@ export default async function ParentLayout({ children }: { children: ReactNode }
         topBarEnd={
           <>
             <HeaderTools items={[]} unread={0} />
-            <AccountMenu user={session.user} hasCamp={false} />
+            <AccountMenu user={session.user} hasCamp={false} homeSwitch={homeSwitch} />
           </>
         }
       >

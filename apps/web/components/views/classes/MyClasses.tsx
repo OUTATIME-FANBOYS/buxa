@@ -1,16 +1,20 @@
 import { notFound } from 'next/navigation';
 import { Empty, PageHeader } from '@/components/components';
+import { ProfileBadges } from '@/components/components/people/badge';
+import { Pill } from '@/components/elements';
 import { campClock, currentActor, loadMyClasses } from '@buxa/server/composers/index.server';
-import { isTeachingView } from '@buxa/domain';
+import { loadProfileBadges } from '@buxa/server/composers/people/loadProfileBadges';
+import { isInstructorView } from '@buxa/domain';
 import { formatCampDateTime, formatCampTime } from '@buxa/shared';
 
 /**
  * The teacher's own classes, grouped by session: each session's name and dates, then each class with its time range (in camp time),
  * ages and location. Read only. Not a teacher: not found. The list is scoped on the server, so only assigned classes arrive here.
+ * The teacher's own badge sits at the top, the same section the profile shows; a teacher's children are not on this page.
  */
 export async function MyClasses() {
   const actor = await currentActor();
-  if (!actor || !isTeachingView(actor)) {
+  if (!actor || !isInstructorView(actor)) {
     notFound();
   }
   const loaded = await loadMyClasses(actor);
@@ -19,6 +23,13 @@ export async function MyClasses() {
   }
   const { timeZone, clockFormat } = await campClock(actor);
   const sessions = loaded.value;
+  const { campName, badges } = await loadProfileBadges();
+  // The next class to start, or the one still running: the first whose end is still ahead of now.
+  const now = Date.now();
+  const next = sessions
+    .flatMap(session => session.classes)
+    .filter(cls => new Date(cls.endsAt).getTime() > now)
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())[0];
 
   return (
     <div className="page">
@@ -26,6 +37,23 @@ export async function MyClasses() {
         title="My classes"
         subtitle="The classes you are assigned to, grouped by session. Times are in camp time."
       />
+      <ProfileBadges badges={badges.filter(badge => badge.self)} campName={campName} />
+      {next && (
+        <section className="panel my-classes-next" aria-labelledby="my-classes-next-heading">
+          <div className="row">
+            <Pill tone="brand" dot={false}>
+              Next class
+            </Pill>
+          </div>
+          <h2 id="my-classes-next-heading">{next.name}</h2>
+          <p className="muted">
+            {formatCampDateTime(next.startsAt, timeZone, clockFormat)} to{' '}
+            {formatCampTime(next.endsAt, timeZone, clockFormat)}
+            {' · '}
+            {next.location} · Ages {next.ageRange.minAge} to {next.ageRange.maxAge}
+          </p>
+        </section>
+      )}
       {sessions.length === 0 ? (
         <Empty icon="calendar" title="No classes yet" body="You are not assigned to any classes yet." />
       ) : (

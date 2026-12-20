@@ -10,7 +10,7 @@ import {
   isOrgAccess,
   isPersonRole,
   isStaffRole,
-  isTeachingView,
+  isInstructorView,
   orgAccessLabel,
   personRoleLabel,
   primaryPersonRole,
@@ -34,7 +34,7 @@ describe('organization access (docs/ROLES.md)', () => {
   });
 
   it('labels each level from the table, and no label says Teacher', () => {
-    expect(orgAccessLabel('owner')).toBe('Owner');
+    expect(orgAccessLabel('owner')).toBe('Organizer');
     expect(orgAccessLabel('viewer')).toBe('Viewer');
     for (const role of ORG_ACCESS) {
       expect(role.label).not.toMatch(/teacher/i);
@@ -45,8 +45,8 @@ describe('organization access (docs/ROLES.md)', () => {
 describe('person roles (docs/ROLES.md)', () => {
   it('lists the six roles in priority order, staff roles first', () => {
     expect([...PERSON_ROLE_KEYS]).toEqual([
-      'admin_staff',
       'organizer',
+      'admin_staff',
       'instructor',
       'participant',
       'guardian',
@@ -67,7 +67,7 @@ describe('person roles (docs/ROLES.md)', () => {
   });
 
   it('knows which roles are staff', () => {
-    expect(PERSON_ROLE_KEYS.filter(isStaffRole)).toEqual(['admin_staff', 'organizer', 'instructor', 'participant']);
+    expect(PERSON_ROLE_KEYS.filter(isStaffRole)).toEqual(['organizer', 'admin_staff', 'instructor', 'participant']);
     expect(isStaffRole('guardian')).toBe(false);
     expect(isStaffRole('camper')).toBe(false);
   });
@@ -101,18 +101,18 @@ describe('person roles (docs/ROLES.md)', () => {
   });
 
   it('keeps the staff hierarchy and the allowed role sets in one place', () => {
-    expect([...STAFF_ROLE_ORDER]).toEqual(['admin_staff', 'organizer', 'instructor', 'participant']);
+    expect([...STAFF_ROLE_ORDER]).toEqual(['organizer', 'admin_staff', 'instructor', 'participant']);
     expect(ALLOWED_ROLE_SETS.flat().every(role => PERSON_ROLE_KEYS.includes(role))).toBe(true);
   });
 });
 
-describe('the teaching view: an instructor with viewer access', () => {
+describe('the instructor view: an instructor with viewer access', () => {
   const instructor = (userId = 'teacher-1'): Actor => ({ userId, orgId: ORG, role: 'viewer', instructor: true });
 
   it('is the viewer access level with the instructor role, and nothing else', () => {
-    expect(isTeachingView(instructor())).toBe(true);
-    expect(isTeachingView({ role: 'viewer', instructor: false })).toBe(false);
-    expect(isTeachingView({ role: 'staff', instructor: true })).toBe(false);
+    expect(isInstructorView(instructor())).toBe(true);
+    expect(isInstructorView({ role: 'viewer', instructor: false })).toBe(false);
+    expect(isInstructorView({ role: 'staff', instructor: true })).toBe(false);
   });
 
   it('a teacher-era login sees only the classes it is assigned to', () => {
@@ -135,7 +135,7 @@ describe('the teaching view: an instructor with viewer access', () => {
     ).toBe(false);
   });
 
-  it('cannot invite anyone, so no invite can offer any access to the teaching view', () => {
+  it('cannot invite anyone, so no invite can offer any access to the instructor view', () => {
     expect(can(instructor(), 'members:invite', { orgId: ORG, newRole: 'viewer' })).toBe(false);
   });
 

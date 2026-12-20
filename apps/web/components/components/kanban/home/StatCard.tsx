@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pill } from '@/components/elements';
 import { Icon } from '@/components/atoms';
 import { type Tone } from '@buxa/shared';
@@ -14,12 +15,16 @@ interface StatCardProps {
   change?: { text: string; tone: Tone } | null;
   /** The series behind the number, drawn as a small smooth line on the right. Only given when the app has the data for it. */
   spark?: { values: number[]; ariaLabel: string };
+  /** A small visual beside the number, such as a ring. Only given when the card has one. */
+  figure?: ReactNode;
 }
 
 /** One number in a stats row, in one palette tone. */
-export function StatCard({ label, value, note, tone = 'neutral', icon, strong, change, spark }: StatCardProps) {
+export function StatCard({ label, value, note, tone = 'neutral', icon, strong, change, spark, figure }: StatCardProps) {
   return (
-    <div className={`stat tone-${tone} ${strong ? 'stat-strong' : ''} ${spark ? 'has-spark' : ''}`}>
+    <div
+      className={`stat tone-${tone} ${strong ? 'stat-strong' : ''} ${spark ? 'has-spark' : ''} ${figure ? 'buxa:relative' : ''}`}
+    >
       <span className="stat-top">
         <span className="stat-label">{label}</span>
         {change ? (
@@ -29,7 +34,7 @@ export function StatCard({ label, value, note, tone = 'neutral', icon, strong, c
         ) : (
           icon && (
             <span className="stat-icon" aria-hidden="true">
-              <Icon name={icon} size={16} />
+              <Icon name={icon} size={12} />
             </span>
           )
         )}
@@ -41,6 +46,7 @@ export function StatCard({ label, value, note, tone = 'neutral', icon, strong, c
         </span>
       )}
       {note && <span className="muted small">{note}</span>}
+      {figure && <span className="stat-figure">{figure}</span>}
     </div>
   );
 }

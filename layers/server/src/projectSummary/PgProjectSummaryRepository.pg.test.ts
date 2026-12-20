@@ -6,13 +6,13 @@ import { buildProjectSummary, type Actor } from '@buxa/domain';
 import { PgProjectSummaryRepository } from './PgProjectSummaryRepository';
 
 /*
- * The Postgres summary repository (migration 0026): visibility through the repository, the audit row each stored summary writes, and
+ * The Postgres summary repository: visibility through the repository, the audit row each stored summary writes, and
  * the narrow input the summary agent reads. The row-level policies themselves are tested in libs/db/test/project-summaries.pg.test.ts.
  */
 
 const url = process.env.DATABASE_URL;
 
-describe.skipIf(!url)('project summary repository on Postgres (migration 0026)', () => {
+describe.skipIf(!url)('project summary repository on Postgres', () => {
   const pool = new pg.Pool({ connectionString: url });
   const repo = new PgProjectSummaryRepository(pool);
   const tag = randomBytes(6).toString('hex');
@@ -126,10 +126,10 @@ describe.skipIf(!url)('project summary repository on Postgres (migration 0026)',
     expect(text).not.toContain('SECRET-');
   });
 
-  it('the input has no task fields beyond the four the agent may read', async () => {
+  it('the input has no task fields beyond the five the agent may read', async () => {
     const input = await repo.readInput(as(editor), boardId);
     for (const task of input?.tasks ?? []) {
-      expect(Object.keys(task).sort()).toEqual(['columnName', 'done', 'dueOn', 'title']);
+      expect(Object.keys(task).sort()).toEqual(['columnName', 'columnSince', 'done', 'dueOn', 'title']);
     }
   });
 

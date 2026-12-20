@@ -135,7 +135,7 @@ export function EditSessionForm({
         />
       </Field>
       {/* Start and End: two equal columns, side by side, so the date fields are not full width. */}
-      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+      <div className="buxa:grid buxa:grid-cols-2 buxa:max-[480px]:grid-cols-1 buxa:gap-[var(--s3)] buxa:items-end">
         <DatePicker label="Start" name="startsOn" defaultValue={session.startsOn} error={err('startsOn')} isRequired />
         <DatePicker label="End" name="endsOn" defaultValue={session.endsOn} error={err('endsOn')} isRequired />
       </div>

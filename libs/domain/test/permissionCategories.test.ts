@@ -55,6 +55,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:authorise_pickup',
       'memberships:manage',
       'credentials:manage',
+      'messages:post',
     ],
     owner: [
       'people:read',
@@ -66,6 +67,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:authorise_pickup',
       'memberships:manage',
       'credentials:manage',
+      'messages:post',
     ],
   },
   'Classes and events': {
@@ -103,6 +105,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'registration:manage',
       'registration:delete',
       'holds:manage',
+      'waivers:manage',
     ],
     owner: [
       'registration:read',
@@ -111,11 +114,12 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'registration:manage',
       'registration:delete',
       'holds:manage',
+      'waivers:manage',
     ],
   },
   Team: {
-    viewer: ['members:read', 'members:leave'],
-    staff: ['members:read', 'members:leave', 'members:invite'],
+    viewer: ['members:leave'],
+    staff: ['members:leave', 'members:invite'],
     admin: [
       'members:read',
       'members:leave',
@@ -162,9 +166,10 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
   Admin: {
     viewer: ['org:read'],
     staff: ['org:read'],
-    admin: ['org:read', 'org:update', 'audit:read', 'org:archive', 'org:unarchive', 'data:export'],
+    admin: ['org:read', 'org:create', 'org:update', 'audit:read', 'org:archive', 'org:unarchive', 'data:export'],
     owner: [
       'org:read',
+      'org:create',
       'org:update',
       'audit:read',
       'org:archive',

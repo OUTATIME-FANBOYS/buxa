@@ -38,6 +38,18 @@
     gap: var(--s4);
   }
 }
+/* The check-in tabs share the phone width, so their labels wrap inside each tab and never push the page sideways at 375px. */
+@media (max-width: 760px) {
+  .segmented.session-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .segmented.session-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
 
 .scan-panel {
   display: grid;

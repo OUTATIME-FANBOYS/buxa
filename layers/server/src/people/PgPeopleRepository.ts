@@ -107,7 +107,7 @@ export class PgPeopleRepository implements PeopleRepository {
     });
   }
 
-  /** buxa_delete_person (migration 0040) checks the owner, removes the person and their pending invites, and audits, in one statement. */
+  /** buxa_delete_person checks the owner, removes the person and their pending invites, and audits, in one statement. */
   async erase(actor: Actor, id: string): Promise<void> {
     try {
       await withOrg(this.pool, actor.userId, actor.orgId, db =>

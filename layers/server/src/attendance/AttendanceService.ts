@@ -11,7 +11,7 @@ import type { Actor } from '@buxa/domain';
 import type { AttendanceRepository } from './AttendanceRepository';
 import type { ClassRepository } from '../classes/ClassRepository';
 import type { GroupRepository } from '../groups/GroupRepository';
-import type { TeacherScopeSource } from '../classes/teacherScope';
+import type { InstructorScopeSource } from '../classes/instructorScope';
 import type { MembershipRepository } from '../memberships/MembershipRepository';
 import type { OrgRepository } from '../orgs/OrgRepository';
 import type { PeopleRepository } from '../people/PeopleRepository';
@@ -70,7 +70,7 @@ export interface AttendanceService {
 }
 
 /** What the CSV holds: the filter's rows, the columns chosen, and how times are shown. */
-export interface AttendanceExportRequest {
+interface AttendanceExportRequest {
   filter: AttendanceFilter;
   fields: readonly AttendanceField[];
   display: FieldDisplay;
@@ -78,7 +78,7 @@ export interface AttendanceExportRequest {
 
 export interface AttendanceServiceDeps {
   attendance: AttendanceRepository;
-  /** Teachers see and record only their classes' campers; this supplies that scope (see classes/teacherScope.ts). */
+  /** Teachers see and record only their classes' campers; this supplies that scope (see classes/instructorScope.ts). */
   classes: AttendanceClassSource;
   /** Active assignments (who is placed in a group and room for a session). A check-in is flagged when the camper has none. */
   groups: Pick<GroupRepository, 'listAssignments'>;
@@ -89,4 +89,4 @@ export interface AttendanceServiceDeps {
 }
 
 /** The class storage check-in reads: the teacher scope and the camp's sessions. */
-export type AttendanceClassSource = TeacherScopeSource & Pick<ClassRepository, 'listSessions'>;
+type AttendanceClassSource = InstructorScopeSource & Pick<ClassRepository, 'listSessions'>;

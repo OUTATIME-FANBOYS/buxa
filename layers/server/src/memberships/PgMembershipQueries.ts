@@ -37,7 +37,7 @@ export async function queryMemberships(db: Db, where: string, params: SqlParam[]
   return rows.map(toRecord);
 }
 
-export async function getMembership(db: Db, id: string): Promise<MembershipRecord | null> {
+async function getMembership(db: Db, id: string): Promise<MembershipRecord | null> {
   if (!isUuid(id)) {
     return null;
   }

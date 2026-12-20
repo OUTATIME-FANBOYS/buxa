@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { fixturePeople, makeBoard, makeMember, makeState, makeTask } from '@buxa/shared';
-import type { CampHome } from '@buxa/shared/camp/campHomeTypes';
 import {
   BoardPage,
   Dashboard,
@@ -27,20 +26,6 @@ vi.mock('next/navigation', () => ({
 const board = makeBoard({ id: 'b-main', name: 'Summer registration' });
 const me = fixturePeople[0];
 const tasks = [makeTask({ id: 't-1', boardId: board.id, columnId: 'c-todo', assigneeId: me.id })];
-const camp: CampHome = {
-  campId: 'o1',
-  name: 'Lake Camp',
-  firstName: 'Priya',
-  canRename: false,
-  people: 40,
-  onSite: 12,
-  checkedInToday: 20,
-  validMemberships: 35,
-  upcomingSessions: [],
-  checkInsByDay: { days: [{ date: '2026-11-17', count: 20, minors: 1 }], complete: true },
-  onSiteByAge: { adults: 11, minors: 1 },
-  membershipStatus: { valid: 35, notStarted: 0, expired: 3, none: 2 },
-};
 
 /** A store as the views see it, for a signed-in editor with one board open. */
 function store(over: Record<string, unknown> = {}) {
@@ -93,32 +78,37 @@ describe('kanban views', () => {
     expect(page(<MyTasks />)).toContain('No tasks assigned to you');
   });
 
-  it('Home shows the camp dashboard, and never the kanban empty state', () => {
-    const html = page(<Dashboard camp={camp} />);
-    for (const heading of ['On site now', 'Upcoming classes', 'Your tasks']) {
-      expect(html).toContain(heading);
-    }
-    expect(html).not.toContain('No workspace');
-  });
-
-  it('Home offers its own sentence for each section that has no data', () => {
+  it('Home shows the plain camp home for a viewer: today and the classes, never the kanban empty state', () => {
     const html = page(
       <Dashboard
-        camp={{
-          ...camp,
-          onSite: null,
-          checkInsByDay: null,
-          onSiteByAge: null,
-          upcomingSessions: null,
-          membershipStatus: null,
+        data={{
+          kind: 'camp',
+          firstName: 'Priya',
+          camp: { campId: 'o1', name: 'Lake Camp', timeZone: 'UTC', today: '2027-01-04' },
+          today: { onSite: 12, checkedInToday: 20 },
+          upcomingClasses: [{ id: 'c1', className: 'Swim', startsAt: '2027-01-05T10:25:00.000Z', location: 'Pool' }],
         }}
       />,
     );
-    expect(html).toContain('Attendance is not shown for your role.');
-    expect(html).toContain('Age groups are not shown for your role.');
-    expect(html).toContain('Memberships are not shown for your role.');
-    expect(html).toContain('Classes are not shown for your role.');
-    expect(page(<Dashboard camp={camp} />)).toContain('No upcoming classes are scheduled.');
+    expect(html).toContain('Today at camp');
+    expect(html).toContain('Upcoming classes');
+    expect(html).not.toContain('Needs attention');
+    expect(html).not.toContain('No workspace');
+  });
+
+  it('Home says so when no classes are scheduled', () => {
+    const html = page(
+      <Dashboard
+        data={{
+          kind: 'camp',
+          firstName: 'Priya',
+          camp: { campId: 'o1', name: 'Lake Camp', timeZone: 'UTC', today: '2027-01-04' },
+          today: null,
+          upcomingClasses: [],
+        }}
+      />,
+    );
+    expect(html).toContain('No upcoming classes are scheduled.');
   });
 
   it('the workspace calendar is titled Calendar', () => {

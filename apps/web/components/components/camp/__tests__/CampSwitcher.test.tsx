@@ -6,7 +6,7 @@ import { CampSwitcher } from '@/components/components/camp';
 import { settle } from '@buxa/domain';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, refresh() {} }) }));
-vi.mock('@buxa/server/composers/admin/camp/selectCampAction', () => ({
+vi.mock('@buxa/server/composers/camp/selectCampAction', () => ({
   selectCampAction: () => settle(() => undefined),
 }));
 

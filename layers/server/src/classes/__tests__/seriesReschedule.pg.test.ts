@@ -4,6 +4,7 @@ import { migrate } from '@buxa/db';
 import type { SeriesRecord, SeriesSchedule } from '../ClassRepository';
 import { ClassHasEnrolmentsError } from '../errors';
 import { auditActions, createClassFixture, enrolRule, makeSession, type ClassFixture } from './pgClassFixture';
+import { enrolAsBuyer } from './membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -46,7 +47,7 @@ const scheduleOf = (partial: Partial<SeriesSchedule> & Pick<SeriesSchedule, 'wee
 });
 
 // An edit of a series' days removes an active day only while no one has a place on the series. The removal runs through
-// buxa_delete_occurrences_v1 (migration 0066), which refuses it with the class-has-enrolments error; added days are written with the
+// buxa_delete_occurrences_v1, which refuses it with the class-has-enrolments error; added days are written with the
 // saved fields. These need a real Postgres (DATABASE_URL).
 describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
   const pool = new pg.Pool({ connectionString: url });
@@ -97,7 +98,7 @@ describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const series = await fx.repo.addSeries(fx.actor, session.id, threeDaySeries('Pottery camp'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    await fx.repo.enrol(fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
+    await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
 
     await fx.repo.updateSeries(
       fx.actor,
@@ -124,7 +125,7 @@ describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const series = await fx.repo.addSeries(fx.actor, session.id, threeDaySeries('Drama camp'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    await fx.repo.enrol(fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
+    await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
     const days = await fx.repo.listSeriesOccurrences(fx.actor.userId, fx.orgA, series.id);
     const otherDay = days.find(d => d.id !== series.anchorClassId);
 
@@ -146,7 +147,13 @@ describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
     const session = await makeSession(fx.repo, fx.actor);
     const series = await fx.repo.addSeries(fx.actor, session.id, threeDaySeries('Swim camp'));
     const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-    const enrolment = await fx.repo.enrol(fx.actor, { classId: series.anchorClassId, camperId: camper }, enrolRule());
+    const enrolment = await enrolAsBuyer(
+      pool,
+      fx.repo,
+      fx.actor,
+      { classId: series.anchorClassId, camperId: camper },
+      enrolRule(),
+    );
 
     const named = await fx.repo.seriesHolders(fx.actor.userId, fx.orgA, series.id);
     expect(named).toHaveLength(1);

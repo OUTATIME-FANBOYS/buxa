@@ -110,7 +110,7 @@ export class AssignmentRefusedError extends Error {
 }
 
 /** True when the error carries this marker. Markers, not instanceof, so a module loaded twice still recognises its errors. */
-export function isGroupError(error: unknown, kind: string): boolean {
+function isGroupError(error: unknown, kind: string): boolean {
   return typeof error === 'object' && error !== null && 'kind' in error && error.kind === kind;
 }
 

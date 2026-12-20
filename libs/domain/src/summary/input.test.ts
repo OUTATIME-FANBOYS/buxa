@@ -6,8 +6,8 @@ import type { SummaryInput, SummaryMove, SummaryTask } from './input';
  * input type to exactly those fields, so a description, comment, subtask or child detail cannot be added without changing this test.
  */
 describe('summary input type', () => {
-  it('a task carries only its title, column, due day and finished flag', () => {
-    expectTypeOf<keyof SummaryTask>().toEqualTypeOf<'title' | 'columnName' | 'dueOn' | 'done'>();
+  it('a task carries only its title, column, due day, finished flag and the day it entered its column', () => {
+    expectTypeOf<keyof SummaryTask>().toEqualTypeOf<'title' | 'columnName' | 'dueOn' | 'done' | 'columnSince'>();
   });
 
   it('an activity line carries only the day, the task title and the column it moved to', () => {

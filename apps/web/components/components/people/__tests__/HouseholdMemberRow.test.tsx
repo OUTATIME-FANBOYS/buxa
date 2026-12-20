@@ -4,7 +4,7 @@ import type { HouseholdMember } from '@buxa/contracts';
 import { HouseholdMemberRow } from '@/components/components/people';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/admin/people/unlinkHouseholdAction', () => ({
+vi.mock('@buxa/server/composers/people/unlinkHouseholdAction', () => ({
   unlinkHouseholdAction: () => settle(() => ({ status: 'idle' })),
 }));
 
@@ -13,6 +13,7 @@ const member = {
   givenName: 'Jo',
   familyName: 'Cole',
   relationship: 'Mother',
+  roles: ['guardian'] as const,
   isGuardian: true,
   canPickup: true,
 } as unknown as HouseholdMember;

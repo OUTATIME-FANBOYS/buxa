@@ -48,6 +48,17 @@ describe.skipIf(!url)('ClassRepository contract on Postgres', () => {
             [fx.orgA, classId, family.householdId, family.personId, hold.expiresAt, hold.released],
           );
         }),
+      // The purchase's membership, as the registration writes it: a live row for the class's parent session.
+      addMembership: (camperId, classId) =>
+        withOrg(pool, fx.actor.userId, fx.orgA, async db => {
+          await db.query(
+            `INSERT INTO memberships (org_id, person_id, session_id, plan, starts_on, ends_on)
+             SELECT cm.org_id, $2, cm.session_id, 'Contract season', '2027-01-01', '2027-12-31'
+               FROM class_meetings cm
+              WHERE cm.id = $1`,
+            [classId, camperId],
+          );
+        }),
       close: () => fx.close(),
     };
   });

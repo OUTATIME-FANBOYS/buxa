@@ -99,6 +99,16 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0026_project_summaries.sql',
       '0027_guardian_camp_timezone.sql',
       '0028_groups_rooms_delete.sql',
+      '0029_accept_invite_org_id.sql',
+      '0030_member_options_projects.sql',
+      '0031_instructor_check_in_option.sql',
+      '0032_waivers.sql',
+      '0033_guardian_update_own_contact.sql',
+      '0034_session_reminders.sql',
+      '0035_camp_messages.sql',
+      '0036_backfill_session_memberships.sql',
+      '0037_member_role_rules.sql',
+      '0038_ended_memberships.sql',
     ]);
   });
 

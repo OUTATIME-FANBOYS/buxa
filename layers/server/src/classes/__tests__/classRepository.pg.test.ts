@@ -24,6 +24,7 @@ import {
   sessionInput,
   type ClassFixture,
 } from './pgClassFixture';
+import { buyTheSession, enrolAsBuyer } from './membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -108,8 +109,14 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
       const early = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 11, { capacity: 1 }));
       const camper = await fx.addPerson(fx.orgA, '2016-01-01');
       const waiting = await fx.addPerson(fx.orgA, '2016-01-01', 'Waiter');
-      await fx.repo.enrol(fx.actor, { classId: early.id, camperId: camper }, enrolRule());
-      await fx.repo.enrol(fx.actor, { classId: early.id, camperId: waiting }, enrolRule({ waitlistIfFull: true }));
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: early.id, camperId: camper }, enrolRule());
+      await enrolAsBuyer(
+        pool,
+        fx.repo,
+        fx.actor,
+        { classId: early.id, camperId: waiting },
+        enrolRule({ waitlistIfFull: true }),
+      );
       const listed = await fx.repo.listClasses(fx.actor.userId, fx.orgA, session.id);
       expect(listed.map(c => c.id)).toEqual([early.id, late.id]);
       expect(listed[0]).toMatchObject({ seatsTaken: 1, waitlisted: 1 });
@@ -183,12 +190,16 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
     it('refuses an edit that takes the camp size below the places taken, and changes nothing', async () => {
       const session = await makeSession(fx.repo, fx.actor);
       const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12, { capacity: 3 }));
-      await fx.repo.enrol(
+      await enrolAsBuyer(
+        pool,
+        fx.repo,
         fx.actor,
         { classId: cls.id, camperId: await fx.addPerson(fx.orgA, '2016-03-01') },
         enrolRule(),
       );
-      await fx.repo.enrol(
+      await enrolAsBuyer(
+        pool,
+        fx.repo,
         fx.actor,
         { classId: cls.id, camperId: await fx.addPerson(fx.orgA, '2016-03-01') },
         enrolRule(),
@@ -216,7 +227,9 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
     it('refuses to delete a class with an enrolment, even a cancelled one, and removes nothing', async () => {
       const session = await makeSession(fx.repo, fx.actor);
       const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12));
-      const enrolment = await fx.repo.enrol(
+      const enrolment = await enrolAsBuyer(
+        pool,
+        fx.repo,
         fx.actor,
         { classId: cls.id, camperId: await fx.addPerson(fx.orgA, '2016-03-01') },
         enrolRule(),
@@ -245,7 +258,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
     });
 
     it('enrols a camper in range and returns the enrolment with the names', async () => {
-      const enrolment = await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule());
+      const enrolment = await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule());
       expect(enrolment).toMatchObject({
         classId,
         className: 'Robotics',
@@ -259,7 +272,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
     });
 
     it('writes enrolment.create on success', async () => {
-      await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule());
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule());
       expect(await auditActions(pool, fx.orgA)).toEqual([
         'session.create',
         'session.publish',
@@ -270,31 +283,35 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
 
     it('refuses a camper outside the age range, and writes nothing', async () => {
       const tooYoung = await fx.addPerson(fx.orgA, '2019-07-06', 'Tiny');
-      await expect(fx.repo.enrol(fx.actor, { classId, camperId: tooYoung }, enrolRule())).rejects.toBeInstanceOf(
-        AgeOutOfRangeError,
-      );
+      await expect(
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: tooYoung }, enrolRule()),
+      ).rejects.toBeInstanceOf(AgeOutOfRangeError);
       expect(await fx.repo.listEnrolments(fx.actor.userId, fx.orgA, classId)).toEqual([]);
       expect(await auditActions(pool, fx.orgA)).not.toContain('enrolment.create');
     });
 
     // Enrolment refuses a camper with no date of birth. Since migration 0074 no such person can be stored, so the refusal is now
     // the database's: a camper with an unknown date of birth is not created at all.
-    it('a camper whose date of birth is unknown cannot be stored (migration 0074)', async () => {
+    it('a camper whose date of birth is unknown cannot be stored', async () => {
       await expect(fx.addPerson(fx.orgA, null, 'Nodob')).rejects.toThrow(/date_of_birth/);
     });
 
     it('refuses a full class, and waitlists when asked', async () => {
-      await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule());
-      await fx.repo.enrol(
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule());
+      await enrolAsBuyer(
+        pool,
+        fx.repo,
         fx.actor,
         { classId, camperId: await fx.addPerson(fx.orgA, '2016-03-01', 'Ben') },
         enrolRule(),
       );
       const third = await fx.addPerson(fx.orgA, '2016-03-01', 'Cy');
-      await expect(fx.repo.enrol(fx.actor, { classId, camperId: third }, enrolRule())).rejects.toBeInstanceOf(
-        SessionFullError,
-      );
-      const waitlisted = await fx.repo.enrol(
+      await expect(
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: third }, enrolRule()),
+      ).rejects.toBeInstanceOf(SessionFullError);
+      const waitlisted = await enrolAsBuyer(
+        pool,
+        fx.repo,
         fx.actor,
         { classId, camperId: third },
         enrolRule({ waitlistIfFull: true }),
@@ -311,7 +328,8 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         session.id,
         sessionInput(11, 13, { name: 'Painting', location: 'Lab 2' }),
       );
-      await fx.repo.enrol(fx.actor, { classId: clash.id, camperId: camper }, enrolRule());
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: clash.id, camperId: camper }, enrolRule());
+      await buyTheSession(pool, fx.actor, { classId, camperId: camper });
       const error: unknown = await fx.repo
         .enrol(fx.actor, { classId, camperId: camper }, enrolRule())
         .catch((e: unknown) => e);
@@ -325,18 +343,20 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
     it('treats classes that only touch as not overlapping', async () => {
       const session = await makeSession(fx.repo, fx.actor);
       const afternoon = await fx.repo.addClass(fx.actor, session.id, sessionInput(12, 14));
-      await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule());
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule());
       await expect(
-        fx.repo.enrol(fx.actor, { classId: afternoon.id, camperId: camper }, enrolRule()),
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId: afternoon.id, camperId: camper }, enrolRule()),
       ).resolves.toMatchObject({
         status: 'enrolled',
       });
     });
 
     it('refuses a second enrolment in the same class, even with an override', async () => {
-      await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule());
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule());
       await expect(
-        fx.repo.enrol(
+        enrolAsBuyer(
+          pool,
+          fx.repo,
           fx.actor,
           { classId, camperId: camper },
           enrolRule({ override: { reason: 'Parent asked' }, actorCanOverride: true }),
@@ -351,8 +371,10 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         session.id,
         sessionInput(11, 13, { name: 'Painting', location: 'Lab 2' }),
       );
-      await fx.repo.enrol(fx.actor, { classId: clash.id, camperId: camper }, enrolRule());
-      const enrolment = await fx.repo.enrol(
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: clash.id, camperId: camper }, enrolRule());
+      const enrolment = await enrolAsBuyer(
+        pool,
+        fx.repo,
         fx.actor,
         { classId, camperId: camper },
         enrolRule({ override: { reason: 'Swapping with Painting next week' }, actorCanOverride: true }),
@@ -370,9 +392,11 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         session.id,
         sessionInput(11, 13, { name: 'Painting', location: 'Lab 2' }),
       );
-      await fx.repo.enrol(fx.actor, { classId: clash.id, camperId: camper }, enrolRule());
+      await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: clash.id, camperId: camper }, enrolRule());
       await expect(
-        fx.repo.enrol(
+        enrolAsBuyer(
+          pool,
+          fx.repo,
           fx.actor,
           { classId, camperId: camper },
           enrolRule({ override: { reason: 'Please' }, actorCanOverride: false }),
@@ -382,23 +406,25 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
     });
 
     it('does not let a cancelled enrolment block the same time', async () => {
-      const first = await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule());
+      const first = await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule());
       await fx.repo.cancelEnrolment(fx.actor, first.id, null);
-      await expect(fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule())).resolves.toMatchObject({
+      await expect(
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule()),
+      ).resolves.toMatchObject({
         status: 'enrolled',
       });
     });
 
     it('refuses an unknown class or camper', async () => {
       await expect(
-        fx.repo.enrol(fx.actor, { classId: randomUUID(), camperId: camper }, enrolRule()),
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId: randomUUID(), camperId: camper }, enrolRule()),
       ).rejects.toBeInstanceOf(ClassNotFoundError);
-      await expect(fx.repo.enrol(fx.actor, { classId, camperId: randomUUID() }, enrolRule())).rejects.toBeInstanceOf(
-        CamperNotFoundError,
-      );
-      await expect(fx.repo.enrol(fx.actor, { classId: 'nope', camperId: camper }, enrolRule())).rejects.toBeInstanceOf(
-        ClassNotFoundError,
-      );
+      await expect(
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: randomUUID() }, enrolRule()),
+      ).rejects.toBeInstanceOf(CamperNotFoundError);
+      await expect(
+        enrolAsBuyer(pool, fx.repo, fx.actor, { classId: 'nope', camperId: camper }, enrolRule()),
+      ).rejects.toBeInstanceOf(ClassNotFoundError);
     });
 
     it('lists enrolments of an unknown class as not found', async () => {
@@ -413,7 +439,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
       const session = await makeSession(fx.repo, fx.actor);
       const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12, { capacity: 1 }));
       const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-      const enrolment = await fx.repo.enrol(fx.actor, { classId: cls.id, camperId: camper }, enrolRule());
+      const enrolment = await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: cls.id, camperId: camper }, enrolRule());
       const cancelled = await fx.repo.cancelEnrolment(fx.actor, enrolment.id, 'Moved to another camp');
       expect(cancelled).toMatchObject({ id: enrolment.id, status: 'cancelled' });
       expect((await fx.repo.getClass(fx.actor.userId, fx.orgA, cls.id))?.seatsTaken).toBe(0);
@@ -425,7 +451,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
       const session = await makeSession(fx.repo, fx.actor);
       const cls = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12));
       const camper = await fx.addPerson(fx.orgA, '2016-03-01');
-      const enrolment = await fx.repo.enrol(fx.actor, { classId: cls.id, camperId: camper }, enrolRule());
+      const enrolment = await enrolAsBuyer(pool, fx.repo, fx.actor, { classId: cls.id, camperId: camper }, enrolRule());
       await fx.repo.cancelEnrolment(fx.actor, enrolment.id, null);
       await expect(fx.repo.cancelEnrolment(fx.actor, enrolment.id, null)).rejects.toBeInstanceOf(
         EnrolmentNotFoundError,

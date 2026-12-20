@@ -10,7 +10,7 @@ const url = process.env.DATABASE_URL;
 const DAY = 24 * 60 * 60 * 1000;
 
 /*
- * The proposal service on the real database (migration 0025): the request role, the row-level security and the guard triggers, and
+ * The proposal service on the real database: the request role, the row-level security and the guard triggers, and
  * the audit rows written in the same transaction as each change. Needs DATABASE_URL.
  */
 describe.skipIf(!url)('proposal service on Postgres', () => {

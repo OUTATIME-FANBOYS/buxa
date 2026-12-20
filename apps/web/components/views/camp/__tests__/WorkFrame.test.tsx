@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { WorkFrame } from '@/components/views/camp';
+import { navViewerOf } from '@buxa/shared';
+
+const owner = navViewerOf({ role: 'owner' });
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/camp', useRouter: () => ({ push() {}, refresh() {} }) }));
 
@@ -10,7 +13,7 @@ describe('WorkFrame', () => {
   it('frames a work page with the navigation for the camp role and the page content', () => {
     const html = renderToStaticMarkup(
       <UiProvider Dialog={ConfirmDialog}>
-        <WorkFrame role="owner" topBarStart={<span>Camp</span>} topBarEnd={<b>me</b>}>
+        <WorkFrame navViewer={owner} topBarStart={<span>Camp</span>} topBarEnd={<b>me</b>}>
           <p>Board</p>
         </WorkFrame>
       </UiProvider>,
@@ -23,7 +26,7 @@ describe('WorkFrame', () => {
     expect(
       renderToStaticMarkup(
         <UiProvider Dialog={ConfirmDialog}>
-          <WorkFrame role={null}>
+          <WorkFrame navViewer={null}>
             <p>Set up</p>
           </WorkFrame>
         </UiProvider>,
@@ -33,7 +36,7 @@ describe('WorkFrame', () => {
   it('says the camp is archived, above the page, when it is archived', () => {
     const html = renderToStaticMarkup(
       <UiProvider Dialog={ConfirmDialog}>
-        <WorkFrame role="owner" archived>
+        <WorkFrame navViewer={owner} archived>
           <p>Board</p>
         </WorkFrame>
       </UiProvider>,
@@ -45,7 +48,7 @@ describe('WorkFrame', () => {
     expect(
       renderToStaticMarkup(
         <UiProvider Dialog={ConfirmDialog}>
-          <WorkFrame role="owner">
+          <WorkFrame navViewer={owner}>
             <p>Board</p>
           </WorkFrame>
         </UiProvider>,

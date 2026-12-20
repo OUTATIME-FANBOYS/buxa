@@ -3,6 +3,7 @@ import pg from 'pg';
 import { migrate } from '@buxa/db';
 import { OverlapError, SessionFullError } from '../errors';
 import { createClassFixture, enrolRule, makeSession, sessionInput, type ClassFixture } from './pgClassFixture';
+import { enrolAsBuyer } from './membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -38,8 +39,8 @@ describe.skipIf(!url)('enrolment races on Postgres', () => {
         const ben = await fx.addPerson(fx.orgA, '2016-03-01', `Ben${trial}`);
 
         const results = await settle([
-          fx.repo.enrol(fx.actor, { classId: cls.id, camperId: ada }, enrolRule()),
-          fx.repo.enrol(fx.actor, { classId: cls.id, camperId: ben }, enrolRule()),
+          enrolAsBuyer(fx.pool, fx.repo, fx.actor, { classId: cls.id, camperId: ada }, enrolRule()),
+          enrolAsBuyer(fx.pool, fx.repo, fx.actor, { classId: cls.id, camperId: ben }, enrolRule()),
         ]);
 
         const wins = results.filter(r => r.status === 'fulfilled');
@@ -73,8 +74,8 @@ describe.skipIf(!url)('enrolment races on Postgres', () => {
         const camper = await fx.addPerson(fx.orgA, '2016-03-01', `Cam${trial}`);
 
         const results = await settle([
-          fx.repo.enrol(fx.actor, { classId: morning.id, camperId: camper }, enrolRule()),
-          fx.repo.enrol(fx.actor, { classId: overlapping.id, camperId: camper }, enrolRule()),
+          enrolAsBuyer(fx.pool, fx.repo, fx.actor, { classId: morning.id, camperId: camper }, enrolRule()),
+          enrolAsBuyer(fx.pool, fx.repo, fx.actor, { classId: overlapping.id, camperId: camper }, enrolRule()),
         ]);
 
         const wins = results.filter(r => r.status === 'fulfilled');

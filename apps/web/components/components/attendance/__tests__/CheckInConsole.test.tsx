@@ -3,10 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CheckInConsole } from '@/components/components/attendance';
 import { settle } from '@buxa/domain';
 
-vi.mock('@buxa/server/composers/operations/attendance/searchPeople', () => ({
+vi.mock('@buxa/server/composers/attendance/searchPeople', () => ({
   searchPeopleAction: () => settle(() => ({ kind: 'ok', value: [] })),
 }));
-vi.mock('@buxa/server/composers/operations/attendance/scanCode', () => ({
+vi.mock('@buxa/server/composers/attendance/scanCode', () => ({
   scanCodeAction: () => settle(() => ({ kind: 'ok', value: { kind: 'unknown' } })),
 }));
 

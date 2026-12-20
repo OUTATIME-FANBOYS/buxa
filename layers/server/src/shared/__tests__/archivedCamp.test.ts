@@ -23,13 +23,18 @@ const refusal = (promise: Promise<unknown>) =>
   );
 
 describe('an archived camp is read-only', () => {
-  it.each(ROLES)('a %s can still read the camp and its members', async role => {
+  it.each(ROLES)('a %s can still read the camp, and admins can still read its members', async role => {
     const { camp, as } = await archivedCamp();
     const orgs = createOrgService(camp.store);
 
     await expect(orgs.getCamp(as(role))).resolves.toMatchObject({ id: camp.orgId, name: 'Summer Camp' });
-    const { members } = await orgs.listMembers(as(role));
-    expect(members.length).toBeGreaterThan(0);
+    if (role === 'admin' || role === 'owner') {
+      const { members } = await orgs.listMembers(as(role));
+      expect(members.length).toBeGreaterThan(0);
+    } else {
+      // Team access is admins and owners only (docs/ROLES.md), archived or not.
+      await expect(orgs.listMembers(as(role))).rejects.toThrow();
+    }
   });
 
   it('staff can still see who is on site in an archived camp', async () => {

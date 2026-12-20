@@ -38,7 +38,7 @@ describe('ROUTES', () => {
       ROUTES.projects,
       ROUTES.boards,
       ROUTES.calendar,
-      ROUTES.reports,
+      ROUTES.stats,
       ROUTES.settings,
     ]).toEqual([
       '/camp',
@@ -46,7 +46,7 @@ describe('ROUTES', () => {
       '/camp/projects',
       '/camp/boards',
       '/camp/calendar',
-      '/camp/reports',
+      '/camp/stats',
       '/camp/settings',
     ]);
   });

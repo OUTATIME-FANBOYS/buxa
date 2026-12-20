@@ -14,7 +14,7 @@ import type {
 } from '@buxa/contracts';
 import type { Actor, CampRole } from '@buxa/domain';
 import type { AttendanceRepository } from '../attendance/AttendanceRepository';
-import type { TeacherScopeSource } from '../classes/teacherScope';
+import type { InstructorScopeSource } from '../classes/instructorScope';
 import type { CredentialRepository } from '../credentials/CredentialRepository';
 import type { MembershipRepository } from '../memberships/MembershipRepository';
 import type { OrgRepository } from '../orgs/OrgRepository';
@@ -91,8 +91,8 @@ export interface PeopleServiceDeps {
   memberships: MembershipRepository;
   credentials: CredentialRepository;
   attendance: AttendanceRepository;
-  /** Teachers see only the campers of their classes (see classes/teacherScope.ts). */
-  classes: TeacherScopeSource;
+  /** Teachers see only the campers of their classes (see classes/instructorScope.ts). */
+  classes: InstructorScopeSource;
   orgs: OrgRepository;
   clock: Clock;
 }

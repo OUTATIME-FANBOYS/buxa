@@ -24,10 +24,6 @@ export class MemberHasNoPersonError extends Error {
   }
 }
 
-/** True for a MemberHasNoPersonError from any copy of this module (see isHttpError for why not `instanceof`). */
-export const isMemberHasNoPerson = (error: unknown): error is MemberHasNoPersonError =>
-  error instanceof Error && 'kind' in error && error.kind === 'member-has-no-person';
-
 export interface UserRepository {
   /** Finds our user for a verified identity, creating it on first sign-in. Linked by the provider's id, never by email. */
   upsertFromIdentity(identity: Identity): Promise<User>;
@@ -35,6 +31,8 @@ export interface UserRepository {
   membershipsOf(userId: string): Promise<Membership[]>;
   /** The archived organisations the user belongs to, read-only. Used to open an archived camp; never to write to it. */
   archivedMembershipsOf(userId: string): Promise<Membership[]>;
+  /** The names of the camps where this person's access has ended, newest first. Only for telling them at sign-in; never to open a camp. */
+  endedMembershipsOf(userId: string): Promise<string[]>;
   /** Saves the person's own first and last name; the full name is rebuilt from them. The caller passes only the signed-in person's id. Sign-in never overwrites a saved name. */
   updateName(userId: string, name: { firstName: string; lastName: string | null }): Promise<User>;
   /** Saves the person's own 12-hour or 24-hour clock. The caller passes only the signed-in person's id. */

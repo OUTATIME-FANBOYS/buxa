@@ -13,3 +13,4 @@ export * from './Segmented';
 export * from './tag';
 export * from './chartTone';
 export * from './BrandMark';
+export * from './ProgressRing';

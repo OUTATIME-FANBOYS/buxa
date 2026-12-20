@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { can, isTeachingView } from '@buxa/domain';
+import { can, isInstructorView } from '@buxa/domain';
 import { peopleTabPath } from '@/config/routes';
 import { currentActor, loadHousehold, loadPersonMatches } from '@buxa/server/composers/index.server';
 import { readListParams } from '@buxa/shared';
@@ -18,7 +18,7 @@ export async function HouseholdScreen({
   searchParams?: Record<string, string | string[] | undefined>;
 }) {
   const actor = await currentActor();
-  if (!actor || isTeachingView(actor) || !can(actor, 'people:read')) {
+  if (!actor || isInstructorView(actor) || !can(actor, 'people:read')) {
     notFound();
   }
   const household = await loadHousehold(actor, householdId);

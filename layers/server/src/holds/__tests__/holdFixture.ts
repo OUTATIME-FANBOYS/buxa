@@ -40,7 +40,7 @@ export async function addSibling(db: Db, orgId: string, householdId: string, nam
 }
 
 /**
- * Moves holds' expiry into the past without waiting for the clock. The request role cannot change an expiry (migration 0055) and
+ * Moves holds' expiry into the past without waiting for the clock. The request role cannot change an expiry and
  * the guard trigger refuses it for everyone. The test login owns the table (it ran the migrations), so it turns the user triggers off
  * for the one statement inside a transaction. This needs no superuser: managed Postgres does not give one (CI runs this as a login
  * that is not a superuser).

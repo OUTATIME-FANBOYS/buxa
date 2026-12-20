@@ -49,6 +49,14 @@ describe('phone layout for check-in, on site and the log', () => {
     expect(attendance).toMatch(/\.name-result, \.choice \{ min-height: 44px; \}/);
     expect(read('./tokens.css')).toContain('--control-h: 44px');
   });
+
+  it('the check-in tabs are 44px on a coarse pointer, through the small-button rule, and share the phone width', () => {
+    expect(read('./components/button.css')).toMatch(
+      /@media \(pointer: coarse\) \{ \.button--sm, \.button--header, \.button--icon-only \{ height: var\(--control-touch\); \}/,
+    );
+    expect(tsx('attendance/CheckInTabs.tsx')).toContain('className="session-tabs"');
+    expect(attendance).toContain('.segmented.session-tabs button { flex: 1 1 0; min-width: 0;');
+  });
 });
 
 // Added with the Add person dialog: the form keeps 44px controls and 16px inputs on a touch screen, and its own compact height elsewhere.

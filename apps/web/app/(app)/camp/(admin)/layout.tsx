@@ -5,9 +5,12 @@ import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
-import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
+import { navViewerOf } from '@buxa/shared';
+import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
-import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
+import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 /**
  * The shell for admin pages: team access and settings.
@@ -21,19 +24,19 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
   const archived = camp?.archived ?? false;
-  const teaching = await teachingViewOf(camp ? toActor(session, camp) : null);
+  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
   const notifications = await loadNotifications();
+  const homeSwitch = await loadHomeSwitch(session);
 
   return (
     <WorkArea user={user} archived={archived}>
       <WorkFrame
-        role={camp?.role ?? null}
-        teaching={teaching}
+        navViewer={navViewer}
         archived={archived}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
           <TaskTopBar
-            account={<AccountMenu user={session.user} hasCamp={camp !== null} />}
+            account={<AccountMenu user={session.user} hasCamp={camp !== null} homeSwitch={homeSwitch} />}
             items={notifications.rows}
             unread={notifications.unread}
           />

@@ -1,4 +1,5 @@
 import type { SummaryInput, SummaryTask } from './input';
+import type { SummaryFact } from './facts';
 
 /*
  * The weekly project summary, built without a model. Counts and lists come from the input only (see input.ts). The same input always
@@ -38,6 +39,11 @@ export interface ProjectSummaryBody {
   /** Marks the summary as agent output. Members see this, and an agent never changes a task. */
   producedBy: { kind: 'agent'; agentKey: string; name: string };
   sections: SummarySection[];
+  /**
+   * The computed facts the summary's numbers come from, each with the tasks behind it (see facts.ts). Optional: summaries stored
+   * before facts existed have none, and their details screen shows no evidence.
+   */
+  facts?: SummaryFact[];
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;

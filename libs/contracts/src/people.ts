@@ -130,6 +130,15 @@ export const RequiredDateOfBirthSchema = z
   .min(1, 'Enter the date of birth.')
   .refine(isLocalDate, 'Use a real date (YYYY-MM-DD).');
 
+/**
+ * A parent or guardian's responsibility for the child in the household they join. `guardian` is a guardian who cannot collect,
+ * `guardian_pickup` is a guardian who may collect, and `not_guardian` is a family member with no custody. Pick-up is only ever on
+ * with a guardian, so the three choices are the whole set: there is no "collect without guardian" state to pick by mistake.
+ */
+export const GUARDIAN_RESPONSIBILITIES = ['guardian', 'guardian_pickup', 'not_guardian'] as const;
+export const GuardianResponsibilitySchema = z.enum(GUARDIAN_RESPONSIBILITIES);
+export type GuardianResponsibility = z.infer<typeof GuardianResponsibilitySchema>;
+
 /** Every person is saved with a date of birth and a phone number, whatever their role (a guardian included). */
 export const NewPersonInputSchema = z.object({
   givenName: Name,
@@ -144,6 +153,8 @@ export const NewPersonInputSchema = z.object({
   newHouseholdName: Optional(120),
   /** Required when the person joins a household. */
   relationship: Optional(40),
+  /** A guardian's responsibility for the child. Only read when the person has the guardian role; absent means a guardian who cannot collect. */
+  responsibility: GuardianResponsibilitySchema.optional(),
   /** Optional at creation. Blank name and phone mean no contact. */
   emergencyContact: EmergencyContactInputSchema.optional(),
 });
@@ -168,6 +179,8 @@ export const PersonHouseholdInputSchema = z.object({
   householdId: z.string().uuid().optional(),
   newHouseholdName: Optional(120),
   relationship: Optional(40),
+  /** A parent or guardian's responsibility for the child. Absent leaves the person's current flags as they are. */
+  responsibility: GuardianResponsibilitySchema.optional(),
 });
 export type PersonHouseholdInput = z.infer<typeof PersonHouseholdInputSchema>;
 

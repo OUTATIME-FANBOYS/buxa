@@ -5,7 +5,7 @@ import { NewCampForm } from '@/components/components/camp';
 import { AccountMenu } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
 import { InstallHint } from '@/components/components/camp/install';
-import { navGroupsFor } from '@buxa/shared';
+import { navGroupsFor, type NavViewer } from '@buxa/shared';
 import { ArchivedBanner, Shell } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 import { HeaderTools } from '@/components/components/camp';
@@ -20,8 +20,8 @@ interface Props {
   archivedCamps?: readonly ArchivedCamp[];
   /** The person's notifications from the server (newest first) and how many are unread. */
   notifications?: { items: readonly NotificationItem[]; unread: number };
-  /** True in the teaching view (an instructor with viewer access): the sidebar shows its own class screens only. */
-  teaching?: boolean;
+  /** The sidebar for this person: their portal and the navigation actions they hold. `null` with no camp. */
+  navViewer?: NavViewer | null;
   children: ReactNode;
 }
 
@@ -35,12 +35,12 @@ export function CampFrame({
   current,
   archivedCamps = [],
   notifications = { items: [], unread: 0 },
-  teaching = false,
+  navViewer = null,
   children,
 }: Props): CampFrameElement {
   return (
     <Shell
-      nav={navGroupsFor(current ? { role: current.role, teaching } : null)}
+      nav={navGroupsFor(navViewer)}
       brandHref={ROUTES.camp}
       topBarStart={<CampSwitcher camps={camps} current={current} archivedCamps={archivedCamps} />}
       topBarEnd={

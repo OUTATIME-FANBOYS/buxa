@@ -178,14 +178,11 @@ describe('pickup authorisation (S-04)', () => {
 });
 
 describe('staff email addresses (S-08)', () => {
-  it('shows email to admins and above only; viewers and staff get names and roles', async () => {
+  it('shows the member list and emails to admins and owners only; viewers and staff cannot read it', async () => {
     const { camp } = await family();
     const orgs = createOrgService(camp.repos.orgs);
-    const asViewer = await orgs.listMembers(camp.actor('viewer'));
-    const asStaff = await orgs.listMembers(camp.actor('staff'));
-    expect(asViewer.members.every(m => m.email === null)).toBe(true);
-    expect(asStaff.members.every(m => m.email === null)).toBe(true);
-    expect(asViewer.members.map(m => m.role).sort()).toEqual(['admin', 'owner', 'staff', 'viewer', 'viewer']);
+    await expect(orgs.listMembers(camp.actor('viewer'))).rejects.toThrow();
+    await expect(orgs.listMembers(camp.actor('staff'))).rejects.toThrow();
     const asAdmin = await orgs.listMembers(camp.actor('admin'));
     expect(asAdmin.members.find(m => m.role === 'staff')?.email).toBe('staff@example.org');
   });

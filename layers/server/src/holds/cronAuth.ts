@@ -8,9 +8,9 @@ import { timingSafeEqual } from 'node:crypto';
 
 const MIN_SECRET_LENGTH = 16;
 
-export type CronCheck = { ok: true } | { ok: false; status: 401 | 503; message: string };
+type CronCheck = { ok: true } | { ok: false; status: 401 | 503; message: string };
 
-export function checkCronSecret(authorization: string | null, secret: string | undefined): CronCheck {
+function checkCronSecret(authorization: string | null, secret: string | undefined): CronCheck {
   if (secret === undefined || secret.length < MIN_SECRET_LENGTH) {
     return {
       ok: false,

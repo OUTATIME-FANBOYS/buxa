@@ -3,6 +3,7 @@ import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { CamperNotFoundError, ClassNotFoundError, EnrolmentNotFoundError, SessionNotFoundError } from '../errors';
 import { createClassFixture, enrolRule, makeSession, sessionInput, type ClassFixture } from './pgClassFixture';
+import { enrolAsBuyer } from './membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -29,7 +30,7 @@ describe.skipIf(!url)('classes on Postgres: request role and camp isolation', ()
     parentId = (await makeSession(fx.repo, fx.actor)).id;
     classId = (await fx.repo.addClass(fx.actor, parentId, sessionInput(9, 12, { instructorIds: [instructorId] }))).id;
     const camper = await fx.addPerson(fx.orgA, '2016-03-01', 'Ada');
-    enrolmentId = (await fx.repo.enrol(fx.actor, { classId, camperId: camper }, enrolRule())).id;
+    enrolmentId = (await enrolAsBuyer(pool, fx.repo, fx.actor, { classId, camperId: camper }, enrolRule())).id;
   });
   afterEach(async () => {
     await fx.close();
@@ -97,13 +98,13 @@ describe.skipIf(!url)('classes on Postgres: request role and camp isolation', ()
 
     it('cannot enrol into a class in camp A, or with a camper from camp A', async () => {
       const campB = await fx.addPerson(fx.orgB, '2016-03-01', 'Bo');
-      await expect(fx.repo.enrol(fx.otherActor, { classId, camperId: campB }, enrolRule())).rejects.toBeInstanceOf(
-        ClassNotFoundError,
-      );
+      await expect(
+        enrolAsBuyer(pool, fx.repo, fx.otherActor, { classId, camperId: campB }, enrolRule()),
+      ).rejects.toBeInstanceOf(ClassNotFoundError);
       const campAPerson = await fx.addPerson(fx.orgA, '2016-03-01', 'Cy');
       // The camper is looked up first, so the other camp's camper reads as missing.
       await expect(
-        fx.repo.enrol(fx.otherActor, { classId, camperId: campAPerson }, enrolRule()),
+        enrolAsBuyer(pool, fx.repo, fx.otherActor, { classId, camperId: campAPerson }, enrolRule()),
       ).rejects.toBeInstanceOf(CamperNotFoundError);
     });
 

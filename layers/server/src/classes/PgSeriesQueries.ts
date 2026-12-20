@@ -6,7 +6,7 @@ import { CLASS_COLUMNS, CLASS_FROM, toAgeRange, toClass, type ClassRow } from '.
 /**
  * One row per series. The clock times are read from its first day in camp time, the days from its first and last day, and the
  * counts from its days. The instructors are the first day's (a series' days share one instructor set, see updateSeries). Seats and
- * the waitlist are counted per series (migration 0061), so they are read in the same statement as the rest.
+ * the waitlist are counted per series, so they are read in the same statement as the rest.
  */
 interface SeriesRow {
   class_id: string;

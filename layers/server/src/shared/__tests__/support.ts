@@ -1,9 +1,9 @@
 import type { Actor, Role } from '@buxa/domain';
 import type { Clock } from '../clock';
 
-/** A test's role: an access level, or `teacher`, which is a viewer whose person is an instructor (the teaching view). */
+/** A test's role: an access level, or `teacher`, which is a viewer whose person is an instructor (the instructor view). */
 export type TestRole = Role | 'teacher';
-/** The access level a test role is stored with. `teacher` is a viewer (migration 0069); the instructor flag is set separately. */
+/** The access level a test role is stored with. `teacher` is a viewer; the instructor flag is set separately. */
 export const accessOf = (role: TestRole): Role => (role === 'teacher' ? 'viewer' : role);
 import { InMemoryStore } from './fakes';
 import type { Repositories } from '../repositories';
@@ -55,7 +55,7 @@ export async function createCamp(timeZone = 'UTC', start = '2027-07-10T12:00:00Z
     store.members.push({ orgId: org.id, userId: user.id, role: accessOf(role) });
     users.set(role, user.id);
     if (role === 'teacher') {
-      // An instructor: viewer access plus the instructor person role (migration 0069). The in-memory class store keeps the
+      // An instructor: viewer access plus the instructor person role. The in-memory class store keeps the
       // teacher for the scope check (Postgres reads the person's classes).
       store.instructors.add(`${org.id}:${user.id}`);
       (repos.classes as InMemoryClassRepository).seedTeacher(org.id, user.id);
@@ -131,7 +131,7 @@ export async function thrown(work: () => Promise<unknown>): Promise<{ statusCode
 }
 
 /**
- * Test setup for the teacher link (migration 0051): a roster person for the teacher's login, linked to that login. The returned
+ * Test setup for the teacher link: a roster person for the teacher's login, linked to that login. The returned
  * person id goes in a class's instructorIds, and a teacher sees the classes that name its linked person as an instructor.
  */
 export async function linkTeacher(camp: Camp, teacherUserId: string): Promise<string> {

@@ -91,16 +91,16 @@ interface StoredClass extends ClassRecord {
   id: string;
   orgId: string;
   sessionId: string;
-  /** The dates flag (migration 0059): the class falls outside its session's dates. */
+  /** The dates flag: the class falls outside its session's dates. */
   datesOutsideSession: boolean;
-  /** The series this day belongs to (migration 0060). */
+  /** The series this day belongs to. */
   seriesId: string;
-  /** Cancelled days keep their row and their reason (migration 0060). */
+  /** Cancelled days keep their row and their reason. */
   status: OccurrenceStatus;
   cancelReason: string | null;
 }
 
-/** A series: the shared fields its days were written with, and its weekdays (migration 0060). */
+/** A series: the shared fields its days were written with, and its weekdays. */
 interface StoredSeries extends SeriesFields {
   id: string;
   orgId: string;
@@ -154,6 +154,8 @@ export class InMemoryClassRepository implements ClassRepository {
   private readonly sessions = new Map<string, StoredSession>();
   private readonly classes = new Map<string, StoredClass>();
   private readonly enrolments = new Map<string, StoredEnrolment>();
+  /** Session memberships as memberships rows: `${orgId}|${personId}|${sessionId}` for each live one (revoked ones are removed). */
+  private readonly sessionMemberships = new Set<string>();
   private readonly campers = new Map<string, StoredCamper>();
   /** Person id to the name of the household the person belongs to (Postgres: household_members). */
   private readonly householdOf = new Map<string, string>();
@@ -161,7 +163,7 @@ export class InMemoryClassRepository implements ClassRepository {
   private readonly series = new Map<string, StoredSeries>();
   /** Camp id to the user ids that hold the teacher role there. */
   private readonly teacherUsers = new Map<string, Set<string>>();
-  /** Person id to the login (user id) linked to that person (people.user_id, migration 0051). */
+  /** Person id to the login (user id) linked to that person (people.user_id). */
   private readonly loginOf = new Map<string, string>();
   private readonly locks = new Map<string, Promise<void>>();
 
@@ -179,6 +181,23 @@ export class InMemoryClassRepository implements ClassRepository {
   /** Test setup: the person is the login's roster person (as the invite accept links them). A teacher sees the classes it instructs. */
   linkPersonToLogin(personId: string, userId: string): void {
     this.loginOf.set(personId, userId);
+  }
+
+  /** Test setup: a live membership for the person in the session (the parent session, as memberships.session_id holds it). */
+  seedSessionMembership(orgId: string, personId: string, sessionId: string): void {
+    this.sessionMemberships.add(`${orgId}|${personId}|${sessionId}`);
+  }
+
+  /**
+   * Test setup: the person bought the session that this class belongs to, so the membership rule lets them enrol in it. The class
+   * must already exist; the membership is for its parent session, as the purchase makes it.
+   */
+  seedMembershipInClass(personId: string, classId: string): void {
+    const cls = this.classes.get(classId);
+    if (!cls) {
+      throw new Error(`seedMembershipInClass: no class ${classId}`);
+    }
+    this.sessionMemberships.add(`${cls.orgId}|${personId}|${cls.sessionId}`);
   }
 
   /** Test setup: a person's household, as household_members would link them. Used for the waitlist's family name. */
@@ -718,7 +737,7 @@ export class InMemoryClassRepository implements ClassRepository {
         throw new SessionNotFoundError();
       }
       this.requireInstructorsInCamp(actor.orgId, input.instructorIds);
-      // A day written on its own gets a series of its own, as the database trigger does (migration 0060).
+      // A day written on its own gets a series of its own, as the database trigger does.
       const seriesId = randomUUID();
       this.series.set(seriesId, {
         id: seriesId,
@@ -748,7 +767,7 @@ export class InMemoryClassRepository implements ClassRepository {
         throw new CapacityBelowEnrolledError();
       }
       Object.assign(row, input, { instructorIds: [...new Set(input.instructorIds)] });
-      // The service refused a class outside its session's dates, so a saved class is inside them: its flag is cleared (migration 0059).
+      // The service refused a class outside its session's dates, so a saved class is inside them: its flag is cleared.
       row.datesOutsideSession = false;
       this.record(actor, 'class.update', 'class', classId, {
         startsAt: row.startsAt,
@@ -767,7 +786,7 @@ export class InMemoryClassRepository implements ClassRepository {
       if (!row) {
         throw new ClassNotFoundError();
       }
-      // A day is part of its series (migration 0065): the series' enrolments and holds refuse the delete, as in Postgres.
+      // A day is part of its series: the series' enrolments and holds refuse the delete, as in Postgres.
       const key = this.seriesKey(classId);
       const placesOrHolds =
         [...this.enrolments.values()].some(e => this.seriesKey(e.classId) === key) ||
@@ -882,6 +901,7 @@ export class InMemoryClassRepository implements ClassRepository {
         },
         seatsTaken: this.takenPlaces(cls.id),
         camperDateOfBirth: camper.dateOfBirth,
+        camperHasMembership: this.sessionMemberships.has(`${actor.orgId}|${camper.id}|${cls.sessionId}`),
         camperActive: this.activeFor(actor.orgId, camper.id),
       };
       // The facts are read now and the write happens after the round trip, as in Postgres. Only the lock keeps them current.
@@ -967,6 +987,20 @@ export class InMemoryClassRepository implements ClassRepository {
       .map(c => c.id);
 
     return Promise.resolve(ids);
+  }
+
+  camperBirthDatesIn(
+    _userId: string,
+    orgId: string,
+    camperIds: readonly string[],
+  ): Promise<{ camperId: string; dateOfBirth: string | null }[]> {
+    return settle(() =>
+      camperIds.flatMap(id => {
+        const camper = this.camperIn(orgId, id);
+
+        return camper ? [{ camperId: id, dateOfBirth: camper.dateOfBirth }] : [];
+      }),
+    );
   }
 
   camperIdsIn(userId: string, orgId: string, classIds: readonly string[]): Promise<string[]> {
@@ -1216,7 +1250,7 @@ export class InMemoryClassRepository implements ClassRepository {
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   }
 
-  /** The key a place is counted under: the series of the day the row points at (migration 0061). */
+  /** The key a place is counted under: the series of the day the row points at. */
   private seriesKey(classId: string): string {
     return this.classes.get(classId)?.seriesId ?? classId;
   }

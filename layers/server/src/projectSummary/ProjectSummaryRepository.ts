@@ -19,7 +19,7 @@ export interface NewProjectSummary {
 
 /**
  * Storage for project summaries. Every method runs as the signed-in person, so row-level security limits it to the projects that
- * person can see (migration 0026). A project the person cannot see is `null` from readInput and from store.
+ * person can see. A project the person cannot see is `null` from readInput and from store.
  */
 export interface ProjectSummaryRepository {
   /** The narrow input the summary agent may read (titles, columns, due days, activity lines), or null when the project is not visible. */

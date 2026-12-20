@@ -55,7 +55,7 @@ export class RegistrationRefusedError extends Error {
   }
 }
 
-export const REFUSAL_MESSAGES: Record<RegistrationRefusal, string> = {
+const REFUSAL_MESSAGES: Record<RegistrationRefusal, string> = {
   form_not_published: 'Publish this form before taking registrations on it.',
   no_sessions: 'Choose at least one session.',
   session_not_in_form: 'One of the sessions is not part of this form.',
@@ -100,7 +100,7 @@ export class RegistrationInvalidError extends Error {
   }
 }
 
-export type RegistrationErrorKind =
+type RegistrationErrorKind =
   | 'registration-form-not-found'
   | 'registration-form-no-sessions'
   | 'registration-session-not-found'

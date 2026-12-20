@@ -1,6 +1,11 @@
-import type { Action, Role } from '@buxa/domain';
+import { holdsAction, type Action, type Actor } from '@buxa/domain';
 import { ROUTES, type RoutePath } from '../config/routes';
-import { roleAllows } from './abilities';
+
+/**
+ * Which sidebar a person is shown. `camp` is the staff and admin sidebar. `instructor` is the instructor view, a viewer whose person
+ * is an instructor. A person has one portal; their permissions decide what is in it.
+ */
+export type Portal = 'camp' | 'instructor';
 
 export interface NavItem {
   href: RoutePath;
@@ -9,14 +14,22 @@ export interface NavItem {
   /** Highlight for this address only, not for pages beneath it. */
   exact?: boolean;
   /**
-   * Shown only to roles granted this action. Absent: shown to everyone, including someone with no camp yet.
-   * Work and Admin items have no permission model yet, so they are absent here: access control for them is not built yet.
+   * Shown only to a viewer who holds this action (see `holdsAction`). Absent: shown to everyone in the portal, including someone
+   * with no camp yet.
    */
   requires?: Action;
-  /** Hidden in the teaching view (a viewer whose person is an instructor), whatever else it is granted. */
-  hiddenWhenTeaching?: boolean;
-  /** Shown only in the teaching view, which shows nothing else (the teaching sidebar is My classes alone). */
-  teachingOnly?: boolean;
+  /**
+   * In the instructor sidebar only, shown only to an instructor who holds this action; it replaces `requires` there. Used by the Work
+   * items: the camp sidebar shows them to everyone, and the instructor sidebar only with the projects.read option.
+   */
+  instructorRequires?: Action;
+  /**
+   * In the instructor sidebar only, shown only while BUXA_INSTRUCTOR_PORTAL is on (`NavViewer.instructorPortal`). Used by the teacher
+   * home, which is part of the portal.
+   */
+  instructorPortalOnly?: true;
+  /** The sidebars that show this item. Absent: the camp sidebar only. */
+  portals?: readonly Portal[];
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
 }
@@ -25,23 +38,43 @@ export interface NavGroup {
   /** The heading above the group. Empty for the group that holds Home. */
   label: string;
   items: readonly NavItem[];
-  /** Hidden in the teaching view, which sees its own class screens only. */
-  hiddenWhenTeaching?: boolean;
 }
 
-/** Who is looking at the sidebar: their access level, and whether they are in the teaching view (an instructor with viewer access). */
+/**
+ * The sidebar a person sees: their portal, and the navigation actions they hold. Plain data, so the server can pass it to a client
+ * component. Built by `navViewerOf`. `null` means no camp yet.
+ */
 export interface NavViewer {
-  role: Role;
-  teaching?: boolean;
+  portal: Portal;
+  /** BUXA_INSTRUCTOR_PORTAL is on. Only the instructor sidebar's teacher home depends on it. */
+  instructorPortal: boolean;
+  actions: readonly Action[];
 }
+
+const DEFAULT_PORTALS: readonly Portal[] = ['camp'];
+
+/** The Work items: the camp sidebar shows them to everyone; the instructor sidebar shows them with the projects.read option. */
+const WORK = {
+  instructorRequires: 'tasks:read',
+  portals: ['camp', 'instructor'],
+} as const satisfies Partial<NavItem>;
 
 /** The one sidebar, defined once. Groups appear in this order, and so do their items. */
 export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
   {
     label: '',
     items: [
-      // Home has no `requires`: the camp part of it only appears with a camp, and the task part is for everyone.
-      { href: ROUTES.camp, label: 'Home', icon: 'dashboard', exact: true },
+      // Home has no gate: it is shown to everyone in the camp sidebar, with a camp or without one.
+      { href: ROUTES.camp, label: 'Home', icon: 'dashboard', exact: true, portals: ['camp'] },
+      // The instructor sidebar's Home is the teacher home (the portal), and only while the portal flag is on.
+      {
+        href: ROUTES.portal,
+        label: 'Home',
+        icon: 'dashboard',
+        exact: true,
+        portals: ['instructor'],
+        instructorPortalOnly: true,
+      },
     ],
   },
   {
@@ -49,7 +82,14 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       // The Sessions entry is the list of sessions (a date range each, holding classes). Its address stays /camp/sessions.
       { href: ROUTES.sessions, label: 'Sessions', icon: 'calendar', requires: 'events:read' },
-      { href: ROUTES.myClasses, label: 'My classes', icon: 'calendar-days', teachingOnly: true },
+      { href: ROUTES.myClasses, label: 'My classes', icon: 'calendar-days', portals: ['instructor'] },
+      {
+        href: ROUTES.students,
+        label: 'Students',
+        icon: 'users',
+        requires: 'attendance:record',
+        portals: ['instructor'],
+      },
       {
         href: ROUTES.registration,
         label: 'Registration',
@@ -58,40 +98,34 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         under: ROUTES.sessions,
       },
       // Attendance is the parent: the log is its page, and Check-in and On site sit beneath it.
-      {
-        href: ROUTES.attendance,
-        label: 'Attendance',
-        icon: 'clipboard-check',
-        requires: 'attendance:read',
-        hiddenWhenTeaching: true,
-      },
+      { href: ROUTES.attendance, label: 'Attendance', icon: 'clipboard-check', requires: 'attendance:read' },
+      // Check-in sits under Attendance for staff. An instructor who holds check-in sees it alone, flat, in the instructor sidebar.
       {
         href: ROUTES.checkIn,
         label: 'Check-in',
         icon: 'check',
         requires: 'attendance:record',
         under: ROUTES.attendance,
+        portals: ['camp', 'instructor'],
       },
       { href: ROUTES.onSite, label: 'On site', icon: 'map-pin', requires: 'attendance:read', under: ROUTES.attendance },
     ],
   },
   {
     label: 'Work',
-    hiddenWhenTeaching: true,
     items: [
-      { href: ROUTES.tasks, label: 'My tasks', icon: 'tasks' },
-      { href: ROUTES.projects, label: 'Projects', icon: 'folder' },
-      { href: ROUTES.boards, label: 'Boards', icon: 'kanban', under: ROUTES.projects },
-      { href: ROUTES.calendar, label: 'Calendar', icon: 'calendar-clock', under: ROUTES.projects },
+      { ...WORK, href: ROUTES.tasks, label: 'My tasks', icon: 'tasks' },
+      { ...WORK, href: ROUTES.projects, label: 'Projects', icon: 'folder' },
+      { ...WORK, href: ROUTES.boards, label: 'Boards', icon: 'kanban', under: ROUTES.projects },
+      { ...WORK, href: ROUTES.calendar, label: 'Calendar', icon: 'calendar-clock', under: ROUTES.projects },
+      { href: ROUTES.stats, label: 'Stats', icon: 'chart', requires: 'audit:read' },
     ],
   },
   {
     label: 'Admin',
-    hiddenWhenTeaching: true,
     items: [
-      { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read', hiddenWhenTeaching: true },
+      { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read' },
       { href: ROUTES.members, label: 'Team access', icon: 'user', requires: 'members:read' },
-      { href: ROUTES.reports, label: 'Reports', icon: 'chart', requires: 'audit:read' },
     ],
   },
 ];
@@ -99,19 +133,51 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
 /** Every item in the sidebar, in order. */
 export const CAMP_NAV: readonly NavItem[] = CAMP_NAV_GROUPS.flatMap(group => group.items);
 
-/** The items a person may see. `null` means they have no camp yet, so only items that need no permission remain. */
-export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAMP_NAV): readonly NavItem[] =>
-  items.filter(item => {
-    if (viewer === null) {
-      return !item.requires && !item.teachingOnly;
-    }
-    const teaching = viewer.teaching === true;
+/** Every action a sidebar item requires. The server sends a viewer only these, so the sidebar never sees more than it shows. */
+export const NAV_REQUIRED_ACTIONS: readonly Action[] = [
+  ...new Set(
+    CAMP_NAV.flatMap(item => [item.requires, item.instructorRequires].filter((a): a is Action => a !== undefined)),
+  ),
+];
 
-    // The teaching view shows its own items only; everyone else sees every item that is not teaching-only.
-    const inView = teaching ? item.teachingOnly === true : !item.teachingOnly;
+/**
+ * The sidebar viewer for a person: their portal and the navigation actions they hold. `null` for someone with no camp yet.
+ * `instructorPortal` is BUXA_INSTRUCTOR_PORTAL, read by the layout (it is an environment setting, so the caller passes it in).
+ */
+export const navViewerOf = (
+  actor: Pick<Actor, 'role' | 'instructor' | 'options'> | null,
+  instructorPortal = false,
+): NavViewer | null =>
+  actor === null
+    ? null
+    : {
+        portal: actor.role === 'viewer' && actor.instructor === true ? 'instructor' : 'camp',
+        instructorPortal,
+        actions: NAV_REQUIRED_ACTIONS.filter(action => holdsAction(actor, action)),
+      };
 
-    return inView && (!item.requires || roleAllows(viewer.role, item.requires, teaching));
+/** The action an item needs in a given sidebar, or `undefined` when it needs none there. */
+const gateOf = (item: NavItem, portal: Portal): Action | undefined =>
+  portal === 'instructor' && item.instructorRequires !== undefined ? item.instructorRequires : item.requires;
+
+/** The items a person may see. `null` means no camp yet: the camp sidebar, with only the items that need no action. */
+export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAMP_NAV): readonly NavItem[] => {
+  const portal = viewer?.portal ?? 'camp';
+  const visible = items.filter(item => {
+    const gate = gateOf(item, portal);
+
+    return (
+      (item.portals ?? DEFAULT_PORTALS).includes(portal) &&
+      (!item.instructorPortalOnly || viewer?.instructorPortal === true) &&
+      (gate === undefined || viewer?.actions.includes(gate) === true)
+    );
   });
+
+  // A child whose parent is not in view (Attendance, in the instructor sidebar) is shown flat, not indented under nothing.
+  const visibleHrefs = new Set(visible.map(item => item.href));
+
+  return visible.map(item => (item.under && !visibleHrefs.has(item.under) ? { ...item, under: undefined } : item));
+};
 
 /** The groups a person may see, with the items they may see. A group with nothing visible is dropped. */
 export const navGroupsFor = (
@@ -119,7 +185,6 @@ export const navGroupsFor = (
   groups: readonly NavGroup[] = CAMP_NAV_GROUPS,
 ): readonly NavGroup[] =>
   groups
-    .filter(group => !(viewer?.teaching === true && group.hiddenWhenTeaching === true))
     .map(group => ({ label: group.label, items: navFor(viewer, group.items) }))
     .filter(group => group.items.length > 0);
 
@@ -140,6 +205,7 @@ export const PARENT_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.parentSchedule, label: 'Schedule', icon: 'calendar-days' },
       { href: ROUTES.parentAttendance, label: 'Attendance', icon: 'clipboard-check' },
+      { href: ROUTES.parentContact, label: 'Contact details', icon: 'user' },
     ],
   },
 ];

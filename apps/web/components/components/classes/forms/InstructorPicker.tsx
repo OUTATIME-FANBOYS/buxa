@@ -37,7 +37,7 @@ export function InstructorPicker({
         className="field-label buxa:text-[length:var(--fs-b)] buxa:font-semibold buxa:text-[var(--text-2)]"
         htmlFor={inputId}
       >
-        Teachers
+        Instructors
       </label>
       {instructors.length === 0 ? (
         <p className="muted">No one has the teacher role yet. Add them under People, then come back.</p>

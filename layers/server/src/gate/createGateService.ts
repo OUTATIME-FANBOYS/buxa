@@ -24,7 +24,7 @@ import type { CodePurpose, GateCamp, GateRepository, GateScope } from './GateRep
 import type { CodeSender } from './codeSender';
 import type { DeskVerifyResult, GateService, GateStatus, GateVerifyResult } from './GateService';
 
-export interface GateServiceDeps {
+interface GateServiceDeps {
   gate: GateRepository;
   /** GATE_PEPPER. Null when it is not configured: every gate call then answers 503. */
   pepper: string | null;

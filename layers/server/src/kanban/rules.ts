@@ -18,8 +18,8 @@ export const DEFAULT_COLUMNS: ReadonlyArray<{ name: string; kind: ColumnKind }> 
 /** How many activity lines a board shows, newest first. */
 export const ACTIVITY_LIMIT = 200;
 
-/** A soft-deleted task or column can be restored for this many days. The purge (migration 0005) removes it after this. */
-export const RESTORE_WINDOW_DAYS = 30;
+/** A soft-deleted task or column can be restored for this many days. The purge removes it after this. */
+const RESTORE_WINDOW_DAYS = 30;
 export const EXPIRED_RESTORE = `This was deleted more than ${RESTORE_WINDOW_DAYS} days ago, so it can no longer be restored.`;
 
 /** True when a soft-deleted row is past the restore window. `deletedAt` is an ISO time. */

@@ -9,14 +9,14 @@ import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { ConfirmDialog } from '@/components/components';
 import { LEE, PERSON, formHelpers } from './personFormFixtures';
 const loadHouseholds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
-vi.mock('@buxa/server/composers/admin/people/loadHouseholdChoicesAction', () => ({
+vi.mock('@buxa/server/composers/people/loadHouseholdChoicesAction', () => ({
   loadHouseholdChoicesAction: loadHouseholds,
 }));
 
 const createPerson = vi.hoisted(() => vi.fn());
-vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({ createPersonAction: createPerson }));
+vi.mock('@buxa/server/composers/people/createPersonAction', () => ({ createPersonAction: createPerson }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => idle),
 }));
 
@@ -77,9 +77,9 @@ describe('PersonForm (edit): the Household section is pre-filled from the person
     expect(h.select('householdId')?.value).toBe('');
   });
 
-  it('keeps the New household name blank when the household is already chosen', () => {
+  it('hides the New household name when a household is already chosen', () => {
     renderEdit([{ id: LEE.id, name: LEE.name, members: [] }]);
-    expect(h.input('newHouseholdName')?.value).toBe('');
+    expect(h.input('newHouseholdName')).toBeNull();
   });
 });
 
@@ -109,6 +109,7 @@ describe('PersonForm (add): a camper must join a household with a parent or guar
     });
     act(() => requirePresent(h.role('camper'), 'camper').click());
     requirePresent(h.input('givenName'), 'givenName').value = 'Ada';
+    requirePresent(h.input('familyName'), 'familyName').value = 'Lovelace';
     requirePresent(h.input('phone'), 'phone').value = '555-0100';
     act(() => requirePresent(host.querySelector('form'), 'form').requestSubmit());
     await flush();

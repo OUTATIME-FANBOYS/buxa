@@ -33,7 +33,7 @@ vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services })
 vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => Promise.resolve({ user: { clockFormat: null } }),
 }));
-vi.mock('@buxa/server/composers/admin/people/camp', () => ({
+vi.mock('@buxa/server/composers/common/camp', () => ({
   currentActor: () =>
     settle(() =>
       session.role

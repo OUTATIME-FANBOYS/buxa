@@ -36,20 +36,23 @@ export interface HomeFacts {
 const isStaffLevel = (access: OrgAccess): boolean => orgAccessPriority(access) <= orgAccessPriority('staff');
 
 /**
- * The homes this person qualifies for, in HOME_ORDER. A home qualifies by its rule:
+ * The homes this person qualifies for, in HOME_ORDER. Each home qualifies by its own role, and holding one never removes another,
+ * so a person who is a parent and also teaches (or organizes, or takes part) can switch between portals (P3):
  * - camp: staff-level access (or above) in some camp (rule 2);
- * - teacher: the instructor person role and no staff-level access in any camp (rule 3);
- * - volunteer: the participant person role and no staff-level access, while the volunteer home is live (rule 4);
- * - family: a guardian link and no staff-level access in any camp (rule 1). A guardian with viewer access lands on family (P2).
+ * - teacher: the instructor person role in some camp (rule 3);
+ * - volunteer: the participant person role, while the volunteer home is live (rule 4);
+ * - family: a guardian link (rule 1).
+ * Which one a person lands on without a stored choice is the first of these in HOME_ORDER (see resolveHome), so a guardian with no
+ * other role still lands on family, and an organizer who is also a parent lands on camp.
  */
 export function qualifyingHomes(facts: HomeFacts, volunteerLive = VOLUNTEER_HOME_LIVE): Home[] {
   const staff = facts.camps.some(camp => isStaffLevel(camp.access));
   const hasRole = (role: PersonRole): boolean => facts.camps.some(camp => camp.personRoles.includes(role));
   const qualifies: Record<Home, boolean> = {
     camp: staff,
-    teacher: !staff && hasRole('instructor'),
-    volunteer: volunteerLive && !staff && hasRole('participant'),
-    family: facts.guardian && !staff,
+    teacher: hasRole('instructor'),
+    volunteer: volunteerLive && hasRole('participant'),
+    family: facts.guardian,
   };
 
   return HOME_ORDER.filter(home => qualifies[home]);

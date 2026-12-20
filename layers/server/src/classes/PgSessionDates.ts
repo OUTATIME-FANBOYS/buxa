@@ -10,7 +10,7 @@ import { toIso, type Db } from '../people/pgRows';
 import { SessionNotFoundError } from './errors';
 
 /*
- * The database side of the session date flag (migration 0059). Each function runs inside the caller's transaction. The rules are in
+ * The database side of the session date flag. Each function runs inside the caller's transaction. The rules are in
  * libs/domain (planSessionDates); this file only reads what the rules need and writes the result.
  */
 

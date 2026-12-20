@@ -11,10 +11,10 @@ import { ConfirmDialog } from '@/components/components';
 import { PERSON, formHelpers } from './personFormFixtures';
 
 const actions = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
-vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({
+vi.mock('@buxa/server/composers/people/createPersonAction', () => ({
   createPersonAction: actions.create,
 }));
-vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
   updatePersonAction: actions.update,
 }));
 
@@ -110,6 +110,7 @@ describe('PersonForm: phone and email checks', () => {
 
     it('refuses a submit with an empty phone, shows the message, and does not run the action', () => {
       type('givenName', 'Ada');
+      type('familyName', 'Lovelace');
       submit();
       expect(errors()).toContain(PHONE_NUMBER_MESSAGE);
       expect(actions.create).not.toHaveBeenCalled();
@@ -117,6 +118,7 @@ describe('PersonForm: phone and email checks', () => {
 
     it('lets a valid phone through to the action', async () => {
       type('givenName', 'Ada');
+      type('familyName', 'Lovelace');
       type('phone', '0400 000 000');
       submit();
       await flush();
@@ -159,6 +161,7 @@ describe('PersonForm: phone and email checks', () => {
     it('refuses a submit with an invalid email and focuses it, when the phone is fine', () => {
       renderAdd();
       type('givenName', 'Ada');
+      type('familyName', 'Lovelace');
       type('phone', '0400 000 000');
       type('email', 'name@example');
       submit();
@@ -172,6 +175,7 @@ describe('PersonForm: phone and email checks', () => {
     it('requires a phone too: a blank phone is refused with the message, and is not saved', async () => {
       renderEdit();
       type('givenName', 'Ada');
+      type('familyName', 'Lovelace');
       submit();
       await flush();
       expect(errors()).toContain(PHONE_NUMBER_MESSAGE);
@@ -181,6 +185,7 @@ describe('PersonForm: phone and email checks', () => {
     it('saves when the phone is given', async () => {
       renderEdit();
       type('givenName', 'Ada');
+      type('familyName', 'Lovelace');
       type('phone', '0400 000 000');
       submit();
       await flush();

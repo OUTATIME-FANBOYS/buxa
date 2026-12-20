@@ -32,6 +32,7 @@ import { type InviteService } from '../invites/InviteService';
 import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
+import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
 import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
@@ -150,7 +151,13 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
       options.clock ?? systemClock,
       {
         pepper: config.gatePepper ?? null,
-        sender: options.codeSender ?? createCodeSender({ environment: config.env, log }),
+        sender:
+          options.codeSender ??
+          createCodeSender({
+            environment: config.env,
+            log,
+            transport: selectInviteEmailSender(options.env ?? process.env),
+          }),
         limiter: rateLimiter,
       },
       { childData: config.assistantChildData, cursorKey: config.assistantCursorKey },
@@ -191,7 +198,7 @@ export function createServices(
       orgs,
       clock,
     }),
-    ...createClassServices(repositories),
+    ...createClassServices(repositories, clock),
     registration: createRegistrationService(
       repositories.registration,
       badges =>
@@ -238,20 +245,21 @@ export function createServices(
 }
 
 /** What check-in with a family's email needs besides the repositories. The pepper is null when GATE_PEPPER is not set. */
-export interface GateDeps {
+interface GateDeps {
   pepper: string | null;
   sender: CodeSender;
   limiter: RateLimiter;
 }
 
 /** For tests and tools that build services without a runtime: no pepper (the gate answers 503) and a sender that keeps messages. */
-export function defaultGateDeps(): GateDeps {
+function defaultGateDeps(): GateDeps {
   return { pepper: null, sender: createMemoryCodeSender(), limiter: createMemoryRateLimiter() };
 }
 
 /** Classes, sessions, enrolments and the bulk import. Both storages come from `repositories` (Postgres in production). */
 function createClassServices(
   repositories: Repositories,
+  clock: Clock,
 ): Pick<Services, 'classes' | 'imports' | 'seatHolds' | 'groups'> {
   const timezoneOf = async (scope: { userId: string; orgId: string }): Promise<string> =>
     (await repositories.orgs.get(scope.userId, scope.orgId)).timezone;
@@ -262,7 +270,7 @@ function createClassServices(
   return {
     seatHolds: createSeatHoldService({ repo: repositories.seatHolds, classes, timezoneOf, holdMinutesOf }),
     groups: createGroupService({ repo: repositories.groups }),
-    classes: createClassService({ repo: classes, timezoneOf }),
+    classes: createClassService({ repo: classes, timezoneOf, clock }),
     imports: createImportService({ classes, imports: repositories.imports, timezoneOf }),
   };
 }
