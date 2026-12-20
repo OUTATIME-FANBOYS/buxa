@@ -400,3 +400,29 @@ describe('class series: a teacher on the series changes its name only', () => {
     expect(refused.ok === false && refused.failure.reason).toBe('teacher_field_refused');
   });
 });
+
+describe('class series: ages against the session', () => {
+  it('refuses a series whose ages reach outside the session ages, on create and on edit', async () => {
+    const { service } = setup();
+    const created = await service.createSession(as('admin'), { ...JULY_SESSION, ageMin: 4, ageMax: 8 });
+    if (!created.ok) {
+      throw new Error(created.failure.message);
+    }
+    const sessionId = created.value.id;
+
+    const refused = await service.addSeries(as('admin'), sessionId, series({ ageRange: { minAge: 3, maxAge: 9 } }));
+    expect(refused.ok).toBe(false);
+    expect(!refused.ok && refused.failure.message).toContain('session ages (4 to 8)');
+
+    const made = await service.addSeries(as('admin'), sessionId, series({ ageRange: { minAge: 5, maxAge: 8 } }));
+    if (!made.ok) {
+      throw new Error(made.failure.message);
+    }
+    const edited = await service.updateSeries(
+      as('admin'),
+      made.value.id,
+      series({ ageRange: { minAge: 4, maxAge: 9 } }),
+    );
+    expect(edited.ok).toBe(false);
+  });
+});

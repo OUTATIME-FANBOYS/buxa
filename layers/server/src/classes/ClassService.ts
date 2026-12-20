@@ -42,7 +42,7 @@ import {
 } from './errors';
 import { createEnrolmentMethods } from './EnrolmentService';
 import { attempt, ok, type Outcome } from './outcome';
-import { ageOn, cancelReasonOf } from '@buxa/domain';
+import { ageOn, cancelReasonOf, classAgesOutsideSession } from '@buxa/domain';
 import { systemClock, type Clock } from '../shared/clock';
 import { campToday } from '../shared/campDay';
 
@@ -195,6 +195,17 @@ async function requireWithinSession(
   const days = { startsOn: session.startsOn, endsOn: session.endsOn };
   if (!classWithinSession(times, days, timeZone)) {
     throw new ClassOutsideSessionError(days.startsOn, days.endsOn);
+  }
+}
+
+/** Refuses a class whose ages reach outside its session's ages (see classAgesOutsideSession). */
+function assertClassAgesFitSession(
+  ageRange: { minAge: number; maxAge: number },
+  session: { ageMin: number | null; ageMax: number | null },
+): void {
+  const message = classAgesOutsideSession(ageRange, session);
+  if (message !== null) {
+    throw new RecurrenceRefusedError('recurrence_invalid', message);
   }
 }
 
@@ -409,6 +420,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
         if (!session) {
           throw new SessionNotFoundError();
         }
+        assertClassAgesFitSession(input.ageRange, session);
         // The days come from planSeries: each chosen weekday between Starts and Ends, at Starts' and Ends' clock times.
         const plan = planSeries(
           { weekdays: input.weekdays, startsLocal: input.startsAt, endsLocal: input.endsAt },
@@ -534,6 +546,12 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
           const locked = seriesFieldsOutsideDetails(detailsOfSeries(existing), detailsOfInput(input));
           if (locked.length > 0) {
             throw new TeacherFieldRefusedError(locked);
+          }
+        }
+        if (!detailsOnly) {
+          const session = await repo.getSession(actor.userId, actor.orgId, existing.sessionId);
+          if (session) {
+            assertClassAgesFitSession(input.ageRange, session);
           }
         }
         // The schedule is null when the weekdays and times are as saved (a teacher's edit never changes them).
