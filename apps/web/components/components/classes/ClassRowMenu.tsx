@@ -5,7 +5,7 @@ import type { Series } from '@buxa/contracts';
 import { placementPath, sessionPath } from '@/config/routes';
 import { Icon } from '@/components/atoms';
 import { Menu, ServerActionButton } from '@/components/components/shared';
-import { EditSeriesButton, type InstructorChoice } from './forms';
+import { EditSeriesButton, type InstructorChoice, type SessionDates } from './forms';
 
 /**
  * A class row's ⋯ menu: View days, Enrolments and Assign people as links, then Edit and Delete. Edit and Delete open their dialogs
@@ -16,6 +16,7 @@ export function ClassRowMenu({
   series,
   sessionId,
   sessionName,
+  sessionDates,
   instructors,
   canManage,
   canEdit,
@@ -23,6 +24,7 @@ export function ClassRowMenu({
   series: Series;
   sessionId: string;
   sessionName: string;
+  sessionDates?: SessionDates;
   instructors: readonly InstructorChoice[];
   canManage: boolean;
   canEdit: boolean;
@@ -58,6 +60,7 @@ export function ClassRowMenu({
         <EditSeriesButton
           series={series}
           sessionName={sessionName}
+          sessionDates={sessionDates}
           instructors={instructors}
           detailsOnly={!canManage}
           initialOpen

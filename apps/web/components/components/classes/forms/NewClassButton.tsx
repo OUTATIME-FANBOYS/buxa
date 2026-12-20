@@ -1,7 +1,7 @@
 'use client';
 
 import { DialogActionButton } from '@/components/components';
-import { ClassForm, type InstructorChoice } from './ClassForm';
+import { ClassForm, type InstructorChoice, type SessionDates } from './ClassForm';
 
 const FORM_ID = 'new-class-form';
 
@@ -12,10 +12,12 @@ const FORM_ID = 'new-class-form';
 export function NewClassButton({
   sessionId,
   sessionName,
+  sessionDates,
   instructors,
 }: {
   sessionId: string;
   sessionName: string;
+  sessionDates?: SessionDates;
   instructors: readonly InstructorChoice[];
 }) {
   return (
@@ -32,6 +34,7 @@ export function NewClassButton({
         <ClassForm
           sessionId={sessionId}
           sessionName={sessionName}
+          sessionDates={sessionDates}
           instructors={instructors}
           variant="dialog"
           formId={FORM_ID}

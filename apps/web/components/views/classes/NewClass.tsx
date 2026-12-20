@@ -44,6 +44,7 @@ export async function NewClass({ sessionId }: { sessionId: string }) {
       <ClassForm
         sessionId={session.id}
         sessionName={session.name}
+        sessionDates={{ startsOn: session.startsOn, endsOn: session.endsOn }}
         instructors={instructors.ok ? instructors.value.map(i => ({ id: i.id, name: i.name })) : []}
       />
     </div>

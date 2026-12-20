@@ -5,7 +5,7 @@ import { seriesDaysLabel } from '@buxa/shared';
 import { Pill, Ring } from '@/components/elements';
 import { Icon } from '@/components/atoms';
 import { seatFor, seatsLeft } from '@buxa/domain';
-import type { InstructorChoice } from './forms';
+import type { InstructorChoice, SessionDates } from './forms';
 import { ClassRowMenu } from './ClassRowMenu';
 import { sessionAges } from './sessionMetrics';
 
@@ -34,6 +34,7 @@ export function placesLabel(series: Pick<Series, 'capacity' | 'seatsTaken' | 'wa
 export function ClassesTable({
   sessionId,
   sessionName,
+  sessionDates,
   series,
   selectedId,
   daysId,
@@ -43,6 +44,7 @@ export function ClassesTable({
 }: {
   sessionId: string;
   sessionName: string;
+  sessionDates?: SessionDates;
   series: readonly Series[];
   /** The anchor day of the series whose enrolments are open, if any: its row is selected too. */
   selectedId: string | null;
@@ -143,6 +145,7 @@ export function ClassesTable({
                       series={s}
                       sessionId={sessionId}
                       sessionName={sessionName}
+                      sessionDates={sessionDates}
                       instructors={instructors}
                       canManage={canManage}
                       canEdit={canEdit}

@@ -2,7 +2,7 @@
 
 import { DialogActionButton } from '@/components/components';
 import type { Series } from '@buxa/contracts';
-import { ClassForm, type InstructorChoice } from './ClassForm';
+import { ClassForm, type InstructorChoice, type SessionDates } from './ClassForm';
 
 /**
  * Opens a series' edit in a dialog. It is the New class form, prefilled from the series (ClassForm with `series`): the same fields,
@@ -11,6 +11,7 @@ import { ClassForm, type InstructorChoice } from './ClassForm';
 export function EditSeriesButton({
   series,
   sessionName,
+  sessionDates,
   instructors,
   detailsOnly = false,
   initialOpen,
@@ -19,6 +20,7 @@ export function EditSeriesButton({
 }: {
   series: Series;
   sessionName: string;
+  sessionDates?: SessionDates;
   instructors: readonly InstructorChoice[];
   detailsOnly?: boolean;
   /** Opens the dialog on first render, for a caller that opens it from a menu. */
@@ -53,6 +55,7 @@ export function EditSeriesButton({
         <ClassForm
           sessionId={series.sessionId}
           sessionName={sessionName}
+          sessionDates={sessionDates}
           instructors={instructors}
           variant="dialog"
           formId={formId}
