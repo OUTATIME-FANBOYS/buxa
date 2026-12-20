@@ -7,8 +7,8 @@ The database and sign-in are Supabase. Staging uses **mock data only**.
 
 - Pages and API routes run on Vercel Functions; the browser gets a strict Content-Security-Policy (a fresh nonce per request, set by `apps/web/proxy.ts`),
   no framing, HSTS and the other headers in `apps/web/config/security.ts`.
-- `apps/web/vercel.json` sets the build command: `scripts/vercel-build.ts`. It applies database migrations first on a **production** build, then runs `next build`.
-  A failed migration fails the build, so the previous deployment keeps serving. **Preview** builds never touch the schema.
+- `apps/web/vercel.json` sets the build command: `scripts/vercel-build.ts`. It applies database migrations first on a **production** build and on a preview build of the staging branch (`develop`), then runs `next build`.
+  A failed migration fails the build, so the previous deployment keeps serving. Pull-request previews never touch the schema.
 
 Check the production build on your machine first:
 
@@ -95,7 +95,7 @@ The code path is covered by `layers/server/src/users/__tests__/runtimeLogin.pg.t
 ### Deploy job and secrets
 
 - The migration login lives in **one secret**, used only by the job that applies migrations. Today that job is the Vercel production build (`scripts/vercel-build.ts`), so until it moves, the value is also in Vercel's Production variables. The target is a GitHub environment secret (for example `MIGRATION_DATABASE_URL` in a protected `production` environment) read only by a `npm run db:migrate` step in the deploy workflow, with the Vercel production build no longer applying migrations. That change touches `scripts/vercel-build.ts`, `apps/web/vercel.json` and `.github/workflows/ci.yml`, and it is not made yet.
-- Do not copy the migration URL into the web environment, a `.env` file under `apps/web`, a log, a chat or a repository. Preview builds never have it.
+- Do not copy the migration URL into the web environment, a `.env` file under `apps/web`, a log, a chat or a repository. Pull-request previews never have it; only the `develop` branch's Preview environment does.
 - The migration secret must not be in any environment the web app runs in. If you change how migrations run, check that `vercel env ls` (or the Vercel dashboard) no longer lists it for Production.
 
 - Use Supabase's **Session pooler** connection string (Project Settings → Database → Connection string). Vercel connects over IPv4, and the direct
@@ -117,7 +117,7 @@ The rules are: **the database accepts connections only from the deploy job and f
 
 1. Push or merge to `develop` (staging) or `main`. CI runs first (`.github/workflows/ci.yml`). After **Verify build** passes on a push, the **Deploy to Vercel** job calls the Vercel deploy hook for that branch. The hooks are the repository secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`; a missing secret fails the job. Pull requests do not call the hook.
 2. Vercel builds `apps/web` (the Root Directory) with `scripts/vercel-build.ts`. The repository sets no ignored build step (`apps/web/vercel.json` has no `ignoreCommand`). Any rule that skips builds would have to be set in the Vercel project, and none is set in the repository.
-3. A **production** build applies pending migrations first (each migration is one transaction, so nothing is half-applied), then builds the app. Preview and other builds never touch the schema.
+3. A **production** build applies pending migrations first (each migration is one transaction, so nothing is half-applied), then builds the app. So does a preview build of `develop`, when its environment has `MIGRATION_DATABASE_URL` (set it in Vercel for **Preview, branch `develop` only**; without it the build warns and migrates nothing). Pull-request previews and other builds never touch the schema. Staging and production are separate Supabase instances, so the `develop` credential must be the **staging** database's migration login, never production's: a `develop` build then migrates staging only, and production migrates when `main` builds.
 4. Pull requests get a **preview** deployment at their own address, against the same database but never migrating it: a PR that adds a migration will not see its new tables in the preview until it is merged. Test those locally.
 5. After a deploy, check `<address>/ready` (expect `{"status":"ready"}`), then sign in.
 
