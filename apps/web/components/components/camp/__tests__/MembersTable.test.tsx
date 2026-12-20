@@ -5,7 +5,7 @@ import { MembersTable } from '@/components/components/camp';
 import { ROLE_TONE } from '@buxa/shared';
 
 const members = [
-  { id: 'm-1', name: 'Rosa Delgado', email: 'rosa@example.com', role: 'owner', personRoles: [] },
+  { id: 'm-1', name: 'Rosa Delgado', email: 'rosa@example.com', role: 'owner', personRoles: [], personId: null },
 ] as unknown as Member[];
 
 describe('MembersTable', () => {
@@ -26,6 +26,7 @@ describe('MembersTable', () => {
       role,
       instructor: false,
       personRoles: [],
+      personId: null,
       expiresAt: null,
     }));
     const html = renderToStaticMarkup(<MembersTable members={rows} showEmail={false} />);
@@ -51,8 +52,17 @@ describe('MembersTable', () => {
         role: 'viewer',
         instructor: true,
         personRoles: ['instructor'],
+        personId: null,
       },
-      { id: 'm-s', name: 'Sam Lee', email: 'sam@example.com', role: 'staff', instructor: false, personRoles: [] },
+      {
+        id: 'm-s',
+        name: 'Sam Lee',
+        email: 'sam@example.com',
+        role: 'staff',
+        instructor: false,
+        personRoles: [],
+        personId: null,
+      },
     ] as unknown as Member[];
     const none = renderToStaticMarkup(<MembersTable members={rows} showEmail={false} />);
     expect(none).not.toContain('Check-in and check-out');
@@ -80,6 +90,7 @@ describe('MembersTable', () => {
         role: 'viewer',
         instructor: true,
         personRoles: ['instructor'],
+        personId: null,
         expiresAt: null,
       },
     ] as unknown as Member[];
@@ -100,7 +111,15 @@ describe('MembersTable', () => {
     const daysFromNow = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
     const row = (expiresAt: string | null) =>
       [
-        { id: 'm-x', name: 'Ines Park', email: 'ines@example.com', role: 'staff', personRoles: [], expiresAt },
+        {
+          id: 'm-x',
+          name: 'Ines Park',
+          email: 'ines@example.com',
+          role: 'staff',
+          personRoles: [],
+          personId: null,
+          expiresAt,
+        },
       ] as unknown as Member[];
 
     it('shows plain text, not a tag, with an Ended date for access that has ended', () => {
@@ -122,6 +141,30 @@ describe('MembersTable', () => {
     it('shows Always on when there is no end date', () => {
       const html = renderToStaticMarkup(<MembersTable members={row(null)} showEmail={false} />);
       expect(html).toContain('<td>Always on</td>');
+    });
+  });
+
+  describe('role and access mismatch', () => {
+    const member = (role: string, personRoles: string[]) =>
+      [
+        { id: 'm-y', name: 'Ana Ruiz', email: 'ana@example.com', role, personRoles, personId: null, expiresAt: null },
+      ] as unknown as Member[];
+
+    it('flags an Admin who only has Viewer access, naming the access the role calls for', () => {
+      const html = renderToStaticMarkup(<MembersTable members={member('viewer', ['admin_staff'])} showEmail={false} />);
+      expect(html).toContain('Role calls for Admin');
+    });
+
+    it('shows no flag when the access already meets the role, or exceeds it', () => {
+      for (const [role, roles] of [
+        ['admin', ['admin_staff']],
+        ['owner', ['admin_staff']],
+        ['viewer', ['instructor', 'guardian']],
+        ['viewer', []],
+      ] as const) {
+        const html = renderToStaticMarkup(<MembersTable members={member(role, [...roles])} showEmail={false} />);
+        expect(html).not.toContain('Role calls for');
+      }
     });
   });
 });

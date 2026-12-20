@@ -10,6 +10,7 @@ import { ArchivedBanner, Shell } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 import { HeaderTools } from '@/components/components/camp';
 import type { NotificationItem } from '@buxa/shared';
+import type { HomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import type { CampFrameElement } from './types';
 
 interface Props {
@@ -22,6 +23,8 @@ interface Props {
   notifications?: { items: readonly NotificationItem[]; unread: number };
   /** The sidebar for this person: their portal and the navigation actions they hold. `null` with no camp. */
   navViewer?: NavViewer | null;
+  /** The portals this person can switch between, for the account menu. `null` when they have only one. */
+  homeSwitch?: HomeSwitch | null;
   children: ReactNode;
 }
 
@@ -36,6 +39,7 @@ export function CampFrame({
   archivedCamps = [],
   notifications = { items: [], unread: 0 },
   navViewer = null,
+  homeSwitch = null,
   children,
 }: Props): CampFrameElement {
   return (
@@ -46,7 +50,7 @@ export function CampFrame({
       topBarEnd={
         <>
           <HeaderTools items={notifications.items} unread={notifications.unread} />
-          <AccountMenu user={user} hasCamp={current !== null} />
+          <AccountMenu user={user} hasCamp={current !== null} homeSwitch={homeSwitch} />
         </>
       }
     >

@@ -57,8 +57,8 @@ describe('createPersonAction', () => {
 
   it.each([
     ['Camper and Instructor', ['camper', 'instructor']],
-    ['Admin staff and Instructor', ['admin_staff', 'instructor']],
-    ['Parent or guardian and Admin staff', ['guardian', 'admin_staff']],
+    ['Admin and Instructor', ['admin_staff', 'instructor']],
+    ['Parent or guardian and Organizer', ['guardian', 'organizer']],
     ['Parent or guardian, Instructor and Organizer', ['guardian', 'instructor', 'organizer']],
     ['Instructor and Organizer (two staff roles)', ['instructor', 'organizer']],
   ])(

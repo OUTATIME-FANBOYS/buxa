@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ORG_ACCESS,
   ORG_ACCESS_KEYS,
+  accessBelowRoles,
+  impliedAccess,
   PERSON_ROLES,
   PERSON_ROLE_KEYS,
   authorize,
@@ -57,7 +59,7 @@ describe('person roles (docs/ROLES.md)', () => {
 
   it('gives the labels the screens show, and the camp role labels come from the same table', () => {
     expect(personRoleLabel('guardian')).toBe('Parent or guardian');
-    expect(personRoleLabel('admin_staff')).toBe('Admin staff');
+    expect(personRoleLabel('admin_staff')).toBe('Admin');
     expect([...CAMP_ROLES]).toEqual([...PERSON_ROLE_KEYS]);
     for (const role of PERSON_ROLE_KEYS) {
       expect(CAMP_ROLE_LABELS[role]).toBe(personRoleLabel(role));
@@ -80,7 +82,7 @@ describe('person roles (docs/ROLES.md)', () => {
     expect(primaryPersonRole(['participant', 'instructor'])).toBe('instructor');
   });
 
-  it('shows an admin staff and an instructor as Admin staff', () => {
+  it('shows an admin and an instructor as Admin', () => {
     expect(primaryPersonRole(['instructor', 'admin_staff'])).toBe('admin_staff');
   });
 
@@ -144,5 +146,36 @@ describe('the instructor view: an instructor with viewer access', () => {
     expect(choices).toEqual(['instructor']);
     const inviteChoices = ORG_ACCESS.map(role => role.key);
     expect(inviteChoices).not.toContain('teacher');
+  });
+});
+
+describe('impliedAccess: the access that roles call for', () => {
+  it.each([
+    [['organizer'], 'owner'],
+    [['admin_staff'], 'admin'],
+    [['instructor'], 'viewer'],
+    [['participant'], 'viewer'],
+    [['guardian'], 'viewer'],
+    [['camper'], 'viewer'],
+    [[], 'viewer'],
+    [['guardian', 'admin_staff'], 'admin'],
+    [['guardian', 'instructor'], 'viewer'],
+  ] as const)('%j calls for %s', (roles, access) => {
+    expect(impliedAccess([...roles])).toBe(access);
+  });
+});
+
+describe('accessBelowRoles: held access that is weaker than the roles call for', () => {
+  it('is true for an Admin with Viewer or Staff access, and an Organizer below owner', () => {
+    expect(accessBelowRoles('viewer', ['admin_staff'])).toBe(true);
+    expect(accessBelowRoles('staff', ['admin_staff'])).toBe(true);
+    expect(accessBelowRoles('admin', ['organizer'])).toBe(true);
+  });
+
+  it('is false when the access matches or is stronger, and for roles that call only for Viewer', () => {
+    expect(accessBelowRoles('admin', ['admin_staff'])).toBe(false);
+    expect(accessBelowRoles('owner', ['admin_staff'])).toBe(false);
+    expect(accessBelowRoles('viewer', ['instructor'])).toBe(false);
+    expect(accessBelowRoles('viewer', [])).toBe(false);
   });
 });

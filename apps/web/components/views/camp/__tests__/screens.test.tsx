@@ -35,6 +35,7 @@ const orgs = vi.hoisted(() => ({
           role: 'owner',
           instructor: false,
           personRoles: [] as string[],
+          personId: null,
         },
         {
           id: 'u2',
@@ -43,6 +44,7 @@ const orgs = vi.hoisted(() => ({
           role: 'viewer',
           instructor: false,
           personRoles: [] as string[],
+          personId: null,
         },
       ],
     })),
@@ -89,8 +91,24 @@ beforeEach(() => {
 const withTeacher = () =>
   settle(() => ({
     members: [
-      { id: 'u1', name: 'Maya Chen', email: 'maya@example.com', role: 'owner', instructor: false, personRoles: [] },
-      { id: 'u2', name: 'Sam Lee', email: 'sam@example.com', role: 'viewer', instructor: false, personRoles: [] },
+      {
+        id: 'u1',
+        name: 'Maya Chen',
+        email: 'maya@example.com',
+        role: 'owner',
+        instructor: false,
+        personRoles: [],
+        personId: null,
+      },
+      {
+        id: 'u2',
+        name: 'Sam Lee',
+        email: 'sam@example.com',
+        role: 'viewer',
+        instructor: false,
+        personRoles: [],
+        personId: null,
+      },
       {
         id: 'u3',
         name: 'Ana Ruiz',
@@ -98,6 +116,7 @@ const withTeacher = () =>
         role: 'viewer',
         instructor: true,
         personRoles: ['instructor'],
+        personId: null,
       },
     ],
   }));

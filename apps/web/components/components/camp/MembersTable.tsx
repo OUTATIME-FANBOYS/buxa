@@ -1,5 +1,13 @@
 import type { Member } from '@buxa/contracts';
-import { HOME_NAME, MEMBER_OPTIONS, portalsOf, type MemberOption, type PersonRole } from '@buxa/domain';
+import {
+  HOME_NAME,
+  MEMBER_OPTIONS,
+  accessBelowRoles,
+  impliedAccess,
+  portalsOf,
+  type MemberOption,
+  type PersonRole,
+} from '@buxa/domain';
 import { Avatar } from '@/components/elements';
 import { Pill } from '@/components/elements';
 import { ROLE_LABEL, ROLE_TONE, expiryDay, expiryState, fmt } from '@buxa/shared';
@@ -81,6 +89,16 @@ export function MembersTable({
                   <Pill tone={ROLE_TONE[m.role]} dot={false}>
                     {ROLE_LABEL[m.role]}
                   </Pill>
+                )}
+                {accessBelowRoles(m.role, m.personRoles as PersonRole[]) && (
+                  <span
+                    className="buxa:block buxa:mt-[var(--s1)]"
+                    title="Their role at camp calls for more access than they have. Change it in the Access menu."
+                  >
+                    <Pill tone="warn" dot={false}>
+                      Role calls for {ROLE_LABEL[impliedAccess(m.personRoles as PersonRole[])]}
+                    </Pill>
+                  </span>
                 )}
               </td>
               <td>
