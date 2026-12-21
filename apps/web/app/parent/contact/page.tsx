@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Button, TextField } from '@/components/atoms';
 import { PageHeader } from '@/components/components';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
@@ -52,17 +53,27 @@ export default async function Page({
           ) : null}
           <form action={updateContactAction} className="parent-form">
             <input type="hidden" name="camp" value={selected.orgId} />
-            <label className="parent-field">
-              <span>Phone</span>
-              <input name="phone" type="tel" required minLength={3} maxLength={32} autoComplete="tel" />
-            </label>
-            <label className="parent-field">
-              <span>Email (optional)</span>
-              <input name="email" type="email" maxLength={254} autoComplete="email" />
-            </label>
-            <button type="submit" className="parent-button">
+            <TextField
+              label="Phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              minLength={3}
+              maxLength={32}
+              isRequired
+            />
+            <TextField
+              label="Email (optional)"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              maxLength={254}
+            />
+            <Button variant="primary" type="submit">
               Save
-            </button>
+            </Button>
           </form>
         </section>
       )}

@@ -97,13 +97,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
                   </table>
                 </div>
               )}
-              <p className="muted parent-note">
-                Late and absent are not shown yet: the camp does not record them for check-ins.
-              </p>
             </section>
           );
         })
       )}
+      {records.length > 0 ? (
+        <p className="muted parent-note">
+          Late and absent are not shown yet: the camp does not record them for check-ins.
+        </p>
+      ) : null}
     </div>
   );
 }
