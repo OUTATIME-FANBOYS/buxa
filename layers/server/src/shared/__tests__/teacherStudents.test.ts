@@ -102,6 +102,17 @@ describe('teacher: the Students list is limited to its own classes', () => {
     }
   });
 
+  it('lists a camper once even when the class has several meetings, each returning the whole series enrolments', async () => {
+    const { camp, teacher, kim, lia, service } = await build();
+    const store = camp.repos.classes as InMemoryClassRepository;
+    const listOnce = store.listEnrolments.bind(store);
+    // The database returns the series' enrolments for every meeting asked about; the teacher's scope asks about each meeting.
+    store.listEnrolments = async (...args) => [...(await listOnce(...args)), ...(await listOnce(...args))];
+    const rows = await service.listMyStudents(teacher);
+
+    expect(rows.map(r => r.camperId).sort()).toEqual([kim.id, lia.id].sort());
+  });
+
   it('never returns a camper of another class, a camper in no class, or a waitlisted place', async () => {
     const { teacher, mo, ned, service } = await build();
     const ids = (await service.listMyStudents(teacher)).map(r => r.camperId);
