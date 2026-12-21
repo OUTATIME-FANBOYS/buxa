@@ -155,15 +155,24 @@ describe('MembersTable', () => {
       expect(html).toContain('Role calls for Admin');
     });
 
-    it('shows no flag when the access already meets the role, or exceeds it', () => {
+    it('flags Admin access that the roles no longer call for, naming the access they do call for', () => {
+      const html = renderToStaticMarkup(
+        <MembersTable members={member('admin', ['instructor', 'guardian'])} showEmail={false} />,
+      );
+      expect(html).toContain('Roles call for Viewer');
+    });
+
+    it('shows no flag when the access already meets the role, for Staff access, or with no roles', () => {
       for (const [role, roles] of [
         ['admin', ['admin_staff']],
-        ['owner', ['admin_staff']],
+        ['owner', ['organizer']],
+        ['staff', ['instructor']],
+        ['admin', []],
         ['viewer', ['instructor', 'guardian']],
         ['viewer', []],
       ] as const) {
         const html = renderToStaticMarkup(<MembersTable members={member(role, [...roles])} showEmail={false} />);
-        expect(html).not.toContain('Role calls for');
+        expect(html).not.toMatch(/Roles? calls? for/);
       }
     });
   });
