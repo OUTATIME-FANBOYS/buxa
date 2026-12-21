@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ORG_ACCESS,
   ORG_ACCESS_KEYS,
+  accessAboveRoles,
   accessBelowRoles,
   impliedAccess,
   PERSON_ROLES,
@@ -177,5 +178,22 @@ describe('accessBelowRoles: held access that is weaker than the roles call for',
     expect(accessBelowRoles('owner', ['admin_staff'])).toBe(false);
     expect(accessBelowRoles('viewer', ['instructor'])).toBe(false);
     expect(accessBelowRoles('viewer', [])).toBe(false);
+  });
+});
+
+describe('accessAboveRoles: held Organizer or Admin access that no role calls for', () => {
+  it('is true for an Admin who is now only an Instructor or Parent, and an Organizer who is only an Admin', () => {
+    expect(accessAboveRoles('admin', ['instructor'])).toBe(true);
+    expect(accessAboveRoles('admin', ['guardian', 'instructor'])).toBe(true);
+    expect(accessAboveRoles('owner', ['admin_staff'])).toBe(true);
+    expect(accessAboveRoles('owner', ['instructor'])).toBe(true);
+  });
+
+  it('is false when the roles call for it, for Staff and Viewer access, and for a person with no roles', () => {
+    expect(accessAboveRoles('admin', ['admin_staff'])).toBe(false);
+    expect(accessAboveRoles('owner', ['organizer'])).toBe(false);
+    expect(accessAboveRoles('staff', ['instructor'])).toBe(false);
+    expect(accessAboveRoles('viewer', ['instructor'])).toBe(false);
+    expect(accessAboveRoles('admin', [])).toBe(false);
   });
 });

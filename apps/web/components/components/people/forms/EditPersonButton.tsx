@@ -86,11 +86,21 @@ export function EditPersonButton({
         return;
       }
       const to = ROLE_LABEL[offer.to];
-      const agreed = await confirm({
-        title: `Set ${firstNameOf(offer.name)}'s access to ${to} as well?`,
-        body: `Their roles call for ${to} access, and they have ${ROLE_LABEL[offer.from]}. Roles alone never change access.`,
-        confirmLabel: `Set access to ${to}`,
-      });
+      const from = ROLE_LABEL[offer.from];
+      const lowering = offer.direction === 'lower';
+      const agreed = await confirm(
+        lowering
+          ? {
+              title: `Lower ${firstNameOf(offer.name)}'s access to ${to}?`,
+              body: `Their roles no longer call for ${from} access, but they still have it until you change it. Lowering it removes what ${from} can do.`,
+              confirmLabel: `Lower access to ${to}`,
+            }
+          : {
+              title: `Set ${firstNameOf(offer.name)}'s access to ${to} as well?`,
+              body: `Their roles call for ${to} access, and they have ${from}. Roles alone never change access.`,
+              confirmLabel: `Set access to ${to}`,
+            },
+      );
       if (!agreed) {
         return;
       }
@@ -99,7 +109,7 @@ export function EditPersonButton({
       form.set('role', offer.to);
       const result = await changeMemberRoleAction(idle, form);
       if (result.status === 'success') {
-        toast(`Access set to ${to}.`);
+        toast(lowering ? `Access lowered to ${to}.` : `Access set to ${to}.`);
       } else if (result.status === 'error') {
         toast(result.message, { tone: 'error' });
       }
