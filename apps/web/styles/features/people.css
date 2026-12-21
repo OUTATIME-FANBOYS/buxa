@@ -82,6 +82,8 @@
 }
 .people-member-main {
   display: grid;
+  /* A pill under the name is as wide as its words, not as wide as the name column. */
+  justify-items: start;
   gap: 2px;
   min-width: 0;
 }
