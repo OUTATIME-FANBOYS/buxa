@@ -14,7 +14,7 @@ export interface HouseholdTarget {
  * then a guardian who may. Pick-up is only offered with a guardian.
  */
 export const RESPONSIBILITY_OPTIONS: readonly { value: GuardianResponsibility; label: string }[] = [
-  { value: 'not_guardian', label: 'Parent' },
+  { value: 'not_guardian', label: 'Parent, not a guardian' },
   { value: 'guardian', label: 'Guardian, no pick-up' },
   { value: 'guardian_pickup', label: 'Guardian, can collect the child' },
 ];
@@ -106,7 +106,7 @@ export function PersonHouseholdFields({
             }
           }}
           error={err('responsibility')}
-          hint="Pick-up is never on by default. Choose it on purpose."
+          hint="Only a guardian gets the Family portal and sees the child. Pick-up is never on by default. Choose it on purpose."
           options={RESPONSIBILITY_OPTIONS.map(option => ({ ...option }))}
         />
       )}

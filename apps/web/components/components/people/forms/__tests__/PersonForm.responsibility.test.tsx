@@ -140,6 +140,6 @@ describe('PersonForm (add): the Household section', () => {
     const labels = Array.from(requirePresent(h.select('responsibility'), 'responsibility').options).map(
       o => o.textContent,
     );
-    expect(labels).toEqual(['Parent', 'Guardian, no pick-up', 'Guardian, can collect the child']);
+    expect(labels).toEqual(['Parent, not a guardian', 'Guardian, no pick-up', 'Guardian, can collect the child']);
   });
 });
