@@ -31,7 +31,7 @@ describe('HouseholdMemberRow', () => {
     const render = (over: Partial<HouseholdMember>) =>
       renderToStaticMarkup(<HouseholdMemberRow member={{ ...member, ...over }} householdId="h-1" canUpdate={false} />);
     expect(render({ isGuardian: true, canPickup: false })).toContain('Guardian, no pick-up');
-    expect(render({ isGuardian: false, canPickup: false })).toContain('Parent, not a guardian');
+    expect(render({ isGuardian: false, canPickup: false })).toContain('Parent');
   });
   it('tags a camper as Child, whatever their relationship text says', () => {
     const html = renderToStaticMarkup(
@@ -43,6 +43,6 @@ describe('HouseholdMemberRow', () => {
     );
     expect(html).toContain('Child');
     expect(html).toContain('Son');
-    expect(html).not.toContain('not a guardian');
+    expect(html).not.toContain('Parent');
   });
 });

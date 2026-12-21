@@ -14,7 +14,7 @@ export interface HouseholdTarget {
  * then a guardian who may. Pick-up is only offered with a guardian.
  */
 export const RESPONSIBILITY_OPTIONS: readonly { value: GuardianResponsibility; label: string }[] = [
-  { value: 'not_guardian', label: 'Parent, not a guardian' },
+  { value: 'not_guardian', label: 'Parent' },
   { value: 'guardian', label: 'Guardian, no pick-up' },
   { value: 'guardian_pickup', label: 'Guardian, can collect the child' },
 ];

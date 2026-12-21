@@ -73,7 +73,7 @@ describe('householdRoleLabel', () => {
     expect(householdRoleLabel({ roles: ['guardian'], isGuardian: true, canPickup: true })).toBe(
       'Guardian, can collect the child',
     );
-    expect(householdRoleLabel({ ...base, roles: ['guardian'], isGuardian: false })).toBe('Parent, not a guardian');
+    expect(householdRoleLabel({ ...base, roles: ['guardian'], isGuardian: false })).toBe('Parent');
     expect(householdRoleLabel({ roles: ['guardian'], isGuardian: null, canPickup: null })).not.toBe('');
   });
 });
