@@ -185,7 +185,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent-ink);
+  color: var(--text);
   font-weight: 600;
   font-size: var(--fs-h);
 }
@@ -256,6 +256,12 @@
   text-decoration: none;
   white-space: nowrap;
 }
+/* "Show past sessions" is a switch, not a child: it sits apart, quieter, at the end of the row. */
+.parent-filter-toggle {
+  margin-left: auto;
+  border-color: transparent;
+  color: var(--text-2);
+}
 .parent-filter[aria-current='page'] {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -285,7 +291,7 @@
 }
 .parent-kicker {
   margin: 0;
-  color: var(--accent-ink);
+  color: var(--accent);
   font-size: var(--fs-s);
   font-weight: 600;
 }
@@ -297,9 +303,35 @@
 .parent-row-title {
   font-weight: 600;
 }
-.parent-day {
-  min-width: 7.5rem;
+.parent-schedule-day {
   font-weight: 600;
+}
+/* The schedule's rows: day, class and child, time and place, in columns that line up from row to row. One column on a phone. */
+.parent-schedule-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.parent-schedule-rows li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.parent-schedule-rows li:first-child {
+  border-top: 0;
+}
+@media (max-width: 640px) {
+  .parent-schedule-rows li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s1) var(--s3);
+  }
+  .parent-schedule-rows li > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
 }
 /* A table wider than a phone scrolls inside its own box; the page itself never scrolls sideways. */
 .parent-table-wrap {
@@ -614,26 +646,12 @@
   display: grid;
   gap: var(--s4);
   max-width: 28rem;
+  justify-items: start;
 }
-.parent-field {
-  display: grid;
-  gap: var(--s2);
-  color: var(--text-2);
+.parent-form > .field,
+.parent-form > div {
+  width: 100%;
 }
-.parent-field input {
-  min-height: 44px;
-  padding: 0 var(--s4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-3);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-.parent-field input:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
 /* The parent home: a greeting, one card per child, then this week and the check-in badge. Existing tokens only. */
 .parent-home {
   display: grid;
@@ -651,13 +669,14 @@
 }
 .parent-children {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--s4);
 }
+/* One card per child. The actions sit at the foot, so cards of different heights still line up. */
 .parent-child {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--s4);
-  align-content: start;
 }
 .parent-child-head {
   display: flex;
@@ -671,9 +690,19 @@
   flex: 1;
 }
 .parent-child-name {
+  display: block;
   margin: 0;
-  font-size: var(--fs-n);
+  font-size: var(--fs-h);
   font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.parent-child-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
 }
 .parent-avatar-sm {
   width: 44px;
@@ -682,13 +711,16 @@
 }
 .parent-child-next {
   display: grid;
+  flex: 1;
   gap: var(--s1);
-  padding-top: var(--s3);
+  align-content: start;
+  padding-top: var(--s4);
   border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
 .parent-child-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--s2);
 }
 .parent-section-head {
@@ -699,7 +731,7 @@
 }
 .parent-section-title {
   margin: 0;
-  font-size: var(--fs-n);
+  font-size: var(--fs-b);
   font-weight: 600;
 }
 .parent-link {

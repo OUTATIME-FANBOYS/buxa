@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ClockFormat } from '@buxa/contracts';
 import { formatCampTime } from '@buxa/shared';
 import type { ParentChild, ParentClass, ParentWeekDay } from '@buxa/shared/home/homeData';
+import { Button } from '@/components/atoms';
 import { Pill } from '@/components/elements';
 import { BadgeCard } from '@/components/components/people/badge';
 
@@ -62,36 +63,40 @@ function ChildCard({ child, clock }: { child: ParentChild; clock: ClockFormat })
           <h2 id={`child-${child.id}`} className="parent-child-name">
             {name}
           </h2>
-          <p className="muted">{`Age ${child.age}`}</p>
+          <p className="parent-child-meta muted">
+            {`Age ${child.age}`}
+            {child.checkedInAt ? (
+              <Pill tone="ok" size="sm">
+                {`Checked in ${formatCampTime(child.checkedInAt, child.timeZone, clock)}`}
+              </Pill>
+            ) : (
+              <Pill tone="neutral" size="sm">
+                Not arrived yet
+              </Pill>
+            )}
+          </p>
         </div>
-        {child.checkedInAt ? (
-          <Pill tone="ok" size="sm">
-            {`Checked in ${formatCampTime(child.checkedInAt, child.timeZone, clock)}`}
-          </Pill>
-        ) : (
-          <Pill tone="neutral" size="sm">
-            Not arrived yet
-          </Pill>
-        )}
       </header>
 
-      {next ? (
-        <div className="parent-child-next">
-          <p className="parent-kicker">Next class</p>
-          <p className="parent-next-title">{next.className}</p>
-          <p className="muted">{`${classDayLabel(next)} · ${classTimeRange(next, clock)} · ${next.location}`}</p>
-        </div>
-      ) : (
-        <p className="muted">No upcoming class.</p>
-      )}
+      <div className="parent-child-next">
+        {next ? (
+          <>
+            <p className="parent-kicker">Next class</p>
+            <p className="parent-next-title">{next.className}</p>
+            <p className="muted">{`${classDayLabel(next)} · ${classTimeRange(next, clock)} · ${next.location}`}</p>
+          </>
+        ) : (
+          <p className="muted">No upcoming class.</p>
+        )}
+      </div>
 
       <div className="parent-child-actions">
-        <Link className="parent-button" href={childHref(child)} aria-label={`Open ${name}`}>
-          Open
-        </Link>
-        <Link className="parent-button" href={`${childHref(child)}#badge`}>
+        <Button variant="secondary" icon="badge" href={`${childHref(child)}#badge`}>
           Show badge
-        </Link>
+        </Button>
+        <Button variant="ghost" href={childHref(child)} aria-label={`Open ${name}`}>
+          Open
+        </Button>
       </div>
     </article>
   );
