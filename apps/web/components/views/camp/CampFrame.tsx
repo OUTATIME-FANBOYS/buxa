@@ -9,6 +9,7 @@ import { navGroupsFor, type NavViewer } from '@buxa/shared';
 import { ArchivedBanner, Shell } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 import { HeaderTools } from '@/components/components/camp';
+import { AskBuxa } from '@/components/components/assistant';
 import type { NotificationItem } from '@buxa/shared';
 import type { HomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
 import type { CampFrameElement } from './types';
@@ -49,6 +50,7 @@ export function CampFrame({
       topBarStart={<CampSwitcher camps={camps} current={current} archivedCamps={archivedCamps} />}
       topBarEnd={
         <>
+          {current && <AskBuxa />}
           <HeaderTools items={notifications.items} unread={notifications.unread} />
           <AccountMenu user={user} hasCamp={current !== null} homeSwitch={homeSwitch} />
         </>

@@ -71,6 +71,7 @@
 @import './features/registration.css';
 @import './features/holds.css';
 @import './features/help.css';
+@import './features/assistant.css';
 @import './features/home.css';
 @import './features/badge-scanner.css';
 @import './features/install.css';

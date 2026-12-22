@@ -1,0 +1,106 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { ROUTES } from '@buxa/shared/config/routes';
+import { isUuid, type Actor } from '@buxa/domain';
+import type { PlanInput } from '@buxa/contracts';
+import { getRuntime } from '../../shared/runtime';
+import { RATE_RULES } from '../../shared/rateLimit/limiter';
+import type { AssistantOutcome } from '../../assistant/AssistantService';
+import type { ConfirmPlanOutcome, SimpleOutcome } from '../../assistant/planService';
+import { currentActor } from '../common/camp';
+import { NO_CAMP } from '../common/failures';
+
+/** What the Ask Buxa panel calls. Each one takes the signed-in person as the actor; the service checks what they may do. */
+
+const assistant = () => getRuntime().services.assistant;
+
+const FAILED = 'Something went wrong. Nothing was changed.';
+
+/** Runs a panel call for the signed-in person, turning an unexpected error into a refusal the panel can show. */
+async function forActor<T>(run: (actor: Actor) => Promise<T>): Promise<T | { kind: 'refused'; message: string }> {
+  const actor = await currentActor();
+  if (!actor) {
+    return { kind: 'refused', message: NO_CAMP };
+  }
+  try {
+    return await run(actor);
+  } catch (error) {
+    getRuntime().log.error({ err: error }, 'assistant action failed');
+
+    return { kind: 'refused', message: FAILED };
+  }
+}
+
+export async function assistantCapabilitiesAction() {
+  const actor = await currentActor();
+
+  return actor ? { ...(await assistant().capabilities(actor)), role: actor.role } : null;
+}
+
+export async function askAssistantAction(request: string): Promise<AssistantOutcome> {
+  return forActor<AssistantOutcome>(async actor => {
+    const rate = await getRuntime().rateLimiter.hit(RATE_RULES.assistantAskByUser, actor.userId);
+    if (!rate.allowed) {
+      return { kind: 'refused', message: 'Too many questions just now. Try again in a few minutes.' };
+    }
+
+    return assistant().ask(actor, String(request).slice(0, 4000));
+  });
+}
+
+export async function confirmPlanAction(draftId: string, edited: PlanInput): Promise<ConfirmPlanOutcome> {
+  if (!isUuid(draftId)) {
+    return { kind: 'not_found' };
+  }
+  const outcome = await forActor(actor => assistant().plans.confirm(actor, draftId, edited));
+  if (outcome.kind === 'created') {
+    revalidatePath(ROUTES.sessions);
+  }
+
+  return outcome;
+}
+
+export async function discardPlanAction(draftId: string): Promise<SimpleOutcome> {
+  return isUuid(draftId) ? forActor(actor => assistant().plans.discard(actor, draftId)) : { kind: 'not_found' };
+}
+
+export async function undoPlanAction(draftId: string): Promise<SimpleOutcome> {
+  if (!isUuid(draftId)) {
+    return { kind: 'not_found' };
+  }
+  const outcome = await forActor(actor => assistant().plans.undo(actor, draftId));
+  if (outcome.kind === 'done') {
+    revalidatePath(ROUTES.sessions);
+  }
+
+  return outcome;
+}
+
+export async function setAssistantAction(input: {
+  enabled?: boolean;
+  roles?: { admins: boolean; teachers: boolean };
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const actor = await currentActor();
+  if (!actor) {
+    return { ok: false, message: NO_CAMP };
+  }
+  try {
+    if (input.enabled !== undefined) {
+      await assistant().setEnabled(actor, input.enabled === true);
+    }
+    if (input.roles) {
+      await assistant().setRoles(actor, {
+        admins: input.roles.admins === true,
+        teachers: input.roles.teachers === true,
+      });
+    }
+  } catch (error) {
+    getRuntime().log.error({ err: error }, 'assistant setting failed');
+
+    return { ok: false, message: 'Could not save the setting.' };
+  }
+  revalidatePath(ROUTES.assistant);
+
+  return { ok: true };
+}

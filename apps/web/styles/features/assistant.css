@@ -1,0 +1,106 @@
+/* Ask Buxa: the panel and its cards. Tokens only. */
+.assistant-panel {
+  width: min(480px, 100vw);
+}
+.assistant-panel .drawer-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.assistant-head {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  padding-top: var(--s4);
+}
+.assistant-head h2 {
+  margin: 0 auto 0 0;
+}
+.assistant-state {
+  margin: 0;
+  padding: var(--s3);
+  border-radius: var(--r-3);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+.assistant-messages {
+  display: grid;
+  flex: 1;
+  gap: var(--s4);
+  align-content: start;
+  overflow-y: auto;
+  min-height: 0;
+}
+.assistant-starters {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+.assistant-you {
+  justify-self: end;
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-3);
+  background: var(--accent-soft);
+}
+.assistant-reply {
+  margin: 0;
+}
+.assistant-card {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+}
+.assistant-card h3 {
+  margin: 0;
+}
+.assistant-created {
+  border-color: var(--f-ok);
+}
+.assistant-class {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+  margin: 0;
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+}
+.assistant-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s3);
+  width: 100%;
+}
+.assistant-checks,
+.assistant-links {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-checks li {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+}
+.assistant-input {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s2);
+  padding: var(--s3) 0 var(--s4);
+  background: var(--surface);
+}
+.assistant-input p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.assistant-error {
+  color: var(--crit-ink);
+}
