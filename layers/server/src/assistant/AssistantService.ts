@@ -9,6 +9,7 @@ import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { accessOf } from './access';
+import type { Run } from './run';
 import { emptyStart, startScreen, type StartScreen } from './startScreen';
 import { toolAllowed, type Wired } from './catalogue';
 import { createChangeService, type ApplyOutcome, type ChangeView } from './changeService';
@@ -97,7 +98,16 @@ export interface CampAssistant {
   start(actor: Actor, clockFormat?: ClockFormat): Promise<StartScreen>;
   /** Apply and discard for the other proposals. Screen buttons only. */
   changes: {
-    apply(actor: Actor, draftId: string, keys: readonly string[], clockFormat?: ClockFormat): Promise<ApplyOutcome>;
+    apply(
+      actor: Actor,
+      draftId: string,
+      keys: readonly string[],
+      clockFormat?: ClockFormat,
+      answer?: { key: string; choice: string },
+    ): Promise<ApplyOutcome>;
+    /** How an applied proposal is getting on. */
+    progress(actor: Actor, draftId: string): Promise<Run | null>;
+    stop(actor: Actor, draftId: string): Promise<boolean>;
     discard(actor: Actor, draftId: string): Promise<boolean>;
     undo(actor: Actor, draftId: string, clockFormat?: ClockFormat): Promise<ApplyOutcome>;
   };
@@ -361,8 +371,10 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         : emptyStart();
     },
     changes: {
-      apply: (actor, draftId, keys, clockFormat = '24h') =>
-        changes.apply(toolContext(actor, clockFormat), draftId, keys),
+      apply: (actor, draftId, keys, clockFormat = '24h', answer) =>
+        changes.apply(toolContext(actor, clockFormat), draftId, keys, answer),
+      progress: (actor, draftId) => changes.progress(toolContext(actor, '24h'), draftId),
+      stop: (actor, draftId) => changes.stop(actor, draftId),
       discard: (actor, draftId) => changes.discard(actor, draftId),
       undo: (actor, draftId, clockFormat = '24h') => changes.undo(toolContext(actor, clockFormat), draftId),
     },

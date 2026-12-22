@@ -37,6 +37,9 @@ export interface DraftRecord {
   decidedAt: Date | null;
   decisionArgs: Record<string, unknown> | null;
   resultId: string | null;
+  /** The progress of applying it (changeService), and whether the person asked to stop. */
+  run?: Record<string, unknown> | null;
+  stopRequested?: boolean;
 }
 
 export interface DraftPatch {
@@ -49,6 +52,8 @@ export interface DraftPatch {
 /** Holds the drafts. A transition moves a draft from one status to another only if it is still in `from` (one decision wins). */
 export interface DraftStore {
   insert(draft: DraftRecord): Promise<void>;
+  saveRun(caller: AssistantCaller, draftId: string, run: Record<string, unknown>): Promise<void>;
+  requestStop(caller: AssistantCaller, draftId: string): Promise<void>;
   find(caller: AssistantCaller, draftId: string): Promise<DraftRecord | null>;
   transition(caller: AssistantCaller, draftId: string, from: DraftStatus, patch: DraftPatch): Promise<boolean>;
   /** Removes the request text of the caller's never-confirmed drafts made before this. */

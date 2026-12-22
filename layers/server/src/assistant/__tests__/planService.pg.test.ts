@@ -151,3 +151,48 @@ describe.skipIf(!url)('session plans on Postgres', () => {
     ).rejects.toThrow(/one person and one camp/);
   });
 });
+
+describe.skipIf(!url)('run progress on Postgres', () => {
+  const pool = new pg.Pool({ connectionString: url });
+  let fx: ClassFixture;
+
+  beforeAll(async () => {
+    await migrate(pool);
+    fx = await createClassFixture(pool);
+  });
+  afterAll(async () => {
+    await fx.close();
+    await pool.end();
+  });
+
+  it('lets the person save a run and ask to stop it, on a decided draft too, and nobody else', async () => {
+    const drafts = new PgDraftStore(pool);
+    const me = { orgId: fx.actor.orgId, userId: fx.actor.userId };
+    const id = randomUUID();
+    const now = new Date();
+    await drafts.insert({
+      id,
+      ...me,
+      requestText: 'move the tasks',
+      tool: 'tasks.change',
+      args: {},
+      summary: 'Move 1 task',
+      current: null,
+      next: null,
+      status: 'pending',
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + 60_000),
+      decidedAt: null,
+      decisionArgs: null,
+      resultId: null,
+    });
+    expect(await drafts.transition(me, id, 'pending', { status: 'confirmed', at: now })).toBe(true);
+
+    await drafts.saveRun(me, id, { state: 'applying' });
+    await drafts.requestStop(me, id);
+    await drafts.requestStop({ ...me, userId: randomUUID() }, id);
+
+    expect(await drafts.find(me, id)).toMatchObject({ run: { state: 'applying' }, stopRequested: true });
+    expect(await drafts.find({ ...me, userId: randomUUID() }, id)).toBeNull();
+  });
+});

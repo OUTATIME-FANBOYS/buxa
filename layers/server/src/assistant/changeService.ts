@@ -1,6 +1,7 @@
 import type { Actor } from '@buxa/domain';
 import { toolAllowed, RULES, type Wired } from './catalogue';
 import { CHANGE_TOOLS, namesById, type ChangeItem, type ChangePlan, type ChangeTool } from './changeTools';
+import { asSeen, finalState, isUnderWay, LEAVE_OUT, PAUSE_TTL_MS, type Run, type RunStep } from './run';
 import { AssistantToolError } from './toolKit';
 import type { ToolContext, ToolName } from './tools';
 import { isHttpError } from '../shared/http/errors';
@@ -37,12 +38,14 @@ export interface ItemResult {
 }
 
 export type ChangeState =
-  | { state: 'pending'; change: ChangeView }
-  | { state: 'applied'; title: string; results: ItemResult[]; undoUntil: string | null }
+  | { state: 'pending'; change: ChangeView; run: Run | null }
+  | { state: 'applied'; title: string; run: Run; results: ItemResult[]; undoUntil: string | null }
   | { state: 'closed'; message: string };
 
 export type ApplyOutcome =
-  { kind: 'applied'; results: ItemResult[]; undoUntil: string | null } | { kind: 'refused'; message: string };
+  | { kind: 'applied'; run: Run; results: ItemResult[]; undoUntil: string | null }
+  | { kind: 'paused'; run: Run }
+  | { kind: 'refused'; message: string };
 
 export const CHANGE_UNDO_MS = 10 * 60 * 1000;
 /** Words that can mean more than one day. The chosen date is pointed out when the request uses them. */
@@ -52,7 +55,16 @@ const DATE_FIELDS = ['Due', 'First day', 'Last day'];
 
 export interface ChangeService {
   propose(ctx: ToolContext, tool: ChangeTool, args: Record<string, unknown>, request: string): Promise<ChangeView>;
-  apply(ctx: ToolContext, draftId: string, keys: readonly string[]): Promise<ApplyOutcome>;
+  apply(
+    ctx: ToolContext,
+    draftId: string,
+    keys: readonly string[],
+    answer?: { key: string; choice: string },
+  ): Promise<ApplyOutcome>;
+  /** The run as it stands, or null when there is none. */
+  progress(ctx: ToolContext, draftId: string): Promise<Run | null>;
+  /** Ends a run before its next step, or ends a paused one with nothing saved. */
+  stop(actor: Actor, draftId: string): Promise<boolean>;
   /** Puts the applied items back, within ten minutes, skipping any edited since. */
   undo(ctx: ToolContext, draftId: string): Promise<ApplyOutcome>;
   discard(actor: Actor, draftId: string): Promise<boolean>;
@@ -77,8 +89,15 @@ interface Stored {
   blocked: ChangePlan['blocked'];
 }
 
+const resultsOf = (run: Run): ItemResult[] =>
+  run.steps.map(step => ({
+    key: step.key,
+    label: step.label,
+    state: step.state === 'done' ? 'done' : step.skipped || step.state === 'waiting' ? 'skipped' : 'failed',
+    message: step.state === 'waiting' ? 'Not started.' : step.message,
+  }));
+
 interface Saved {
-  results: Array<Partial<ItemResult> & { key: string }>;
   undo?: Array<{ key: string; token: Record<string, unknown> }>;
 }
 
@@ -143,6 +162,17 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
     };
   }
 
+  /** A saved run with its labels, children's looked up again, and a cut-off run shown as it stands. */
+  async function labelled(ctx: ToolContext, draft: DraftRecord, stored: Stored, run: Run): Promise<Run> {
+    const view = await viewOf(ctx, draft, stored);
+    const labels = new Map(view.items.map(item => [item.key, item.label]));
+
+    return asSeen(
+      { ...run, steps: run.steps.map(step => ({ ...step, label: labels.get(step.key) ?? step.label })) },
+      deps.now(),
+    );
+  }
+
   return {
     async propose(ctx, tool, args, request) {
       const plan = await tool.plan(ctx, args);
@@ -192,7 +222,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       return { ...view, blocked: plan.blocked };
     },
 
-    async apply(ctx, draftId, keys) {
+    async apply(ctx, draftId, keys, answer) {
       const { actor } = ctx;
       const refused = (message: string): ApplyOutcome => ({ kind: 'refused', message });
       const found = await find(actor, draftId);
@@ -208,67 +238,153 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
 
         return refused('You can no longer make this change.');
       }
-      if (deps.now().getTime() >= draft.expiresAt.getTime()) {
+      const paused = draft.run as Run | null | undefined;
+      const now = deps.now().getTime();
+      const expired =
+        paused?.state === 'needs_input'
+          ? now >= Date.parse(paused.updatedAt) + PAUSE_TTL_MS
+          : now >= draft.expiresAt.getTime();
+      if (expired) {
         await deps.drafts.transition(caller(actor), draftId, 'pending', { status: 'expired', at: deps.now() });
 
         return refused(EXPIRED);
       }
-      const chosen = stored.items.filter(item => keys.includes(item.key));
+      // A paused run goes on with the items that were ticked when it started.
+      const ticked = paused?.state === 'needs_input' ? paused.keys : [...keys];
+      const chosen = stored.items.filter(item => ticked.includes(item.key));
       if (chosen.length === 0) {
         return refused('Tick at least one change.');
       }
+      const tool = toolOf(draft.tool)!;
+      const shown = await viewOf(ctx, draft, stored);
+      const run: Run = {
+        state: 'checking',
+        steps: chosen.map(item => ({
+          key: item.key,
+          label: shown.items.find(entry => entry.key === item.key)?.label ?? item.label,
+          state: 'waiting',
+        })),
+        answers: { ...paused?.answers, ...(answer ? { [answer.key]: answer.choice } : {}) },
+        keys: ticked,
+        updatedAt: deps.now().toISOString(),
+      };
+      const save = () => {
+        run.updatedAt = deps.now().toISOString();
+        const steps = namesChildren(draft.tool) ? run.steps.map(step => ({ ...step, label: '' })) : run.steps;
+
+        return deps.drafts.saveRun(caller(actor), draftId, { ...run, steps });
+      };
+      const leave = (step: RunStep) => Object.assign(step, { state: 'failed', skipped: true, message: 'Left out.' });
+
+      // Checks come first: a question is asked before anything is saved.
+      const ready: Array<{ item: ChangeItem; step: RunStep }> = [];
+      for (const [index, item] of chosen.entries()) {
+        const step = run.steps[index];
+        const reply = run.answers[item.key];
+        if (reply === LEAVE_OUT) {
+          leave(step);
+          continue;
+        }
+        const checked = tool.check ? await tool.check(ctx, item, reply) : { item };
+        if ('question' in checked) {
+          step.state = 'needs_you';
+          run.state = 'needs_input';
+          run.question = {
+            key: item.key,
+            text: `${step.label}: ${checked.question}`,
+            choices: [...checked.choices, { id: LEAVE_OUT, label: 'Leave this one out' }],
+          };
+          await save();
+
+          return { kind: 'paused', run };
+        }
+        ready.push({ item: checked.item, step });
+      }
+
+      // Claimed once: a second press or a retry cannot apply any item again.
       if (!(await deps.drafts.transition(caller(actor), draftId, 'pending', { status: 'confirmed', at: deps.now() }))) {
         return refused('This proposal has already been decided.');
       }
-      const tool = toolOf(draft.tool)!;
-      const shown = await viewOf(ctx, draft, stored);
-      const results: ItemResult[] = [];
+      run.state = 'applying';
+      await save();
       const tokens: Array<{ key: string; token: Record<string, unknown> }> = [];
-      for (const item of chosen) {
-        const label = shown.items.find(entry => entry.key === item.key)?.label ?? item.label;
+      let stopped = false;
+      for (const { item, step } of ready) {
+        stopped = (await deps.drafts.find(caller(actor), draftId))?.stopRequested === true;
+        if (stopped) {
+          break;
+        }
+        step.state = 'running';
+        await save();
         try {
           const result = await tool.apply(ctx, item);
-          if (result.state === 'done' && result.undo) {
-            tokens.push({ key: item.key, token: result.undo });
+          if (result.state === 'done') {
+            step.state = 'done';
+            if (result.undo) {
+              tokens.push({ key: item.key, token: result.undo });
+            }
+          } else {
+            Object.assign(step, { state: 'failed', message: result.message, skipped: result.state === 'skipped' });
           }
-          results.push({
-            key: item.key,
-            label,
-            state: result.state,
-            ...('message' in result ? { message: result.message } : {}),
-          });
         } catch (error) {
           const expected = isHttpError(error) || error instanceof AssistantToolError;
           if (!expected) {
             console.error('assistant: applying an item failed', error);
           }
-          results.push({
-            key: item.key,
-            label,
-            state: 'failed',
-            message: expected ? error.message : 'That did not save.',
-          });
+          Object.assign(step, { state: 'failed', message: expected ? error.message : 'That did not save.' });
         }
+        await save();
       }
+      run.state = finalState(run.steps, stopped);
+      await save();
       const at = deps.now();
+      const results = resultsOf(run);
       await deps.drafts.transition(caller(actor), draftId, 'confirmed', {
         status: 'confirmed',
         at,
-        decisionArgs: {
-          results: results.map(({ label, ...rest }) => (namesChildren(draft.tool) ? rest : { label, ...rest })),
-          undo: tokens,
-        },
+        decisionArgs: { undo: tokens },
       });
       const done = results.filter(r => r.state === 'done');
       await record(
         actor,
         draft,
         'assistant.apply',
-        `${done.length} done, ${results.length - done.length} not done`,
+        `${done.length} done, ${results.length - done.length} not done${stopped ? ', stopped' : ''}`,
         done.map(r => r.key),
       );
 
-      return { kind: 'applied', results, undoUntil: undoUntil(tool, tokens.length, at) };
+      return { kind: 'applied', run, results, undoUntil: undoUntil(tool, tokens.length, at) };
+    },
+
+    async progress(ctx, draftId) {
+      const found = await find(ctx.actor, draftId);
+
+      return found?.draft.run ? labelled(ctx, found.draft, found.stored, found.draft.run as unknown as Run) : null;
+    },
+
+    async stop(actor, draftId) {
+      const found = await find(actor, draftId);
+      const run = found?.draft.run as Run | null | undefined;
+      if (!found || !run) {
+        return false;
+      }
+      if (run.state === 'needs_input' && found.draft.status === 'pending') {
+        const moved = await deps.drafts.transition(caller(actor), draftId, 'pending', {
+          status: 'discarded',
+          at: deps.now(),
+        });
+        if (moved) {
+          await record(actor, found.draft, 'assistant.discard', 'stopped before anything was saved', []);
+        }
+
+        return moved;
+      }
+      if (!isUnderWay(run)) {
+        return false;
+      }
+      await deps.drafts.requestStop(caller(actor), draftId);
+
+      return true;
     },
 
     async undo(ctx, draftId) {
@@ -291,8 +407,10 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
         return refused('This has already been undone.');
       }
       const results: ItemResult[] = [];
+      const shown = await labelled(ctx, found.draft, found.stored, found.draft.run as unknown as Run);
       for (const { key, token } of saved.undo) {
-        const label = saved.results.find(r => r.key === key)?.label ?? 'A record';
+        const label = shown.steps.find(step => step.key === key)?.label ?? 'A record';
+
         try {
           const result = await tool.undo(ctx, token);
           results.push({
@@ -311,7 +429,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       const back = results.filter(r => r.state === 'done').map(r => r.key);
       await record(actor, found.draft, 'assistant.undo', `${back.length} of ${results.length} put back`, back);
 
-      return { kind: 'applied', results, undoUntil: null };
+      return { kind: 'applied', run: shown, results, undoUntil: null };
     },
 
     async discard(actor, draftId) {
@@ -345,31 +463,34 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
         return { state: 'closed', message: 'That proposal is no longer available.' };
       }
       const { draft, stored } = found;
+      const run = draft.run ? await labelled(ctx, draft, stored, draft.run as unknown as Run) : null;
       if (draft.status === 'pending') {
-        return deps.now().getTime() < draft.expiresAt.getTime()
-          ? { state: 'pending', change: await viewOf(ctx, draft, stored) }
+        const until =
+          run?.state === 'needs_input' ? Date.parse(run.updatedAt) + PAUSE_TTL_MS : draft.expiresAt.getTime();
+
+        return deps.now().getTime() < until
+          ? { state: 'pending', change: await viewOf(ctx, draft, stored), run }
           : { state: 'closed', message: EXPIRED };
       }
-      if (draft.status === 'confirmed') {
-        const saved = draft.decisionArgs as Saved | null;
+      if (draft.status === 'confirmed' && run) {
         const tool = toolOf(draft.tool)!;
+        const saved = draft.decisionArgs as Saved | null;
         const until = undoUntil(tool, saved?.undo?.length ?? 0, draft.decidedAt ?? draft.createdAt);
 
         return {
           state: 'applied',
           title: stored.title,
-          results: (saved?.results ?? []).map(r => ({ label: 'A child', ...r }) as ItemResult),
+          run,
+          results: resultsOf(run),
           undoUntil: until && deps.now().getTime() < Date.parse(until) ? until : null,
         };
       }
-      if (draft.status === 'undone') {
-        return { state: 'closed', message: 'These changes were undone.' };
-      }
-
-      return {
-        state: 'closed',
-        message: draft.status === 'superseded' ? 'Replaced by a later proposal.' : 'Discarded. Nothing changed.',
+      const closed: Record<string, string> = {
+        superseded: 'Replaced by a later proposal.',
+        undone: 'These changes were undone.',
       };
+
+      return { state: 'closed', message: closed[draft.status] ?? 'Discarded or stopped. Nothing changed.' };
     },
   };
 }

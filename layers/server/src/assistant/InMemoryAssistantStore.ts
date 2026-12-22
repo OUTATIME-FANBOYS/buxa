@@ -30,6 +30,28 @@ export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, Assi
     return Promise.resolve();
   }
 
+  saveRun(caller: AssistantCaller, draftId: string, run: Record<string, unknown>): Promise<void> {
+    const draft = this.mine(caller, draftId);
+    if (draft) {
+      draft.run = structuredClone(run);
+    }
+
+    return Promise.resolve();
+  }
+
+  requestStop(caller: AssistantCaller, draftId: string): Promise<void> {
+    const draft = this.mine(caller, draftId);
+    if (draft) {
+      draft.stopRequested = true;
+    }
+
+    return Promise.resolve();
+  }
+
+  private mine(caller: AssistantCaller, draftId: string): DraftRecord | undefined {
+    return this.drafts.find(row => row.id === draftId && row.orgId === caller.orgId && row.userId === caller.userId);
+  }
+
   forgetRequests(caller: AssistantCaller, before: Date): Promise<void> {
     for (const draft of this.drafts) {
       const mine = draft.orgId === caller.orgId && draft.userId === caller.userId;

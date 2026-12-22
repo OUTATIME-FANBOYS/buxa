@@ -138,6 +138,61 @@ describe('proposing and applying changes', () => {
   });
 });
 
+describe('a run', () => {
+  it('saves one step per item, carries on past one that fails, and reads the same when reopened', async () => {
+    const { w, admin, late, later } = await seeded();
+    const change = await proposed(w, MOVE);
+    await w.kanban.updateTask(admin, late.id, { expectedVersion: late.version, due: '2027-08-01' });
+
+    const outcome = await w.assistant.changes.apply(admin, change.draftId, [late.id, later.id]);
+    const reread = await w.assistant.changes.progress(admin, change.draftId);
+
+    expect(reread).toEqual(outcome.kind === 'applied' ? outcome.run : null);
+    expect(reread).toMatchObject({ state: 'partial', steps: [{ state: 'failed', skipped: true }, { state: 'done' }] });
+  });
+
+  it('stops before the next step and says what was not saved', async () => {
+    const { w, admin, late, later, due } = await seeded();
+    const change = await proposed(w, MOVE);
+    const save = w.store.saveRun.bind(w.store);
+    w.store.saveRun = async (caller, id, run) => {
+      await save(caller, id, run);
+      // Stop is asked for while the first step is running.
+      if ((run as { steps: Array<{ state: string }> }).steps[0]?.state === 'running') {
+        await w.assistant.changes.stop(admin, id);
+      }
+    };
+
+    const outcome = await w.assistant.changes.apply(admin, change.draftId, [late.id, later.id]);
+
+    expect(outcome).toMatchObject({ run: { state: 'stopped', steps: [{ state: 'done' }, { state: 'waiting' }] } });
+    expect(await due()).toMatchObject({ 'Book the bus': '2027-07-10', 'Order hats': '2027-06-29' });
+  });
+
+  it('shows a run the server never finished as partly done, with the step in doubt', async () => {
+    const { w, admin, late } = await seeded();
+    const change = await proposed(w, MOVE);
+    await w.assistant.changes.apply(admin, change.draftId, [late.id]);
+    const draft = w.store.drafts.find(d => d.id === change.draftId)!;
+    draft.run = { ...draft.run, state: 'applying', steps: [{ key: late.id, label: 'x', state: 'running' }] };
+
+    w.clock.at = new Date(w.clock.at.getTime() + 3 * 60_000);
+    const seen = await w.assistant.changes.progress(admin, change.draftId);
+
+    expect(seen).toMatchObject({ state: 'partial', steps: [{ state: 'failed' }] });
+  });
+
+  it('is read and stopped by its own person only', async () => {
+    const { w, admin, late } = await seeded();
+    const change = await proposed(w, MOVE);
+    await w.assistant.changes.apply(admin, change.draftId, [late.id]);
+    const other = w.actorFor('admin', 'another');
+
+    expect(await w.assistant.changes.progress(other, change.draftId)).toBeNull();
+    expect(await w.assistant.changes.stop(other, change.draftId)).toBe(false);
+  });
+});
+
 describe('tools by role', () => {
   it('leaves a tool the person lacks out of the request, and refuses a direct call', async () => {
     const { w, board } = await seeded();

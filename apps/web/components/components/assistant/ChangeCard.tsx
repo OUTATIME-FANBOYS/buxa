@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import type { ChangeView, ItemResult } from '@buxa/server/assistant';
+import type { ChangeView, ItemResult, Run } from '@buxa/server/assistant';
 import { Button, Checkbox } from '@/components/atoms';
 import { Tag } from '@/components/elements';
 import { applyChangeAction, discardChangeAction, undoChangeAction } from '@/actions/assistant';
+import { RunProgress, underWay, useRun } from './RunProgress';
 
 const RESULT = {
   done: { tone: 'success', label: 'Done' },
@@ -12,23 +13,15 @@ const RESULT = {
   failed: { tone: 'danger', label: 'Failed' },
 } as const;
 
-/** What happened to each item that was applied, with Undo while it is offered. */
-export function ChangeResults({
-  draftId,
-  results: applied,
-  undoUntil,
-}: {
-  draftId: string;
-  results: ItemResult[];
-  undoUntil: string | null;
-}) {
+/** A run: its steps as the server has them, then Undo while it is offered. */
+export function ChangeRun({ draftId, run: saved, undoUntil }: { draftId: string; run: Run; undoUntil: string | null }) {
+  const [live] = useRun(draftId, saved, false);
+  const run = live ?? saved;
   const [undone, setUndone] = useState<ItemResult[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Checked once when shown; the server checks again when it is pressed.
   const [offered] = useState(() => undoUntil !== null && Date.now() < Date.parse(undoUntil));
-  const results = undone ?? applied;
-  const done = results.filter(result => result.state === 'done').length;
 
   async function undo() {
     setBusy(true);
@@ -37,25 +30,34 @@ export function ChangeResults({
     if (outcome?.kind === 'applied') {
       setUndone(outcome.results);
     } else {
-      setProblem(outcome?.message ?? 'That did not go through.');
+      setProblem(outcome && 'message' in outcome ? outcome.message : 'That did not go through.');
     }
   }
 
   return (
     <section className="assistant-card" aria-label="Changes applied">
-      <p role="status">
-        {done} of {results.length} {results.length === 1 ? 'change' : 'changes'} {undone ? 'put back' : 'saved'}.
-      </p>
-      <ul className="assistant-changes">
-        {results.map(result => (
-          <li key={result.key}>
-            <Tag tone={RESULT[result.state].tone}>{RESULT[result.state].label}</Tag> <strong>{result.label}</strong>
-            {result.message && <span className="muted"> {result.message}</span>}
-          </li>
-        ))}
-      </ul>
+      {undone ? (
+        <>
+          <p role="status">
+            {undone.filter(r => r.state === 'done').length} of {undone.length} put back.
+          </p>
+          <ul className="assistant-changes">
+            {undone.map(result => (
+              <li key={result.key}>
+                <span>
+                  <Tag tone={RESULT[result.state].tone}>{RESULT[result.state].label}</Tag>{' '}
+                  <strong>{result.label}</strong>
+                </span>
+                {result.message && <span className="muted">{result.message}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <RunProgress draftId={draftId} run={run} />
+      )}
       {problem && <p role="alert">{problem}</p>}
-      {offered && !undone && (
+      {offered && !undone && !underWay(run) && (
         <Button type="button" disabled={busy} onClick={() => void undo()}>
           Undo
         </Button>
@@ -76,31 +78,71 @@ function Highlight({ taskIds }: { taskIds: string[] }) {
 }
 
 /** A proposal: each change, old to new, with a tick box. Nothing is saved until Apply is pressed. */
-export function ChangeCard({ change, replaced = false }: { change: ChangeView; replaced?: boolean }) {
+export function ChangeCard({
+  change,
+  replaced = false,
+  paused = null,
+}: {
+  change: ChangeView;
+  replaced?: boolean;
+  /** A run that was waiting for an answer when the chat was reopened. */
+  paused?: Run | null;
+}) {
   const [skipped, setSkipped] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [applied, setApplied] = useState<{ results: ItemResult[]; undoUntil: string | null } | null>(null);
+  const [applied, setApplied] = useState<{ run: Run; undoUntil: string | null } | null>(null);
+  const [run, setRun] = useRun(change.draftId, paused, busy);
   const [closed, setClosed] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const chosen = change.items.filter(item => !skipped.includes(item.key)).map(item => item.key);
 
   if (applied) {
-    return <ChangeResults draftId={change.draftId} {...applied} />;
+    return <ChangeRun draftId={change.draftId} {...applied} />;
   }
   if (closed || replaced) {
     return <p className="muted">{closed ?? 'Replaced by a later proposal.'}</p>;
   }
 
-  async function apply() {
+  async function apply(answer?: { key: string; choice: string }) {
     setBusy(true);
     setProblem(null);
-    const outcome = await applyChangeAction(change.draftId, chosen).catch(() => null);
+    setRun(null);
+    const outcome = await applyChangeAction(change.draftId, chosen, answer).catch(() => null);
     setBusy(false);
     if (outcome?.kind === 'applied') {
       setApplied(outcome);
+    } else if (outcome?.kind === 'paused') {
+      setRun(outcome.run);
     } else {
       setProblem(outcome?.message ?? 'That did not go through. Open the chat again to see what was saved.');
     }
+  }
+
+  const question = run?.state === 'needs_input' ? run.question : undefined;
+  if (question && !busy) {
+    return (
+      <section className="assistant-card" aria-label={`Paused: ${change.title}`}>
+        <Tag tone="warning">Paused: needs you</Tag>
+        <p role="status">{question.text} Nothing has been saved yet.</p>
+        <div className="row">
+          {question.choices.map(option => (
+            <Button type="button" key={option.id} onClick={() => void apply({ key: question.key, choice: option.id })}>
+              {option.label}
+            </Button>
+          ))}
+          <Button type="button" variant="ghost" onClick={() => void discard()}>
+            Stop
+          </Button>
+        </div>
+      </section>
+    );
+  }
+  if (busy && run) {
+    return (
+      <section className="assistant-card" aria-label={`Applying: ${change.title}`}>
+        <RunProgress draftId={change.draftId} run={run} />
+      </section>
+    );
   }
 
   async function discard() {

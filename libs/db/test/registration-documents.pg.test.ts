@@ -113,6 +113,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0040_assistant_plans.sql',
       '0041_assistant_chats.sql',
       '0042_assistant_retention.sql',
+      '0043_assistant_runs.sql',
     ]);
   });
 

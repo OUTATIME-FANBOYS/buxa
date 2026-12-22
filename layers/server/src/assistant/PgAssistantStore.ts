@@ -39,9 +39,11 @@ interface DraftRow {
   decided_at: Date | null;
   decision_args: Record<string, unknown> | null;
   result_id: string | null;
+  run: Record<string, unknown> | null;
+  stop_requested: boolean;
 }
 
-const COLUMNS = `id, org_id, user_id, request_text, tool, args, preview, status, created_at, expires_at, decided_at, decision_args, result_id`;
+const COLUMNS = `id, org_id, user_id, request_text, tool, args, preview, status, created_at, expires_at, decided_at, decision_args, result_id, run, stop_requested`;
 
 function fromRow(row: DraftRow): DraftRecord {
   return {
@@ -60,6 +62,8 @@ function fromRow(row: DraftRow): DraftRecord {
     decidedAt: row.decided_at,
     decisionArgs: row.decision_args,
     resultId: row.result_id,
+    run: row.run,
+    stopRequested: row.stop_requested,
   };
 }
 
@@ -84,6 +88,18 @@ export class PgDraftStore implements DraftStore {
           draft.expiresAt,
         ],
       ),
+    );
+  }
+
+  async saveRun(caller: AssistantCaller, draftId: string, run: Record<string, unknown>): Promise<void> {
+    await withOrg(this.pool, caller.userId, caller.orgId, db =>
+      db.query('UPDATE assistant_drafts SET run = $2 WHERE id = $1', [draftId, JSON.stringify(run)]),
+    );
+  }
+
+  async requestStop(caller: AssistantCaller, draftId: string): Promise<void> {
+    await withOrg(this.pool, caller.userId, caller.orgId, db =>
+      db.query('UPDATE assistant_drafts SET stop_requested = true WHERE id = $1', [draftId]),
     );
   }
 

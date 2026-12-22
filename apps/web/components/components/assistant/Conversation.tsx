@@ -14,7 +14,7 @@ import {
   openChatAction,
 } from '@/actions/assistant';
 import { AnswerText } from './AnswerText';
-import { ChangeCard, ChangeResults } from './ChangeCard';
+import { ChangeCard, ChangeRun } from './ChangeCard';
 import { claim, update, useConversation, type Message } from './conversationStore';
 import { pageContextOf } from './pageContext';
 import { CreatedCard, PlanCard } from './PlanCard';
@@ -281,11 +281,11 @@ function Saved({ entry, replaced }: { entry: Extract<ChatEntry, { from: 'assista
   }
   if (entry.kind === 'change') {
     if (entry.state === 'pending') {
-      return <ChangeCard change={entry.change} replaced={replaced.includes(entry.draftId)} />;
+      return <ChangeCard change={entry.change} replaced={replaced.includes(entry.draftId)} paused={entry.run} />;
     }
 
     return entry.state === 'applied' ? (
-      <ChangeResults draftId={entry.draftId} results={entry.results} undoUntil={entry.undoUntil} />
+      <ChangeRun draftId={entry.draftId} run={entry.run} undoUntil={entry.undoUntil} />
     ) : (
       <p className="muted">{entry.message}</p>
     );

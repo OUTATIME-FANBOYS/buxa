@@ -48,6 +48,8 @@ export type ApplyResult =
   | { state: 'done'; resultId?: string; undo?: Record<string, unknown> }
   | { state: 'skipped' | 'failed'; message: string };
 
+export type CheckResult = { item: ChangeItem } | { question: string; choices: Array<{ id: string; label: string }> };
+
 export interface ChangeTool {
   kind: 'write';
   change: true;
@@ -56,6 +58,11 @@ export interface ChangeTool {
   args: z.ZodType<Record<string, unknown>>;
   plan(ctx: ToolContext, args: Record<string, unknown>): Promise<ChangePlan>;
   apply(ctx: ToolContext, item: ChangeItem): Promise<ApplyResult>;
+  /**
+   * Looks for a problem the person can settle before anything is saved. With their answer (a choice id), returns the item changed to
+   * match it.
+   */
+  check?(ctx: ToolContext, item: ChangeItem, answer?: string): Promise<CheckResult>;
   /** Puts one applied item back, from what `apply` returned, unless it has been edited since. */
   undo?(ctx: ToolContext, token: Record<string, unknown>): Promise<ApplyResult>;
 }
@@ -802,6 +809,39 @@ const placementAuto: ChangeTool = {
     assertChanges(items, blocked);
 
     return { title: `Place ${items.length} in ${session.name}`, items, blocked };
+  },
+  // A group or room that has filled since the proposal: offer up to two others with space. The person can also leave the child out.
+  async check(ctx, item, answer) {
+    const input = AssignInputSchema.parse(item.args);
+    const service = groupsOf(ctx);
+    const [groups, rooms] = await Promise.all([
+      service.listGroups(ctx.actor, input.sessionId).then(unwrap),
+      service.listRooms(ctx.actor, input.sessionId).then(unwrap),
+    ]);
+    const fits = unwrap(await service.groupsFittingAges(ctx.actor, input.sessionId, [input.personId]));
+    const free = <T extends { capacity: number; campers: number }>(x: T) => x.capacity > x.campers;
+    const picked = {
+      ...input,
+      groupId: groups.some(g => g.id === answer) ? answer! : input.groupId,
+      roomId: rooms.some(r => r.id === answer) ? answer! : input.roomId,
+    };
+    const group = groups.find(g => g.id === picked.groupId);
+    const room = rooms.find(r => r.id === picked.roomId);
+    const offer = (items: Array<{ id: string; name: string; capacity: number; campers: number }>) =>
+      items.slice(0, 2).map(x => ({ id: x.id, label: `${x.name} (${x.capacity - x.campers} places free)` }));
+    if (!group || !free(group)) {
+      const others = groups.filter(g => fits.includes(g.id) && free(g));
+
+      return { question: `${group?.name ?? 'The group'} is now full. Which group instead?`, choices: offer(others) };
+    }
+    if (!room || !free(room)) {
+      return {
+        question: `${room?.name ?? 'The room'} is now full. Which room instead?`,
+        choices: offer(rooms.filter(free)),
+      };
+    }
+
+    return { item: { ...item, args: picked } };
   },
   async apply(ctx, item) {
     const input = AssignInputSchema.parse(item.args);
