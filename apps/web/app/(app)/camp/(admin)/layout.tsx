@@ -10,6 +10,7 @@ import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
+import { assistantOn } from '@buxa/server/composers/assistant/assistantOn';
 import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 /**
@@ -24,7 +25,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const archivedCamps = await listArchivedCamps();
   // An archived camp opens read-only: the store and the services refuse every write, and the page shows the banner.
   const archived = camp?.archived ?? false;
-  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
+  const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
+  const navViewer = navViewerOf(actor, instructorPortalOn(), await assistantOn(actor));
   const notifications = await loadNotifications();
   const homeSwitch = await loadHomeSwitch(session);
 
@@ -33,6 +35,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <WorkFrame
         navViewer={navViewer}
         archived={archived}
+        assistantOwner={camp ? `${session.user.id}:${camp.orgId}` : undefined}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
           <TaskTopBar

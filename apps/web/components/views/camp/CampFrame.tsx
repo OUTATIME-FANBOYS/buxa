@@ -50,7 +50,7 @@ export function CampFrame({
       topBarStart={<CampSwitcher camps={camps} current={current} archivedCamps={archivedCamps} />}
       topBarEnd={
         <>
-          {current && <AskBuxa />}
+          {current && <AskBuxa owner={`${user.id}:${current.orgId}`} />}
           <HeaderTools items={notifications.items} unread={notifications.unread} />
           <AccountMenu user={user} hasCamp={current !== null} homeSwitch={homeSwitch} />
         </>

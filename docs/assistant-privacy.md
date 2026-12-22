@@ -10,6 +10,8 @@ The assistant is a real feature, not a demo. Its model is reached through the Ve
 
 **Names are withheld.** Before each call, every word of a camper's, guardian's, household member's or emergency contact's name (archived people included) is replaced in the question and the results with a placeholder such as `[person 1]`. The server puts the real word back into the model's tool arguments and reply, so a room, class or instructor that shares a camper's name is masked too and still resolves. Matching is by whole word, ignoring case, accents and a possessive, and on the parts of hyphenated and apostrophe names. A camper called May or Summer also masks that ordinary word, which can make the model ask again. **Not caught:** misspellings, nicknames, initials, one-letter names, letters with no accent to strip (ø, ł), names run into other text (including Chinese or Japanese without spaces), people the camp has not recorded, and the names of staff who are only staff. The last 6 messages of the open chat go with each question, through the same filtering. Before a key is added, the owner should confirm the gateway's data retention terms.
 
+**Page context.** A question asked from a session or board page also sends that session's or board's id, after the server has checked the person can read it. No names or other page content go with it.
+
 ## Saved chats
 
 Chats are saved per person per camp (migration `0040`). Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.

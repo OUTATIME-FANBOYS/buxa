@@ -143,3 +143,20 @@
 .assistant-error {
   color: var(--crit-ink);
 }
+
+/* The full page: the panel's conversation in a readable column that fills the page. */
+.assistant-page {
+  display: flex;
+  flex-direction: column;
+  max-width: 46rem;
+  min-height: 70vh;
+  margin-inline: auto;
+}
+
+.assistant-page > .assistant-messages {
+  flex: 1;
+}
+
+.assistant-page > .assistant-messages[hidden] {
+  display: none;
+}

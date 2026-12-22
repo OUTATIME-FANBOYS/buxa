@@ -19,3 +19,4 @@ export { InMemoryChatStore } from './InMemoryAssistantStore';
 export type { ChatEntry, ChatService, SendResult } from './chatService';
 export type { PlanState } from './planService';
 export * from './types';
+export type { PageContext } from './pageContext';

@@ -82,7 +82,8 @@ describe('route categories', () => {
     for (const group of CAMP_NAV_GROUPS) {
       const folder = GROUP_FOLDER[group.label];
       expect(folder, `no folder for sidebar group "${group.label}"`).toBeDefined();
-      for (const item of group.items) {
+      // The Ask Buxa page is at /assistant, outside the camp folders, as its spec asks.
+      for (const item of group.items.filter(item => item.href !== ROUTES.askBuxa)) {
         const expected = FOLDER_EXCEPTIONS[item.href] ?? folder;
         if (folderOf.get(item.href) !== expected) {
           wrong.push(`${item.label} (${item.href}) is in ${folderOf.get(item.href) ?? 'no page'}, not ${expected}`);

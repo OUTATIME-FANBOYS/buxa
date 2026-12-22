@@ -1,5 +1,7 @@
 'use server';
 
+import type { PageContext } from '../../assistant/pageContext';
+
 import { revalidatePath } from 'next/cache';
 import { ROUTES } from '@buxa/shared/config/routes';
 import { isUuid, type Actor } from '@buxa/domain';
@@ -47,7 +49,11 @@ export async function assistantCapabilitiesAction() {
   return { ...(await assistant().capabilities(actor)), role: actor.role };
 }
 
-export async function askAssistantAction(request: string, chatId: string | null): Promise<SendResult> {
+export async function askAssistantAction(
+  request: string,
+  chatId: string | null,
+  page?: PageContext,
+): Promise<SendResult> {
   const chat = chatId && isUuid(chatId) ? chatId : null;
   const sent = await forActor(async actor => {
     const rate = await getRuntime().rateLimiter.hit(RATE_RULES.assistantAskByUser, actor.userId);
@@ -56,7 +62,10 @@ export async function askAssistantAction(request: string, chatId: string | null)
     }
     const { clockFormat } = await campClock(actor);
 
-    return assistant().chats.send(actor, chat, String(request).slice(0, 4000), clockFormat);
+    // Only the two ids, whatever else the caller sends.
+    const viewing = { sessionId: page?.sessionId, boardId: page?.boardId };
+
+    return assistant().chats.send(actor, chat, String(request).slice(0, 4000), clockFormat, viewing);
   });
 
   return 'outcome' in sent ? sent : { chatId: chat, outcome: sent, superseded: [] };

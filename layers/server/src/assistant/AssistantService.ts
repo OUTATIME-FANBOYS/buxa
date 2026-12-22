@@ -9,6 +9,7 @@ import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { accessOf } from './access';
+import { describePage, type PageContext } from './pageContext';
 import { createChatService, type ChatService } from './chatService';
 import { createNameMask } from './nameMask';
 import { buildModelRequest, storable, fieldsDropped, type HistoryItem, type ToolResultInput } from './requestBuilder';
@@ -103,6 +104,8 @@ export interface CampAssistant {
 export interface AskOptions {
   /** The person's own 12 or 24 hour choice, for the times in read results. */
   clockFormat?: ClockFormat;
+  /** What the person is looking at. Ids from the browser, checked before use. */
+  page?: PageContext;
   /** Earlier messages of the open chat. */
   history?: HistoryItem[];
 }
@@ -373,7 +376,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       });
     },
 
-    async ask(actor, request, { clockFormat = '24h', history = [] }: AskOptions = {}) {
+    async ask(actor, request, { clockFormat = '24h', history = [], page: viewing }: AskOptions = {}) {
       const text = request.trim();
       if (text.length === 0) {
         return { kind: 'unsupported', message: 'Type what you would like the assistant to do.' };
@@ -395,7 +398,10 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const kept = storable(names, text);
       const timeZone = await deps.timezoneOf(caller(actor));
       const today = toLocalDate(now(), timeZone);
-      const first = await deps.model.respond(buildModelRequest({ request: text, offered, names, today, history }));
+      const page = await describePage(actor, viewing, { classes: deps.classes, kanban: deps.kanban });
+      const first = await deps.model.respond(
+        buildModelRequest({ request: text, offered, names, today, history, page }),
+      );
       // The real names go back in here, on the server, before any tool sees the arguments.
       const turn = names.restore(first);
       const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
@@ -522,7 +528,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const shown = results.length > 0 ? buildModelRequest({ request: text, results }).results : [];
       if (results.length > 0) {
         const second = await deps.model.respond(
-          buildModelRequest({ request: text, results, offered, names, today, history }),
+          buildModelRequest({ request: text, results, offered, names, today, history, page }),
         );
         reply = names.restore(second.text);
       }

@@ -1,6 +1,7 @@
 import type { Actor } from '@buxa/domain';
 import type { ClockFormat } from '@buxa/domain';
 import { stillAllowed } from './access';
+import type { PageContext } from './pageContext';
 import type { PlanState } from './planService';
 import type { AssistantOutcome } from './AssistantService';
 import type { HistoryItem } from './requestBuilder';
@@ -33,7 +34,13 @@ export type ChatEntry =
   | ({ from: 'assistant'; kind: 'plan'; draftId: string } & PlanState);
 
 export interface ChatService {
-  send(actor: Actor, chatId: string | null, request: string, clockFormat?: ClockFormat): Promise<SendResult>;
+  send(
+    actor: Actor,
+    chatId: string | null,
+    request: string,
+    clockFormat?: ClockFormat,
+    page?: PageContext,
+  ): Promise<SendResult>;
   list(actor: Actor): Promise<ChatSummary[]>;
   open(actor: Actor, chatId: string): Promise<ChatEntry[] | null>;
   remove(actor: Actor, chatId: string): Promise<boolean>;
@@ -47,7 +54,7 @@ export interface ChatServiceDeps {
   ask: (
     actor: Actor,
     request: string,
-    options: { clockFormat?: ClockFormat; history: HistoryItem[] },
+    options: { clockFormat?: ClockFormat; history: HistoryItem[]; page?: PageContext },
   ) => Promise<AssistantOutcome>;
   plans: {
     state(actor: Actor, draftId: string): Promise<PlanState>;
@@ -105,7 +112,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
   };
 
   return {
-    async send(actor, chatId, request, clockFormat) {
+    async send(actor, chatId, request, clockFormat, page) {
       const saved = chatId ? await deps.chats.messages(caller(actor), chatId, since()) : null;
       const { grants } = await deps.access(actor);
       // Anything saved under access the person no longer has is left out, before the last few are chosen.
@@ -115,7 +122,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
           .slice(-ASSISTANT_HISTORY_LIMIT)
           .map(message => toHistory(actor, message)),
       );
-      const outcome = await deps.ask(actor, request, { clockFormat, history });
+      const outcome = await deps.ask(actor, request, { clockFormat, history, page });
       const reply = replyOf(outcome);
       if (!reply) {
         return { chatId: saved ? chatId : null, outcome, superseded: [] };

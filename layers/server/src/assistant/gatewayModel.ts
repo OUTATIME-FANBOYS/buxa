@@ -44,7 +44,11 @@ export function createGatewayModel(model: LanguageModel, now: () => Date = () =>
       const answering = request.results.length > 0;
       const { text, toolCalls } = await generateText({
         model,
-        instructions: `${request.system}\nToday is ${request.today ?? now().toISOString().slice(0, 10)}.`,
+        instructions: [
+          request.system,
+          `Today is ${request.today ?? now().toISOString().slice(0, 10)}.`,
+          ...(request.page ? [request.page] : []),
+        ].join('\n'),
         messages: [
           ...(request.history ?? []).map(item => ({
             role: item.from === 'you' ? ('user' as const) : ('assistant' as const),

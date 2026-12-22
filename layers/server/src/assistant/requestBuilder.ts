@@ -110,6 +110,8 @@ export interface ModelRequest {
   history?: HistoryItem[];
   /** Today as a camp day (YYYY-MM-DD). */
   today?: string;
+  /** What the person is looking at, already checked against their access. Ids only. */
+  page?: string;
   request: string;
   tools: Array<{ name: string; description: string; kind: 'read' | 'write' }>;
   results: Array<{ tool: ToolName; data: unknown[]; note?: string; nextCursor?: string | null }>;
@@ -123,6 +125,7 @@ interface BuildRequestInput {
   /** Withholds camper and household names from the request and the results. */
   names?: Pick<NameMask, 'mask' | 'maskDeep'>;
   history?: HistoryItem[];
+  page?: string;
 }
 
 export function buildModelRequest(input: BuildRequestInput): ModelRequest {
@@ -133,6 +136,7 @@ export function buildModelRequest(input: BuildRequestInput): ModelRequest {
   return {
     system: SYSTEM_INSTRUCTIONS,
     ...(input.today ? { today: input.today } : {}),
+    ...(input.page ? { page: input.page } : {}),
     ...(history.length > 0 ? { history } : {}),
     request: safeText(input.request),
     tools: describeTools(input.offered),

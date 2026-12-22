@@ -6,12 +6,14 @@ import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
 import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
+import { assistantOn } from '@buxa/server/composers/assistant/assistantOn';
 import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 export default async function CampLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
-  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
+  const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
+  const navViewer = navViewerOf(actor, instructorPortalOn(), await assistantOn(actor));
   const archivedCamps = await listArchivedCamps();
   const notifications = await loadNotifications();
   const homeSwitch = await loadHomeSwitch(session);
