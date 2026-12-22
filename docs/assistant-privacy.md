@@ -12,6 +12,16 @@ The assistant is a real feature, not a demo. Its model is reached through the Ve
 
 **Page context.** A question asked from a session or board page also sends that session's or board's id, after the server has checked the person can read it. No names or other page content go with it.
 
+## What it can read and change
+
+Each tool has one rule (`layers/server/src/assistant/catalogue.ts`): the permission it needs and who may have it. A tool the person lacks is left out of the request, and refused again if called.
+
+- **Admins and the owner** can read every area their permissions allow and can have changes proposed. **Other staff** read only. **An instructor's restricted view** has sessions, classes and, with board access, tasks. **Parents have no assistant in this release.**
+- **Counts only for children.** Placement and attendance give the model numbers; children's names appear on screen only. `attendance.now` names adult staff and counts everyone else.
+- **Proposals.** A change tool saves nothing. It stores a proposal with record ids, and only the person's Apply button makes the changes, one at a time, each after checking the record is as it was. The model has no tool that applies.
+- **Messages to parents** can only be drafted as text in the chat. Nothing is saved or sent.
+- **Not included:** alerts for teachers, camp holidays (a proposed date is marked when it is at a weekend or in the past).
+
 ## Saved chats
 
 Chats are saved per person per camp (migration `0041`). Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.

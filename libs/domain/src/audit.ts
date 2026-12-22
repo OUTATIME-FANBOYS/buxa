@@ -95,6 +95,7 @@ export const AUDIT_ACTIONS = [
   'assistant.confirm',
   'assistant.settings',
   'assistant.undo',
+  'assistant.apply',
   'assistant.discard',
   'assistant.create_session',
   'assistant.propose',

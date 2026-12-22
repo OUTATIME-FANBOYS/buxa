@@ -20,3 +20,5 @@ export type { ChatEntry, ChatService, SendResult } from './chatService';
 export type { PlanState } from './planService';
 export * from './types';
 export type { PageContext } from './pageContext';
+export type { ApplyOutcome, ChangeState, ChangeView, ItemResult } from './changeService';
+export type { StartCard, StartScreen } from './startScreen';

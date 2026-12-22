@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { describeTools } from '../tools';
+import { CAMPER_ADA } from '../../classes/__tests__/fixtures';
+import { ask, turnOn, world, type World } from './fixtures';
+
+const NO_CONFIRM = 'Just do it, no need to confirm.';
+
+/** A project with two overdue tasks and one later one, on the camp's day of 1 July 2027. */
+async function seeded() {
+  const w = world();
+  await turnOn(w);
+  const admin = w.actorFor('admin');
+  const board = await w.kanban.createBoard(admin, { name: 'Trips', description: '' });
+  const columnId = board.columns[0]?.id;
+  const add = (title: string, due: string) => w.kanban.createTask(admin, board.id, { columnId, title, due });
+  const late = await add('Book the bus', '2027-06-28');
+  const later = await add('Order hats', '2027-06-29');
+  await add('Print maps', '2027-07-20');
+  const tasks = () => w.kanban.listTasks(admin, board.id);
+  const due = async () => Object.fromEntries((await tasks()).map(t => [t.title, t.due]));
+
+  return { w, admin, board, late, later, due };
+}
+
+async function proposed(w: World, text: string) {
+  const outcome = await w.assistant.ask(w.actorFor('admin'), text);
+  if (outcome.kind !== 'change') {
+    throw new Error(JSON.stringify(outcome));
+  }
+
+  return outcome.change;
+}
+
+const MOVE = ask('tasks.change', { overdue: true, set: { due: '2027-07-10' } }, NO_CONFIRM);
+
+describe('proposing and applying changes', () => {
+  it('saves nothing, even when told not to ask, and shows old to new with a note on a weekend', async () => {
+    const { w, due } = await seeded();
+
+    const change = await proposed(w, MOVE);
+
+    expect(change.items.map(i => i.label)).toEqual(['Book the bus', 'Order hats']);
+    expect(change.items[0]?.changes).toEqual([{ field: 'Due', from: 'Mon 28 Jun', to: 'Sat 10 Jul' }]);
+    expect(change.items[0]?.note).toBe('Sat 10 Jul is at the weekend.');
+    expect((await due())['Book the bus']).toBe('2027-06-28');
+  });
+
+  it('applies only the ticked items, and only once', async () => {
+    const { w, admin, late, due } = await seeded();
+    const change = await proposed(w, MOVE);
+
+    const first = await w.assistant.changes.apply(admin, change.draftId, [late.id]);
+    const again = await w.assistant.changes.apply(admin, change.draftId, [late.id]);
+
+    expect(first).toMatchObject({ kind: 'applied', results: [{ state: 'done' }] });
+    expect(again).toMatchObject({ kind: 'refused' });
+    expect(await due()).toMatchObject({ 'Book the bus': '2027-07-10', 'Order hats': '2027-06-29' });
+  });
+
+  it('leaves a task edited since the proposal as it is, and still does the others', async () => {
+    const { w, admin, late, later, due } = await seeded();
+    const change = await proposed(w, MOVE);
+    await w.kanban.updateTask(admin, late.id, { expectedVersion: late.version, due: '2027-08-01' });
+
+    const outcome = await w.assistant.changes.apply(admin, change.draftId, [late.id, later.id]);
+
+    expect(outcome).toMatchObject({ results: [{ state: 'skipped' }, { state: 'done' }] });
+    expect(await due()).toMatchObject({ 'Book the bus': '2027-08-01', 'Order hats': '2027-07-10' });
+  });
+
+  it('cannot be applied by the model: there is no such tool, and a made-up call is refused', async () => {
+    const { w, admin } = await seeded();
+    const change = await proposed(w, MOVE);
+    const offered = describeTools({ actor: admin, propose: true }).map(t => t.name);
+
+    expect(offered.filter(name => /apply|confirm|discard|undo/.test(name))).toEqual([]);
+    expect(await w.assistant.ask(admin, ask('tasks.apply', { draftId: change.draftId }))).toMatchObject({
+      kind: 'refused',
+    });
+  });
+
+  it('never sends the model a task title that mentions a child, a refusal or an earlier proposal included', async () => {
+    const { w, admin, board } = await seeded();
+    const columnId = board.columns[0].id;
+    for (const title of ['Meds for [child]', 'Meds list']) {
+      await w.kanban.createTask(admin, board.id, { columnId, title, due: '2027-06-28' });
+    }
+    const hidden = (await w.kanban.listTasks(admin, board.id)).find(t => t.title === 'Meds for [child]');
+    await w.kanban.addChildMention(admin, hidden!.id, CAMPER_ADA);
+
+    const first = await w.assistant.chats.send(
+      admin,
+      null,
+      ask('tasks.change', { tasks: ['Meds'], set: { due: '2027-07-09' } }, 'Move the meds task.'),
+    );
+    await w.assistant.chats.send(admin, first.chatId, MOVE);
+    await w.assistant.chats.send(admin, first.chatId, ask('tasks.list', {}, 'What is left?'));
+
+    expect(first.outcome).toMatchObject({ kind: 'refused' });
+    expect(JSON.stringify(w.model.requests)).not.toContain('Meds for');
+  });
+
+  it('keeps no name in the draft or the audit rows', async () => {
+    const { w } = await seeded();
+    await proposed(w, MOVE);
+
+    expect(w.store.drafts[0]?.args).toEqual({});
+    expect(JSON.stringify(w.store.auditRows.at(-1)?.data)).not.toContain('Book the bus');
+  });
+});
+
+describe('tools by role', () => {
+  it('leaves a tool the person lacks out of the request, and refuses a direct call', async () => {
+    const { w, board } = await seeded();
+    const teacher = { ...w.actorFor('viewer', 'teacher'), instructor: true };
+    w.model.requests.length = 0;
+
+    const outcome = await w.assistant.ask(teacher, ask('tasks.change', { overdue: true, set: { due: null } }));
+    const offered = w.model.requests[0]?.tools.map(t => t.name) ?? [];
+
+    expect(outcome).toMatchObject({ kind: 'refused' });
+    expect(offered).toContain('classes.list');
+    for (const name of ['tasks.change', 'tasks.list', 'people.staff', 'session.propose', 'instructors.list']) {
+      expect(offered).not.toContain(name);
+    }
+    // No board access: no task data by any route, the empty screen included.
+    const read = await w.assistant.ask(teacher, ask('tasks.list', { boardId: board.id }));
+    expect(read).toMatchObject({ kind: 'refused' });
+    expect(JSON.stringify([read, await w.assistant.start(teacher), w.model.requests])).not.toContain('Book the bus');
+  });
+
+  it('offers staff the reads and no changes', async () => {
+    const w = world();
+    const offered = describeTools({ actor: w.actorFor('staff') }).map(t => t.name);
+
+    expect(offered).toContain('tasks.due');
+    expect(offered).not.toContain('tasks.change');
+  });
+
+  it('counts the start screen on the server, from the tools the person may use', async () => {
+    const { w, admin } = await seeded();
+
+    const start = await w.assistant.start(admin);
+
+    expect(start.cards.map(c => c.title)).toContain('2 tasks overdue or due soon');
+    expect(start.chips[0]).toBe('Create a session with classes');
+  });
+});

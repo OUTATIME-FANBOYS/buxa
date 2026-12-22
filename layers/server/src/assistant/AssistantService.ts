@@ -9,6 +9,13 @@ import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { accessOf } from './access';
+import { emptyStart, startScreen, type StartScreen } from './startScreen';
+import { toolAllowed, type Wired } from './catalogue';
+import { createChangeService, type ApplyOutcome, type ChangeView } from './changeService';
+import type { GroupService } from '../groups/GroupService';
+import type { PeopleService } from '../people/PeopleService';
+import type { AttendanceService } from '../attendance/AttendanceService';
+import type { ChangeTool } from './changeTools';
 import { describePage, type PageContext } from './pageContext';
 import { createChatService, type ChatService } from './chatService';
 import { createNameMask } from './nameMask';
@@ -50,6 +57,7 @@ export type AssistantOutcome =
   | { kind: 'unsupported'; message: string }
   | { kind: 'draft'; draft: DraftView }
   | { kind: 'plan'; plan: PlanView }
+  | { kind: 'change'; change: ChangeView }
   | { kind: 'no_model'; message: string }
   | {
       kind: 'answer';
@@ -85,6 +93,13 @@ export interface CampAssistant {
   capabilities(actor: Actor): Promise<{ enabled: boolean; connected: boolean; canCreate: boolean }>;
   /** Draft, confirm, discard and undo of a new session and its classes. */
   plans: PlanService;
+  /** The empty chat: what needs attention and what to ask, from the tools this person may use. */
+  start(actor: Actor, clockFormat?: ClockFormat): Promise<StartScreen>;
+  /** Apply and discard for the other proposals. Screen buttons only. */
+  changes: {
+    apply(actor: Actor, draftId: string, keys: readonly string[], clockFormat?: ClockFormat): Promise<ApplyOutcome>;
+    discard(actor: Actor, draftId: string): Promise<boolean>;
+  };
   /** Saved chats, and asking with the open chat's memory. */
   chats: ChatService;
   /** The settings page. Needs org:update. */
@@ -114,6 +129,9 @@ export interface CampAssistantDeps {
   chats: ChatStore;
   classes: ClassService;
   kanban: KanbanService;
+  groups?: GroupService;
+  people?: PeopleService;
+  attendance?: AttendanceService;
   /** Undefined while no provider is connected: the assistant then says so and calls nothing. */
   model?: AssistantModel;
   /** The camp's instructors, for drafting classes. */
@@ -295,6 +313,25 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     classes: deps.classes,
     kanban: deps.kanban,
     childData: deps.childData ?? false,
+    groups: deps.groups,
+    people: deps.people,
+    attendance: deps.attendance,
+    now,
+  });
+
+  const wired: Wired = {
+    groups: deps.groups !== undefined,
+    people: deps.people !== undefined,
+    attendance: deps.attendance !== undefined,
+  };
+  const changes = createChangeService({
+    drafts: deps.drafts,
+    killSwitch: deps.killSwitch,
+    audit: deps.audit,
+    enabled: enabledFor,
+    wired,
+    now,
+    newId,
   });
 
   function toView(draft: DraftRecord): DraftView {
@@ -317,11 +354,25 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
 
   const service: CampAssistant = {
     plans,
+    async start(actor, clockFormat = '24h') {
+      return (await enabledFor(actor))
+        ? startScreen(toolContext(actor, clockFormat), wired, plans.permitted(actor))
+        : emptyStart();
+    },
+    changes: {
+      apply: (actor, draftId, keys, clockFormat = '24h') =>
+        changes.apply(toolContext(actor, clockFormat), draftId, keys),
+      discard: (actor, draftId) => changes.discard(actor, draftId),
+    },
     chats: createChatService({
       chats: deps.chats,
       drafts: deps.drafts,
       ask: (actor, request, options) => service.ask(actor, request, options),
       plans,
+      changes: {
+        state: (actor, draftId) => changes.state(toolContext(actor, '24h'), draftId),
+        supersede: (actor, draftId) => changes.supersede(actor, draftId),
+      },
       access: async actor => ({
         enabled: await enabledFor(actor),
         grants: await accessOf(actor, {
@@ -391,7 +442,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         return { kind: 'no_model', message: NO_MODEL_MESSAGE };
       }
 
-      const offered = { writes: writesOffered, propose: plans.permitted(actor) };
+      const offered = { writes: writesOffered, propose: plans.permitted(actor), actor, wired };
       // Read before anything is sent: if the names cannot be read, nothing goes to the model.
       const names = createNameMask(await deps.knownNames(caller(actor)));
       // The only form of the request that audit rows and drafts keep.
@@ -414,6 +465,37 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         return outcome;
       }
       const calls = withClassRead(text, turn.calls).map(call => ({ call, tool: findTool(call.tool) }));
+      // A tool the person lacks was not offered; a call to one anyway is refused here, before anything runs.
+      const barred = calls.find(entry => entry.tool && !toolAllowed(entry.tool.name, actor, wired));
+      if (barred) {
+        return {
+          kind: 'refused',
+          message: await refuseRequest(actor, kept, barred.call.tool, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
+        };
+      }
+      const proposed = calls.find(entry => entry.tool && 'change' in entry.tool);
+      if (proposed) {
+        const tool = proposed.tool as ChangeTool;
+        const parsed = tool.args.safeParse(proposed.call.args);
+        if (!parsed.success) {
+          return {
+            kind: 'refused',
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_args', messageOf(parsed.error)),
+          };
+        }
+        try {
+          const change = await changes.propose(toolContext(actor, clockFormat), tool, parsed.data, kept);
+
+          return { kind: 'change', change };
+        } catch (error) {
+          if (!isRefusal(error)) {
+            throw error;
+          }
+          const message = isHttpError(error) ? ASSISTANT_FORBIDDEN_MESSAGE : messageOf(error);
+
+          return { kind: 'refused', message: await refuseRequest(actor, kept, tool.name, 'invalid_args', message) };
+        }
+      }
       const unknown = calls.find(entry => !entry.tool || (entry.tool.kind === 'write' && !writesOffered));
       if (unknown) {
         return {

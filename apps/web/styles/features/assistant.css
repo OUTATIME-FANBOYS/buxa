@@ -160,3 +160,17 @@
 .assistant-page > .assistant-messages[hidden] {
   display: none;
 }
+
+.assistant-changes {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-changes li {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+}

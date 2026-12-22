@@ -241,6 +241,9 @@ export function createServices(
     assistant: createCampAssistant({
       classes: built.classes,
       kanban: built.kanban,
+      groups: built.groups,
+      people: built.people,
+      attendance: built.attendance,
       // The gateway model when its key is set. Otherwise ASSISTANT_FAKE_MODEL=1 uses the stand-in outside production, or none.
       model: assistantOptions.gatewayModel
         ? createGatewayModel(assistantOptions.gatewayModel)

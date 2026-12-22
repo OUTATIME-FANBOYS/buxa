@@ -2,6 +2,7 @@ import type { Actor } from '@buxa/domain';
 import type { ClockFormat } from '@buxa/domain';
 import { stillAllowed } from './access';
 import type { PageContext } from './pageContext';
+import type { ChangeState } from './changeService';
 import type { PlanState } from './planService';
 import type { AssistantOutcome } from './AssistantService';
 import type { HistoryItem } from './requestBuilder';
@@ -29,7 +30,8 @@ export interface SendResult {
 }
 
 export type ChatEntry =
-  | Exclude<StoredMessage, { kind: 'plan' }>
+  | Exclude<StoredMessage, { kind: 'plan' | 'change' }>
+  | ({ from: 'assistant'; kind: 'change'; draftId: string } & ChangeState)
   | { from: 'assistant'; kind: 'hidden' }
   | ({ from: 'assistant'; kind: 'plan'; draftId: string } & PlanState);
 
@@ -60,6 +62,10 @@ export interface ChatServiceDeps {
     state(actor: Actor, draftId: string): Promise<PlanState>;
     supersede(actor: Actor, draftId: string): Promise<boolean>;
   };
+  changes: {
+    state(actor: Actor, draftId: string): Promise<ChangeState>;
+    supersede(actor: Actor, draftId: string): Promise<boolean>;
+  };
   /** The person's grants now, and whether the assistant is on for them. */
   access: (actor: Actor) => Promise<{ enabled: boolean; grants: string[] }>;
   now: () => Date;
@@ -76,6 +82,16 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
   async function toHistory(actor: Actor, message: StoredMessage): Promise<HistoryItem> {
     if (message.from === 'you') {
       return { from: 'you', text: message.text };
+    }
+    if (message.kind === 'change') {
+      // The tool and where it stands, with no labels: they can name children.
+      const draft = await deps.drafts.find(caller(actor), message.draftId);
+      const status = draft ? (draft.status === 'confirmed' ? 'applied' : draft.status) : 'gone';
+
+      return {
+        from: 'assistant',
+        text: `I proposed changes with ${draft?.tool ?? 'a change tool'} (${status === 'pending' ? 'not applied yet' : status}).`,
+      };
     }
     if (message.kind !== 'plan') {
       return { from: 'assistant', text: message.kind === 'answer' ? message.text : message.message };
@@ -103,6 +119,8 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
         };
       case 'plan':
         return { from: 'assistant', kind: 'plan', draftId: outcome.plan.draftId };
+      case 'change':
+        return { from: 'assistant', kind: 'change', draftId: outcome.change.draftId };
       case 'refused':
         return { from: 'assistant', kind: 'refused', message: outcome.message };
       default:
@@ -129,12 +147,14 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
       }
 
       const superseded: string[] = [];
-      if (outcome.kind === 'plan') {
+      if (outcome.kind === 'plan' || outcome.kind === 'change') {
         for (const message of saved ?? []) {
-          if (message.from === 'assistant' && message.kind === 'plan') {
-            if (await deps.plans.supersede(actor, message.draftId)) {
-              superseded.push(message.draftId);
-            }
+          if (message.from !== 'assistant' || (message.kind !== 'plan' && message.kind !== 'change')) {
+            continue;
+          }
+          const service = message.kind === 'plan' ? deps.plans : deps.changes;
+          if (await service.supersede(actor, message.draftId)) {
+            superseded.push(message.draftId);
           }
         }
       }
@@ -177,7 +197,11 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
             return { from: 'assistant', kind: 'hidden' };
           }
 
-          return shown.kind === 'plan' ? { ...shown, ...(await deps.plans.state(actor, shown.draftId)) } : shown;
+          if (shown.kind === 'plan') {
+            return { ...shown, ...(await deps.plans.state(actor, shown.draftId)) };
+          }
+
+          return shown.kind === 'change' ? { ...shown, ...(await deps.changes.state(actor, shown.draftId)) } : shown;
         }),
       );
     },

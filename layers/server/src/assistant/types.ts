@@ -118,6 +118,7 @@ export interface AssistantAuditEntry {
     | 'assistant.create_session'
     | 'assistant.discard'
     | 'assistant.undo'
+    | 'assistant.apply'
     | 'assistant.settings';
   entityId: string;
   data: AssistantAuditData | AssistantReadAuditData;
@@ -147,6 +148,7 @@ export type StoredMessage = (
   | { from: 'you'; text: string }
   | { from: 'assistant'; kind: 'answer'; text: string; read: string[] }
   | { from: 'assistant'; kind: 'plan'; draftId: string }
+  | { from: 'assistant'; kind: 'change'; draftId: string }
   | { from: 'assistant'; kind: 'refused'; message: string }
 ) & {
   /** The person's grants when it was saved (access.ts). */

@@ -8,11 +8,13 @@ import { Tag } from '@/components/elements';
 import {
   askAssistantAction,
   assistantCapabilitiesAction,
+  assistantStartAction,
   deleteChatAction,
   listChatsAction,
   openChatAction,
 } from '@/actions/assistant';
 import { AnswerText } from './AnswerText';
+import { ChangeCard, ChangeResults } from './ChangeCard';
 import { claim, update, useConversation, type Message } from './conversationStore';
 import { pageContextOf } from './pageContext';
 import { CreatedCard, PlanCard } from './PlanCard';
@@ -23,13 +25,6 @@ type Chats = Awaited<ReturnType<typeof listChatsAction>>;
 const fromEntry = (entry: ChatEntry): Message =>
   entry.from === 'you' ? { from: 'you', text: entry.text } : { from: 'saved', entry };
 
-const ADMIN_PROMPTS = [
-  'Create a session with classes',
-  'Which classes have no instructor?',
-  'Summarise the classes this week',
-];
-const OTHER_PROMPTS = ['What classes are on this week?', 'List the sessions'];
-
 const READ_LABEL: Record<string, string> = {
   'sessions.list': 'sessions',
   'classes.list': 'classes',
@@ -37,6 +32,13 @@ const READ_LABEL: Record<string, string> = {
   'rooms.list': 'rooms',
   'tasks.list': 'tasks',
   'tasks.get': 'a task',
+  'tasks.due': 'due tasks',
+  'staffing.gaps': 'classes without instructors',
+  'groups.list': 'groups and rooms',
+  'placement.summary': 'placement counts',
+  'attendance.now': 'who is on site',
+  'people.staff': 'staff',
+  'reports.capacity': 'the capacity report',
 };
 
 /** Reads a saved chat into the conversation. A chat that is gone starts a new one. */
@@ -54,6 +56,7 @@ async function reopen(owner: string, chatId: string) {
 /** The conversation itself, shown in the side panel and on the full page. `owner` is the person and camp. */
 export function Conversation({ owner, title, actions }: { owner: string; title: ReactNode; actions?: ReactNode }) {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
+  const [start, setStart] = useState<Awaited<ReturnType<typeof assistantStartAction>>>(null);
   const [text, setText] = useState('');
   // The list of earlier chats, while it is shown.
   const [chats, setChats] = useState<Chats | null>(null);
@@ -62,6 +65,7 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
 
   useEffect(() => {
     void assistantCapabilitiesAction().then(setCapabilities);
+    void assistantStartAction().then(setStart, () => setStart(null));
     // A draft may have been decided on another screen, so a saved chat is read again.
     const current = claim(owner);
     if (current.chatId && !current.busy) {
@@ -119,7 +123,7 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
         {viewing && <Tag tone="neutral">{viewing.label}</Tag>}
         {capabilities && (
           <Tag tone={capabilities.canCreate ? 'accent' : 'neutral'}>
-            {capabilities.canCreate ? 'Can create sessions and classes' : 'Read only'}
+            {capabilities.canCreate ? 'Can propose changes' : 'Read only'}
           </Tag>
         )}
         <Button type="button" size="sm" variant="ghost" onClick={newChat} disabled={busy}>
@@ -178,13 +182,21 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
       )}
       {/* Kept mounted while the list shows, so a draft card keeps its edits. */}
       <div className="assistant-messages" aria-live="polite" hidden={chats !== null}>
-        {messages.length === 0 && ready && (
+        {messages.length === 0 && ready && start && (
           <div className="assistant-starters">
-            {(capabilities.canCreate ? ADMIN_PROMPTS : OTHER_PROMPTS).map(prompt => (
-              <Button type="button" size="sm" key={prompt} onClick={() => void send(prompt)}>
-                {prompt}
+            <p>Hello. What would you like to do?</p>
+            {start.cards.map(card => (
+              <Button type="button" key={card.title} onClick={() => void send(card.prompt)}>
+                {card.title}
               </Button>
             ))}
+            <div className="row">
+              {start.chips.map(chip => (
+                <Button type="button" size="sm" variant="ghost" key={chip} onClick={() => void send(chip)}>
+                  {chip}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
         {messages.map((message, i) => {
@@ -214,7 +226,7 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
         <TextField
           label="Message"
           hideLabel
-          placeholder="Ask about sessions and classes"
+          placeholder="Ask, or say what to change"
           value={text}
           onChange={setText}
           isDisabled={!ready}
@@ -245,6 +257,9 @@ function Reply({ outcome, replaced }: { outcome: AssistantOutcome; replaced: str
   if (outcome.kind === 'plan') {
     return <PlanCard plan={outcome.plan} replaced={replaced.includes(outcome.plan.draftId)} />;
   }
+  if (outcome.kind === 'change') {
+    return <ChangeCard change={outcome.change} replaced={replaced.includes(outcome.change.draftId)} />;
+  }
   if (outcome.kind === 'answer') {
     return <Answer text={outcome.text} tools={outcome.results.map(result => result.tool)} />;
   }
@@ -263,6 +278,17 @@ function Saved({ entry, replaced }: { entry: Extract<ChatEntry, { from: 'assista
   }
   if (entry.kind === 'refused') {
     return <p className="assistant-reply">{entry.message}</p>;
+  }
+  if (entry.kind === 'change') {
+    if (entry.state === 'pending') {
+      return <ChangeCard change={entry.change} replaced={replaced.includes(entry.draftId)} />;
+    }
+
+    return entry.state === 'applied' ? (
+      <ChangeResults results={entry.results} />
+    ) : (
+      <p className="muted">{entry.message}</p>
+    );
   }
   if (entry.state === 'pending') {
     return <PlanCard plan={entry.plan} replaced={replaced.includes(entry.draftId)} />;

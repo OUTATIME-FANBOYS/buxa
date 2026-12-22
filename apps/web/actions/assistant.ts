@@ -38,3 +38,15 @@ export async function undoPlanAction(...args: Parameters<typeof impl.undoPlanAct
 export async function setAssistantAction(...args: Parameters<typeof impl.setAssistantAction>) {
   return impl.setAssistantAction(...args);
 }
+
+export async function applyChangeAction(...args: Parameters<typeof impl.applyChangeAction>) {
+  return impl.applyChangeAction(...args);
+}
+
+export async function discardChangeAction(...args: Parameters<typeof impl.discardChangeAction>) {
+  return impl.discardChangeAction(...args);
+}
+
+export async function assistantStartAction(...args: Parameters<typeof impl.assistantStartAction>) {
+  return impl.assistantStartAction(...args);
+}

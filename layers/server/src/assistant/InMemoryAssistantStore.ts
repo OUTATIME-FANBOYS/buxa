@@ -15,7 +15,7 @@ import type {
 } from './types';
 import { REQUEST_REMOVED } from './types';
 
-const ACTIVITY = new Set(['assistant.create_session', 'assistant.discard', 'assistant.undo']);
+const ACTIVITY = new Set(['assistant.create_session', 'assistant.discard', 'assistant.undo', 'assistant.apply']);
 
 /** Drafts, the kill switch and the audit rows in memory, for the unit tests. Scoped by camp and person, as the database is. */
 export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, AssistantAudit {

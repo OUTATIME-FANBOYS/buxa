@@ -15,6 +15,7 @@ const ACTION: Record<string, string> = {
   'assistant.create_session': 'Create',
   'assistant.discard': 'Discard',
   'assistant.undo': 'Undo',
+  'assistant.apply': 'Apply changes',
 };
 const RESULT: Record<string, string> = {
   created: 'Created',

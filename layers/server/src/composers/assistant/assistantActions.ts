@@ -144,3 +144,30 @@ export async function setAssistantAction(input: {
 
   return { ok: true };
 }
+
+/** Applies the ticked items of a proposal. Only a button on the person's screen calls this. */
+export async function applyChangeAction(draftId: string, keys: string[]) {
+  const actor = await currentActor();
+  if (!actor || !isUuid(draftId) || !Array.isArray(keys)) {
+    return { kind: 'refused' as const, message: 'That proposal was not found.' };
+  }
+  const { clockFormat } = await campClock(actor);
+
+  return assistant().changes.apply(actor, draftId, keys.map(String).slice(0, 100), clockFormat);
+}
+
+export async function discardChangeAction(draftId: string): Promise<boolean> {
+  const actor = await currentActor();
+
+  return actor && isUuid(draftId) ? assistant().changes.discard(actor, draftId) : false;
+}
+
+export async function assistantStartAction() {
+  const actor = await currentActor();
+  if (!actor) {
+    return null;
+  }
+  const { clockFormat } = await campClock(actor);
+
+  return assistant().start(actor, clockFormat);
+}

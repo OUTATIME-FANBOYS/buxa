@@ -317,7 +317,7 @@ export class PgAssistantAudit implements AssistantAudit {
         `SELECT a.at, u.name AS person, a.action, a.data->>'result' AS result
            FROM audit_log a
            LEFT JOIN users u ON u.id = a.actor_id
-          WHERE a.org_id = $1 AND a.action IN ('assistant.create_session', 'assistant.discard', 'assistant.undo')
+          WHERE a.org_id = $1 AND a.action IN ('assistant.create_session', 'assistant.discard', 'assistant.undo', 'assistant.apply')
           ORDER BY a.at DESC
           LIMIT 20`,
         [caller.orgId],
