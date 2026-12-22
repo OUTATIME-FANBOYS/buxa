@@ -9,6 +9,9 @@ import type {
   KillSwitchStore,
   AssistantActivity,
   RoleSwitches,
+  ChatStore,
+  ChatSummary,
+  StoredMessage,
 } from './types';
 
 const ACTIVITY = new Set(['assistant.create_session', 'assistant.discard', 'assistant.undo']);
@@ -91,5 +94,58 @@ export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, Assi
     this.auditRows.push(entry);
 
     return Promise.resolve();
+  }
+}
+
+export class InMemoryChatStore implements ChatStore {
+  readonly chats: Array<AssistantCaller & { id: string; title: string; createdAt: Date; messages: StoredMessage[] }> =
+    [];
+
+  private mine(caller: AssistantCaller, since: Date) {
+    return this.chats.filter(c => c.userId === caller.userId && c.orgId === caller.orgId && c.createdAt >= since);
+  }
+
+  list(caller: AssistantCaller, since: Date): Promise<ChatSummary[]> {
+    const newest = [...this.mine(caller, since)].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    return Promise.resolve(newest.map(c => ({ id: c.id, title: c.title, createdAt: c.createdAt.toISOString() })));
+  }
+
+  messages(caller: AssistantCaller, chatId: string, since: Date): Promise<StoredMessage[] | null> {
+    const chat = this.mine(caller, since).find(c => c.id === chatId);
+
+    return Promise.resolve(chat ? structuredClone(chat.messages) : null);
+  }
+
+  create(caller: AssistantCaller, chat: { id: string; title: string; createdAt: Date }): Promise<void> {
+    this.chats.push({ userId: caller.userId, orgId: caller.orgId, ...chat, messages: [] });
+
+    return Promise.resolve();
+  }
+
+  append(caller: AssistantCaller, chatId: string, messages: StoredMessage[]): Promise<void> {
+    this.mine(caller, new Date(0))
+      .find(c => c.id === chatId)
+      ?.messages.push(...structuredClone(messages));
+
+    return Promise.resolve();
+  }
+
+  remove(caller: AssistantCaller, chatId: string): Promise<boolean> {
+    const index = this.chats.findIndex(c => c.id === chatId && c.userId === caller.userId && c.orgId === caller.orgId);
+    if (index >= 0) {
+      this.chats.splice(index, 1);
+    }
+
+    return Promise.resolve(index >= 0);
+  }
+
+  removeExpired(before: Date): Promise<number> {
+    const old = this.chats.filter(c => c.createdAt < before);
+    for (const chat of old) {
+      this.chats.splice(this.chats.indexOf(chat), 1);
+    }
+
+    return Promise.resolve(old.length);
   }
 }

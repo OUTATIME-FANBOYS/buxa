@@ -31,6 +31,28 @@
   overflow-y: auto;
   min-height: 0;
 }
+.assistant-messages[hidden] {
+  display: none;
+}
+.assistant-chats {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-chats li {
+  display: flex;
+  gap: var(--s2);
+  justify-content: space-between;
+  align-items: center;
+  min-width: 0;
+}
+.assistant-chats li > :first-child {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .assistant-starters {
   display: grid;
   gap: var(--s2);

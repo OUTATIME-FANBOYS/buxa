@@ -35,7 +35,7 @@ import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabas
 import type { Repositories } from '../repositories';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
-import { InMemoryAssistantStore } from '../../assistant/InMemoryAssistantStore';
+import { InMemoryAssistantStore, InMemoryChatStore } from '../../assistant/InMemoryAssistantStore';
 import type { ProjectSummaryRepository } from '../../projectSummary/ProjectSummaryRepository';
 import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from '../../users/UserRepository';
 
@@ -454,6 +454,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       kanban: new InMemoryKanbanRepository(),
       assistant: {
         drafts: this.assistantStore,
+        chats: new InMemoryChatStore(),
         killSwitch: this.assistantStore,
         audit: this.assistantStore,
         knownNames: () => Promise.resolve([]),

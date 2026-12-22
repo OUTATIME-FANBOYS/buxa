@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { createClassFixture, type ClassFixture } from '../../classes/__tests__/pgClassFixture';
-import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore, pgKnownNames } from '../PgAssistantStore';
+import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore, pgKnownNames, PgChatStore } from '../PgAssistantStore';
 import type { AssistantCaller, DraftRecord } from '../types';
 
 const url = process.env.DATABASE_URL;
@@ -219,5 +219,48 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
 
     expect(names).toEqual(expect.arrayContaining(['Zephyrine Test', 'Aunt Ottoline']));
     expect(names).not.toContain('Elsewhere Test');
+  });
+
+  it('a chat is read, added to and deleted by its owner only, not even the camp owner or another camp', async () => {
+    const chats = new PgChatStore(pool);
+    const id = randomUUID();
+    const mine = staffA();
+    await chats.create(mine, { id, title: 'Mine', createdAt: new Date() });
+    await chats.append(mine, id, [{ from: 'you', text: 'hello' }]);
+    const long = new Date(0);
+
+    expect(await chats.messages(mine, id, long)).toEqual([{ from: 'you', text: 'hello' }]);
+    for (const other of [ownerA(), { userId: adminId, orgId: fx.orgA }, ownerB()]) {
+      expect(await chats.list(other, long)).toEqual([]);
+      expect(await chats.messages(other, id, long)).toBeNull();
+      expect(await chats.remove(other, id)).toBe(false);
+      await expect(chats.append(other, id, [{ from: 'you', text: 'intruder' }])).rejects.toThrow();
+    }
+    // Row-level security itself: the owner's own queries see no row of another person's chat.
+    const seen = await withOrg(pool, fx.actor.userId, fx.orgA, db =>
+      db.query('SELECT 1 FROM assistant_messages WHERE chat_id = $1', [id]),
+    );
+    expect(seen.rows).toHaveLength(0);
+
+    expect(await chats.remove(mine, id)).toBe(true);
+    const left = await pool.query('SELECT 1 FROM assistant_messages WHERE chat_id = $1', [id]);
+    expect(left.rows).toHaveLength(0);
+  });
+
+  it('the job deletes chats past 30 days, with their messages, and keeps newer ones', async () => {
+    const chats = new PgChatStore(pool);
+    const old = randomUUID();
+    const recent = randomUUID();
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+    await chats.create(staffA(), { id: old, title: 'Old', createdAt: daysAgo(31) });
+    await chats.append(staffA(), old, [{ from: 'you', text: 'old' }]);
+    await chats.create(ownerB(), { id: recent, title: 'Recent', createdAt: daysAgo(29) });
+
+    expect(await chats.removeExpired()).toBeGreaterThanOrEqual(1);
+
+    const { rows } = await pool.query<{ id: string }>('SELECT id FROM assistant_chats WHERE id = ANY($1::uuid[])', [
+      [old, recent],
+    ]);
+    expect(rows.map(row => row.id)).toEqual([recent]);
   });
 });

@@ -1,3 +1,4 @@
+import { isUuid } from '@buxa/domain';
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { recordAudit } from '../shared/audit/recordAudit';
@@ -13,6 +14,9 @@ import type {
   DraftStatus,
   DraftStore,
   KillSwitchStore,
+  ChatStore,
+  ChatSummary,
+  StoredMessage,
 } from './types';
 
 /**
@@ -180,6 +184,100 @@ export function pgKnownNames(pool: Pool): (caller: AssistantCaller) => Promise<s
 
       return rows.map(row => row.name);
     });
+}
+
+export class PgChatStore implements ChatStore {
+  constructor(private readonly pool: Pool) {}
+
+  private run<T>(caller: AssistantCaller, work: Parameters<typeof withOrg<T>>[3]): Promise<T> {
+    return withOrg(this.pool, caller.userId, caller.orgId, work);
+  }
+
+  list(caller: AssistantCaller, since: Date): Promise<ChatSummary[]> {
+    return this.run(caller, async db => {
+      const { rows } = await db.query<{ id: string; title: string; created_at: Date }>(
+        'SELECT id, title, created_at FROM assistant_chats WHERE created_at >= $1 ORDER BY created_at DESC LIMIT 20',
+        [since],
+      );
+
+      return rows.map(row => ({ id: row.id, title: row.title, createdAt: row.created_at.toISOString() }));
+    });
+  }
+
+  messages(caller: AssistantCaller, chatId: string, since: Date): Promise<StoredMessage[] | null> {
+    if (!isUuid(chatId)) {
+      return Promise.resolve(null);
+    }
+
+    return this.run(caller, async db => {
+      const chat = await db.query('SELECT 1 FROM assistant_chats WHERE id = $1 AND created_at >= $2', [chatId, since]);
+      if (chat.rows.length === 0) {
+        return null;
+      }
+      const { rows } = await db.query<{ content: StoredMessage }>(
+        'SELECT content FROM assistant_messages WHERE chat_id = $1 ORDER BY id',
+        [chatId],
+      );
+
+      return rows.map(row => row.content);
+    });
+  }
+
+  async create(caller: AssistantCaller, chat: { id: string; title: string; createdAt: Date }): Promise<void> {
+    await this.run(caller, db =>
+      db.query('INSERT INTO assistant_chats (id, org_id, user_id, title, created_at) VALUES ($1, $2, $3, $4, $5)', [
+        chat.id,
+        caller.orgId,
+        caller.userId,
+        chat.title,
+        chat.createdAt,
+      ]),
+    );
+  }
+
+  async append(caller: AssistantCaller, chatId: string, messages: StoredMessage[]): Promise<void> {
+    await this.run(caller, async db => {
+      for (const message of messages) {
+        await db.query('INSERT INTO assistant_messages (org_id, user_id, chat_id, content) VALUES ($1, $2, $3, $4)', [
+          caller.orgId,
+          caller.userId,
+          chatId,
+          JSON.stringify(message),
+        ]);
+      }
+    });
+  }
+
+  remove(caller: AssistantCaller, chatId: string): Promise<boolean> {
+    if (!isUuid(chatId)) {
+      return Promise.resolve(false);
+    }
+
+    return this.run(caller, async db => {
+      const { rowCount } = await db.query('DELETE FROM assistant_chats WHERE id = $1', [chatId]);
+
+      return (rowCount ?? 0) > 0;
+    });
+  }
+
+  /** The database's clock decides which chats are past 30 days, as the function that lists their owners does. */
+  async removeExpired(): Promise<number> {
+    const { rows } = await this.pool.query<{ org_id: string; user_id: string }>(
+      'SELECT org_id, user_id FROM buxa_expired_assistant_chat_owners()',
+    );
+    let removed = 0;
+    for (const owner of rows) {
+      removed += await withOrg(this.pool, owner.user_id, owner.org_id, async db => {
+        const { rowCount } = await db.query(
+          `DELETE FROM assistant_chats WHERE created_at < now() - interval '30 days'`,
+        );
+
+        return rowCount ?? 0;
+      });
+    }
+
+    return removed;
+  }
 }
 
 /** The audit row's data holds flat values only, so the draft is written as JSON text. */

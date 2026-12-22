@@ -160,6 +160,7 @@ describe('session plans', () => {
       classes: w.classes,
       kanban: w.kanban,
       drafts: w.store,
+      chats: w.chats,
       killSwitch: w.store,
       audit: w.store,
       timezoneOf: () => Promise.resolve('Europe/London'),

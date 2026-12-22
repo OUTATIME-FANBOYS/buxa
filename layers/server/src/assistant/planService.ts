@@ -46,6 +46,12 @@ export type ConfirmPlanOutcome =
   | { kind: 'expired' }
   | { kind: 'not_found' };
 
+/** A draft as it stands now, for a chat that is opened again. */
+export type PlanState =
+  | { state: 'pending'; plan: PlanView }
+  | { state: 'created'; draftId: string; created: Extract<ConfirmPlanOutcome, { kind: 'created' }> }
+  | { state: 'closed'; message: string };
+
 export type SimpleOutcome = { kind: 'done' } | { kind: 'refused'; message: string } | { kind: 'not_found' };
 
 export interface PlanService {
@@ -55,7 +61,18 @@ export interface PlanService {
   confirm(actor: Actor, draftId: string, edited?: unknown): Promise<ConfirmPlanOutcome>;
   discard(actor: Actor, draftId: string): Promise<SimpleOutcome>;
   undo(actor: Actor, draftId: string): Promise<SimpleOutcome>;
+  state(actor: Actor, draftId: string): Promise<PlanState>;
+  /** Closes a pending draft that a newer one replaces. False when it was already decided. */
+  supersede(actor: Actor, draftId: string): Promise<boolean>;
 }
+
+const CLOSED: Record<string, string> = {
+  discarded: 'Draft discarded. Nothing was created.',
+  superseded: 'Replaced by a newer draft.',
+  expired: 'This draft expired. Nothing was created.',
+  undone: 'Undone. The session and its classes were removed.',
+  refused: 'Not created: saving it failed.',
+};
 
 export interface PlanServiceDeps {
   classes: ClassService;
@@ -177,8 +194,78 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
     return null;
   }
 
+  const viewOf = (draft: DraftRecord, checked: ReturnType<typeof checkPlan>, current: PlanContext): PlanView => ({
+    draftId: draft.id,
+    input: checked.input,
+    checks: checked.checks,
+    missing: checked.missing,
+    instructors: [...current.instructors],
+    rooms: roomsOf(current),
+    expiresAt: draft.expiresAt.toISOString(),
+  });
+
+  /** What a confirmed draft made, or why it can no longer be shown. */
+  async function createdState(actor: Actor, draft: DraftRecord): Promise<PlanState> {
+    const session = draft.resultId ? await deps.classes.getSession(actor, draft.resultId) : null;
+    if (!session?.ok || !draft.decidedAt) {
+      return { state: 'closed', message: 'Created, and since removed.' };
+    }
+    const ids = (draft.decisionArgs?.seriesIds as string[] | undefined) ?? [];
+    const series = value(await deps.classes.listSeries(actor, session.value.id));
+
+    return {
+      state: 'created',
+      draftId: draft.id,
+      created: {
+        kind: 'created',
+        sessionId: session.value.id,
+        sessionName: session.value.name,
+        classes: series
+          .filter(s => ids.includes(s.id))
+          .map(s => ({ id: s.id, name: s.name, classId: s.anchorClassId ?? null })),
+        undoUntil: new Date(draft.decidedAt.getTime() + ASSISTANT_UNDO_MS).toISOString(),
+      },
+    };
+  }
+
   return {
     permitted: mayPlan,
+
+    async state(actor, draftId) {
+      const draft = await deps.drafts.find(caller(actor), draftId);
+      if (!draft || draft.tool !== PLAN_TOOL) {
+        return { state: 'closed', message: 'This draft is no longer available.' };
+      }
+      if (draft.status === 'confirmed' || draft.status === 'changed') {
+        return createdState(actor, draft);
+      }
+      if (draft.status !== 'pending' || deps.now().getTime() >= draft.expiresAt.getTime()) {
+        return { state: 'closed', message: CLOSED[draft.status] ?? CLOSED.expired ?? '' };
+      }
+      const parsed = PlanInputSchema.safeParse(draft.args);
+      if (!parsed.success || !mayPlan(actor)) {
+        return { state: 'closed', message: 'Not created.' };
+      }
+      const current = await context(actor);
+
+      return { state: 'pending', plan: viewOf(draft, checkPlan(parsed.data, current), current) };
+    },
+
+    async supersede(actor, draftId) {
+      const found = await open(actor, draftId);
+      if (!found.ok) {
+        return false;
+      }
+      const moved = await deps.drafts.transition(caller(actor), draftId, 'pending', {
+        status: 'superseded',
+        at: deps.now(),
+      });
+      if (moved) {
+        await record(actor, 'assistant.discard', found.draft, 'superseded');
+      }
+
+      return moved;
+    },
 
     async propose(actor, raw, request) {
       if (!mayPlan(actor)) {
@@ -211,18 +298,7 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
       await deps.drafts.insert(draft);
       await record(actor, 'assistant.propose', draft, 'proposed');
 
-      return {
-        kind: 'plan',
-        plan: {
-          draftId: draft.id,
-          input: checked.input,
-          checks: checked.checks,
-          missing: checked.missing,
-          instructors: [...current.instructors],
-          rooms: roomsOf(current),
-          expiresAt: draft.expiresAt.toISOString(),
-        },
-      };
+      return { kind: 'plan', plan: viewOf(draft, checked, current) };
     },
 
     async confirm(actor, draftId, edited) {

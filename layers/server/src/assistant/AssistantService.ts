@@ -8,8 +8,9 @@ import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
+import { createChatService, type ChatService } from './chatService';
 import { createNameMask } from './nameMask';
-import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
+import { buildModelRequest, fieldsDropped, type HistoryItem, type ToolResultInput } from './requestBuilder';
 import { createPlanService, type PlanService, type PlanView } from './planService';
 import type { Instructor } from './plan';
 import { filtersOf, pageOf, signCursor, verifyCursor, type CursorBinding, type PageInfo } from './paging';
@@ -22,6 +23,7 @@ import {
   type RoleSwitches,
   type AssistantAudit,
   type AssistantCaller,
+  type ChatStore,
   type AssistantDecision,
   type DraftRecord,
   type DraftStatus,
@@ -81,12 +83,13 @@ export interface CampAssistant {
   capabilities(actor: Actor): Promise<{ enabled: boolean; connected: boolean; canCreate: boolean }>;
   /** Draft, confirm, discard and undo of a new session and its classes. */
   plans: PlanService;
+  /** Saved chats, and asking with the open chat's memory. */
+  chats: ChatService;
   /** The settings page. Needs org:update. */
   settings(actor: Actor): Promise<AssistantSettings>;
   setRoles(actor: Actor, roles: RoleSwitches): Promise<void>;
   /** Reads the person's request. Reads run now; a change becomes a draft that waits for confirm. Nothing is written here. */
-  /** `clockFormat` is the person's own 12 or 24 hour choice, for the times in read results. */
-  ask(actor: Actor, request: string, clockFormat?: ClockFormat): Promise<AssistantOutcome>;
+  ask(actor: Actor, request: string, options?: AskOptions): Promise<AssistantOutcome>;
   /**
    * Confirms a draft and runs the same service call the screen makes. `edit` replaces some of the draft's fields first; the decision
    * is then `changed`. A draft cannot be confirmed after it expires, or once it has a decision.
@@ -96,7 +99,15 @@ export interface CampAssistant {
   setEnabled(actor: Actor, enabled: boolean): Promise<void>;
 }
 
+export interface AskOptions {
+  /** The person's own 12 or 24 hour choice, for the times in read results. */
+  clockFormat?: ClockFormat;
+  /** Earlier messages of the open chat. */
+  history?: HistoryItem[];
+}
+
 export interface CampAssistantDeps {
+  chats: ChatStore;
   classes: ClassService;
   kanban: KanbanService;
   /** Undefined while no provider is connected: the assistant then says so and calls nothing. */
@@ -300,8 +311,16 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     }
   }
 
-  return {
+  const service: CampAssistant = {
     plans,
+    chats: createChatService({
+      chats: deps.chats,
+      drafts: deps.drafts,
+      ask: (actor, request, options) => service.ask(actor, request, options),
+      plans,
+      now,
+      newId,
+    }),
 
     async status(actor) {
       return { enabled: await deps.killSwitch.isEnabled(caller(actor)) };
@@ -345,7 +364,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       });
     },
 
-    async ask(actor, request, clockFormat = '24h') {
+    async ask(actor, request, { clockFormat = '24h', history = [] }: AskOptions = {}) {
       const text = request.trim();
       if (text.length === 0) {
         return { kind: 'unsupported', message: 'Type what you would like the assistant to do.' };
@@ -364,7 +383,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const names = createNameMask(await deps.knownNames(caller(actor)));
       const timeZone = await deps.timezoneOf(caller(actor));
       const today = toLocalDate(now(), timeZone);
-      const first = await deps.model.respond(buildModelRequest({ request: text, offered, names, today }));
+      const first = await deps.model.respond(buildModelRequest({ request: text, offered, names, today, history }));
       // The real names go back in here, on the server, before any tool sees the arguments.
       const turn = names.restore(first);
       const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
@@ -490,7 +509,9 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       let reply = turn.text;
       const shown = results.length > 0 ? buildModelRequest({ request: text, results }).results : [];
       if (results.length > 0) {
-        const second = await deps.model.respond(buildModelRequest({ request: text, results, offered, names, today }));
+        const second = await deps.model.respond(
+          buildModelRequest({ request: text, results, offered, names, today, history }),
+        );
         reply = names.restore(second.text);
       }
 
@@ -648,4 +669,6 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       await audit(actor, 'confirmed', { request, tool: null, entityId: actor.orgId, result: null, enabled });
     },
   };
+
+  return service;
 }

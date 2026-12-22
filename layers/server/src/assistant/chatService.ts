@@ -1,0 +1,160 @@
+import type { Actor } from '@buxa/domain';
+import type { ClockFormat } from '@buxa/domain';
+import type { PlanState } from './planService';
+import type { AssistantOutcome } from './AssistantService';
+import type { HistoryItem } from './requestBuilder';
+import {
+  ASSISTANT_CHAT_RETENTION_DAYS,
+  ASSISTANT_HISTORY_LIMIT,
+  type AssistantCaller,
+  type ChatStore,
+  type ChatSummary,
+  type DraftStore,
+  type StoredMessage,
+} from './types';
+
+/**
+ * Saved chats, and the memory that makes a follow-up work. Every read and write is for the signed-in person only. A follow-up that
+ * drafts again replaces the chat's earlier pending draft; confirming still happens only from the screen's button.
+ */
+
+export interface SendResult {
+  /** The chat this went into, or null when nothing was saved. */
+  chatId: string | null;
+  outcome: AssistantOutcome;
+  /** Drafts of this chat that the new one replaced. */
+  superseded: string[];
+}
+
+export type ChatEntry =
+  Exclude<StoredMessage, { kind: 'plan' }> | ({ from: 'assistant'; kind: 'plan'; draftId: string } & PlanState);
+
+export interface ChatService {
+  send(actor: Actor, chatId: string | null, request: string, clockFormat?: ClockFormat): Promise<SendResult>;
+  list(actor: Actor): Promise<ChatSummary[]>;
+  open(actor: Actor, chatId: string): Promise<ChatEntry[] | null>;
+  remove(actor: Actor, chatId: string): Promise<boolean>;
+  /** The scheduled job. */
+  removeExpired(): Promise<number>;
+}
+
+export interface ChatServiceDeps {
+  chats: ChatStore;
+  drafts: DraftStore;
+  ask: (
+    actor: Actor,
+    request: string,
+    options: { clockFormat?: ClockFormat; history: HistoryItem[] },
+  ) => Promise<AssistantOutcome>;
+  plans: {
+    state(actor: Actor, draftId: string): Promise<PlanState>;
+    supersede(actor: Actor, draftId: string): Promise<boolean>;
+  };
+  now: () => Date;
+  newId: () => string;
+}
+
+const TITLE_LENGTH = 60;
+
+export function createChatService(deps: ChatServiceDeps): ChatService {
+  const caller = (actor: Actor): AssistantCaller => ({ userId: actor.userId, orgId: actor.orgId });
+  const since = () => new Date(deps.now().getTime() - ASSISTANT_CHAT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+
+  /** One saved message as the model will read it, before names and phone numbers are withheld. */
+  async function toHistory(actor: Actor, message: StoredMessage): Promise<HistoryItem> {
+    if (message.from === 'you') {
+      return { from: 'you', text: message.text };
+    }
+    if (message.kind !== 'plan') {
+      return { from: 'assistant', text: message.kind === 'answer' ? message.text : message.message };
+    }
+    const draft = await deps.drafts.find(caller(actor), message.draftId);
+    if (!draft) {
+      return { from: 'assistant', text: 'I drafted a session. The draft is no longer available.' };
+    }
+    const status = draft.status === 'confirmed' || draft.status === 'changed' ? 'created' : draft.status;
+
+    return {
+      from: 'assistant',
+      text: `I drafted a session (${status === 'pending' ? 'not created yet' : status}). session.propose arguments: ${JSON.stringify(draft.args)}`,
+    };
+  }
+
+  const replyOf = (outcome: AssistantOutcome): StoredMessage | null => {
+    switch (outcome.kind) {
+      case 'answer':
+        return {
+          from: 'assistant',
+          kind: 'answer',
+          text: outcome.text,
+          read: [...new Set(outcome.results.map(result => result.tool))],
+        };
+      case 'plan':
+        return { from: 'assistant', kind: 'plan', draftId: outcome.plan.draftId };
+      case 'refused':
+        return { from: 'assistant', kind: 'refused', message: outcome.message };
+      default:
+        // Turned off, no model, or nothing to do: there is no conversation to keep.
+        return null;
+    }
+  };
+
+  return {
+    async send(actor, chatId, request, clockFormat) {
+      const saved = chatId ? await deps.chats.messages(caller(actor), chatId, since()) : null;
+      const history = await Promise.all(
+        (saved ?? []).slice(-ASSISTANT_HISTORY_LIMIT).map(message => toHistory(actor, message)),
+      );
+      const outcome = await deps.ask(actor, request, { clockFormat, history });
+      const reply = replyOf(outcome);
+      if (!reply) {
+        return { chatId: saved ? chatId : null, outcome, superseded: [] };
+      }
+
+      const superseded: string[] = [];
+      if (outcome.kind === 'plan') {
+        for (const message of saved ?? []) {
+          if (message.from === 'assistant' && message.kind === 'plan') {
+            if (await deps.plans.supersede(actor, message.draftId)) {
+              superseded.push(message.draftId);
+            }
+          }
+        }
+      }
+
+      const id = saved && chatId ? chatId : deps.newId();
+      const text = request.trim();
+      if (!saved) {
+        await deps.chats.create(caller(actor), {
+          id,
+          title: text.replace(/\s+/g, ' ').slice(0, TITLE_LENGTH),
+          createdAt: deps.now(),
+        });
+      }
+      await deps.chats.append(caller(actor), id, [{ from: 'you', text }, reply]);
+
+      return { chatId: id, outcome, superseded };
+    },
+
+    list: actor => deps.chats.list(caller(actor), since()),
+
+    async open(actor, chatId) {
+      const saved = await deps.chats.messages(caller(actor), chatId, since());
+      if (!saved) {
+        return null;
+      }
+
+      return Promise.all(
+        saved.map(async (message): Promise<ChatEntry> =>
+          message.from === 'assistant' && message.kind === 'plan'
+            ? { ...message, ...(await deps.plans.state(actor, message.draftId)) }
+            : message,
+        ),
+      );
+    },
+
+    remove: (actor, chatId) => deps.chats.remove(caller(actor), chatId),
+
+    removeExpired: () => deps.chats.removeExpired(since()),
+  };
+}

@@ -4,7 +4,7 @@ import { as, CAMP_TZ, ORG, OTHER_ORG, setup } from '../../classes/__tests__/fixt
 import { createKanbanService } from '../../kanban/KanbanService';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
 import { createCampAssistant, type CampAssistant } from '../AssistantService';
-import { InMemoryAssistantStore } from '../InMemoryAssistantStore';
+import { InMemoryAssistantStore, InMemoryChatStore } from '../InMemoryAssistantStore';
 import { FakeAssistantModel, type AssistantModel, type ModelTurn } from '../model';
 import type { ModelRequest } from '../requestBuilder';
 
@@ -36,6 +36,7 @@ export function world() {
   const kanban = createKanbanService({ repo: kanbanRepo });
   const store = new InMemoryAssistantStore();
   const model = new RecordingModel();
+  const chats = new InMemoryChatStore();
   const clock = { at: new Date('2027-07-01T09:00:00Z') };
   /** The camp's camper and household names, which a test fills. */
   const knownNames: string[] = [];
@@ -44,6 +45,7 @@ export function world() {
     kanban,
     model,
     drafts: store,
+    chats,
     killSwitch: store,
     audit: store,
     now: () => clock.at,
@@ -72,6 +74,7 @@ export function world() {
     model,
     clock,
     knownNames,
+    chats,
     assistant,
     actorFor,
   };

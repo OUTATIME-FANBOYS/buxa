@@ -6,7 +6,7 @@ import { isUuid, type Actor } from '@buxa/domain';
 import type { PlanInput } from '@buxa/contracts';
 import { getRuntime } from '../../shared/runtime';
 import { RATE_RULES } from '../../shared/rateLimit/limiter';
-import type { AssistantOutcome } from '../../assistant/AssistantService';
+import type { SendResult } from '../../assistant/chatService';
 import type { ConfirmPlanOutcome, SimpleOutcome } from '../../assistant/planService';
 import { campClock } from '../attendance/campActor';
 import { currentActor } from '../common/camp';
@@ -39,17 +39,37 @@ export async function assistantCapabilitiesAction() {
   return actor ? { ...(await assistant().capabilities(actor)), role: actor.role } : null;
 }
 
-export async function askAssistantAction(request: string): Promise<AssistantOutcome> {
-  return forActor<AssistantOutcome>(async actor => {
+export async function askAssistantAction(request: string, chatId: string | null): Promise<SendResult> {
+  const chat = chatId && isUuid(chatId) ? chatId : null;
+  const sent = await forActor(async actor => {
     const rate = await getRuntime().rateLimiter.hit(RATE_RULES.assistantAskByUser, actor.userId);
     if (!rate.allowed) {
-      return { kind: 'refused', message: 'Too many questions just now. Try again in a few minutes.' };
+      return { kind: 'refused' as const, message: 'Too many questions just now. Try again in a few minutes.' };
     }
-
     const { clockFormat } = await campClock(actor);
 
-    return assistant().ask(actor, String(request).slice(0, 4000), clockFormat);
+    return assistant().chats.send(actor, chat, String(request).slice(0, 4000), clockFormat);
   });
+
+  return 'outcome' in sent ? sent : { chatId: chat, outcome: sent, superseded: [] };
+}
+
+export async function listChatsAction() {
+  const actor = await currentActor();
+
+  return actor ? assistant().chats.list(actor) : [];
+}
+
+export async function openChatAction(chatId: string) {
+  const actor = await currentActor();
+
+  return actor && isUuid(chatId) ? assistant().chats.open(actor, chatId) : null;
+}
+
+export async function deleteChatAction(chatId: string): Promise<boolean> {
+  const actor = await currentActor();
+
+  return actor && isUuid(chatId) ? assistant().chats.remove(actor, chatId) : false;
 }
 
 export async function confirmPlanAction(draftId: string, edited: PlanInput): Promise<ConfirmPlanOutcome> {

@@ -21,6 +21,7 @@ const RESULT: Record<string, string> = {
   discarded: 'Discarded',
   undone: 'Undone',
   refused: 'Refused',
+  superseded: 'Replaced',
 };
 
 /** The assistant settings page: provider state, who can use it, what it can do, and recent activity. */

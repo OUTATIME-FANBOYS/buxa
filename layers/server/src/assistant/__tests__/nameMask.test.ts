@@ -54,6 +54,7 @@ describe('what leaves for the model', () => {
       kanban: w.kanban,
       model: createGatewayModel(mock),
       drafts: w.store,
+      chats: w.chats,
       killSwitch: w.store,
       audit: w.store,
       timezoneOf: () => Promise.resolve('Europe/London'),
@@ -77,6 +78,39 @@ describe('what leaves for the model', () => {
     expect(sent).toContain('2027-07-16');
     expect(outcome).toMatchObject({ kind: 'answer' });
     expect(outcome.kind === 'answer' && outcome.text).not.toContain('[person');
+  });
+
+  it('withholds names and phone numbers from the chat history too', async () => {
+    const w = world();
+    const mock = new MockLanguageModelV4({
+      doGenerate: async () => ({
+        content: [{ type: 'text', text: 'ok' }],
+        finishReason: { unified: 'stop', raw: undefined },
+        usage,
+        warnings: [],
+      }),
+    });
+    await turnOn(w);
+    const assistant = createCampAssistant({
+      classes: w.classes,
+      kanban: w.kanban,
+      model: createGatewayModel(mock),
+      drafts: w.store,
+      chats: w.chats,
+      killSwitch: w.store,
+      audit: w.store,
+      timezoneOf: () => Promise.resolve('Europe/London'),
+      knownNames: () => Promise.resolve(NAMES),
+      atomically: (_caller, work) => work(),
+    });
+    const admin = w.actorFor('admin');
+    const first = await assistant.chats.send(admin, null, 'Willow can be rung on +61 412 345 678');
+    await assistant.chats.send(admin, first.chatId, 'and Liam?');
+
+    const sent = JSON.stringify(mock.doGenerateCalls[1]?.prompt);
+    expect(sent).not.toMatch(/willow|liam|412.?345/i);
+    expect(sent).toContain('[phone removed]');
+    expect(sent).toContain('"role":"assistant"');
   });
 
   it('puts real names back into a drafted session, so a room that shares one still resolves', async () => {

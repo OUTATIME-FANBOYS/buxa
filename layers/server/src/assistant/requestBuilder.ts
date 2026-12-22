@@ -24,6 +24,8 @@ export const SYSTEM_INSTRUCTIONS = [
   'Answer briefly: one short line, then, for several things, lines starting with "- ". You may use **bold** for names.',
   'Use no headings, tables, links or code. Leave out ids, statuses and anything that was not asked for.',
   'Write dates like "14 Dec – 28 Feb". If a note says more rows exist, say the list is partial.',
+  'Earlier messages of this chat come first, for follow-ups. To change a draft, call session.propose again with the whole plan,',
+  'changed. A draft already created cannot be changed here: say to edit it on the session page.',
   'A name may be withheld as a placeholder such as [person 1]. Copy the placeholder exactly where the name would go.',
 ].join('\n');
 
@@ -96,8 +98,16 @@ export interface ToolResultInput {
   page?: PageInfo;
 }
 
+/** One earlier message of the open chat. */
+export interface HistoryItem {
+  from: 'you' | 'assistant';
+  text: string;
+}
+
 export interface ModelRequest {
   system: string;
+  /** The open chat's last messages, filtered like the request. */
+  history?: HistoryItem[];
   /** Today as a camp day (YYYY-MM-DD). */
   today?: string;
   request: string;
@@ -112,15 +122,19 @@ interface BuildRequestInput {
   today?: string;
   /** Withholds camper and household names from the request and the results. */
   names?: Pick<NameMask, 'mask' | 'maskDeep'>;
+  history?: HistoryItem[];
 }
 
 export function buildModelRequest(input: BuildRequestInput): ModelRequest {
   const { names } = input;
+  const safeText = (text: string) => (names ? names.mask(redactText(text)) : redactText(text));
+  const history = (input.history ?? []).map(item => ({ from: item.from, text: safeText(item.text) }));
 
   return {
     system: SYSTEM_INSTRUCTIONS,
     ...(input.today ? { today: input.today } : {}),
-    request: names ? names.mask(redactText(input.request)) : redactText(input.request),
+    ...(history.length > 0 ? { history } : {}),
+    request: safeText(input.request),
     tools: describeTools(input.offered),
     results: (input.results ?? []).map(result => ({
       tool: result.tool,

@@ -11,6 +11,18 @@ export async function askAssistantAction(...args: Parameters<typeof impl.askAssi
   return impl.askAssistantAction(...args);
 }
 
+export async function listChatsAction(...args: Parameters<typeof impl.listChatsAction>) {
+  return impl.listChatsAction(...args);
+}
+
+export async function openChatAction(...args: Parameters<typeof impl.openChatAction>) {
+  return impl.openChatAction(...args);
+}
+
+export async function deleteChatAction(...args: Parameters<typeof impl.deleteChatAction>) {
+  return impl.deleteChatAction(...args);
+}
+
 export async function confirmPlanAction(...args: Parameters<typeof impl.confirmPlanAction>) {
   return impl.confirmPlanAction(...args);
 }

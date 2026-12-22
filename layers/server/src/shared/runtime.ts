@@ -255,6 +255,7 @@ export function createServices(
       timezoneOf: async scope => (await repositories.orgs.get(scope.userId, scope.orgId)).timezone,
       writes: false,
       drafts: repositories.assistant.drafts,
+      chats: repositories.assistant.chats,
       killSwitch: repositories.assistant.killSwitch,
       knownNames: repositories.assistant.knownNames,
       atomically: repositories.assistant.atomically,

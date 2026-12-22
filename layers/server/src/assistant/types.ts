@@ -14,7 +14,8 @@ export const ASSISTANT_DISABLED_MESSAGE =
 
 export const ASSISTANT_FORBIDDEN_MESSAGE = 'Your role cannot do this';
 
-export type DraftStatus = 'pending' | 'confirmed' | 'changed' | 'refused' | 'expired' | 'discarded' | 'undone';
+export type DraftStatus =
+  'pending' | 'confirmed' | 'changed' | 'refused' | 'expired' | 'discarded' | 'undone' | 'superseded';
 
 /** The person's own identity in the camp. The assistant never has one of its own. */
 export type AssistantCaller = Pick<Actor, 'userId' | 'orgId'>;
@@ -125,4 +126,33 @@ export interface AssistantAudit {
   record(entry: AssistantAuditEntry): Promise<void>;
   /** The newest creations, discards and undos in the camp. Readable by admins and the owner (row-level security). */
   activity(caller: AssistantCaller): Promise<AssistantActivity[]>;
+}
+
+export const ASSISTANT_CHAT_RETENTION_DAYS = 30;
+/** How many of the open chat's last messages go to the model. */
+export const ASSISTANT_HISTORY_LIMIT = 6;
+
+export interface ChatSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+}
+
+/** A message as saved: what the screen showed. No rows read, and a draft only by its id. */
+export type StoredMessage =
+  | { from: 'you'; text: string }
+  | { from: 'assistant'; kind: 'answer'; text: string; read: string[] }
+  | { from: 'assistant'; kind: 'plan'; draftId: string }
+  | { from: 'assistant'; kind: 'refused'; message: string };
+
+/** Saved chats, each one person's in one camp. `since` leaves out chats started before it. */
+export interface ChatStore {
+  list(caller: AssistantCaller, since: Date): Promise<ChatSummary[]>;
+  /** Null when the chat is not this person's, is gone, or is too old. */
+  messages(caller: AssistantCaller, chatId: string, since: Date): Promise<StoredMessage[] | null>;
+  create(caller: AssistantCaller, chat: { id: string; title: string; createdAt: Date }): Promise<void>;
+  append(caller: AssistantCaller, chatId: string, messages: StoredMessage[]): Promise<void>;
+  remove(caller: AssistantCaller, chatId: string): Promise<boolean>;
+  /** The scheduled job: removes every chat started before `before`, in every camp. Returns how many. */
+  removeExpired(before: Date): Promise<number>;
 }

@@ -17,7 +17,7 @@ const NUMBER = (value: string): number | undefined => (/^\d+$/.test(value.trim()
 const UNASSIGNED = 'none';
 
 /** One draft in the chat: what would be created, what is missing, and the way to review it. Nothing is saved from this card. */
-export function PlanCard({ plan }: { plan: PlanView }) {
+export function PlanCard({ plan, replaced = false }: { plan: PlanView; replaced?: boolean }) {
   const [input, setInput] = useState<PlanInput>(plan.input);
   const [checks, setChecks] = useState<PlanCheck[]>(plan.checks);
   const [missing, setMissing] = useState<PlanMissing[]>(plan.missing);
@@ -29,8 +29,8 @@ export function PlanCard({ plan }: { plan: PlanView }) {
   if (created) {
     return <CreatedCard draftId={plan.draftId} created={created} />;
   }
-  if (closed) {
-    return <p className="muted">{closed}</p>;
+  if (closed || replaced) {
+    return <p className="muted">{closed ?? 'Replaced by a newer draft.'}</p>;
   }
 
   const setClass = (index: number, patch: Partial<PlanInput['classes'][number]>) =>
@@ -299,9 +299,11 @@ function ReviewDialog({
   );
 }
 
-function CreatedCard({ draftId, created }: { draftId: string; created: Created }) {
+export function CreatedCard({ draftId, created }: { draftId: string; created: Created }) {
   const [state, setState] = useState<{ undone: boolean; message: string | null }>({ undone: false, message: null });
   const count = created.classes.length;
+  // A reopened chat shows this long after the draft was confirmed.
+  const [canUndo] = useState(() => Date.now() < Date.parse(created.undoUntil));
 
   if (state.undone) {
     return <p className="muted">Undone. {created.sessionName} and its classes were removed.</p>;
@@ -327,7 +329,7 @@ function CreatedCard({ draftId, created }: { draftId: string; created: Created }
       </ul>
       {state.message ? (
         <p className="muted">{state.message}</p>
-      ) : (
+      ) : !canUndo ? null : (
         <p className="muted">
           Undo available for 10 minutes.{' '}
           <Button

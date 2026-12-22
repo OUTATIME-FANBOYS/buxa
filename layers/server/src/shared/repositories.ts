@@ -32,8 +32,14 @@ import type { GateRepository } from '../gate/GateRepository';
 import { PgGateRepository } from '../gate/PgGateRepository';
 import type { KanbanRepository } from '../kanban/KanbanRepository';
 import { PgKanbanRepository } from '../kanban/PgKanbanRepository';
-import type { AssistantAudit, AssistantCaller, DraftStore, KillSwitchStore } from '../assistant/types';
-import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore, pgKnownNames } from '../assistant/PgAssistantStore';
+import type { AssistantAudit, AssistantCaller, ChatStore, DraftStore, KillSwitchStore } from '../assistant/types';
+import {
+  PgAssistantAudit,
+  PgDraftStore,
+  PgKillSwitchStore,
+  pgKnownNames,
+  PgChatStore,
+} from '../assistant/PgAssistantStore';
 import type { ProjectSummaryRepository } from '../projectSummary/ProjectSummaryRepository';
 import { PgProjectSummaryRepository } from '../projectSummary/PgProjectSummaryRepository';
 
@@ -68,6 +74,7 @@ export interface Repositories {
   /** The camp assistant: its drafts, the camp's kill switch and its audit rows. Postgres in production; in-memory for tests. */
   assistant: {
     drafts: DraftStore;
+    chats: ChatStore;
     killSwitch: KillSwitchStore;
     audit: AssistantAudit;
     knownNames: (caller: AssistantCaller) => Promise<string[]>;
@@ -96,6 +103,7 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
   kanban: new PgKanbanRepository(pool),
   assistant: {
     drafts: new PgDraftStore(pool),
+    chats: new PgChatStore(pool),
     knownNames: pgKnownNames(pool),
     atomically: (caller, work) => withOneTransaction(pool, caller.userId, caller.orgId, work),
     killSwitch: new PgKillSwitchStore(pool),
