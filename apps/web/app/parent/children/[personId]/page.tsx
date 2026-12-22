@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { isUuid } from '@buxa/domain';
 import { guardianTimeFormatter } from '../../clock';
 import {
   activeSeasonPass,
@@ -45,6 +46,10 @@ export default async function Page({
 }) {
   const { personId } = await params;
   const { camp } = await searchParams;
+  // A malformed id would reach a uuid column and answer 500, so it is not found here.
+  if (!isUuid(personId)) {
+    notFound();
+  }
   const session = await requireSession();
   const pool = getRuntime().pool;
   const camps = await guardedCamps(pool, session.user.id);

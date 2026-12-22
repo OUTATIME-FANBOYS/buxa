@@ -303,6 +303,24 @@ export async function childSchedule(
 }
 
 /**
+ * The signed-in guardian's own saved phone and email in one camp, to fill the contact form. Like the write below, the database
+ * (buxa_guardian_own_contact_v1) finds the person from the login and the camp. Null for a login with no guardian link.
+ */
+export async function ownContact(
+  pool: Pool,
+  userId: string,
+  campId: string,
+): Promise<{ phone: string | null; email: string | null } | null> {
+  return withOrg(pool, userId, campId, async db => {
+    const { rows } = await db.query<{ phone: string | null; email: string | null }>(
+      'SELECT phone, email FROM buxa_guardian_own_contact_v1()',
+    );
+
+    return rows[0] ?? null;
+  });
+}
+
+/**
  * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1)
  * finds the guardian's own person from the login and the camp, and checks the guardian link before it writes. No person id is passed in,
  * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database.

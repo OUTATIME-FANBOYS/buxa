@@ -7,6 +7,7 @@ import { failure, field, seriesForm, success, type ActionState } from '@buxa/sha
 import { getRuntime } from '../../shared/runtime';
 import { currentActor } from '../common/camp';
 import { expectedFailure, NO_CAMP, gone } from '../common/failures';
+import { seriesFailure } from './seriesFailure';
 
 /**
  * Creates one class series under a session from the New class form: the weekdays ticked, between the Starts and Ends date-times.
@@ -33,7 +34,7 @@ export async function addSeriesAction(_previous: ActionState, form: FormData): P
   try {
     const outcome = await getRuntime().services.classes.addSeries(actor, sessionId, parsed.data);
     if (!outcome.ok) {
-      return failure(outcome.failure.message);
+      return seriesFailure(outcome.failure);
     }
     days = outcome.value.occurrenceCount;
   } catch (error) {

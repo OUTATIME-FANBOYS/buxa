@@ -12,13 +12,13 @@ The assistant is a real feature, not a demo. Its model is reached through the Ve
 
 ## Saved chats
 
-Chats are saved per person per camp (migration `0040`). Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.
+Chats are saved per person per camp (migration `0041`). Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.
 
 **Access.** Each saved message records what the person could see when it was written: their read permissions (child details among them), whether child data could reach the model, for an instructor's restricted view their classes, and for anyone who is not an admin or owner the projects they belong to. Once any of those is lost, the replies written under it are shown as hidden and nothing saved under it is sent to the model; the person's own words stay visible to them. Messages saved before this was recorded count as out of reach. The assistant reads nothing through guardian links, so they are not recorded.
 
-**What is kept.** Audit rows and drafts hold the request only after names and phone numbers are removed (the same filter as for the model, with the same gaps). A draft's proposed values (session and class names, ids) are kept as typed, because creating needs them. Request text stored before this filter was removed from drafts by migration `0041`; audit rows cannot be rewritten.
+**What is kept.** Audit rows and drafts hold the request only after names and phone numbers are removed (the same filter as for the model, with the same gaps). A draft's proposed values (session and class names, ids) are kept as typed, because creating needs them. Request text stored before this filter was removed from drafts by migration `0042`; audit rows cannot be rewritten.
 
-**For how long.** A chat is hidden 30 days after it was started. Its rows are deleted when its owner next opens the panel, and by the database's daily job (migration `0041`, see `docs/deploy.md`), which also removes the request text of drafts older than 30 days that were never confirmed. Deleting a chat does not delete its drafts or audit rows.
+**For how long.** A chat is hidden 30 days after it was started. Its rows are deleted when its owner next opens the panel, and by the database's daily job (migration `0042`, see `docs/deploy.md`), which also removes the request text of drafts older than 30 days that were never confirmed. Deleting a chat does not delete its drafts or audit rows.
 
 ## The rule
 

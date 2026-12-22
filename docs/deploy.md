@@ -33,7 +33,7 @@ If you connected the Supabase integration, **remove `SUPABASE_SERVICE_ROLE_KEY` 
 The integration may also add `NEXT_PUBLIC_SUPABASE_ANON_KEY`; our name is `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, so set that one explicitly.
 Paste secrets only into Vercel's form, never into the repo or a chat.
 
-**Shared-environment risk.** Preview deployments use the same database as Production (`docs/deploy.md` "How a deploy works", step 4). Until a separate production database exists (issue #423; see `docs/launch-checklist.md`), a Preview can read and change the rows that hold real camp data. Do not test destructive actions in a Preview against real data, and do not enter real families' data into one.
+**Staging and production data.** Staging and production are separate Supabase projects (issue #423). Which project each Vercel environment points at is set in Vercel's variables, which this repository cannot show. Before you test anything destructive in a Preview, check that Preview's `DATABASE_URL` names the staging project (`docs/launch-checklist.md`, section a).
 
 ## Database requirements
 
@@ -118,7 +118,7 @@ The rules are: **the database accepts connections only from the deploy job and f
 1. Push or merge to `develop` (staging) or `main`. CI runs first (`.github/workflows/ci.yml`). After **Verify build** passes on a push, the **Deploy to Vercel** job calls the Vercel deploy hook for that branch. The hooks are the repository secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`; a missing secret fails the job. Pull requests do not call the hook.
 2. Vercel builds `apps/web` (the Root Directory) with `scripts/vercel-build.ts`. The repository sets no ignored build step (`apps/web/vercel.json` has no `ignoreCommand`). Any rule that skips builds would have to be set in the Vercel project, and none is set in the repository.
 3. A **production** build applies pending migrations first (each migration is one transaction, so nothing is half-applied), then builds the app. So does a preview build of `develop`, when its environment has `MIGRATION_DATABASE_URL` (set it in Vercel for **Preview, branch `develop` only**; without it the build warns and migrates nothing). Pull-request previews and other builds never touch the schema. Staging and production are separate Supabase instances, so the `develop` credential must be the **staging** database's migration login, never production's: a `develop` build then migrates staging only, and production migrates when `main` builds.
-4. Pull requests get a **preview** deployment at their own address, against the same database but never migrating it: a PR that adds a migration will not see its new tables in the preview until it is merged. Test those locally.
+4. Pull requests get a **preview** deployment at their own address, against the database Preview's `DATABASE_URL` names, never migrating it: a PR that adds a migration will not see its new tables in the preview until it is merged. Test those locally.
 5. After a deploy, check `<address>/ready` (expect `{"status":"ready"}`), then sign in.
 
 ## Squashed history (`0001_baseline.sql`)
@@ -149,7 +149,7 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 
 The job runs as one member of each camp that has expired holds, because row-level security shows a camp's rows only to its members. Its audit entries carry no user (the system). The camp list comes from `buxa_orgs_with_expired_holds()`, a definer function that returns only ids.
 
-## Assistant retention job (migration 0041)
+## Assistant retention job (migration 0042)
 
 `public.buxa_delete_expired_assistant_data()` deletes Ask Buxa chats started more than 30 days ago and removes the request text of never-confirmed drafts that old. The database runs it daily at 12:30 UTC through `pg_cron`; no web route and no secret are involved. Without `pg_cron` (local Docker, CI) nothing is scheduled, and rows go only when their owner opens the panel.
 

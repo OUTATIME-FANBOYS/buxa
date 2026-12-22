@@ -20,6 +20,7 @@ export type FailureReason =
   | 'session_not_found'
   | 'class_outside_session'
   | 'recurrence_invalid'
+  | 'class_ages_outside_session'
   | 'class_clash'
   | 'capacity_below_enrolled'
   | 'class_has_enrolments'
@@ -94,7 +95,7 @@ export async function attempt<T>(work: () => Promise<T>, timeZone: string): Prom
       }
     }
     if (e instanceof Error && (e as { kind?: unknown }).kind === 'recurrence-refused') {
-      const refused = e as Error & { reason: 'recurrence_invalid' | 'class_clash' };
+      const refused = e as Error & { reason: 'recurrence_invalid' | 'class_clash' | 'class_ages_outside_session' };
 
       return { ok: false, failure: { reason: refused.reason, message: refused.message } };
     }

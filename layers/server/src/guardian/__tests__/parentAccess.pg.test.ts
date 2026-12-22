@@ -12,6 +12,7 @@ import {
   childSchedule,
   guardedChildren,
   updateOwnContact,
+  ownContact,
 } from '../guardianPortal';
 
 /*
@@ -216,6 +217,12 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
     const byId = new Map(rows.rows.map(r => [r.id, r]));
     expect(byId.get(guardianA)).toMatchObject({ phone: '+1 555 0999', email: 'ada@example.test' });
     expect(byId.get(guardianB)).toMatchObject({ phone: '+1 555 0301', email: null });
+  });
+
+  it('reads the signed-in guardian’s own saved contact details only', async () => {
+    expect(await ownContact(pool, loginA, camp)).toEqual({ phone: '+1 555 0999', email: 'ada@example.test' });
+    expect(await ownContact(pool, loginB, camp)).toEqual({ phone: '+1 555 0301', email: null });
+    expect(await ownContact(pool, loginNoLink, camp)).toBeNull();
   });
 
   it('refuses a contact update from a login with no guardian link', async () => {
