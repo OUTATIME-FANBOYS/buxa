@@ -151,7 +151,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0036_backfill_session_memberships.sql',
       '0037_member_role_rules.sql',
       '0038_ended_memberships.sql',
-      '0039_guardian_own_contact_read.sql',
+      '0050_guardian_own_contact_read.sql',
     ]);
   });
 
