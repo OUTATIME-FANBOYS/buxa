@@ -30,7 +30,7 @@ describe('the sidebar groups', () => {
       ['Home', 'Home'],
       ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
-      ['People', 'Team access'],
+      ['People', 'Team access', 'Assistant'],
     ]);
   });
 
@@ -77,6 +77,7 @@ describe('the sidebar groups', () => {
       Sessions: 'events:read',
       Registration: 'registration:read',
       'Team access': 'members:read',
+      Assistant: 'org:update',
       Home: undefined,
       'My tasks': undefined,
       Projects: undefined,

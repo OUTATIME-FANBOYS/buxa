@@ -4,6 +4,10 @@ Status as of 2026-12-10. Branch `v0.5/feat/camp-assistant`, PR #511 (base `Phase
 
 This is the working checklist for the rule in `docs/phases/05-staff-board.md`, "AI assistant", rule 3: children's data stays out of the model. It records what is built, what is behind the flag, what has not run against Postgres, and what is still the owner's decision.
 
+## The model provider (21 December 2026)
+
+The assistant is a real feature, not a demo. Its model is reached through the Vercel AI Gateway (`ASSISTANT_MODEL`, default `anthropic/claude-sonnet-5.6`), and only when `AI_GATEWAY_API_KEY` is set. What leaves Buxa: the system instructions, today's date, the typed question (emails and phone numbers removed, **names are not**), the tool descriptions, and the allow-listed fields of read results. Before a key is added, the owner should confirm the gateway's data retention terms.
+
 ## The rule
 
 From the owner's decisions:

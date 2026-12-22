@@ -65,9 +65,9 @@ Needs: an "offered" state on the waitlist entry with an expiry time, a job that 
 
 A camp can register someone at the desk, on the day, and take payment there. It builds on the membership link to sessions (migration 0042), so the registration creates a membership for the chosen session, and the payment step is added in phase 8 with Stripe. Not started; recorded so the membership and payment work stays aligned.
 
-## Phase 6 demo: AI assistant (decided 21 December 2026)
+## Phase 6: AI assistant (decided 21 December 2026)
 
-Phase 6 is the demo release. Besides the parent and instructor portals, it ships an AI assistant that proposes and a person approves, following `docs/agents/AI-AGENTS.md` (no children's data, every proposal audited, off by default per camp). Board epic: #623. The exact demo story is still to be agreed with the owner.
+Phase 6 is the demo release. Besides the parent and instructor portals, it ships an AI assistant. It is a real feature, not a demo: it creates real sessions and classes after a person approves them, through a model reached over the Vercel AI Gateway. It proposes and a person approves, following `docs/agents/AI-AGENTS.md` (no children's data, every proposal audited, off by default per camp). Board epic: #623. No gateway key is set yet, so it shows "No model provider connected".
 
 Waivers, reminders, the rest of team access (remove a member, volunteer check-in, instructor access window, staff permission rights) and the portal security review moved to Phase 7. They are listed under "Phase 7 carry-over from phase 6" below.
 
