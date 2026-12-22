@@ -153,6 +153,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0038_ended_memberships.sql',
       '0039_assistant_plans.sql',
       '0040_assistant_chats.sql',
+      '0041_assistant_retention.sql',
     ]);
   });
 

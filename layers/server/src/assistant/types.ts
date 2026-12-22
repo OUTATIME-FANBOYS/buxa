@@ -51,6 +51,8 @@ export interface DraftStore {
   insert(draft: DraftRecord): Promise<void>;
   find(caller: AssistantCaller, draftId: string): Promise<DraftRecord | null>;
   transition(caller: AssistantCaller, draftId: string, from: DraftStatus, patch: DraftPatch): Promise<boolean>;
+  /** Removes the request text of the caller's never-confirmed drafts made before this. */
+  forgetRequests(caller: AssistantCaller, before: Date): Promise<void>;
 }
 
 /** The camp's kill switch. Read by everyone in the camp; written only by the owner (the service and a database trigger both check). */
@@ -130,6 +132,8 @@ export interface AssistantAudit {
 
 export const ASSISTANT_CHAT_RETENTION_DAYS = 30;
 /** How many of the open chat's last messages go to the model. */
+/** What a removed request is replaced with. The column may not be empty. */
+export const REQUEST_REMOVED = '[removed]';
 export const ASSISTANT_HISTORY_LIMIT = 6;
 
 export interface ChatSummary {
@@ -139,11 +143,15 @@ export interface ChatSummary {
 }
 
 /** A message as saved: what the screen showed. No rows read, and a draft only by its id. */
-export type StoredMessage =
+export type StoredMessage = (
   | { from: 'you'; text: string }
   | { from: 'assistant'; kind: 'answer'; text: string; read: string[] }
   | { from: 'assistant'; kind: 'plan'; draftId: string }
-  | { from: 'assistant'; kind: 'refused'; message: string };
+  | { from: 'assistant'; kind: 'refused'; message: string }
+) & {
+  /** The person's grants when it was saved (access.ts). */
+  access?: string[];
+};
 
 /** Saved chats, each one person's in one camp. `since` leaves out chats started before it. */
 export interface ChatStore {
@@ -154,5 +162,6 @@ export interface ChatStore {
   append(caller: AssistantCaller, chatId: string, messages: StoredMessage[]): Promise<void>;
   remove(caller: AssistantCaller, chatId: string): Promise<boolean>;
   /** The scheduled job: removes every chat started before `before`, in every camp. Returns how many. */
-  removeExpired(before: Date): Promise<number>;
+  /** Deletes the caller's own chats started before this. */
+  removeExpired(caller: AssistantCaller, before: Date): Promise<number>;
 }

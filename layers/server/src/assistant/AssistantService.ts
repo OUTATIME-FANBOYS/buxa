@@ -8,9 +8,10 @@ import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
+import { accessOf } from './access';
 import { createChatService, type ChatService } from './chatService';
 import { createNameMask } from './nameMask';
-import { buildModelRequest, fieldsDropped, type HistoryItem, type ToolResultInput } from './requestBuilder';
+import { buildModelRequest, storable, fieldsDropped, type HistoryItem, type ToolResultInput } from './requestBuilder';
 import { createPlanService, type PlanService, type PlanView } from './planService';
 import type { Instructor } from './plan';
 import { filtersOf, pageOf, signCursor, verifyCursor, type CursorBinding, type PageInfo } from './paging';
@@ -318,6 +319,14 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       drafts: deps.drafts,
       ask: (actor, request, options) => service.ask(actor, request, options),
       plans,
+      access: async actor => ({
+        enabled: await enabledFor(actor),
+        grants: await accessOf(actor, {
+          classes: deps.classes,
+          kanban: deps.kanban,
+          childData: deps.childData ?? false,
+        }),
+      }),
       now,
       newId,
     }),
@@ -370,7 +379,8 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         return { kind: 'unsupported', message: 'Type what you would like the assistant to do.' };
       }
       if (!(await enabledFor(actor))) {
-        await audit(actor, 'refused', { request: text, tool: null, entityId: 'request', reason: 'assistant_disabled' });
+        const request = storable(createNameMask(await deps.knownNames(caller(actor))), text);
+        await audit(actor, 'refused', { request, tool: null, entityId: 'request', reason: 'assistant_disabled' });
 
         return { kind: 'disabled', message: ASSISTANT_DISABLED_MESSAGE };
       }
@@ -381,6 +391,8 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const offered = { writes: writesOffered, propose: plans.permitted(actor) };
       // Read before anything is sent: if the names cannot be read, nothing goes to the model.
       const names = createNameMask(await deps.knownNames(caller(actor)));
+      // The only form of the request that audit rows and drafts keep.
+      const kept = storable(names, text);
       const timeZone = await deps.timezoneOf(caller(actor));
       const today = toLocalDate(now(), timeZone);
       const first = await deps.model.respond(buildModelRequest({ request: text, offered, names, today, history }));
@@ -388,9 +400,9 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const turn = names.restore(first);
       const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
       if (proposal) {
-        const outcome = await plans.propose(actor, proposal.args, text);
+        const outcome = await plans.propose(actor, proposal.args, kept);
         if (outcome.kind === 'refused') {
-          await audit(actor, 'refused', { request: text, tool: PLAN_TOOL, entityId: PLAN_TOOL, reason: 'refused' });
+          await audit(actor, 'refused', { request: kept, tool: PLAN_TOOL, entityId: PLAN_TOOL, reason: 'refused' });
         }
 
         return outcome;
@@ -400,14 +412,14 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       if (unknown) {
         return {
           kind: 'refused',
-          message: await refuseRequest(actor, text, unknown.call.tool, 'unknown_tool', 'The assistant cannot do that.'),
+          message: await refuseRequest(actor, kept, unknown.call.tool, 'unknown_tool', 'The assistant cannot do that.'),
         };
       }
       const writes = calls.filter(entry => entry.tool?.kind === 'write');
       if (writes.length > 1) {
         return {
           kind: 'refused',
-          message: await refuseRequest(actor, text, null, 'multiple_changes', 'Ask for one change at a time.'),
+          message: await refuseRequest(actor, kept, null, 'multiple_changes', 'Ask for one change at a time.'),
         };
       }
 
@@ -427,14 +439,14 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         if (!cursorPage.ok) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'invalid_cursor', 'That page link is not valid.'),
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_cursor', 'That page link is not valid.'),
           };
         }
         const parsed = tool.args.safeParse(toolArgs);
         if (!parsed.success) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'invalid_args', messageOf(parsed.error)),
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_args', messageOf(parsed.error)),
           };
         }
         const key = deps.cursorKey;
@@ -451,7 +463,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           const message = isHttpError(error) ? ASSISTANT_FORBIDDEN_MESSAGE : messageOf(error);
           const reason = isHttpError(error) ? 'forbidden' : 'tool_error';
 
-          return { kind: 'refused', message: await refuseRequest(actor, text, tool.name, reason, message) };
+          return { kind: 'refused', message: await refuseRequest(actor, kept, tool.name, reason, message) };
         }
       }
 
@@ -462,13 +474,13 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         if (!parsed.success) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'invalid_args', messageOf(parsed.error)),
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_args', messageOf(parsed.error)),
           };
         }
         if (!tool.permitted(actor)) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
+            message: await refuseRequest(actor, kept, tool.name, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
           };
         }
         let prepared;
@@ -481,14 +493,14 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           const message = isHttpError(error) ? ASSISTANT_FORBIDDEN_MESSAGE : messageOf(error);
           const reason = isHttpError(error) ? 'forbidden' : 'invalid_args';
 
-          return { kind: 'refused', message: await refuseRequest(actor, text, tool.name, reason, message) };
+          return { kind: 'refused', message: await refuseRequest(actor, kept, tool.name, reason, message) };
         }
         const at = now();
         const draft: DraftRecord = {
           id: newId(),
           orgId: actor.orgId,
           userId: actor.userId,
-          requestText: text,
+          requestText: kept,
           tool: tool.name,
           args: prepared.args,
           summary: prepared.summary,

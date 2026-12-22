@@ -247,7 +247,7 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
     expect(left.rows).toHaveLength(0);
   });
 
-  it('the job deletes chats past 30 days, with their messages, and keeps newer ones', async () => {
+  it('the retention function deletes old chats and old unconfirmed request text, and no web login may run it', async () => {
     const chats = new PgChatStore(pool);
     const old = randomUUID();
     const recent = randomUUID();
@@ -255,12 +255,60 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
     await chats.create(staffA(), { id: old, title: 'Old', createdAt: daysAgo(31) });
     await chats.append(staffA(), old, [{ from: 'you', text: 'old' }]);
     await chats.create(ownerB(), { id: recent, title: 'Recent', createdAt: daysAgo(29) });
+    const aged = await oldDraft(staffA(), 'pending');
+    const confirmed = await oldDraft(staffA(), 'confirmed');
 
-    expect(await chats.removeExpired()).toBeGreaterThanOrEqual(1);
+    await expect(
+      withOrg(pool, staffId, fx.orgA, db => db.query('SELECT buxa_delete_expired_assistant_data()')),
+    ).rejects.toThrow(/permission denied/);
+    await pool.query('SELECT buxa_delete_expired_assistant_data()');
 
-    const { rows } = await pool.query<{ id: string }>('SELECT id FROM assistant_chats WHERE id = ANY($1::uuid[])', [
+    const left = await pool.query<{ id: string }>('SELECT id FROM assistant_chats WHERE id = ANY($1::uuid[])', [
       [old, recent],
     ]);
-    expect(rows.map(row => row.id)).toEqual([recent]);
+    expect(left.rows.map(row => row.id)).toEqual([recent]);
+    expect(await requestOf(aged)).toBe('[removed]');
+    expect(await requestOf(confirmed)).toBe('Make a session');
   });
+
+  it("a person opening the panel clears their own old chats and request text, and no one else's", async () => {
+    const chats = new PgChatStore(pool);
+    const mine = randomUUID();
+    const theirs = randomUUID();
+    const old = new Date(Date.now() - 31 * 86_400_000);
+    const before = new Date(Date.now() - 30 * 86_400_000);
+    await chats.create(staffA(), { id: mine, title: 'Mine', createdAt: old });
+    await chats.create(ownerA(), { id: theirs, title: 'Theirs', createdAt: old });
+    const own = await oldDraft(staffA(), 'pending');
+    const other = await oldDraft(ownerA(), 'pending');
+
+    expect(await chats.removeExpired(staffA(), before)).toBeGreaterThanOrEqual(1);
+    await drafts.forgetRequests(staffA(), before);
+
+    const left = await pool.query('SELECT id FROM assistant_chats WHERE id = ANY($1::uuid[])', [[mine, theirs]]);
+    expect(left.rows).toEqual([{ id: theirs }]);
+    expect(await requestOf(own)).toBe('[removed]');
+    expect(await requestOf(other)).toBe('Make a session');
+  });
+
+  async function oldDraft(caller: AssistantCaller, status: 'pending' | 'confirmed'): Promise<string> {
+    const id = randomUUID();
+    await pool.query(
+      `INSERT INTO assistant_drafts (id, org_id, user_id, request_text, tool, args, preview, status, created_at, expires_at, decided_at)
+       VALUES ($1, $2, $3, 'Make a session', 'session.propose', '{}', '{}', $4, now() - interval '31 days',
+               now() - interval '30 days', CASE WHEN $4 = 'pending' THEN NULL ELSE now() END)`,
+      [id, caller.orgId, caller.userId, status],
+    );
+
+    return id;
+  }
+
+  async function requestOf(id: string): Promise<string> {
+    const { rows } = await pool.query<{ request_text: string }>(
+      'SELECT request_text FROM assistant_drafts WHERE id = $1',
+      [id],
+    );
+
+    return rows[0]?.request_text ?? '';
+  }
 });

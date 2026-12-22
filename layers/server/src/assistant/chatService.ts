@@ -1,5 +1,6 @@
 import type { Actor } from '@buxa/domain';
 import type { ClockFormat } from '@buxa/domain';
+import { stillAllowed } from './access';
 import type { PlanState } from './planService';
 import type { AssistantOutcome } from './AssistantService';
 import type { HistoryItem } from './requestBuilder';
@@ -27,15 +28,17 @@ export interface SendResult {
 }
 
 export type ChatEntry =
-  Exclude<StoredMessage, { kind: 'plan' }> | ({ from: 'assistant'; kind: 'plan'; draftId: string } & PlanState);
+  | Exclude<StoredMessage, { kind: 'plan' }>
+  | { from: 'assistant'; kind: 'hidden' }
+  | ({ from: 'assistant'; kind: 'plan'; draftId: string } & PlanState);
 
 export interface ChatService {
   send(actor: Actor, chatId: string | null, request: string, clockFormat?: ClockFormat): Promise<SendResult>;
   list(actor: Actor): Promise<ChatSummary[]>;
   open(actor: Actor, chatId: string): Promise<ChatEntry[] | null>;
   remove(actor: Actor, chatId: string): Promise<boolean>;
-  /** The scheduled job. */
-  removeExpired(): Promise<number>;
+  /** Deletes the person's own expired chats and old request text. Run when they open the panel; the database job does the rest. */
+  tidy(actor: Actor): Promise<void>;
 }
 
 export interface ChatServiceDeps {
@@ -50,6 +53,8 @@ export interface ChatServiceDeps {
     state(actor: Actor, draftId: string): Promise<PlanState>;
     supersede(actor: Actor, draftId: string): Promise<boolean>;
   };
+  /** The person's grants now, and whether the assistant is on for them. */
+  access: (actor: Actor) => Promise<{ enabled: boolean; grants: string[] }>;
   now: () => Date;
   newId: () => string;
 }
@@ -102,8 +107,13 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
   return {
     async send(actor, chatId, request, clockFormat) {
       const saved = chatId ? await deps.chats.messages(caller(actor), chatId, since()) : null;
+      const { grants } = await deps.access(actor);
+      // Anything saved under access the person no longer has is left out, before the last few are chosen.
       const history = await Promise.all(
-        (saved ?? []).slice(-ASSISTANT_HISTORY_LIMIT).map(message => toHistory(actor, message)),
+        (saved ?? [])
+          .filter(message => stillAllowed(message.access, grants))
+          .slice(-ASSISTANT_HISTORY_LIMIT)
+          .map(message => toHistory(actor, message)),
       );
       const outcome = await deps.ask(actor, request, { clockFormat, history });
       const reply = replyOf(outcome);
@@ -131,7 +141,10 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
           createdAt: deps.now(),
         });
       }
-      await deps.chats.append(caller(actor), id, [{ from: 'you', text }, reply]);
+      await deps.chats.append(caller(actor), id, [
+        { from: 'you', text, access: grants },
+        { ...reply, access: grants },
+      ]);
 
       return { chatId: id, outcome, superseded };
     },
@@ -144,17 +157,29 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
         return null;
       }
 
+      const { enabled, grants } = await deps.access(actor);
+
       return Promise.all(
-        saved.map(async (message): Promise<ChatEntry> =>
-          message.from === 'assistant' && message.kind === 'plan'
-            ? { ...message, ...(await deps.plans.state(actor, message.draftId)) }
-            : message,
-        ),
+        saved.map(async (message): Promise<ChatEntry> => {
+          const { access, ...shown } = message;
+          if (shown.from === 'you') {
+            // The person's own words stay theirs to read.
+            return shown;
+          }
+          if (!enabled || !stillAllowed(access, grants)) {
+            return { from: 'assistant', kind: 'hidden' };
+          }
+
+          return shown.kind === 'plan' ? { ...shown, ...(await deps.plans.state(actor, shown.draftId)) } : shown;
+        }),
       );
     },
 
     remove: (actor, chatId) => deps.chats.remove(caller(actor), chatId),
 
-    removeExpired: () => deps.chats.removeExpired(since()),
+    async tidy(actor) {
+      await deps.chats.removeExpired(caller(actor), since());
+      await deps.drafts.forgetRequests(caller(actor), since());
+    },
   };
 }

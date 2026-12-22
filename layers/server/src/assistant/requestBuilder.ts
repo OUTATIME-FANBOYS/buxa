@@ -203,6 +203,11 @@ function scrub(value: unknown): unknown {
   return value;
 }
 
+/** A person's request as it may be kept in audit rows and drafts: the same filter the model sees, within the column's limit. */
+export function storable(names: NameMask, text: string): string {
+  return names.mask(redactText(text)).slice(0, 4000);
+}
+
 export function redactText(text: string): string {
   return redactPhones(text.replace(EMAIL, '[email removed]'));
 }

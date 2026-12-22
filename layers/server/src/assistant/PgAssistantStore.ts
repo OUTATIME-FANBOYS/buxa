@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { AuditData } from '../shared/audit/types';
+import { REQUEST_REMOVED } from './types';
 import type {
   AssistantAudit,
   AssistantAuditEntry,
@@ -82,6 +83,16 @@ export class PgDraftStore implements DraftStore {
           draft.createdAt,
           draft.expiresAt,
         ],
+      ),
+    );
+  }
+
+  async forgetRequests(caller: AssistantCaller, before: Date): Promise<void> {
+    await withOrg(this.pool, caller.userId, caller.orgId, db =>
+      db.query(
+        `UPDATE assistant_drafts SET request_text = $2
+          WHERE created_at < $1 AND status NOT IN ('confirmed', 'changed', 'undone') AND request_text <> $2`,
+        [before, REQUEST_REMOVED],
       ),
     );
   }
@@ -260,23 +271,12 @@ export class PgChatStore implements ChatStore {
     });
   }
 
-  /** The database's clock decides which chats are past 30 days, as the function that lists their owners does. */
-  async removeExpired(): Promise<number> {
-    const { rows } = await this.pool.query<{ org_id: string; user_id: string }>(
-      'SELECT org_id, user_id FROM buxa_expired_assistant_chat_owners()',
-    );
-    let removed = 0;
-    for (const owner of rows) {
-      removed += await withOrg(this.pool, owner.user_id, owner.org_id, async db => {
-        const { rowCount } = await db.query(
-          `DELETE FROM assistant_chats WHERE created_at < now() - interval '30 days'`,
-        );
+  removeExpired(caller: AssistantCaller, before: Date): Promise<number> {
+    return this.run(caller, async db => {
+      const { rowCount } = await db.query('DELETE FROM assistant_chats WHERE created_at < $1', [before]);
 
-        return rowCount ?? 0;
-      });
-    }
-
-    return removed;
+      return rowCount ?? 0;
+    });
   }
 }
 

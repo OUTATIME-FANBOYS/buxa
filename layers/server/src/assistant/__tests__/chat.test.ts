@@ -59,6 +59,7 @@ describe('saved chats', () => {
     const { chatId } = await send(w, null, ask('sessions.list', {}, 'List them'));
 
     expect(w.chats.chats[0]?.messages[1]).toEqual({
+      access: expect.arrayContaining(['scope:camp']),
       from: 'assistant',
       kind: 'answer',
       text: 'Found 1 item.',
@@ -113,14 +114,14 @@ describe('saved chats', () => {
     expect(await statesOf(w, late.chatId ?? '')).toEqual(['closed']);
   });
 
-  it('are gone after 30 days, and the job removes them', async () => {
+  it('are gone after 30 days, and opening the panel deletes them', async () => {
     const { w, admin } = await ready();
     const { chatId } = await send(w, null, 'List the sessions');
     w.clock.at = new Date(w.clock.at.getTime() + ASSISTANT_CHAT_RETENTION_DAYS * 86_400_000 + 1);
 
     expect(await w.assistant.chats.list(admin)).toEqual([]);
     expect(await w.assistant.chats.open(admin, chatId ?? '')).toBeNull();
-    expect(await w.assistant.chats.removeExpired()).toBe(1);
+    await w.assistant.chats.tidy(admin);
     expect(w.chats.chats).toEqual([]);
   });
 

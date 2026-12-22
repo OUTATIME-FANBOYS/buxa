@@ -263,6 +263,9 @@ function Saved({ entry, replaced }: { entry: Extract<ChatEntry, { from: 'assista
   if (entry.kind === 'answer') {
     return <Answer text={entry.text} tools={entry.read} />;
   }
+  if (entry.kind === 'hidden') {
+    return <p className="muted">Hidden: your access has changed since this reply.</p>;
+  }
   if (entry.kind === 'refused') {
     return <p className="assistant-reply">{entry.message}</p>;
   }

@@ -13,6 +13,7 @@ import type {
   ChatSummary,
   StoredMessage,
 } from './types';
+import { REQUEST_REMOVED } from './types';
 
 const ACTIVITY = new Set(['assistant.create_session', 'assistant.discard', 'assistant.undo']);
 
@@ -25,6 +26,17 @@ export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, Assi
 
   insert(draft: DraftRecord): Promise<void> {
     this.drafts.push({ ...draft });
+
+    return Promise.resolve();
+  }
+
+  forgetRequests(caller: AssistantCaller, before: Date): Promise<void> {
+    for (const draft of this.drafts) {
+      const mine = draft.orgId === caller.orgId && draft.userId === caller.userId;
+      if (mine && draft.createdAt < before && !['confirmed', 'changed', 'undone'].includes(draft.status)) {
+        draft.requestText = REQUEST_REMOVED;
+      }
+    }
 
     return Promise.resolve();
   }
@@ -140,8 +152,8 @@ export class InMemoryChatStore implements ChatStore {
     return Promise.resolve(index >= 0);
   }
 
-  removeExpired(before: Date): Promise<number> {
-    const old = this.chats.filter(c => c.createdAt < before);
+  removeExpired(caller: AssistantCaller, before: Date): Promise<number> {
+    const old = this.chats.filter(c => c.orgId === caller.orgId && c.userId === caller.userId && c.createdAt < before);
     for (const chat of old) {
       this.chats.splice(this.chats.indexOf(chat), 1);
     }

@@ -149,11 +149,23 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 
 The job runs as one member of each camp that has expired holds, because row-level security shows a camp's rows only to its members. Its audit entries carry no user (the system). The camp list comes from `buxa_orgs_with_expired_holds()`, a definer function that returns only ids.
 
-## Scheduled deletion of assistant chats
+## Assistant retention job (migration 0041)
 
-`GET /api/cron/delete-old-chats` deletes the Ask Buxa chats started more than 30 days ago, with their messages, in every camp. Each person's chats are deleted under their own row-level security. It is safe to run twice.
+`public.buxa_delete_expired_assistant_data()` deletes Ask Buxa chats started more than 30 days ago and removes the request text of never-confirmed drafts that old. The database runs it daily at 12:30 UTC through `pg_cron`; no web route and no secret are involved. Without `pg_cron` (local Docker, CI) nothing is scheduled, and rows go only when their owner opens the panel.
 
-- **Schedule:** `apps/web/vercel.json` runs it once a day at 12:30 UTC. Vercel runs cron jobs on production deployments only, so on previews and locally nothing deletes until the route is called with the `CRON_SECRET` bearer token. The app hides a chat after 30 days either way.
+The migration schedules it if it can, and only warns if it cannot, so **check after migrating**, in the SQL editor:
+
+```sql
+SELECT jobname, schedule, username, active FROM cron.job WHERE jobname = 'buxa-assistant-retention';
+```
+
+One row means it is scheduled. No row (or no `cron` schema): enable Cron under Integrations in the Supabase dashboard, then run, as the migration login:
+
+```sql
+SELECT cron.schedule('buxa-assistant-retention', '30 12 * * *', 'SELECT public.buxa_delete_expired_assistant_data()');
+```
+
+`cron.job_run_details` shows each run. That the migration login may schedule the job on Supabase has not been verified.
 
 ## Scheduled job: 23:00 check-out of campers (migration 0075)
 

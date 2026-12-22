@@ -38,8 +38,8 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     'teacher calendar feed: only the classes assigned to the one teacher who owns the token hash (migration 0033)',
   buxa_orgs_with_purgeable_board_rows:
     "staff board purge (cron): returns the camp ids that have a board task or column deleted past the retention, and one active owner or admin of each (migration 0008), so the job can run the purge under that camp's row-level security",
-  buxa_expired_assistant_chat_owners:
-    'assistant chat deletion (migration 0040): returns the camp and person ids that have a chat past 30 days, takes no argument, and is called only by the CRON_SECRET route',
+  buxa_delete_expired_assistant_data:
+    'assistant retention (migration 0041): deletes expired chats and old draft request text, takes no argument, returns nothing, and is called only by the pg_cron job (no web login may run it)',
   buxa_public_session: 'public session page: returns only public fields, for a camp that is not archived',
   buxa_public_classes: 'public session page: returns only public class fields, for a camp that is not archived',
   buxa_public_classes_v2: 'public session page: the public class fields, for a camp that is not archived',

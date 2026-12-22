@@ -36,7 +36,15 @@ async function forActor<T>(run: (actor: Actor) => Promise<T>): Promise<T | { kin
 export async function assistantCapabilitiesAction() {
   const actor = await currentActor();
 
-  return actor ? { ...(await assistant().capabilities(actor)), role: actor.role } : null;
+  if (!actor) {
+    return null;
+  }
+  // Opening the panel also clears the person's own expired chats. A failure here must not stop the panel.
+  await assistant()
+    .chats.tidy(actor)
+    .catch(error => console.error('assistant: clearing expired chats failed', error));
+
+  return { ...(await assistant().capabilities(actor)), role: actor.role };
 }
 
 export async function askAssistantAction(request: string, chatId: string | null): Promise<SendResult> {
