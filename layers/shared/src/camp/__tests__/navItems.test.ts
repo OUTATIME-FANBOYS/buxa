@@ -27,7 +27,7 @@ describe('the sidebar groups', () => {
 
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
-      ['Home', 'Home', 'Ask Buxa', 'Ask Buxa'],
+      ['Home', 'Home', 'Ask Buxa'],
       ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
       ['People', 'Team access', 'Assistant'],
@@ -205,12 +205,13 @@ describe('the first item and the groups, per viewer', () => {
 });
 
 describe('the Ask Buxa entry', () => {
-  it('sits under Home, and only for a person who has the assistant switched on', () => {
+  it('is its own row after Home, and only for a person who has the assistant switched on', () => {
     const items = (assistant: boolean) => navFor(navViewerOf({ role: 'admin' }, false, assistant));
 
     expect(items(false).map(item => item.label)).not.toContain('Ask Buxa');
-    expect(items(true).slice(0, 2)).toMatchObject([{ label: 'Home' }, { label: 'Ask Buxa', under: '/camp' }]);
+    expect(items(true).slice(0, 2)).toMatchObject([{ label: 'Home' }, { label: 'Ask Buxa', icon: 'ask-buxa' }]);
+    expect(items(true)[1]?.under).toBeUndefined();
     const teacher = navFor(navViewerOf({ role: 'viewer', instructor: true }, false, true));
-    expect(teacher.find(item => item.label === 'Ask Buxa')).toMatchObject({ under: undefined });
+    expect(teacher.find(item => item.label === 'Ask Buxa')?.under).toBeUndefined();
   });
 });

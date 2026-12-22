@@ -79,23 +79,8 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         portals: ['instructor'],
         instructorPortalOnly: true,
       },
-      // Under Home in either sidebar. An instructor without the teacher home sees it flat.
-      {
-        href: ROUTES.askBuxa,
-        label: 'Ask Buxa',
-        icon: 'help',
-        under: ROUTES.camp,
-        portals: ['camp'],
-        assistant: true,
-      },
-      {
-        href: ROUTES.askBuxa,
-        label: 'Ask Buxa',
-        icon: 'help',
-        under: ROUTES.portal,
-        portals: ['instructor'],
-        assistant: true,
-      },
+      // Its own row, directly after Home, in either sidebar.
+      { href: ROUTES.askBuxa, label: 'Ask Buxa', icon: 'ask-buxa', portals: ['camp', 'instructor'], assistant: true },
     ],
   },
   {

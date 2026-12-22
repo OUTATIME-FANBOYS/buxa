@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ICONS } from '@/components/atoms';
+import { Icon, ICONS } from '@/components/atoms';
 import { PriorityIcon, StatusIcon } from './icons';
 
 describe('StatusIcon', () => {
@@ -25,6 +25,24 @@ describe('icon set', () => {
     for (const name of ['user', 'agent', 'check', 'message', 'edit', 'arrowRight', 'plus', 'help', 'settings']) {
       expect(names).toContain(name);
     }
+  });
+});
+
+describe('the Ask Buxa mark', () => {
+  it('gives each copy on a page its own gradient, coloured by the tokens', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <Icon name="ask-buxa" />
+        <Icon name="ask-buxa" size={20} />
+      </>,
+    );
+    const ids = [...html.matchAll(/<linearGradient id="([^"]+)"/g)].map(match => match[1]);
+
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) {
+      expect(html).toContain(`url(#${id})`);
+    }
+    expect(html).toContain('var(--ask-6)');
   });
 });
 

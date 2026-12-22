@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/atoms';
+import { Button, Icon } from '@/components/atoms';
 import { Dialog } from '@/components/components/shared';
 import { Conversation } from './Conversation';
 
@@ -19,6 +19,7 @@ export function AskBuxa({ owner }: { owner: string }) {
         aria-haspopup="dialog"
         aria-expanded={open}
       >
+        <Icon name="ask-buxa" size={16} />
         Ask Buxa
       </Button>
       {open && (
@@ -26,7 +27,12 @@ export function AskBuxa({ owner }: { owner: string }) {
           {close => (
             <Conversation
               owner={owner}
-              title={<h2>Ask Buxa</h2>}
+              title={
+                <h2 className="assistant-title">
+                  <Icon name="ask-buxa" size={20} />
+                  Ask Buxa
+                </h2>
+              }
               actions={<Button type="button" size="sm" iconOnly icon="x" aria-label="Close" onClick={close} />}
             />
           )}

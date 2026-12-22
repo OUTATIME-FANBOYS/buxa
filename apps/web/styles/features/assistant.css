@@ -174,3 +174,19 @@
   gap: var(--s1);
   justify-items: start;
 }
+
+@media (forced-colors: active) {
+  .ask-buxa-icon .ask-buxa-tent {
+    stroke: currentColor;
+  }
+
+  .ask-buxa-icon .ask-buxa-sparkle {
+    fill: currentColor;
+  }
+}
+
+.assistant-title {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
