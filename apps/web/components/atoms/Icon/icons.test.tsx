@@ -1,3 +1,4 @@
+import { BRAND_MARK_PATHS } from '@buxa/shared/brand/mark';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Icon, ICONS } from '@/components/atoms';
@@ -43,6 +44,15 @@ describe('the Ask Buxa mark', () => {
       expect(html).toContain(`url(#${id})`);
     }
     expect(html).toContain('var(--ask-6)');
+  });
+
+  it('draws the brand tent and flag from the shared paths, with the wand over them', () => {
+    const html = renderToStaticMarkup(<Icon name="ask-buxa" />);
+
+    for (const path of BRAND_MARK_PATHS) {
+      expect(html).toContain(`d="${path.d}"`);
+    }
+    expect(html).toContain('lucide-wand-sparkles');
   });
 });
 

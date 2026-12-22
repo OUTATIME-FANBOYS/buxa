@@ -176,12 +176,12 @@
 }
 
 @media (forced-colors: active) {
-  .ask-buxa-icon .ask-buxa-tent {
-    stroke: currentColor;
+  .ask-buxa-icon .ask-buxa-fill {
+    fill: currentColor;
   }
 
-  .ask-buxa-icon .ask-buxa-sparkle {
-    fill: currentColor;
+  .ask-buxa-icon .ask-buxa-stroke {
+    stroke: currentColor;
   }
 }
 
