@@ -171,15 +171,9 @@ describe.skipIf(!url)('parent portal: a guardian changing an id in the page, the
       await expect(page('6f1c2b8e-9a3d-4c5e-8f70-1a2b3c4d5e6f')).rejects.toSatisfy(isNotFound);
     });
 
-    it('never renders a page for an id that is not a uuid', async () => {
-      await expect(page('not-a-uuid')).rejects.toThrow();
-      await expect(page(`${childA}' OR '1'='1`)).rejects.toThrow();
-    });
-
-    // Known gap, not a leak: childDetail passes the id to a uuid column, so the database throws and the page answers 500, not 404.
-    // This test is expected to fail until the page (or childDetail) answers notFound for a malformed id; then remove `.fails`.
-    it.fails('is not found (404) for an id that is not a uuid', async () => {
+    it('is not found (404) for an id that is not a uuid', async () => {
       await expect(page('not-a-uuid')).rejects.toSatisfy(isNotFound);
+      await expect(page(`${childA}' OR '1'='1`)).rejects.toSatisfy(isNotFound);
     });
 
     it('is not found for a camp the login does not guard, even with the right child', async () => {
