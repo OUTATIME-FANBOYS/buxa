@@ -13,6 +13,8 @@ export interface DateTimeFieldProps {
   label: string;
   name: string;
   defaultValue?: string | null;
+  /** Told each value as it is typed or picked, for a parent whose other fields depend on it. */
+  onChange?: (value: string) => void;
   minValue?: string;
   maxValue?: string;
   /** Validation message. When set the field is invalid and the message replaces the hint. */
@@ -27,6 +29,7 @@ export function DateTimeField({
   label,
   name,
   defaultValue,
+  onChange,
   minValue,
   maxValue,
   error,
@@ -61,7 +64,10 @@ export function DateTimeField({
         aria-required={isRequired || undefined}
         autoFocus={autoFocus}
         value={value}
-        onChange={e => setValue(e.target.value)}
+        onChange={e => {
+          setValue(e.target.value);
+          onChange?.(e.target.value);
+        }}
         min={minValue}
         max={maxValue}
         aria-invalid={Boolean(error) || undefined}
