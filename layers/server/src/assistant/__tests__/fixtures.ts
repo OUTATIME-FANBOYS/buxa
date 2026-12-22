@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Actor, Role } from '@buxa/domain';
-import { as, ORG, OTHER_ORG, setup } from '../../classes/__tests__/fixtures';
+import { as, CAMP_TZ, ORG, OTHER_ORG, setup } from '../../classes/__tests__/fixtures';
 import { createKanbanService } from '../../kanban/KanbanService';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
 import { createCampAssistant, type CampAssistant } from '../AssistantService';
@@ -47,6 +47,7 @@ export function world() {
     now: () => clock.at,
     newId: () => randomUUID(),
     cursorKey: TEST_CURSOR_KEY,
+    timezoneOf: () => Promise.resolve(CAMP_TZ),
   });
 
   /** An actor in the camp, registered with the kanban repository under the same role the screen would see. */

@@ -20,6 +20,8 @@ export const SYSTEM_INSTRUCTIONS = [
 ].join('\n');
 
 const RESULT_FIELDS: Partial<Record<ToolName, readonly string[]>> = {
+  'instructors.list': ['id', 'name'],
+  'rooms.list': ['id', 'name'],
   'sessions.list': ['id', 'name', 'startsOn', 'endsOn', 'status', 'isPublic'],
   'classes.list': [
     'id',
@@ -91,13 +93,14 @@ export interface ModelRequest {
 interface BuildRequestInput {
   request: string;
   results?: ToolResultInput[];
+  offered?: Parameters<typeof describeTools>[0];
 }
 
 export function buildModelRequest(input: BuildRequestInput): ModelRequest {
   return {
     system: SYSTEM_INSTRUCTIONS,
     request: redactText(input.request),
-    tools: describeTools(),
+    tools: describeTools(input.offered),
     results: (input.results ?? []).map(result => ({
       tool: result.tool,
       data: rowsOf(result.raw).map(row => hideChildTitle(scrub(pick(row, RESULT_FIELDS[result.tool] ?? [])))),

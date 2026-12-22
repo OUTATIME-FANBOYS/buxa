@@ -3,12 +3,18 @@ import type { Actor } from '@buxa/domain';
 /** A draft can be confirmed for this long after it is made, and no longer (docs/specs/agents.md; decided default). */
 export const ASSISTANT_DRAFT_TTL_MS = 30 * 60 * 1000;
 
+/** How long after creating a session the person can undo it. */
+export const ASSISTANT_UNDO_MS = 10 * 60 * 1000;
+
+/** The stored tool name of a draft that creates a session and its classes. */
+export const PLAN_TOOL = 'session.propose';
+
 export const ASSISTANT_DISABLED_MESSAGE =
   'The camp assistant is turned off for this camp. The camp owner can turn it on in the camp settings.';
 
 export const ASSISTANT_FORBIDDEN_MESSAGE = 'Your role cannot do this';
 
-export type DraftStatus = 'pending' | 'confirmed' | 'changed' | 'refused' | 'expired';
+export type DraftStatus = 'pending' | 'confirmed' | 'changed' | 'refused' | 'expired' | 'discarded' | 'undone';
 
 /** The person's own identity in the camp. The assistant never has one of its own. */
 export type AssistantCaller = Pick<Actor, 'userId' | 'orgId'>;
@@ -50,9 +56,26 @@ export interface DraftStore {
 export interface KillSwitchStore {
   isEnabled(caller: AssistantCaller): Promise<boolean>;
   setEnabled(caller: AssistantCaller, enabled: boolean): Promise<void>;
+  roles(caller: AssistantCaller): Promise<RoleSwitches>;
+  setRoles(caller: AssistantCaller, roles: RoleSwitches): Promise<void>;
+}
+
+/** Who may use the assistant. `teachers` covers everyone in the camp who is not an admin or the owner. */
+export interface RoleSwitches {
+  admins: boolean;
+  teachers: boolean;
+}
+
+/** One line of "Recent assistant activity". */
+export interface AssistantActivity {
+  at: string;
+  person: string;
+  action: string;
+  result: string;
 }
 
 export type AssistantDecision = 'confirmed' | 'changed' | 'refused';
+type PlanDecision = 'proposed' | 'created' | 'discarded' | 'undone';
 
 export interface AssistantAuditData {
   /** Always `camp_assistant`. The person is the row's actor; this says the assistant did the work for them. */
@@ -60,7 +83,8 @@ export interface AssistantAuditData {
   request: string;
   tool: string | null;
   draft: { args: Record<string, unknown>; current: unknown; next: unknown } | null;
-  decision: AssistantDecision;
+  /** For a plan, the decision is kept as text: proposed, created, discarded, undone or refused. */
+  decision: AssistantDecision | PlanDecision | string;
   reason: string | null;
   result: string | null;
   enabled?: boolean;
@@ -81,7 +105,17 @@ interface AssistantReadAuditData {
 
 export interface AssistantAuditEntry {
   actor: AssistantCaller;
-  action: 'assistant.confirm' | 'assistant.change' | 'assistant.refuse' | 'assistant.kill_switch' | 'assistant.read';
+  action:
+    | 'assistant.confirm'
+    | 'assistant.change'
+    | 'assistant.refuse'
+    | 'assistant.kill_switch'
+    | 'assistant.read'
+    | 'assistant.propose'
+    | 'assistant.create_session'
+    | 'assistant.discard'
+    | 'assistant.undo'
+    | 'assistant.settings';
   entityId: string;
   data: AssistantAuditData | AssistantReadAuditData;
 }
@@ -89,4 +123,6 @@ export interface AssistantAuditEntry {
 /** Writes the assistant's audit rows. The Postgres adapter writes each row in its own tenant transaction. */
 export interface AssistantAudit {
   record(entry: AssistantAuditEntry): Promise<void>;
+  /** The newest creations, discards and undos in the camp. Readable by admins and the owner (row-level security). */
+  activity(caller: AssistantCaller): Promise<AssistantActivity[]>;
 }

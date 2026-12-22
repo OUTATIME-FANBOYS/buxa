@@ -5,6 +5,8 @@ import type { AuditData } from '../shared/audit/types';
 import type {
   AssistantAudit,
   AssistantAuditEntry,
+  AssistantActivity,
+  RoleSwitches,
   AssistantCaller,
   DraftPatch,
   DraftRecord,
@@ -132,6 +134,27 @@ export class PgKillSwitchStore implements KillSwitchStore {
       db.query('UPDATE orgs SET assistant_enabled = $1 WHERE id = $2', [enabled, caller.orgId]),
     );
   }
+
+  async roles(caller: AssistantCaller): Promise<RoleSwitches> {
+    return withOrg(this.pool, caller.userId, caller.orgId, async db => {
+      const { rows } = await db.query<{ assistant_admins: boolean; assistant_teachers: boolean }>(
+        'SELECT assistant_admins, assistant_teachers FROM orgs WHERE id = $1',
+        [caller.orgId],
+      );
+
+      return { admins: rows[0]?.assistant_admins ?? false, teachers: rows[0]?.assistant_teachers ?? false };
+    });
+  }
+
+  async setRoles(caller: AssistantCaller, roles: RoleSwitches): Promise<void> {
+    await withOrg(this.pool, caller.userId, caller.orgId, db =>
+      db.query('UPDATE orgs SET assistant_admins = $1, assistant_teachers = $2 WHERE id = $3', [
+        roles.admins,
+        roles.teachers,
+        caller.orgId,
+      ]),
+    );
+  }
 }
 
 /** The audit row's data holds flat values only, so the draft is written as JSON text. */
@@ -164,6 +187,27 @@ function flatten(entry: AssistantAuditEntry): AuditData {
 
 export class PgAssistantAudit implements AssistantAudit {
   constructor(private readonly pool: Pool) {}
+
+  async activity(caller: AssistantCaller): Promise<AssistantActivity[]> {
+    return withOrg(this.pool, caller.userId, caller.orgId, async db => {
+      const { rows } = await db.query<{ at: Date; person: string | null; action: string; result: string | null }>(
+        `SELECT a.at, p.full_name AS person, a.action, a.data->>'result' AS result
+           FROM audit_log a
+           LEFT JOIN people p ON p.user_id = a.actor_id AND p.org_id = a.org_id
+          WHERE a.org_id = $1 AND a.action IN ('assistant.create_session', 'assistant.discard', 'assistant.undo')
+          ORDER BY a.at DESC
+          LIMIT 20`,
+        [caller.orgId],
+      );
+
+      return rows.map(row => ({
+        at: row.at.toISOString(),
+        person: row.person ?? 'A camp member',
+        action: row.action,
+        result: row.result ?? '',
+      }));
+    });
+  }
 
   async record(entry: AssistantAuditEntry): Promise<void> {
     await withOrg(this.pool, entry.actor.userId, entry.actor.orgId, db =>

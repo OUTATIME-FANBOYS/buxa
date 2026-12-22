@@ -75,7 +75,7 @@ export interface Services {
   gate: GateService;
   /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
   kanban: KanbanService;
-  /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). Uses the fake model by default. */
+  /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). No model until one is connected. */
   assistant: CampAssistant;
   /** The project summary agent: a stored weekly summary per project, read-only for tasks (docs/agents/AI-AGENTS.md). */
   projectSummary: ProjectSummaryService;
@@ -160,7 +160,11 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
           }),
         limiter: rateLimiter,
       },
-      { childData: config.assistantChildData, cursorKey: config.assistantCursorKey },
+      {
+        childData: config.assistantChildData,
+        cursorKey: config.assistantCursorKey,
+        fakeModel: config.assistantFakeModel,
+      },
     ),
     startupCheck,
   };
@@ -171,7 +175,7 @@ export function createServices(
   repositories: Repositories,
   clock: Clock,
   gateDeps: GateDeps = defaultGateDeps(),
-  assistantOptions: { childData: boolean; cursorKey?: string } = { childData: false },
+  assistantOptions: { childData: boolean; cursorKey?: string; fakeModel?: boolean } = { childData: false },
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -234,7 +238,15 @@ export function createServices(
     assistant: createCampAssistant({
       classes: built.classes,
       kanban: built.kanban,
-      model: new FakeAssistantModel(),
+      // No provider is connected yet. ASSISTANT_FAKE_MODEL=1 uses the stand-in, outside production.
+      model: assistantOptions.fakeModel ? new FakeAssistantModel() : undefined,
+      instructors: async actor =>
+        (await built.people.list(actor, { role: 'instructor' })).map(p => ({
+          id: p.id,
+          name: `${p.givenName} ${p.familyName}`,
+        })),
+      timezoneOf: async scope => (await repositories.orgs.get(scope.userId, scope.orgId)).timezone,
+      writes: false,
       drafts: repositories.assistant.drafts,
       killSwitch: repositories.assistant.killSwitch,
       audit: repositories.assistant.audit,

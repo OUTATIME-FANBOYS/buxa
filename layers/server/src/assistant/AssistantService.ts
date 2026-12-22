@@ -1,17 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { ZodError } from 'zod';
-import type { Actor } from '@buxa/domain';
+import { can, type Actor } from '@buxa/domain';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
+import { createPlanService, type PlanService, type PlanView } from './planService';
+import type { Instructor } from './plan';
 import { filtersOf, pageOf, signCursor, verifyCursor, type CursorBinding, type PageInfo } from './paging';
 import {
   ASSISTANT_DISABLED_MESSAGE,
   ASSISTANT_DRAFT_TTL_MS,
   ASSISTANT_FORBIDDEN_MESSAGE,
+  PLAN_TOOL,
+  type AssistantActivity,
+  type RoleSwitches,
   type AssistantAudit,
   type AssistantCaller,
   type AssistantDecision,
@@ -37,6 +42,8 @@ export type AssistantOutcome =
   | { kind: 'refused'; message: string }
   | { kind: 'unsupported'; message: string }
   | { kind: 'draft'; draft: DraftView }
+  | { kind: 'plan'; plan: PlanView }
+  | { kind: 'no_model'; message: string }
   | {
       kind: 'answer';
       text: string;
@@ -53,9 +60,27 @@ export type ConfirmOutcome =
   | { kind: 'already_decided'; status: DraftStatus }
   | { kind: 'invalid'; message: string };
 
+export const NO_MODEL_MESSAGE = 'No model provider connected.';
+
+export interface AssistantSettings {
+  enabled: boolean;
+  roles: RoleSwitches;
+  connected: boolean;
+  /** Only the owner may turn the whole assistant on or off. */
+  isOwner: boolean;
+  activity: AssistantActivity[];
+}
+
 export interface CampAssistant {
   /** Whether the camp has the assistant turned on. Anyone in the camp may read it. */
   status(actor: Actor): Promise<{ enabled: boolean }>;
+  /** What the panel needs: may this person use it (camp and role switches), is a model connected, may they create. */
+  capabilities(actor: Actor): Promise<{ enabled: boolean; connected: boolean; canCreate: boolean }>;
+  /** Draft, confirm, discard and undo of a new session and its classes. */
+  plans: PlanService;
+  /** The settings page. Needs org:update. */
+  settings(actor: Actor): Promise<AssistantSettings>;
+  setRoles(actor: Actor, roles: RoleSwitches): Promise<void>;
   /** Reads the person's request. Reads run now; a change becomes a draft that waits for confirm. Nothing is written here. */
   ask(actor: Actor, request: string): Promise<AssistantOutcome>;
   /**
@@ -70,7 +95,14 @@ export interface CampAssistant {
 export interface CampAssistantDeps {
   classes: ClassService;
   kanban: KanbanService;
-  model: AssistantModel;
+  /** Undefined while no provider is connected: the assistant then says so and calls nothing. */
+  model?: AssistantModel;
+  /** The camp's instructors, for drafting classes. */
+  instructors?: (actor: Actor) => Promise<Instructor[]>;
+  /** The camp's zone: the class times in a plan are wall-clock times there. */
+  timezoneOf: (actor: AssistantCaller) => Promise<string>;
+  /** Whether the model may draft the older one-change tools (task and class edits). Off in the app: the screen has no card for them. */
+  writes?: boolean;
   drafts: DraftStore;
   killSwitch: KillSwitchStore;
   audit: AssistantAudit;
@@ -187,7 +219,32 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     return message;
   }
 
+  const instructors = deps.instructors ?? (() => Promise.resolve([]));
+  const writesOffered = deps.writes ?? true;
+
+  /** The camp switch, then the switch for this person's role. */
+  async function enabledFor(actor: Actor): Promise<boolean> {
+    if (!(await deps.killSwitch.isEnabled(caller(actor)))) {
+      return false;
+    }
+    const roles = await deps.killSwitch.roles(caller(actor));
+
+    return actor.role === 'owner' || actor.role === 'admin' ? roles.admins : roles.teachers;
+  }
+
+  const plans = createPlanService({
+    classes: deps.classes,
+    drafts: deps.drafts,
+    audit: deps.audit,
+    instructors,
+    timezoneOf: deps.timezoneOf,
+    enabledFor,
+    now,
+    newId,
+  });
+
   const toolContext = (actor: Actor): ToolContext => ({
+    instructors,
     actor,
     classes: deps.classes,
     kanban: deps.kanban,
@@ -206,9 +263,55 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     };
   }
 
+  function requireSettings(actor: Actor): void {
+    if (!can(actor, 'org:update')) {
+      throw forbidden('Only a camp admin can open the assistant settings.');
+    }
+  }
+
   return {
+    plans,
+
     async status(actor) {
       return { enabled: await deps.killSwitch.isEnabled(caller(actor)) };
+    },
+
+    async capabilities(actor) {
+      return {
+        enabled: await enabledFor(actor),
+        connected: deps.model !== undefined,
+        canCreate: plans.permitted(actor),
+      };
+    },
+
+    async settings(actor) {
+      requireSettings(actor);
+      const [enabled, roles, activity] = await Promise.all([
+        deps.killSwitch.isEnabled(caller(actor)),
+        deps.killSwitch.roles(caller(actor)),
+        deps.audit.activity(caller(actor)),
+      ]);
+
+      return { enabled, roles, activity, connected: deps.model !== undefined, isOwner: actor.role === 'owner' };
+    },
+
+    async setRoles(actor, roles) {
+      requireSettings(actor);
+      await deps.killSwitch.setRoles(caller(actor), roles);
+      await deps.audit.record({
+        actor: caller(actor),
+        action: 'assistant.settings',
+        entityId: actor.orgId,
+        data: {
+          via: 'camp_assistant',
+          request: `admins ${roles.admins ? 'on' : 'off'}, teachers ${roles.teachers ? 'on' : 'off'}`,
+          tool: null,
+          draft: null,
+          decision: 'confirmed',
+          reason: null,
+          result: null,
+        },
+      });
     },
 
     async ask(actor, request) {
@@ -216,15 +319,28 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       if (text.length === 0) {
         return { kind: 'unsupported', message: 'Type what you would like the assistant to do.' };
       }
-      if (!(await deps.killSwitch.isEnabled(caller(actor)))) {
+      if (!(await enabledFor(actor))) {
         await audit(actor, 'refused', { request: text, tool: null, entityId: 'request', reason: 'assistant_disabled' });
 
         return { kind: 'disabled', message: ASSISTANT_DISABLED_MESSAGE };
       }
+      if (!deps.model) {
+        return { kind: 'no_model', message: NO_MODEL_MESSAGE };
+      }
 
-      const turn = await deps.model.respond(buildModelRequest({ request: text }));
+      const offered = { writes: writesOffered, propose: plans.permitted(actor) };
+      const turn = await deps.model.respond(buildModelRequest({ request: text, offered }));
+      const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
+      if (proposal) {
+        const outcome = await plans.propose(actor, proposal.args, text);
+        if (outcome.kind === 'refused') {
+          await audit(actor, 'refused', { request: text, tool: PLAN_TOOL, entityId: PLAN_TOOL, reason: 'refused' });
+        }
+
+        return outcome;
+      }
       const calls = turn.calls.map(call => ({ call, tool: findTool(call.tool) }));
-      const unknown = calls.find(entry => !entry.tool);
+      const unknown = calls.find(entry => !entry.tool || (entry.tool.kind === 'write' && !writesOffered));
       if (unknown) {
         return {
           kind: 'refused',
@@ -337,7 +453,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       let reply = turn.text;
       const shown = results.length > 0 ? buildModelRequest({ request: text, results }).results : [];
       if (results.length > 0) {
-        const second = await deps.model.respond(buildModelRequest({ request: text, results }));
+        const second = await deps.model.respond(buildModelRequest({ request: text, results, offered }));
         reply = second.text;
       }
 
@@ -347,6 +463,10 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     async confirm(actor, draftId, edit) {
       const draft = await deps.drafts.find(caller(actor), draftId);
       if (!draft) {
+        return { kind: 'not_found' };
+      }
+      // A session plan is confirmed only through plans.confirm.
+      if (draft.tool === PLAN_TOOL) {
         return { kind: 'not_found' };
       }
       if (draft.status !== 'pending') {

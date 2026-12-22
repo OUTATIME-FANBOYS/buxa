@@ -9,6 +9,7 @@ import {
 import { z } from 'zod';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
+import { PLAN_TOOL } from './types';
 
 /**
  * The assistant's fixed tool list (docs/specs/agents.md, Tools). Each tool is a thin wrapper over one service method, which checks
@@ -16,7 +17,14 @@ import type { KanbanService } from '../kanban/KanbanService';
  * on confirm. No tool reads children's data: the projections below pick names, dates and ids, and nothing else.
  */
 
-export const READ_TOOL_NAMES = ['classes.list', 'sessions.list', 'tasks.list', 'tasks.get'] as const;
+export const READ_TOOL_NAMES = [
+  'classes.list',
+  'sessions.list',
+  'instructors.list',
+  'rooms.list',
+  'tasks.list',
+  'tasks.get',
+] as const;
 export const WRITE_TOOL_NAMES = [
   'task.move',
   'task.update',
@@ -39,6 +47,7 @@ export interface ToolContext {
    * is set to (see taskView). Nothing in the assistant reads it to widen what the model sees.
    */
   childData: boolean;
+  instructors: (actor: Actor) => Promise<Array<{ id: string; name: string }>>;
 }
 
 /** A service said no in a way the person should read (not a permission refusal, which arrives as a 403). */
@@ -168,6 +177,36 @@ const READ_TOOLS: ReadTool[] = [
       }
 
       return rows;
+    },
+  },
+  {
+    kind: 'read',
+    name: 'instructors.list',
+    description: 'List the instructors in this camp: names only.',
+    args: z.object({}).strict(),
+    async run(ctx) {
+      // Only the people who plan classes need the list; the screen's New class form is behind the same permission.
+      if (!can(ctx.actor, 'classes:manage')) {
+        throw new AssistantToolError('Your role cannot do this');
+      }
+
+      return (await ctx.instructors(ctx.actor)).map(i => ({ id: i.id, name: i.name }));
+    },
+  },
+  {
+    kind: 'read',
+    name: 'rooms.list',
+    description: 'List the rooms classes are held in: names only.',
+    args: z.object({}).strict(),
+    async run(ctx) {
+      const rooms = new Set<string>();
+      for (const session of unwrap(await ctx.classes.listSessions(ctx.actor))) {
+        for (const c of unwrap(await ctx.classes.listClasses(ctx.actor, session.id))) {
+          rooms.add(c.location);
+        }
+      }
+
+      return [...rooms].sort().map(name => ({ id: name, name }));
     },
   },
   {
@@ -477,14 +516,24 @@ export function findTool(name: string): Tool | undefined {
   return TOOLS.find(tool => tool.name === name);
 }
 
-/** The fixed list the model is told about: names and descriptions only. */
-export function describeTools(): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
-  return TOOLS.map(tool => ({
-    name: tool.name,
+const PROPOSE_DESCRIPTION = [
+  'Draft a new session and its classes. Nothing is saved: the person reviews the draft and creates it with a button.',
+  'args: { name, startDate (YYYY-MM-DD), endDate, ageMin, ageMax, classes: [{ name, days: [1..7, Monday is 1], startTime (HH:MM),',
+  'endTime, room, places, instructor (name) }] }. Leave out what you do not know.',
+].join(' ');
+
+/** The fixed list the model is told about: names and descriptions only. `propose` adds the draft tool, for people who may create. */
+export function describeTools(
+  offered: { writes?: boolean; propose?: boolean } = { writes: true },
+): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
+  const listed = TOOLS.filter(tool => tool.kind === 'read' || offered.writes).map(tool => ({
+    name: tool.name as string,
     description:
       tool.kind === 'read'
         ? `${tool.description} A page holds up to 25 rows. Pass the cursor from a result's page to get the next page.`
         : tool.description,
     kind: tool.kind,
   }));
+
+  return offered.propose ? [...listed, { name: PLAN_TOOL, description: PROPOSE_DESCRIPTION, kind: 'write' }] : listed;
 }
