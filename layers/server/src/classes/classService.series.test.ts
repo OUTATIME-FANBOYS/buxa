@@ -425,6 +425,21 @@ describe('class series: ages against the session', () => {
     );
     expect(edited.ok).toBe(false);
   });
+
+  it('refuses a single class whose ages reach outside the session ages', async () => {
+    const { service } = setup();
+    const created = await service.createSession(as('admin'), { ...JULY_SESSION, ageMin: 4, ageMax: 8 });
+    if (!created.ok) {
+      throw new Error(created.failure.message);
+    }
+    const cls = (ageRange: { minAge: number; maxAge: number }) => ({ ...robotics, ...monday9to12, ageRange });
+
+    const refused = await service.addClass(as('admin'), created.value.id, cls({ minAge: 3, maxAge: 9 }));
+    expect(!refused.ok && refused.failure.message).toContain('session ages (4 to 8)');
+
+    const made = await service.addClass(as('admin'), created.value.id, cls({ minAge: 4, maxAge: 8 }));
+    expect(made.ok).toBe(true);
+  });
 });
 
 describe('class series: Ends before Starts', () => {
