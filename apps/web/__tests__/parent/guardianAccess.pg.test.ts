@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
@@ -24,6 +25,7 @@ vi.mock('@buxa/server/shared/session/index', () => ({
 const { default: ChildPage } = await import('../../app/parent/children/[personId]/page');
 const { GET: calendar } = await import('../../app/parent/schedule/calendar/route');
 const { updateContactAction } = await import('../../app/parent/contact/actions');
+const { default: ContactPage } = await import('../../app/parent/contact/page');
 
 /** True for the error Next.js throws from notFound(). */
 const isNotFound = (error: unknown): boolean =>
@@ -212,6 +214,15 @@ describe.skipIf(!url)('parent portal: a guardian changing an id in the page, the
       h.userId = '';
 
       expect((await calendarFor(`camp=${camp}&child=${childB}`)).status).toBe(401);
+    });
+  });
+
+  describe('the contact page, /parent/contact', () => {
+    it('opens with the guardian’s own saved phone, and not another family’s', async () => {
+      const html = renderToStaticMarkup(await ContactPage({ searchParams: Promise.resolve({ camp }) }));
+
+      expect(html).toContain(`value="${await phoneOf(guardianA)}"`);
+      expect(html).not.toContain(await phoneOf(guardianB));
     });
   });
 
