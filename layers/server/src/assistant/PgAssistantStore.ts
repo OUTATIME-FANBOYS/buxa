@@ -191,9 +191,9 @@ export class PgAssistantAudit implements AssistantAudit {
   async activity(caller: AssistantCaller): Promise<AssistantActivity[]> {
     return withOrg(this.pool, caller.userId, caller.orgId, async db => {
       const { rows } = await db.query<{ at: Date; person: string | null; action: string; result: string | null }>(
-        `SELECT a.at, p.full_name AS person, a.action, a.data->>'result' AS result
+        `SELECT a.at, u.name AS person, a.action, a.data->>'result' AS result
            FROM audit_log a
-           LEFT JOIN people p ON p.user_id = a.actor_id AND p.org_id = a.org_id
+           LEFT JOIN users u ON u.id = a.actor_id
           WHERE a.org_id = $1 AND a.action IN ('assistant.create_session', 'assistant.discard', 'assistant.undo')
           ORDER BY a.at DESC
           LIMIT 20`,

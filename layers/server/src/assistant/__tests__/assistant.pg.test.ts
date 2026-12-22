@@ -170,4 +170,36 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
     const asStaff = await readRows(staffId);
     expect(asStaff.rows).toHaveLength(0);
   });
+
+  it('role switches are on by default, and changing them stays inside the camp', async () => {
+    expect(await killSwitch.roles(ownerA())).toEqual({ admins: true, teachers: true });
+
+    await killSwitch.setRoles(ownerA(), { admins: true, teachers: false });
+
+    expect(await killSwitch.roles(ownerA())).toEqual({ admins: true, teachers: false });
+    expect(await killSwitch.roles(ownerB())).toEqual({ admins: true, teachers: true });
+  });
+
+  it('recent activity names the person, and shows only this camp', async () => {
+    await audit.record({
+      actor: ownerA(),
+      action: 'assistant.discard',
+      entityId: randomUUID(),
+      data: {
+        via: 'camp_assistant',
+        request: 'make a session',
+        tool: 'session.propose',
+        draft: null,
+        decision: 'discarded',
+        reason: null,
+        result: null,
+      },
+    });
+
+    const mine = await audit.activity(ownerA());
+
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ person: 'Class test staff', action: 'assistant.discard' });
+    expect(await audit.activity(ownerB())).toEqual([]);
+  });
 });

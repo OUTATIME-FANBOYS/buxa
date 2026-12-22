@@ -150,19 +150,19 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
 
   /** Why a created session can no longer be undone, or null when it can. */
   async function inUse(actor: Actor, sessionId: string, seriesIds: readonly string[]): Promise<string | null> {
-    const session = value(await deps.classes.getSession(actor, sessionId));
-    if (session.status !== 'draft') {
-      return "Can't be undone: the session is no longer a draft.";
-    }
     const series = value(await deps.classes.listSeries(actor, sessionId));
-    if (series.some(s => !seriesIds.includes(s.id))) {
-      return "Can't be undone: classes were added to the session.";
-    }
     for (const s of series) {
       const enrolments = s.anchorClassId ? value(await deps.classes.listEnrolments(actor, s.anchorClassId)) : [];
       if (enrolments.some(e => e.status !== 'cancelled')) {
         return "Can't be undone: it has enrolments.";
       }
+    }
+    const session = value(await deps.classes.getSession(actor, sessionId));
+    if (session.status !== 'draft') {
+      return "Can't be undone: the session is no longer a draft.";
+    }
+    if (series.some(s => !seriesIds.includes(s.id))) {
+      return "Can't be undone: classes were added to the session.";
     }
     const impact = value(await deps.classes.sessionDeleteImpact(actor, sessionId));
     if (impact.groups + impact.rooms + impact.assignments + impact.formLinks > 0) {
@@ -306,9 +306,7 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
       if (!found.ok) {
         return found.outcome;
       }
-      if (
-        !(await deps.drafts.transition(caller(actor), draftId, 'pending', { status: 'discarded', at: deps.now() }))
-      ) {
+      if (!(await deps.drafts.transition(caller(actor), draftId, 'pending', { status: 'discarded', at: deps.now() }))) {
         return { kind: 'refused', message: 'This draft was already decided.' };
       }
       await record(actor, 'assistant.discard', found.draft, 'discarded');

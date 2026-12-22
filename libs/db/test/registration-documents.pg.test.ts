@@ -109,6 +109,7 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0036_backfill_session_memberships.sql',
       '0037_member_role_rules.sql',
       '0038_ended_memberships.sql',
+      '0039_assistant_plans.sql',
     ]);
   });
 
