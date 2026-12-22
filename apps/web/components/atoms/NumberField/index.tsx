@@ -16,6 +16,8 @@ export interface NumberFieldProps {
   minValue?: number;
   maxValue?: number;
   error?: string | null;
+  /** The id of a message shown outside this field that refuses its value (one message for several fields). Marks it invalid. */
+  errorId?: string;
   hint?: ReactNode;
   placeholder?: string;
   isRequired?: boolean;
@@ -32,6 +34,7 @@ export function NumberField({
   minValue,
   maxValue,
   error,
+  errorId,
   hint,
   placeholder,
   isRequired,
@@ -66,8 +69,8 @@ export function NumberField({
         required={isRequired}
         aria-required={isRequired || undefined}
         disabled={isDisabled}
-        aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error || hint ? hintId : undefined}
+        aria-invalid={Boolean(error || errorId) || undefined}
+        aria-describedby={errorId ?? (error || hint ? hintId : undefined)}
         onChange={e => {
           const next = e.target.value === '' ? Number.NaN : Number(e.target.value);
           setOwn(next);
