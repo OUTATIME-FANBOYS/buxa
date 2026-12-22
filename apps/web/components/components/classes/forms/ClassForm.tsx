@@ -73,6 +73,12 @@ export function ClassForm({
   const [noWeekday, setNoWeekday] = useState(false);
   const zone = useBrowserZone();
   const bounds = classTimeBounds(sessionDates);
+  // Ends follows Starts: the picker offers nothing earlier, and a typed earlier time is named at once. YYYY-MM-DDTHH:MM strings
+  // sort by time. The server refuses it too (planSeries).
+  const [startsAt, setStartsAt] = useState(series?.startsLocal ?? '');
+  const [endsAt, setEndsAt] = useState(series?.endsLocal ?? '');
+  const endsMin = bounds.min && bounds.min > startsAt ? bounds.min : startsAt || undefined;
+  const endsTooEarly = startsAt !== '' && endsAt !== '' && endsAt <= startsAt;
   // Starts and Ends are posted as typed; the server reads their dates and times in the camp's clock.
   const submit = (data: FormData) => {
     // A class needs at least one day. With none ticked, the form says so and sends nothing. A teacher posts no days.
@@ -170,16 +176,18 @@ export function ClassForm({
               minValue={bounds.min}
               maxValue={bounds.max}
               defaultValue={series?.startsLocal ?? null}
+              onChange={setStartsAt}
               error={err('startsAt')}
             />
             <DateTimeField
               label="Ends"
               isRequired
               name="endsAt"
-              minValue={bounds.min}
+              minValue={endsMin}
               maxValue={bounds.max}
               defaultValue={series?.endsLocal ?? null}
-              error={err('endsAt')}
+              onChange={setEndsAt}
+              error={endsTooEarly ? 'Ends must be after Starts.' : err('endsAt')}
             />
           </div>
           <WeekdayField error={weekdayError} initial={series?.weekdays.map(String)} />

@@ -426,3 +426,20 @@ describe('class series: ages against the session', () => {
     expect(edited.ok).toBe(false);
   });
 });
+
+describe('class series: Ends before Starts', () => {
+  it('refuses the series, and writes nothing', async () => {
+    const { service } = setup();
+    const sessionId = await newSession(service);
+
+    const refused = await service.addSeries(
+      as('admin'),
+      sessionId,
+      series({ startsAt: '2027-07-19T09:00', endsAt: '2027-07-05T12:00' }),
+    );
+
+    expect(!refused.ok && refused.failure.message).toBe('The series must end after it starts.');
+    const listed = await service.listSeries(as('admin'), sessionId);
+    expect(listed.ok && listed.value).toEqual([]);
+  });
+});

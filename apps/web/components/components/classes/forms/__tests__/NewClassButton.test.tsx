@@ -68,6 +68,17 @@ const setValue = (name: string, value: string) => {
     field.value = value;
   });
 };
+/** Types into a field the way a person does, so React hears it (setValue only changes what the form posts). */
+const typeValue = (name: string, value: string) => {
+  const field = input(name);
+  if (!field) {
+    throw new Error(`no field ${name}`);
+  }
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
 /** A day chip, found by its accessible name (Monday) or its visible text (All). */
 const chip = (label: string) =>
   [...document.querySelectorAll<HTMLButtonElement>('.weekday-row button')].find(
@@ -249,5 +260,22 @@ describe('the New class dialog: every class is set on weekdays', () => {
 
     expect(shownText()).toContain('Enter a date and time.');
     expect(actions.addSeriesAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the New class dialog: Ends cannot be before Starts', () => {
+  it('offers no Ends earlier than Starts, and names an earlier one under the field', () => {
+    openDialog();
+    typeValue('startsAt', '2027-07-05T09:00');
+
+    expect(input('endsAt')?.min).toBe('2027-07-05T09:00');
+    expect(shownText()).not.toContain('Ends must be after Starts.');
+
+    typeValue('endsAt', '2027-07-04T10:00');
+    expect(input('endsAt')?.getAttribute('aria-invalid')).toBe('true');
+    expect(shownText()).toContain('Ends must be after Starts.');
+
+    typeValue('endsAt', '2027-07-30T10:30');
+    expect(shownText()).not.toContain('Ends must be after Starts.');
   });
 });
