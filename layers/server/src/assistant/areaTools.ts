@@ -61,12 +61,16 @@ export async function dueTasks(ctx: ToolContext) {
   const today = await campDayOf(ctx);
   const soon = plusDays(today, DUE_SOON_DAYS);
   const boards = await ctx.kanban.listBoards(ctx.actor);
-  const doneColumns = new Set(boards.flatMap(b => b.columns.filter(c => c.kind === 'done').map(c => c.id)));
+  const columns = new Map(boards.flatMap(b => b.columns.map(c => [c.id, c] as const)));
 
   return (await allTasks(ctx))
-    .filter(({ task }) => !task.archived && task.due !== null && task.due <= soon && !doneColumns.has(task.columnId))
+    .filter(
+      ({ task }) =>
+        !task.archived && task.due !== null && task.due <= soon && columns.get(task.columnId)?.kind !== 'done',
+    )
     .map(({ boardId, task }) => ({
       ...taskView(boardId, task),
+      column: columns.get(task.columnId)?.name,
       when: (task.due ?? '') < today ? 'overdue' : 'due soon',
     }));
 }

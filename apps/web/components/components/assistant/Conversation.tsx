@@ -285,7 +285,7 @@ function Saved({ entry, replaced }: { entry: Extract<ChatEntry, { from: 'assista
     }
 
     return entry.state === 'applied' ? (
-      <ChangeResults results={entry.results} />
+      <ChangeResults draftId={entry.draftId} results={entry.results} undoUntil={entry.undoUntil} />
     ) : (
       <p className="muted">{entry.message}</p>
     );

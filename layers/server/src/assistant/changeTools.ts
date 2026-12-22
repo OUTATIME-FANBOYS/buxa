@@ -44,7 +44,9 @@ export interface ChangePlan {
   blocked: Array<{ label: string; reason: string }>;
 }
 
-export type ApplyResult = { state: 'done'; resultId?: string } | { state: 'skipped' | 'failed'; message: string };
+export type ApplyResult =
+  | { state: 'done'; resultId?: string; undo?: Record<string, unknown> }
+  | { state: 'skipped' | 'failed'; message: string };
 
 export interface ChangeTool {
   kind: 'write';
@@ -54,6 +56,8 @@ export interface ChangeTool {
   args: z.ZodType<Record<string, unknown>>;
   plan(ctx: ToolContext, args: Record<string, unknown>): Promise<ChangePlan>;
   apply(ctx: ToolContext, item: ChangeItem): Promise<ApplyResult>;
+  /** Puts one applied item back, from what `apply` returned, unless it has been edited since. */
+  undo?(ctx: ToolContext, token: Record<string, unknown>): Promise<ApplyResult>;
 }
 
 export const CHANGED_SINCE = 'Changed since this was proposed, so it was left as it is.';
@@ -258,10 +262,28 @@ const tasksChange: ChangeTool = {
     return { title: `Change ${items.length} ${items.length === 1 ? 'task' : 'tasks'}`, items, blocked };
   },
   async apply(ctx, item) {
-    const { taskId, version, patch } = item.args as { taskId: string; version: number; patch: object };
+    const { taskId, version, patch, before } = item.args as {
+      taskId: string;
+      version: number;
+      patch: Record<string, unknown>;
+      before: Record<string, unknown>;
+    };
+    const outcome = await ctx.kanban.updateTask(ctx.actor, taskId, { expectedVersion: version, ...patch });
+    if (outcome.kind === 'conflict') {
+      return { state: 'skipped', message: CHANGED_SINCE };
+    }
+    const back = Object.fromEntries(Object.keys(patch).map(field => [field, before[field]]));
+
+    return { state: 'done', undo: { taskId, version: outcome.task.version, patch: back } };
+  },
+  // The earlier column is restored; the card's place within it is not.
+  async undo(ctx, token) {
+    const { taskId, version, patch } = token as { taskId: string; version: number; patch: object };
     const outcome = await ctx.kanban.updateTask(ctx.actor, taskId, { expectedVersion: version, ...patch });
 
-    return outcome.kind === 'conflict' ? { state: 'skipped', message: CHANGED_SINCE } : { state: 'done' };
+    return outcome.kind === 'conflict'
+      ? { state: 'skipped', message: 'Edited since, so it was left as it is.' }
+      : { state: 'done' };
   },
 };
 

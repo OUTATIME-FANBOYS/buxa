@@ -79,6 +79,35 @@ describe('proposing and applying changes', () => {
     });
   });
 
+  it('undoes within ten minutes, except a task edited since, and not later', async () => {
+    const { w, admin, late, later, due } = await seeded();
+    const change = await proposed(w, MOVE);
+    await w.assistant.changes.apply(admin, change.draftId, [late.id, later.id]);
+    const moved = (await w.kanban.listTasks(admin, late.boardId)).find(t => t.id === later.id)!;
+    await w.kanban.updateTask(admin, later.id, { expectedVersion: moved.version, due: '2027-08-02' });
+
+    const outcome = await w.assistant.changes.undo(admin, change.draftId);
+
+    expect(outcome).toMatchObject({ results: [{ state: 'done' }, { state: 'skipped' }] });
+    expect(await due()).toMatchObject({ 'Book the bus': '2027-06-28', 'Order hats': '2027-08-02' });
+
+    const second = await proposed(w, MOVE);
+    await w.assistant.changes.apply(admin, second.draftId, [late.id]);
+    w.clock.at = new Date(w.clock.at.getTime() + 11 * 60_000);
+    expect(await w.assistant.changes.undo(admin, second.draftId)).toMatchObject({ kind: 'refused' });
+  });
+
+  it('points out the date it chose when the words could mean more than one day', async () => {
+    const { w } = await seeded();
+
+    const change = await proposed(
+      w,
+      ask('tasks.change', { overdue: true, set: { due: '2027-07-09' } }, 'Next Friday.'),
+    );
+
+    expect(change.items[0]?.note).toBe('Read as Fri 9 Jul. Check that is the day you meant.');
+  });
+
   it('never sends the model a task title that mentions a child, a refusal or an earlier proposal included', async () => {
     const { w, admin, board } = await seeded();
     const columnId = board.columns[0].id;

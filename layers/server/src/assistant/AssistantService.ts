@@ -99,6 +99,7 @@ export interface CampAssistant {
   changes: {
     apply(actor: Actor, draftId: string, keys: readonly string[], clockFormat?: ClockFormat): Promise<ApplyOutcome>;
     discard(actor: Actor, draftId: string): Promise<boolean>;
+    undo(actor: Actor, draftId: string, clockFormat?: ClockFormat): Promise<ApplyOutcome>;
   };
   /** Saved chats, and asking with the open chat's memory. */
   chats: ChatService;
@@ -363,6 +364,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       apply: (actor, draftId, keys, clockFormat = '24h') =>
         changes.apply(toolContext(actor, clockFormat), draftId, keys),
       discard: (actor, draftId) => changes.discard(actor, draftId),
+      undo: (actor, draftId, clockFormat = '24h') => changes.undo(toolContext(actor, clockFormat), draftId),
     },
     chats: createChatService({
       chats: deps.chats,

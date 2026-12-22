@@ -171,3 +171,13 @@ export async function assistantStartAction() {
 
   return assistant().start(actor, clockFormat);
 }
+
+export async function undoChangeAction(draftId: string) {
+  const actor = await currentActor();
+  if (!actor || !isUuid(draftId)) {
+    return { kind: 'refused' as const, message: 'There is nothing to undo.' };
+  }
+  const { clockFormat } = await campClock(actor);
+
+  return assistant().changes.undo(actor, draftId, clockFormat);
+}

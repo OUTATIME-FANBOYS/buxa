@@ -18,7 +18,7 @@ import type { Wired } from './catalogue';
 import { AREA_TOOLS } from './areaTools';
 import { CHANGE_TOOLS, type ChangeTool } from './changeTools';
 import { toolAllowed } from './catalogue';
-import { AssistantToolError, unwrap, allTasks, findTask, findBoard, taskView } from './toolKit';
+import { AssistantToolError, unwrap, findTask, taskRows, findBoard, taskView } from './toolKit';
 import { PLAN_TOOL } from './types';
 
 export { AssistantToolError, taskView } from './toolKit';
@@ -198,9 +198,7 @@ const READ_TOOLS: ReadTool[] = [
     description: 'List tasks, optionally on one project: title, description, column, priority, dates and assignee id.',
     args: z.object({ boardId: uuid.optional() }).strict(),
     async run(ctx, args) {
-      return (await allTasks(ctx, args.boardId as string | undefined)).map(({ boardId, task }) =>
-        taskView(boardId, task),
-      );
+      return taskRows(ctx, args.boardId as string | undefined);
     },
   },
   {

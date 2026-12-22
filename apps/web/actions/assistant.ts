@@ -50,3 +50,7 @@ export async function discardChangeAction(...args: Parameters<typeof impl.discar
 export async function assistantStartAction(...args: Parameters<typeof impl.assistantStartAction>) {
   return impl.assistantStartAction(...args);
 }
+
+export async function undoChangeAction(...args: Parameters<typeof impl.undoChangeAction>) {
+  return impl.undoChangeAction(...args);
+}

@@ -43,6 +43,18 @@ export async function findTask(ctx: ToolContext, taskId: string): Promise<TaskLi
   return row.task;
 }
 
+/** Tasks as the model sees them, each with the name of its column, which is its status. */
+export async function taskRows(ctx: ToolContext, boardId?: string) {
+  const columns = new Map(
+    (await ctx.kanban.listBoards(ctx.actor)).flatMap(board => board.columns.map(c => [c.id, c] as const)),
+  );
+
+  return (await allTasks(ctx, boardId)).map(entry => ({
+    ...taskView(entry.boardId, entry.task),
+    column: columns.get(entry.task.columnId)?.name,
+  }));
+}
+
 export async function findBoard(ctx: ToolContext, boardId: string) {
   const board = (await ctx.kanban.listBoards(ctx.actor)).find(entry => entry.id === boardId);
   if (!board) {
@@ -59,12 +71,26 @@ export async function findBoard(ctx: ToolContext, boardId: string) {
  * docs/assistant-privacy.md), which is not built yet. Status, column, priority, dates and ids are sent as stored.
  */
 export function taskView(boardId: string, task: TaskLike) {
+  // A task that mentions a child is known to the model by its id, status, due day and assignee only.
+  if (task.mentionsCamper) {
+    return {
+      id: task.id,
+      boardId,
+      columnId: task.columnId,
+      title: HIDDEN_TITLE,
+      assigneeId: task.assigneeId,
+      due: task.due,
+      mentionsCamper: true,
+      childTextHidden: task.childTextHidden,
+    };
+  }
+
   return {
     id: task.id,
     version: task.version,
     boardId,
     columnId: task.columnId,
-    title: task.mentionsCamper ? HIDDEN_TITLE : task.title,
+    title: task.title,
     priority: task.priority,
     assigneeId: task.assigneeId,
     start: task.start,

@@ -38,14 +38,23 @@ export interface ItemResult {
 
 export type ChangeState =
   | { state: 'pending'; change: ChangeView }
-  | { state: 'applied'; title: string; results: ItemResult[] }
+  | { state: 'applied'; title: string; results: ItemResult[]; undoUntil: string | null }
   | { state: 'closed'; message: string };
 
-export type ApplyOutcome = { kind: 'applied'; results: ItemResult[] } | { kind: 'refused'; message: string };
+export type ApplyOutcome =
+  { kind: 'applied'; results: ItemResult[]; undoUntil: string | null } | { kind: 'refused'; message: string };
+
+export const CHANGE_UNDO_MS = 10 * 60 * 1000;
+/** Words that can mean more than one day. The chosen date is pointed out when the request uses them. */
+const AMBIGUOUS =
+  /\b(next|this|coming)\s+(mon|tues?|wednes|thurs?|fri|satur|sun)(day)?\b|\b(weekend|end of (the )?(week|month))\b/i;
+const DATE_FIELDS = ['Due', 'First day', 'Last day'];
 
 export interface ChangeService {
   propose(ctx: ToolContext, tool: ChangeTool, args: Record<string, unknown>, request: string): Promise<ChangeView>;
   apply(ctx: ToolContext, draftId: string, keys: readonly string[]): Promise<ApplyOutcome>;
+  /** Puts the applied items back, within ten minutes, skipping any edited since. */
+  undo(ctx: ToolContext, draftId: string): Promise<ApplyOutcome>;
   discard(actor: Actor, draftId: string): Promise<boolean>;
   /** A follow-up proposed again: the earlier pending one can no longer be applied. */
   supersede(actor: Actor, draftId: string): Promise<boolean>;
@@ -68,6 +77,13 @@ interface Stored {
   blocked: ChangePlan['blocked'];
 }
 
+interface Saved {
+  results: Array<Partial<ItemResult> & { key: string }>;
+  undo?: Array<{ key: string; token: Record<string, unknown> }>;
+}
+
+const undoUntil = (tool: ChangeTool, undoable: number, at: Date): string | null =>
+  tool.undo && undoable > 0 ? new Date(at.getTime() + CHANGE_UNDO_MS).toISOString() : null;
 const toolOf = (name: string): ChangeTool | undefined => CHANGE_TOOLS.find(tool => tool.name === name);
 /** Children's names are not stored in a proposal: they are looked up again when it is shown. */
 const namesChildren = (name: string) => RULES[name as ToolName]?.area === 'placement';
@@ -80,7 +96,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
   async function record(
     actor: Actor,
     draft: DraftRecord,
-    action: 'assistant.propose' | 'assistant.apply' | 'assistant.discard' | 'assistant.refuse',
+    action: 'assistant.propose' | 'assistant.apply' | 'assistant.undo' | 'assistant.discard' | 'assistant.refuse',
     result: string,
     keys: string[],
   ) {
@@ -132,9 +148,16 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       const plan = await tool.plan(ctx, args);
       const at = deps.now();
       const hidden = namesChildren(tool.name);
+      const unsure = AMBIGUOUS.test(request);
+      const items = plan.items.map(item => {
+        const date = unsure ? item.changes.find(c => DATE_FIELDS.includes(c.field)) : undefined;
+        const note = date ? `Read as ${date.to}. Check that is the day you meant.` : undefined;
+
+        return { ...item, note: [item.note, note].filter(Boolean).join(' ') || undefined };
+      });
       const stored: Stored = {
         title: plan.title,
-        items: plan.items.map(item => (hidden ? { ...item, label: '' } : item)),
+        items: items.map(item => (hidden ? { ...item, label: '' } : item)),
         blocked: hidden ? plan.blocked.map(b => ({ ...b, label: 'A child' })) : plan.blocked,
       };
       const draft: DraftRecord = {
@@ -200,10 +223,14 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       const tool = toolOf(draft.tool)!;
       const shown = await viewOf(ctx, draft, stored);
       const results: ItemResult[] = [];
+      const tokens: Array<{ key: string; token: Record<string, unknown> }> = [];
       for (const item of chosen) {
         const label = shown.items.find(entry => entry.key === item.key)?.label ?? item.label;
         try {
           const result = await tool.apply(ctx, item);
+          if (result.state === 'done' && result.undo) {
+            tokens.push({ key: item.key, token: result.undo });
+          }
           results.push({
             key: item.key,
             label,
@@ -223,11 +250,13 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
           });
         }
       }
+      const at = deps.now();
       await deps.drafts.transition(caller(actor), draftId, 'confirmed', {
         status: 'confirmed',
-        at: deps.now(),
+        at,
         decisionArgs: {
           results: results.map(({ label, ...rest }) => (namesChildren(draft.tool) ? rest : { label, ...rest })),
+          undo: tokens,
         },
       });
       const done = results.filter(r => r.state === 'done');
@@ -239,7 +268,50 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
         done.map(r => r.key),
       );
 
-      return { kind: 'applied', results };
+      return { kind: 'applied', results, undoUntil: undoUntil(tool, tokens.length, at) };
+    },
+
+    async undo(ctx, draftId) {
+      const { actor } = ctx;
+      const refused = (message: string): ApplyOutcome => ({ kind: 'refused', message });
+      const found = await find(actor, draftId);
+      const saved = found?.draft.decisionArgs as Saved | null | undefined;
+      const tool = found ? toolOf(found.draft.tool) : undefined;
+      if (!found || !tool?.undo || found.draft.status !== 'confirmed' || !saved?.undo?.length) {
+        return refused('There is nothing to undo.');
+      }
+      if (!(await deps.enabled(actor)) || !allowed(actor, found.draft.tool)) {
+        return refused('You can no longer make this change.');
+      }
+      const decided = found.draft.decidedAt ?? found.draft.createdAt;
+      if (deps.now().getTime() > decided.getTime() + CHANGE_UNDO_MS) {
+        return refused('It is too late to undo this.');
+      }
+      if (!(await deps.drafts.transition(caller(actor), draftId, 'confirmed', { status: 'undone', at: deps.now() }))) {
+        return refused('This has already been undone.');
+      }
+      const results: ItemResult[] = [];
+      for (const { key, token } of saved.undo) {
+        const label = saved.results.find(r => r.key === key)?.label ?? 'A record';
+        try {
+          const result = await tool.undo(ctx, token);
+          results.push({
+            key,
+            label,
+            state: result.state,
+            ...('message' in result ? { message: result.message } : {}),
+          });
+        } catch (error) {
+          if (!isHttpError(error) && !(error instanceof AssistantToolError)) {
+            console.error('assistant: undoing an item failed', error);
+          }
+          results.push({ key, label, state: 'failed', message: 'That could not be put back.' });
+        }
+      }
+      const back = results.filter(r => r.state === 'done').map(r => r.key);
+      await record(actor, found.draft, 'assistant.undo', `${back.length} of ${results.length} put back`, back);
+
+      return { kind: 'applied', results, undoUntil: null };
     },
 
     async discard(actor, draftId) {
@@ -279,13 +351,19 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
           : { state: 'closed', message: EXPIRED };
       }
       if (draft.status === 'confirmed') {
-        const saved = (draft.decisionArgs as { results?: Array<Partial<ItemResult>> } | null)?.results ?? [];
+        const saved = draft.decisionArgs as Saved | null;
+        const tool = toolOf(draft.tool)!;
+        const until = undoUntil(tool, saved?.undo?.length ?? 0, draft.decidedAt ?? draft.createdAt);
 
         return {
           state: 'applied',
           title: stored.title,
-          results: saved.map(r => ({ label: 'A child', ...r }) as ItemResult),
+          results: (saved?.results ?? []).map(r => ({ label: 'A child', ...r }) as ItemResult),
+          undoUntil: until && deps.now().getTime() < Date.parse(until) ? until : null,
         };
+      }
+      if (draft.status === 'undone') {
+        return { state: 'closed', message: 'These changes were undone.' };
       }
 
       return {
