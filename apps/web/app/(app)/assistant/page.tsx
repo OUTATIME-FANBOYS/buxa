@@ -1,4 +1,3 @@
-import { Icon } from '@/components/atoms';
 import type { Metadata } from 'next';
 import { Conversation } from '@/components/components/assistant';
 import { getCurrentCamp, requireSession } from '@buxa/server/shared/session/index';
@@ -12,15 +11,7 @@ export default async function AskBuxaPage() {
 
   return camp ? (
     <section className="assistant-page">
-      <Conversation
-        owner={`${session.user.id}:${camp.orgId}`}
-        title={
-          <h1 className="assistant-title">
-            <Icon name="ask-buxa" size={20} />
-            Ask Buxa
-          </h1>
-        }
-      />
+      <Conversation owner={`${session.user.id}:${camp.orgId}`} title={<h1>Ask Buxa</h1>} />
     </section>
   ) : null;
 }

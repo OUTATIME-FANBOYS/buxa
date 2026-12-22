@@ -11,7 +11,7 @@ import type { AssistantModel } from './model';
 import { accessOf } from './access';
 import { cleanSwitches, isOn, type Switches } from './switches';
 import type { Run } from './run';
-import { emptyStart, startScreen, type StartScreen } from './startScreen';
+import { startScreen, type StartScreen } from './startScreen';
 import { toolAllowed, type Wired } from './catalogue';
 import { createChangeService, type ApplyOutcome, type ChangeView } from './changeService';
 import type { GroupService } from '../groups/GroupService';
@@ -97,7 +97,7 @@ export interface CampAssistant {
   /** Draft, confirm, discard and undo of a new session and its classes. */
   plans: PlanService;
   /** The empty chat: what needs attention and what to ask, from the tools this person may use. */
-  start(actor: Actor, clockFormat?: ClockFormat): Promise<StartScreen>;
+  start(actor: Actor, clockFormat?: ClockFormat): Promise<StartScreen | null>;
   /** Apply and discard for the other proposals. Screen buttons only. */
   changes: {
     apply(
@@ -374,7 +374,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     async start(actor, clockFormat = '24h') {
       return (await enabledFor(actor))
         ? startScreen(toolContext(actor, clockFormat), wired, await switchesOf(actor), await mayPlan(actor))
-        : emptyStart();
+        : null;
     },
     changes: {
       apply: (actor, draftId, keys, clockFormat = '24h', answer) =>

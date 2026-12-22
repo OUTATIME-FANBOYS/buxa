@@ -10,6 +10,7 @@ import { getRuntime } from '../../shared/runtime';
 import { RATE_RULES } from '../../shared/rateLimit/limiter';
 import type { SendResult } from '../../assistant/chatService';
 import type { ConfirmPlanOutcome, SimpleOutcome } from '../../assistant/planService';
+import { getCurrentCamp, requireSession } from '../../shared/session';
 import { campClock } from '../attendance/campActor';
 import { currentActor } from '../common/camp';
 import { NO_CAMP } from '../common/failures';
@@ -169,13 +170,16 @@ export async function discardChangeAction(draftId: string): Promise<boolean> {
 }
 
 export async function assistantStartAction() {
+  const session = await requireSession();
+  const camp = await getCurrentCamp(session);
   const actor = await currentActor();
-  if (!actor) {
+  if (!actor || !camp) {
     return null;
   }
   const { clockFormat } = await campClock(actor);
+  const start = await assistant().start(actor, clockFormat);
 
-  return assistant().start(actor, clockFormat);
+  return start && { ...start, campName: camp.name, firstName: session.user.name.trim().split(/\s+/)[0] ?? '' };
 }
 
 export async function undoChangeAction(draftId: string) {

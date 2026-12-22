@@ -229,7 +229,7 @@ describe('the camp switches', () => {
     const start = await w.assistant.start(admin);
 
     expect(w.model.requests[0]?.tools.map(t => t.name)).not.toContain('tasks.list');
-    expect(JSON.stringify(start)).not.toContain('task');
+    expect(JSON.stringify(start)).not.toMatch(/tasks? due|overdue|"Tasks"/);
     expect((await w.assistant.capabilities(admin)).canCreate).toBe(false);
   });
 
@@ -273,7 +273,13 @@ describe('tools by role', () => {
 
     const start = await w.assistant.start(admin);
 
-    expect(start.cards.map(c => c.title)).toContain('2 tasks overdue or due soon');
-    expect(start.chips[0]).toBe('Create a session with classes');
+    expect(start?.cards.map(c => c.title)).toEqual([
+      'Set something up',
+      'Find something out',
+      'Sort out what needs you',
+    ]);
+    expect(start?.cards[2]?.body).toBe('2 tasks due.');
+    expect(start?.bubble).toBe('1 thing needs you today. Want to start there?');
+    expect(start?.chips[0]?.label).toBe('New session');
   });
 });

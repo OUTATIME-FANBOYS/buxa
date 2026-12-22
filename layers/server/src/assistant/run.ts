@@ -9,6 +9,8 @@ export type StepState = 'waiting' | 'running' | 'done' | 'needs_you' | 'failed';
 export interface RunStep {
   key: string;
   label: string;
+  /** The group it goes to, when the item places someone: a long run is laid out by it. */
+  group?: string;
   state: StepState;
   /** Set on a failed step that was left alone on purpose: changed since, or left out. */
   skipped?: boolean;

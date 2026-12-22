@@ -273,6 +273,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
         steps: chosen.map(item => ({
           key: item.key,
           label: shown.items.find(entry => entry.key === item.key)?.label ?? item.label,
+          group: item.changes.find(c => c.field === 'Group')?.to,
           state: 'waiting',
         })),
         answers: { ...paused?.answers, ...(answer ? { [answer.key]: answer.choice } : {}) },

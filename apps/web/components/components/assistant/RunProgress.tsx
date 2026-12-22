@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Run, RunState, RunStep } from '@buxa/server/assistant';
-import { Button } from '@/components/atoms';
-import { Tag } from '@/components/elements';
+import { Button, Icon } from '@/components/atoms';
 
 const FAN_OUT_ABOVE = 5;
 const POLL_MS = 1000;
@@ -19,22 +18,26 @@ const RUN: Record<RunState, string> = {
   stopped: 'Stopped',
 };
 
-function StepTag({ step }: { step: RunStep }) {
-  if (step.skipped) {
-    return <Tag tone="warning">Skipped</Tag>;
-  }
-  switch (step.state) {
-    case 'done':
-      return <Tag tone="success">Done</Tag>;
-    case 'failed':
-      return <Tag tone="danger">Failed</Tag>;
-    case 'needs_you':
-      return <Tag tone="warning">Needs you</Tag>;
-    case 'running':
-      return <Tag tone="accent">Saving</Tag>;
-    default:
-      return <Tag>Waiting</Tag>;
-  }
+/** The step's state as a mark, with its name for a screen reader. */
+function StepMark({ step }: { step: RunStep }) {
+  const [tone, label, icon] = step.skipped
+    ? (['warn', 'Skipped', 'ban'] as const)
+    : (
+        {
+          done: ['ok', 'Done', 'check'],
+          failed: ['crit', 'Failed', 'x'],
+          needs_you: ['warn', 'Needs you', 'alert'],
+          running: ['info', 'Saving', null],
+          waiting: ['neutral', 'Waiting', null],
+        } as const
+      )[step.state];
+
+  return (
+    <span className={`assistant-mark assistant-mark--${tone}`}>
+      {icon && <Icon name={icon} size={16} />}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
 
 export const underWay = (run: Run): boolean => run.state === 'checking' || run.state === 'applying';
@@ -78,48 +81,65 @@ export function RunProgress({ draftId, run }: { draftId: string; run: Run }) {
   const running = underWay(run);
   const long = run.steps.length > FAN_OUT_ABOVE;
   const list = (steps: RunStep[]) => (
-    <ul className="assistant-changes">
+    <ul className="assistant-steps">
       {steps.map(step => (
         <li key={step.key}>
+          <StepMark step={step} />
           <span>
-            <StepTag step={step} /> <strong>{step.label}</strong>
+            <strong>{step.label}</strong>
+            {step.message && <span className="muted">{step.message}</span>}
           </span>
-          {step.message && <span className="muted">{step.message}</span>}
         </li>
       ))}
     </ul>
   );
+  const count = (state: RunStep['state']) => run.steps.filter(step => step.state === state).length;
+  const summary = [
+    `${done} of ${run.steps.length} saved`,
+    ...(count('running') ? [`${count('running')} saving`] : []),
+    ...(running && count('waiting') ? [`${count('waiting')} waiting`] : []),
+    ...(count('needs_you') ? [`${count('needs_you')} needs you`] : []),
+    ...(skipped ? [`${skipped} skipped`] : []),
+    ...(failed ? [`${failed} failed`] : []),
+  ].join(' · ');
+  const groups = [...new Set(run.steps.map(step => step.group))];
 
   return (
     <>
-      <p role="status">
-        {RUN[run.state]}. {done} of {run.steps.length} saved
-        {skipped > 0 && `, ${skipped} skipped`}
-        {failed > 0 && `, ${failed} failed`}.{run.state === 'stopped' && ' The rest were not saved.'}
+      <p className="assistant-summary" role="status">
+        <strong>{RUN[run.state]}</strong>
+        <span className="muted">
+          {summary}
+          {run.state === 'stopped' && '. The rest were not saved.'}
+        </span>
       </p>
       {long ? (
-        <>
-          <progress max={run.steps.length} value={done + skipped + failed} aria-label="Progress" />
-          {list(run.steps.filter(step => step.state !== 'done' && step.state !== 'waiting'))}
-          <details>
-            <summary>All {run.steps.length}</summary>
-            {list(run.steps)}
-          </details>
-        </>
+        <div className="assistant-fan">
+          {groups.map(group => (
+            <section key={group ?? ''}>
+              {group && <h4>{group}</h4>}
+              {list(run.steps.filter(step => step.group === group))}
+            </section>
+          ))}
+        </div>
       ) : (
         list(run.steps)
       )}
       {running && (
-        <Button
-          type="button"
-          disabled={stopping}
-          onClick={() => {
-            setStopping(true);
-            void fetch(runUrl(draftId), { method: 'POST' }).catch(() => setStopping(false));
-          }}
-        >
-          {stopping ? 'Stopping…' : 'Stop'}
-        </Button>
+        <>
+          <p className="muted">You can close this. The progress stays in the chat.</p>
+          <Button
+            type="button"
+            variant="glass"
+            disabled={stopping}
+            onClick={() => {
+              setStopping(true);
+              void fetch(runUrl(draftId), { method: 'POST' }).catch(() => setStopping(false));
+            }}
+          >
+            {stopping ? 'Stopping…' : 'Stop'}
+          </Button>
+        </>
       )}
     </>
   );

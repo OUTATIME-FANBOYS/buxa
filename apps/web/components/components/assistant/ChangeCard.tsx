@@ -74,7 +74,9 @@ function Highlight({ taskIds }: { taskIds: string[] }) {
   }
   const selector = ids.map(id => `[data-card-id="${id}"]`).join(',');
 
-  return <style>{`${selector} { outline: 2px dashed var(--accent); outline-offset: 2px; }`}</style>;
+  return (
+    <style>{`${selector} { outline: 2px solid var(--f-warn); box-shadow: 0 0 0 6px color-mix(in srgb, var(--f-warn) 25%, transparent); }`}</style>
+  );
 }
 
 /** A proposal: each change, old to new, with a tick box. Nothing is saved until Apply is pressed. */
@@ -121,17 +123,24 @@ export function ChangeCard({
   const question = run?.state === 'needs_input' ? run.question : undefined;
   if (question && !busy) {
     return (
-      <section className="assistant-card" aria-label={`Paused: ${change.title}`}>
+      <section className="assistant-card assistant-paused" aria-label={`Paused: ${change.title}`}>
         <Tag tone="warning">Paused: needs you</Tag>
-        <p role="status">{question.text} Nothing has been saved yet.</p>
-        <div className="row">
-          {question.choices.map(option => (
-            <Button type="button" key={option.id} onClick={() => void apply({ key: question.key, choice: option.id })}>
+        <h3 role="status">{question.text}</h3>
+        <p className="muted">Nothing has been saved.</p>
+        <div className="assistant-stack">
+          {question.choices.map((option, i) => (
+            <Button
+              type="button"
+              variant={i === 0 ? 'primary' : 'glass'}
+              fullWidth
+              key={option.id}
+              onClick={() => void apply({ key: question.key, choice: option.id })}
+            >
               {option.label}
             </Button>
           ))}
-          <Button type="button" variant="ghost" onClick={() => void discard()}>
-            Stop
+          <Button type="button" variant="ghost" fullWidth onClick={() => void discard()}>
+            Cancel this
           </Button>
         </div>
       </section>
@@ -155,11 +164,11 @@ export function ChangeCard({
 
   return (
     <section className="assistant-card" aria-label={`Proposal: ${change.title}`}>
-      <div className="row">
-        <Tag tone="accent">Proposal</Tag>
-        <Tag tone="warning">Nothing saved yet</Tag>
+      <div className="assistant-card-head">
+        <h3>Proposed changes</h3>
+        <Tag tone="warning">Not applied</Tag>
       </div>
-      <h3>{change.title}</h3>
+      <p className="muted">{change.title}. Nothing has been saved.</p>
       <Highlight
         taskIds={change.items.flatMap(item => (item.taskId && chosen.includes(item.key) ? item.taskId : []))}
       />
@@ -173,12 +182,8 @@ export function ChangeCard({
             >
               <strong>{item.label}</strong>
             </Checkbox>
-            {item.changes.map(c => (
-              <span className="muted" key={c.field}>
-                {c.field}: {c.from} → {c.to}
-              </span>
-            ))}
-            {item.note && <Tag tone="warning">{item.note}</Tag>}
+            <span className="muted">{item.changes.map(c => `${c.field} ${c.from} → ${c.to}`).join(' · ')}</span>
+            {item.note && <span className="assistant-caution">{item.note}</span>}
           </li>
         ))}
       </ul>
@@ -192,11 +197,17 @@ export function ChangeCard({
         </ul>
       )}
       {problem && <p role="alert">{problem}</p>}
-      <div className="row">
-        <Button type="button" variant="primary" disabled={busy || chosen.length === 0} onClick={() => void apply()}>
+      <div className="assistant-stack">
+        <Button
+          type="button"
+          variant="primary"
+          fullWidth
+          disabled={busy || chosen.length === 0}
+          onClick={() => void apply()}
+        >
           {busy ? 'Applying…' : `Apply ${chosen.length} ${chosen.length === 1 ? 'change' : 'changes'}`}
         </Button>
-        <Button type="button" disabled={busy} onClick={() => void discard()}>
+        <Button type="button" variant="ghost" fullWidth disabled={busy} onClick={() => void discard()}>
           Discard
         </Button>
       </div>

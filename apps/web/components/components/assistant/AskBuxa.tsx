@@ -27,12 +27,7 @@ export function AskBuxa({ owner }: { owner: string }) {
           {close => (
             <Conversation
               owner={owner}
-              title={
-                <h2 className="assistant-title">
-                  <Icon name="ask-buxa" size={20} />
-                  Ask Buxa
-                </h2>
-              }
+              title={<h2>Ask Buxa</h2>}
               actions={<Button type="button" size="sm" iconOnly icon="x" aria-label="Close" onClick={close} />}
             />
           )}

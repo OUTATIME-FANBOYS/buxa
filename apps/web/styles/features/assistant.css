@@ -9,12 +9,16 @@
 }
 .assistant-head {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s2);
   align-items: center;
   padding-top: var(--s4);
 }
+/* One type size for the name in both places. */
+.assistant-head h1,
 .assistant-head h2 {
-  margin: 0 auto 0 0;
+  margin: 0;
+  font-size: 1.15rem;
 }
 .assistant-state {
   margin: 0;
@@ -52,11 +56,6 @@
   overflow: hidden;
   min-width: 0;
   text-overflow: ellipsis;
-}
-.assistant-starters {
-  display: grid;
-  gap: var(--s2);
-  justify-items: start;
 }
 .assistant-you {
   justify-self: end;
@@ -127,19 +126,6 @@
   gap: var(--s2);
   align-items: baseline;
 }
-.assistant-input {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--s2);
-  padding: var(--s3) 0 var(--s4);
-  background: var(--surface);
-}
-.assistant-input p {
-  grid-column: 1 / -1;
-  margin: 0;
-}
 .assistant-error {
   color: var(--crit-ink);
 }
@@ -148,7 +134,7 @@
 .assistant-page {
   display: flex;
   flex-direction: column;
-  max-width: 46rem;
+  max-width: 60rem;
   min-height: 70vh;
   margin-inline: auto;
 }
@@ -185,12 +171,6 @@
   }
 }
 
-.assistant-title {
-  display: flex;
-  gap: var(--s2);
-  align-items: center;
-}
-
 .assistant-scroll {
   overflow-x: auto;
 }
@@ -203,4 +183,300 @@
 .assistant-switches th[scope='row'] {
   text-align: left;
   font-weight: inherit;
+}
+
+/* The layout follows the width it is given: the full page or the 480px panel. */
+.assistant-page,
+.assistant-panel .drawer-body {
+  container-type: inline-size;
+}
+
+.assistant-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-height: 100%;
+  background:
+    radial-gradient(60% 40% at 100% 0%, color-mix(in srgb, var(--f-brand) 12%, transparent), transparent),
+    radial-gradient(60% 40% at 0% 100%, color-mix(in srgb, var(--f-info) 10%, transparent), transparent);
+}
+
+.assistant-head-actions {
+  display: flex;
+  gap: var(--s2);
+  margin-left: auto;
+}
+
+.assistant-orb {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, var(--glass-highlight), var(--surface-2) 70%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--f-brand) 30%, transparent);
+}
+
+.assistant-orb--large {
+  width: 104px;
+  height: 104px;
+  box-shadow: 0 0 48px color-mix(in srgb, var(--f-brand) 35%, transparent);
+}
+
+.assistant-start {
+  display: grid;
+  gap: var(--s5, 24px);
+  padding-block: var(--s4);
+}
+
+.assistant-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.assistant-greeting {
+  display: grid;
+  margin: 0;
+  font-size: clamp(1.5rem, 5cqi, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.assistant-hero-orb {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+
+.assistant-bubble {
+  max-width: 24ch;
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3) var(--r-3) 4px;
+  background: var(--surface-2);
+}
+
+.assistant-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--s4);
+}
+
+.assistant-choice {
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+  justify-items: start;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assistant-choice:hover {
+  background: var(--hover);
+}
+
+.assistant-tile {
+  --tint: var(--f-brand);
+
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--tint) 35%, transparent);
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+  color: var(--tint);
+}
+
+.assistant-tile--info {
+  --tint: var(--f-info);
+}
+
+.assistant-tile--warn {
+  --tint: var(--f-warn);
+}
+
+.assistant-composer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+
+.assistant-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: space-between;
+  padding-inline: var(--s3);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.assistant-box {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r-3);
+  background: var(--bg);
+}
+
+.assistant-ask {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+
+.assistant-ask > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.assistant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.assistant-card-head {
+  display: flex;
+  gap: var(--s2);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.assistant-card > p {
+  margin: 0;
+}
+
+.assistant-stack {
+  display: grid;
+  gap: var(--s2);
+}
+
+.assistant-paused {
+  justify-items: center;
+  text-align: center;
+}
+
+.assistant-paused .assistant-stack {
+  justify-self: stretch;
+}
+
+.assistant-caution {
+  color: var(--warn-ink);
+  font-size: 0.85em;
+}
+
+.assistant-summary {
+  display: grid;
+  margin: 0;
+}
+
+.assistant-steps {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-steps li {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+
+.assistant-steps li > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.assistant-mark {
+  --tint: var(--f-neutral);
+
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+  color: var(--tint);
+}
+
+.assistant-mark--ok {
+  --tint: var(--f-ok);
+}
+
+.assistant-mark--warn {
+  --tint: var(--f-warn);
+}
+
+.assistant-mark--crit {
+  --tint: var(--f-crit);
+}
+
+.assistant-mark--info {
+  --tint: var(--f-info);
+}
+
+/* Saving: a turning dashed ring. Waiting: a small one. */
+.assistant-mark--info::before {
+  width: 16px;
+  height: 16px;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  animation: assistant-turn 2s linear infinite;
+  content: '';
+}
+
+.assistant-mark--neutral::before {
+  width: 8px;
+  height: 8px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+@keyframes assistant-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-mark--info::before {
+    animation: none;
+  }
+}
+
+.assistant-fan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+
+.assistant-fan h4 {
+  margin: 0 0 var(--s2);
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
 }

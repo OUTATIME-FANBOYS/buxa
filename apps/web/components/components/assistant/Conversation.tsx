@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import type { AssistantOutcome, ChatEntry } from '@buxa/server/assistant';
-import { Button, TextField } from '@/components/atoms';
+import { Button, Icon, TextField } from '@/components/atoms';
 import { Tag } from '@/components/elements';
 import {
   askAssistantAction,
@@ -14,6 +14,8 @@ import {
   openChatAction,
 } from '@/actions/assistant';
 import { AnswerText } from './AnswerText';
+import { Orb } from './Orb';
+import { StartScreen } from './StartScreen';
 import { ChangeCard, ChangeRun } from './ChangeCard';
 import { claim, update, useConversation, type Message } from './conversationStore';
 import { pageContextOf } from './pageContext';
@@ -119,33 +121,34 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
   return (
     <>
       <header className="assistant-head">
+        <Orb />
         {title}
-        {viewing && <Tag tone="neutral">{viewing.label}</Tag>}
-        {capabilities && (
-          <Tag tone={capabilities.canCreate ? 'accent' : 'neutral'}>
-            {capabilities.canCreate ? 'Can propose changes' : 'Read only'}
-          </Tag>
-        )}
-        <Button type="button" size="sm" variant="ghost" onClick={newChat} disabled={busy}>
-          New chat
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-pressed={chats !== null}
-          disabled={busy}
-          onClick={() => {
-            if (chats) {
-              setChats(null);
-            } else {
-              void listChatsAction().then(setChats);
-            }
-          }}
-        >
-          Chats
-        </Button>
-        {actions}
+        {viewing ? <Tag tone="neutral">{viewing.label}</Tag> : start && <Tag tone="neutral">{start.campName}</Tag>}
+        {start && <Tag tone="accent">{start.role}</Tag>}
+        <span className="assistant-head-actions">
+          <Button type="button" size="sm" variant="glass" onClick={newChat} disabled={busy}>
+            <Icon name="plus" size={16} />
+            New chat
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="glass"
+            aria-pressed={chats !== null}
+            disabled={busy}
+            onClick={() => {
+              if (chats) {
+                setChats(null);
+              } else {
+                void listChatsAction().then(setChats);
+              }
+            }}
+          >
+            <Icon name="clock" size={16} />
+            History
+          </Button>
+          {actions}
+        </span>
       </header>
       {capabilities && !capabilities.enabled && (
         <p role="status" className="assistant-state">
@@ -183,21 +186,7 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
       {/* Kept mounted while the list shows, so a draft card keeps its edits. */}
       <div className="assistant-messages" aria-live="polite" hidden={chats !== null}>
         {messages.length === 0 && ready && start && (
-          <div className="assistant-starters">
-            <p>Hello. What would you like to do?</p>
-            {start.cards.map(card => (
-              <Button type="button" key={card.title} onClick={() => void send(card.prompt)}>
-                {card.title}
-              </Button>
-            ))}
-            <div className="row">
-              {start.chips.map(chip => (
-                <Button type="button" size="sm" variant="ghost" key={chip} onClick={() => void send(chip)}>
-                  {chip}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <StartScreen start={start} firstName={start.firstName} onAsk={prompt => void send(prompt)} />
         )}
         {messages.map((message, i) => {
           if (message.from === 'you') {
@@ -217,26 +206,41 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
         {busy && <p className="muted">Thinking…</p>}
       </div>
       <form
-        className="assistant-input"
+        className="assistant-composer"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void send(text);
         }}
       >
-        <TextField
-          label="Message"
-          hideLabel
-          placeholder="Ask, or say what to change"
-          value={text}
-          onChange={setText}
-          isDisabled={!ready}
-        />
-        <Button variant="primary" disabled={!ready || busy}>
-          Send
-        </Button>
-        <p className="muted">
-          Acts with your permissions{capabilities ? ` as ${capabilities.role}` : ''}. Changes need your confirmation.
-        </p>
+        <div className="assistant-note">
+          <span>{start?.note ?? 'Acts with your permissions. Changes need your confirmation.'}</span>
+          <span>Every action is recorded</span>
+        </div>
+        <div className="assistant-box">
+          <div className="assistant-ask">
+            <TextField
+              label="Message"
+              hideLabel
+              placeholder={
+                viewing?.boardId ? 'Ask about this board' : (start?.placeholder ?? 'Ask, or say what to change')
+              }
+              value={text}
+              onChange={setText}
+              isDisabled={!ready}
+            />
+            <Button variant="primary" iconOnly icon="arrowUp" aria-label="Send" disabled={!ready || busy} />
+          </div>
+          {messages.length === 0 && ready && start && start.chips.length > 0 && (
+            <div className="assistant-chips">
+              {start.chips.map(chip => (
+                <Button type="button" size="sm" variant="glass" key={chip.label} onClick={() => void send(chip.prompt)}>
+                  <Icon name={chip.icon} size={16} />
+                  {chip.label}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       </form>
     </>
   );
