@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { accessOf, stillAllowed } from '../access';
 import { ask, turnOn, world } from './fixtures';
@@ -32,17 +33,37 @@ describe('a saved chat after access is reduced', () => {
     expect((await w.assistant.chats.open(staff, chatId ?? ''))?.[1]).toEqual({ from: 'assistant', kind: 'hidden' });
   });
 
-  it('counts a lost class, board or child-details right, and not camp-wide access gained', async () => {
+  it('hides a reply once the person is removed from a project they could see when it was written', async () => {
+    const w = world();
+    await turnOn(w);
+    const admin = w.actorFor('admin');
+    const staff = w.actorFor('staff', randomUUID());
+    const board = await w.kanban.createBoard(admin, { name: 'Trips', description: '' });
+    await w.kanban.addProjectMember(admin, board.id, { personId: staff.userId });
+    const { chatId } = await w.assistant.chats.send(staff, null, ask('tasks.list', { boardId: board.id }, 'Tasks?'));
+    expect((await w.assistant.chats.open(staff, chatId ?? ''))?.[1]).toMatchObject({ kind: 'answer' });
+
+    await w.kanban.removeProjectMember(admin, board.id, staff.userId);
+    w.model.requests.length = 0;
+    await w.assistant.chats.send(staff, chatId, 'And now?');
+
+    expect(w.model.requests[0]?.history).toBeUndefined();
+    expect((await w.assistant.chats.open(staff, chatId ?? ''))?.[1]).toEqual({ from: 'assistant', kind: 'hidden' });
+  });
+
+  it('counts a lost class, board or child-details right, and not wider access gained', async () => {
     const w = world();
     const teacher = { ...w.actorFor('viewer'), instructor: true };
     const deps = { classes: w.classes, kanban: w.kanban, childData: false };
 
-    expect(await accessOf(teacher, deps)).not.toContain('scope:camp');
+    expect(await accessOf(teacher, deps)).not.toContain('scope:classes');
     expect(await accessOf(w.actorFor('staff'), deps)).toContain('people:read_child_details');
+    expect(await accessOf(w.actorFor('staff'), deps)).not.toContain('scope:boards');
     expect(stillAllowed(['events:read', 'class:a', 'class:b'], ['events:read', 'class:a'])).toBe(false);
-    expect(stillAllowed(['board:a'], [])).toBe(false);
-    expect(stillAllowed(['child-data'], ['scope:camp'])).toBe(false);
-    expect(stillAllowed(['class:a', 'board:b'], ['scope:camp'])).toBe(true);
-    expect(stillAllowed(undefined, ['scope:camp'])).toBe(false);
+    expect(stillAllowed(['board:a'], ['scope:classes'])).toBe(false);
+    expect(stillAllowed(['scope:boards'], ['board:a'])).toBe(false);
+    expect(stillAllowed(['child-data'], ['scope:classes'])).toBe(false);
+    expect(stillAllowed(['class:a', 'board:b'], ['scope:classes', 'scope:boards'])).toBe(true);
+    expect(stillAllowed(undefined, ['scope:classes'])).toBe(false);
   });
 });

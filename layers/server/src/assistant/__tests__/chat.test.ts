@@ -59,7 +59,7 @@ describe('saved chats', () => {
     const { chatId } = await send(w, null, ask('sessions.list', {}, 'List them'));
 
     expect(w.chats.chats[0]?.messages[1]).toEqual({
-      access: expect.arrayContaining(['scope:camp']),
+      access: expect.arrayContaining(['scope:classes']),
       from: 'assistant',
       kind: 'answer',
       text: 'Found 1 item.',
