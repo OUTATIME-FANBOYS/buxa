@@ -32,7 +32,7 @@ describe('what leaves for the model', () => {
     const admin = w.actorFor('admin');
     w.knownNames.push(...NAMES);
     await w.classes.createSession(admin, {
-      name: 'Zoe Okonkwo catch-up',
+      name: 'Zoe Okonkwo catch-up, ring (02) 9123 4567',
       description: '',
       startsOn: '2027-07-05',
       endsOn: '2027-07-16',
@@ -61,12 +61,20 @@ describe('what leaves for the model', () => {
       atomically: (_caller, work) => work(),
     });
 
-    const outcome = await assistant.ask(admin, "Is Zoë in Liam O'Brien's group with Willow?");
+    const outcome = await assistant.ask(
+      admin,
+      "Is Zoë in Liam O'Brien's group with Willow on 2027-07-05 at 09:00? Ring +61 412 345 678 or 0412.345.678.",
+    );
 
     expect(mock.doGenerateCalls).toHaveLength(2);
     const sent = JSON.stringify(mock.doGenerateCalls.map(call => [call.prompt, call.tools]));
     expect(sent).not.toMatch(/zo[eë]\b|okonkwo|liam|brien|willow/i);
     expect(sent).toContain('[person ');
+    expect(sent).not.toMatch(/412.?345|9123.?4567/);
+    expect(sent).toContain('[phone removed]');
+    // What drafting needs is still there, from the question and from the results.
+    expect(sent).toContain('on 2027-07-05 at 09:00');
+    expect(sent).toContain('2027-07-16');
     expect(outcome).toMatchObject({ kind: 'answer' });
     expect(outcome.kind === 'answer' && outcome.text).not.toContain('[person');
   });

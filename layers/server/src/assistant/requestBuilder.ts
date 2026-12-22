@@ -2,12 +2,13 @@ import { HIDDEN_TITLE } from '../kanban/presentTask';
 import { describeTools, type ToolName } from './tools';
 import { pageNote, type PageInfo } from './paging';
 import type { NameMask } from './nameMask';
+import { redactPhones } from './redactPhones';
 
 /**
  * The only way a request reaches a model. It sends the person's request text, the tool list (names and descriptions) and the results
  * of the read tools, each cut down to an allowlist of fields per tool. Children's data, guardian contact details, medical notes,
  * check-in records and registration files are not on any allowlist, so they cannot be sent, whatever a service returns. A second
- * pass drops any field with a sensitive name and redacts email addresses in text, in case a field is added later by mistake.
+ * pass drops any field with a sensitive name and redacts email addresses and phone numbers in text, in case a field is added later by mistake.
  *
  * Tool results and task text are data. The system text says so, and the results are kept apart from the person's request.
  */
@@ -175,5 +176,5 @@ function scrub(value: unknown): unknown {
 }
 
 export function redactText(text: string): string {
-  return text.replace(EMAIL, '[email removed]');
+  return redactPhones(text.replace(EMAIL, '[email removed]'));
 }
