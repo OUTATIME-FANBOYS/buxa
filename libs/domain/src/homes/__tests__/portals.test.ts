@@ -8,8 +8,8 @@ describe('portalsOf', () => {
   it('lets a parent who teaches switch between instructor and family', () => {
     expect(portalsOf('viewer', ['guardian', 'instructor'])).toEqual(['teacher', 'family']);
   });
-  it('lets a parent who organizes switch between camp and family', () => {
-    expect(portalsOf('owner', ['guardian', 'organizer'])).toEqual(['camp', 'family']);
+  it('lets a parent who is an admin switch between camp and family', () => {
+    expect(portalsOf('admin', ['guardian', 'admin_staff'])).toEqual(['camp', 'family']);
   });
   it('gives an admin the camp portal alone', () => {
     expect(portalsOf('admin', [])).toEqual(['camp']);

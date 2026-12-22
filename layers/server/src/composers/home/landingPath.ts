@@ -58,8 +58,8 @@ export async function homeFactsFor(session: Session): Promise<HomeFacts> {
       personRoles: (await users.isInstructorIn(userId, camp.orgId, userId)) ? ['instructor' as const] : [],
     })),
   );
-  // A guardian link only decides the family home when the person has no camp access, so it is read only then.
-  const guardian = camps.length === 0 && (await guardedCamps(getRuntime().pool, userId)).length > 0;
+  // A guardian link makes the family portal available whatever else the person holds (portals are switchable, P3).
+  const guardian = (await guardedCamps(getRuntime().pool, userId)).length > 0;
 
   return { camps, guardian, preferred: await preferredHome() };
 }

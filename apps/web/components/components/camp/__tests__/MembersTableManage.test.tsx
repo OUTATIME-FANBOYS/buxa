@@ -7,8 +7,24 @@ import { MembersTable } from '@/components/components/camp';
 vi.mock('@buxa/middleware/providers/UiProvider', () => ({ useUi: () => ({ toast: vi.fn() }) }));
 
 const members = [
-  { id: 'me', name: 'Test User', email: 'me@example.com', role: 'owner', personRoles: [], expiresAt: null },
-  { id: 'ana', name: 'Ana Ruiz', email: 'ana@example.com', role: 'viewer', personRoles: [], expiresAt: null },
+  {
+    id: 'me',
+    name: 'Test User',
+    email: 'me@example.com',
+    role: 'owner',
+    personRoles: [],
+    personId: null,
+    expiresAt: null,
+  },
+  {
+    id: 'ana',
+    name: 'Ana Ruiz',
+    email: 'ana@example.com',
+    role: 'viewer',
+    personRoles: [],
+    personId: null,
+    expiresAt: null,
+  },
 ] as unknown as Member[];
 
 describe('MembersTable in Manage access', () => {

@@ -8,9 +8,9 @@ describe('isAllowedRoleSet: the ten allowed sets', () => {
     ['Camper + Participant', ['camper', 'participant']],
     ['Parent or guardian', ['guardian']],
     ['Parent or guardian + Instructor', ['guardian', 'instructor']],
-    ['Parent or guardian + Organizer', ['guardian', 'organizer']],
+    ['Parent or guardian + Admin', ['guardian', 'admin_staff']],
     ['Parent or guardian + Participant', ['guardian', 'participant']],
-    ['Admin staff', ['admin_staff']],
+    ['Admin', ['admin_staff']],
     ['Instructor', ['instructor']],
     ['Organizer', ['organizer']],
     ['Participant', ['participant']],
@@ -29,8 +29,8 @@ describe('isAllowedRoleSet: the ten allowed sets', () => {
 
   it.each([
     ['Camper + Instructor', ['camper', 'instructor']],
-    ['Admin staff + Instructor', ['admin_staff', 'instructor']],
-    ['Parent + Admin staff', ['guardian', 'admin_staff']],
+    ['Admin + Instructor', ['admin_staff', 'instructor']],
+    ['Parent + Organizer (Organizer is the owner, so it pairs with nothing)', ['guardian', 'organizer']],
     ['Parent + Instructor + Organizer (three roles)', ['guardian', 'instructor', 'organizer']],
     ['Instructor + Organizer (two staff roles)', ['instructor', 'organizer']],
     ['Instructor + Participant (two staff roles)', ['instructor', 'participant']],

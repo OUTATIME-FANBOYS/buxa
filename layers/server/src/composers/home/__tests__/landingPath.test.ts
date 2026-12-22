@@ -85,19 +85,19 @@ describe('landingPath (the adapter around landingFor)', () => {
     expect(await landingPath(session([]))).toBe(ROUTES.camp);
   });
 
-  it('keeps a guardian who has camp access on the camp home, and does not read the guardian link', async () => {
+  it('keeps a staff member on the camp home, and still reads the guardian link (the family portal is a switch away)', async () => {
     h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'staff'));
     expect(await landingPath(session([{ orgId: 'o-1', role: 'staff' }]))).toBe(ROUTES.camp);
-    expect(h.guardedCamps).not.toHaveBeenCalled();
+    expect(h.guardedCamps).toHaveBeenCalledWith({}, 'u-1');
   });
 
-  it('sends a guardian who also has viewer access to the camp home, not the family area (the My children card links there)', async () => {
+  it('sends a guardian who only has viewer access to the family area: viewer is not staff-level, so the camp home is not theirs by default', async () => {
     h.guardedCamps.mockResolvedValueOnce([{ orgId: 'o-1', name: 'Camp' }]);
     h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'viewer'));
-    expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(ROUTES.camp);
+    expect(await landingPath(session([{ orgId: 'o-1', role: 'viewer' }]))).toBe(PARENT_HOME);
   });
 
-  it('sends a guardian who also has staff access to the camp home, not the family area', async () => {
+  it('sends a guardian who also has staff access to the camp home by default (camp comes first)', async () => {
     h.guardedCamps.mockResolvedValueOnce([{ orgId: 'o-1', name: 'Camp' }]);
     h.getCurrentCamp.mockResolvedValueOnce(camp('o-1', 'staff'));
     expect(await landingPath(session([{ orgId: 'o-1', role: 'staff' }]))).toBe(ROUTES.camp);

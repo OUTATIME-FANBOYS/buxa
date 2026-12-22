@@ -107,3 +107,35 @@ describe('ClassForm: adding and editing', () => {
     expect(html).toContain('aria-required="true"');
   });
 });
+
+describe('ClassForm: the session window', () => {
+  it('bounds the Starts and Ends fields to the first and last day of the session, and leaves them empty', () => {
+    const html = renderToStaticMarkup(
+      <ClassForm
+        sessionId="s1"
+        sessionName="Art Session"
+        sessionDates={{ startsOn: '2027-01-04', endsOn: '2027-02-27' }}
+        instructors={[]}
+      />,
+    );
+    expect(html.match(/min="2027-01-04T00:00"/g)).toHaveLength(2);
+    expect(html.match(/max="2027-02-27T23:59"/g)).toHaveLength(2);
+    expect(html).toMatch(/name="startsAt"[^>]*value=""/);
+  });
+
+  it('adds no bounds when the session has no dates', () => {
+    const html = renderToStaticMarkup(
+      <ClassForm
+        sessionId="s1"
+        sessionName="Art Session"
+        sessionDates={{ startsOn: null, endsOn: null }}
+        instructors={[]}
+      />,
+    );
+    const dateTimeInputs = html.match(/<input[^>]*type="datetime-local"[^>]*>/g) ?? [];
+    expect(dateTimeInputs).toHaveLength(2);
+    for (const input of dateTimeInputs) {
+      expect(input).not.toMatch(/ (min|max)=/);
+    }
+  });
+});

@@ -2,7 +2,8 @@
  * Vercel's build command for this project (see apps/web/vercel.json).
  *
  * A PRODUCTION build applies pending database migrations first. That happens before the new version can serve, and a failure fails the
- * build, so the previous deployment keeps serving. PREVIEW builds never touch the schema: their environment has no migration credential.
+ * build, so the previous deployment keeps serving. A build of the STAGING branch (`develop`) does the same when it has a migration
+ * credential, so staging never runs new code on an old schema. Every other PREVIEW build (a pull request) never touches the schema.
  */
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -13,9 +14,35 @@ import { errorMessage, migrate, migrationDatabaseUrl, poolConfigFor } from '@bux
 const webDir = fileURLToPath(new URL('../apps/web', import.meta.url));
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
+/** The branch whose preview builds are the staging site. */
+export const STAGING_BRANCH = 'develop';
+
+/**
+ * Whether this build applies migrations. `required`: a missing credential fails the build (production). `when-configured`: the
+ * staging branch migrates when its environment carries the credential, and says so loudly when it does not. `skip`: pull-request
+ * previews and everything else, which run unreviewed code and never get the credential.
+ */
+export type MigrationMode = 'required' | 'when-configured' | 'skip';
+
+export function migrationModeFor(vercelEnv: string | undefined, branch: string | undefined): MigrationMode {
+  if (vercelEnv === 'production') {
+    return 'required';
+  }
+
+  return vercelEnv === 'preview' && branch === STAGING_BRANCH ? 'when-configured' : 'skip';
+}
+
 export async function applyMigrations(): Promise<string[]> {
-  if (env('VERCEL_ENV') !== 'production') {
-    console.log('Migrations: skipped (only production builds change the database schema)');
+  const mode = migrationModeFor(env('VERCEL_ENV'), env('VERCEL_GIT_COMMIT_REF'));
+  if (mode === 'skip') {
+    console.log('Migrations: skipped (only production and the staging branch change the database schema)');
+
+    return [];
+  }
+  if (mode === 'when-configured' && !env('MIGRATION_DATABASE_URL')) {
+    console.warn(
+      `Migrations: NOT applied. The ${STAGING_BRANCH} build has no MIGRATION_DATABASE_URL, so staging may run on an old schema (docs/deploy.md).`,
+    );
 
     return [];
   }

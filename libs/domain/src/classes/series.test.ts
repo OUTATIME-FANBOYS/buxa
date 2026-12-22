@@ -91,6 +91,14 @@ describe('planSeries', () => {
     expect(same.ok).toBe(false);
   });
 
+  it('names the clock times when Starts and Ends have the same time on different days', () => {
+    const plan = planSeries({ weekdays: [1], startsLocal: '2027-06-01T12:34', endsLocal: '2027-06-30T12:34' }, 'UTC');
+    expect(plan).toEqual({
+      ok: false,
+      message: 'Starts and Ends have the same time. Each day runs from the Starts time to the Ends time.',
+    });
+  });
+
   it('refuses a series that has no day of the chosen weekdays in its range', () => {
     const plan = planSeries({ weekdays: [6], startsLocal: '2027-04-05T09:00', endsLocal: '2027-04-06T12:00' }, 'UTC');
     expect(plan.ok).toBe(false);

@@ -23,7 +23,7 @@ export type OrgAccess = (typeof ORG_ACCESS)[number]['key'];
 /** Person roles, highest priority first. Staff roles rank above family roles; `type` says which side a role is on. */
 export const PERSON_ROLES = [
   { key: 'organizer', label: 'Organizer', type: 'staff', priority: 0 },
-  { key: 'admin_staff', label: 'Admin staff', type: 'staff', priority: 1 },
+  { key: 'admin_staff', label: 'Admin', type: 'staff', priority: 1 },
   { key: 'instructor', label: 'Instructor', type: 'staff', priority: 2 },
   { key: 'participant', label: 'Participant', type: 'staff', priority: 3 },
   { key: 'guardian', label: 'Parent or guardian', type: 'family', priority: 4 },
@@ -77,7 +77,7 @@ export const isOrgAccess = (value: unknown): value is OrgAccess =>
 export const isPersonRole = (value: unknown): value is PersonRole =>
   typeof value === 'string' && (PERSON_ROLE_KEYS as readonly string[]).includes(value);
 
-/** Staff roles (Admin staff, Organizer, Instructor, Participant) run the camp; family roles (Guardian, Camper) are the family side. */
+/** Staff roles (Admin, Organizer, Instructor, Participant) run the camp; family roles (Guardian, Camper) are the family side. */
 export const isStaffRole = (role: PersonRole): boolean => personRoleDef(role).type === 'staff';
 
 /** Only an instructor can be assigned to a class. The class picker lists people with this role and no other. */
@@ -96,3 +96,20 @@ export const primaryPersonRole = (roles: readonly PersonRole[]): PersonRole | nu
 
   return highest(roles.filter(isStaffRole)) ?? highest(roles.filter(role => !isStaffRole(role)));
 };
+
+/**
+ * The access level a person's roles call for, as a default and a check (never a grant on its own): Organizer is the owner level and
+ * Admin the admin level; every other role starts at Viewer (an Instructor is a Viewer with the instructor view). The highest role
+ * decides. Someone with no role calls for nothing above Viewer.
+ */
+export const impliedAccess = (roles: readonly PersonRole[]): OrgAccess => {
+  if (roles.includes('organizer')) {
+    return 'owner';
+  }
+
+  return roles.includes('admin_staff') ? 'admin' : 'viewer';
+};
+
+/** True when the access a person holds is weaker than their roles call for, like an Admin who only has Viewer access. */
+export const accessBelowRoles = (access: OrgAccess, roles: readonly PersonRole[]): boolean =>
+  orgAccessPriority(access) > orgAccessPriority(impliedAccess(roles));

@@ -81,7 +81,12 @@ export async function ClassesTab({
             }
             action={
               canManage && (
-                <NewClassButton sessionId={session.id} sessionName={session.name} instructors={instructorChoices} />
+                <NewClassButton
+                  sessionId={session.id}
+                  sessionName={session.name}
+                  sessionDates={{ startsOn: session.startsOn, endsOn: session.endsOn }}
+                  instructors={instructorChoices}
+                />
               )
             }
           />
@@ -89,6 +94,7 @@ export async function ClassesTab({
           <ClassesTable
             sessionId={session.id}
             sessionName={session.name}
+            sessionDates={{ startsOn: session.startsOn, endsOn: session.endsOn }}
             series={series}
             selectedId={selected?.anchorClassId ?? null}
             daysId={daysSeries?.id ?? null}

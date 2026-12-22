@@ -35,3 +35,21 @@ export function checkAge(dateOfBirth: LocalDate, onDay: LocalDate, range: AgeRan
 
   return age >= range.minAge && age <= range.maxAge ? { ok: true, age } : { ok: false, age, range };
 }
+
+/**
+ * Refuses a class whose ages reach outside its session's ages, with a message that names both ranges. A session with no age
+ * range set (either end null) takes any class. Returns null when the class fits.
+ */
+export function classAgesOutsideSession(
+  classRange: AgeRange,
+  session: { ageMin: number | null; ageMax: number | null },
+): string | null {
+  if (session.ageMin === null || session.ageMax === null) {
+    return null;
+  }
+  if (classRange.minAge >= session.ageMin && classRange.maxAge <= session.ageMax) {
+    return null;
+  }
+
+  return `The class ages (${classRange.minAge} to ${classRange.maxAge}) must fall inside the session ages (${session.ageMin} to ${session.ageMax}). Change the class ages or the session ages.`;
+}
