@@ -14,7 +14,7 @@ export function UnlinkButton({ householdId, personId, name }: { householdId: str
     <form action={formAction} className="people-inline">
       <HiddenField name="householdId" value={householdId} />
       <HiddenField name="personId" value={personId} />
-      <Button variant="danger-soft" disabled={pending} aria-label={`Remove ${name} from this household`}>
+      <Button variant="glass-danger" size="sm" disabled={pending} aria-label={`Remove ${name} from this household`}>
         {pending ? 'Removing…' : 'Remove'}
       </Button>
       {state.status === 'error' && <FormMessage state={state} />}
