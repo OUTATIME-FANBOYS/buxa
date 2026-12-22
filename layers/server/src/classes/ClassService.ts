@@ -203,10 +203,7 @@ async function requireWithinSession(
 type SessionAges = { ageMin: number | null; ageMax: number | null };
 
 /** Refuses a class whose ages reach outside its session's ages (see classAgesOutsideSession). */
-function assertClassAgesFitSession(
-  ageRange: { minAge: number; maxAge: number },
-  session: SessionAges,
-): void {
+function assertClassAgesFitSession(ageRange: { minAge: number; maxAge: number }, session: SessionAges): void {
   const message = classAgesOutsideSession(ageRange, session);
   if (message !== null) {
     throw new RecurrenceRefusedError('class_ages_outside_session', message);
