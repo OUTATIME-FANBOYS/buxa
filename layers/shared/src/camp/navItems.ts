@@ -132,7 +132,6 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read' },
       { href: ROUTES.members, label: 'Team access', icon: 'user', requires: 'members:read' },
-      { href: ROUTES.assistant, label: 'Assistant', icon: 'help', requires: 'org:update' },
     ],
   },
 ];

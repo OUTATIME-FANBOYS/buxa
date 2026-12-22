@@ -7,8 +7,7 @@ import type { ToolName } from './tools';
  * release, so there is no rule for them.
  */
 
-export const AREAS = ['sessions', 'placement', 'groups', 'attendance', 'projects', 'people', 'reports'] as const;
-export type Area = (typeof AREAS)[number];
+import { isOn, type Area, type Operation, type Switches } from './switches';
 
 /** The services the newer tools need. */
 export interface Wired {
@@ -19,7 +18,9 @@ export interface Wired {
 
 interface Rule {
   area: Area;
-  write: boolean;
+  op: Operation;
+  /** The argument that names an existing record: with it the call changes that record, without it the call creates one. */
+  edits?: string;
   needs: Action;
   /** Not for an instructor's restricted view, who reads only their own classes, week and boards. */
   office?: true;
@@ -28,10 +29,10 @@ interface Rule {
   wired?: keyof Wired;
 }
 
-const read = (area: Area, needs: Action, more: Partial<Rule> = {}): Rule => ({ area, write: false, needs, ...more });
+const read = (area: Area, needs: Action, more: Partial<Rule> = {}): Rule => ({ area, op: 'read', needs, ...more });
 const change = (area: Area, needs: Action, more: Partial<Rule> = {}): Rule => ({
   area,
-  write: true,
+  op: 'change',
   needs,
   office: true,
   admin: true,
@@ -54,24 +55,46 @@ export const RULES: Record<ToolName, Rule> = {
   'reports.capacity': read('reports', 'classes:manage', { office: true }),
   'task.move': change('projects', 'tasks:move', { admin: undefined, office: undefined }),
   'task.update': change('projects', 'tasks:update', { admin: undefined, office: undefined }),
-  'class.create': change('sessions', 'classes:manage', { admin: undefined }),
-  'session.create': change('sessions', 'classes:manage', { admin: undefined }),
+  'class.create': change('sessions', 'classes:manage', { op: 'create', admin: undefined }),
+  'session.create': change('sessions', 'classes:manage', { op: 'create', admin: undefined }),
   'session.archive': change('sessions', 'classes:manage', { admin: undefined }),
   'session.delete': change('sessions', 'classes:manage', { admin: undefined }),
   'teacher.assign': change('sessions', 'classes:manage', { admin: undefined }),
   'project.delete': change('projects', 'tasks:manage_board', { admin: undefined }),
-  'tasks.create': change('projects', 'tasks:create'),
+  'tasks.create': change('projects', 'tasks:create', { op: 'create' }),
   'tasks.change': change('projects', 'tasks:update'),
   'classes.edit': change('sessions', 'classes:manage'),
   'sessions.edit': change('sessions', 'classes:manage'),
-  'groups.save': change('groups', 'classes:manage', { wired: 'groups' }),
-  'rooms.save': change('groups', 'classes:manage', { wired: 'groups' }),
-  'placement.auto': change('placement', 'classes:manage', { wired: 'groups' }),
-  'placement.enrol': change('placement', 'classes:manage', { wired: 'people' }),
+  'groups.save': change('groups', 'classes:manage', { wired: 'groups', op: 'create', edits: 'group' }),
+  'rooms.save': change('groups', 'classes:manage', { wired: 'groups', op: 'create', edits: 'room' }),
+  'placement.auto': change('placement', 'classes:manage', { op: 'create', wired: 'groups' }),
+  'placement.enrol': change('placement', 'classes:manage', { op: 'create', wired: 'people' }),
 };
 
-export function toolAllowed(tool: ToolName, actor: Actor, wired?: Wired): boolean {
+/** The camp's switches for one call. A tool that can create or change is offered if either is on; its arguments decide which. */
+export function switchedOn(tool: ToolName, switches: Switches, args?: Record<string, unknown>): boolean {
+  const { area, op, edits } = RULES[tool];
+  if (!edits) {
+    return isOn(switches, area, op);
+  }
+  if (!args) {
+    return isOn(switches, area, 'create') || isOn(switches, area, 'change');
+  }
+
+  return isOn(switches, area, args[edits] === undefined ? 'create' : 'change');
+}
+
+export function toolAllowed(
+  tool: ToolName,
+  actor: Actor,
+  wired?: Wired,
+  switches: Switches = {},
+  args?: Record<string, unknown>,
+): boolean {
   const rule = RULES[tool];
+  if (!switchedOn(tool, switches, args)) {
+    return false;
+  }
   if (rule.office && isInstructorView(actor)) {
     return false;
   }

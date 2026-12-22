@@ -1,6 +1,7 @@
 import { isInstructorView } from '@buxa/domain';
 import { classesWithoutInstructor, dueTasks, unplacedBySession } from './areaTools';
 import { toolAllowed, type Wired } from './catalogue';
+import type { Switches } from './switches';
 import type { ToolContext, ToolName } from './tools';
 
 /**
@@ -21,8 +22,13 @@ export interface StartScreen {
 
 const many = (count: number, one: string, more: string) => `${count} ${count === 1 ? one : more}`;
 
-export async function startScreen(ctx: ToolContext, wired: Wired, canPlan: boolean): Promise<StartScreen> {
-  const may = (tool: ToolName) => toolAllowed(tool, ctx.actor, wired);
+export async function startScreen(
+  ctx: ToolContext,
+  wired: Wired,
+  switches: Switches,
+  canPlan: boolean,
+): Promise<StartScreen> {
+  const may = (tool: ToolName) => toolAllowed(tool, ctx.actor, wired, switches);
   const cards: StartCard[] = [];
 
   if (may('placement.summary') && wired.people) {

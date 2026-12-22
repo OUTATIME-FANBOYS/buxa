@@ -9,6 +9,7 @@ import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
 import { accessOf } from './access';
+import { cleanSwitches, isOn, type Switches } from './switches';
 import type { Run } from './run';
 import { emptyStart, startScreen, type StartScreen } from './startScreen';
 import { toolAllowed, type Wired } from './catalogue';
@@ -80,6 +81,7 @@ export const NO_MODEL_MESSAGE = 'No model provider connected.';
 
 export interface AssistantSettings {
   enabled: boolean;
+  switches: Switches;
   roles: RoleSwitches;
   connected: boolean;
   /** Only the owner may turn the whole assistant on or off. */
@@ -116,6 +118,7 @@ export interface CampAssistant {
   /** The settings page. Needs org:update. */
   settings(actor: Actor): Promise<AssistantSettings>;
   setRoles(actor: Actor, roles: RoleSwitches): Promise<void>;
+  setSwitches(actor: Actor, switches: Switches): Promise<void>;
   /** Reads the person's request. Reads run now; a change becomes a draft that waits for confirm. Nothing is written here. */
   ask(actor: Actor, request: string, options?: AskOptions): Promise<AssistantOutcome>;
   /**
@@ -309,10 +312,13 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     instructors,
     timezoneOf: deps.timezoneOf,
     atomically: deps.atomically,
-    enabledFor,
+    // A new session is a "create" in the sessions area.
+    enabledFor: async actor => (await enabledFor(actor)) && isOn(await switchesOf(actor), 'sessions', 'create'),
     now,
     newId,
   });
+  const switchesOf = (actor: Actor) => deps.killSwitch.switches(caller(actor));
+  const mayPlan = async (actor: Actor) => plans.permitted(actor) && isOn(await switchesOf(actor), 'sessions', 'create');
 
   const toolContext = (actor: Actor, clockFormat: ClockFormat): ToolContext => ({
     campClock: async () => ({
@@ -367,7 +373,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     plans,
     async start(actor, clockFormat = '24h') {
       return (await enabledFor(actor))
-        ? startScreen(toolContext(actor, clockFormat), wired, plans.permitted(actor))
+        ? startScreen(toolContext(actor, clockFormat), wired, await switchesOf(actor), await mayPlan(actor))
         : emptyStart();
     },
     changes: {
@@ -407,19 +413,27 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       return {
         enabled: await enabledFor(actor),
         connected: deps.model !== undefined,
-        canCreate: plans.permitted(actor),
+        canCreate: await mayPlan(actor),
       };
     },
 
     async settings(actor) {
       requireSettings(actor);
-      const [enabled, roles, activity] = await Promise.all([
+      const [enabled, roles, activity, switches] = await Promise.all([
         deps.killSwitch.isEnabled(caller(actor)),
         deps.killSwitch.roles(caller(actor)),
         deps.audit.activity(caller(actor)),
+        switchesOf(actor),
       ]);
 
-      return { enabled, roles, activity, connected: deps.model !== undefined, isOwner: actor.role === 'owner' };
+      return {
+        enabled,
+        roles,
+        activity,
+        switches,
+        connected: deps.model !== undefined,
+        isOwner: actor.role === 'owner',
+      };
     },
 
     async setRoles(actor, roles) {
@@ -432,6 +446,28 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         data: {
           via: 'camp_assistant',
           request: `admins ${roles.admins ? 'on' : 'off'}, teachers ${roles.teachers ? 'on' : 'off'}`,
+          tool: null,
+          draft: null,
+          decision: 'confirmed',
+          reason: null,
+          result: null,
+        },
+      });
+    },
+
+    async setSwitches(actor, given) {
+      requireSettings(actor);
+      const next = cleanSwitches({ ...(await switchesOf(actor)), ...given });
+      await deps.killSwitch.setSwitches(caller(actor), next);
+      await deps.audit.record({
+        actor: caller(actor),
+        action: 'assistant.settings',
+        entityId: actor.orgId,
+        data: {
+          via: 'camp_assistant',
+          request: Object.entries(cleanSwitches(given))
+            .map(([key, on]) => `${key} ${on ? 'on' : 'off'}`)
+            .join(', '),
           tool: null,
           draft: null,
           decision: 'confirmed',
@@ -456,20 +492,33 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         return { kind: 'no_model', message: NO_MODEL_MESSAGE };
       }
 
-      const offered = { writes: writesOffered, propose: plans.permitted(actor), actor, wired };
+      const switches = await switchesOf(actor);
+      const offered = { writes: writesOffered, propose: await mayPlan(actor), actor, wired, switches };
       // Read before anything is sent: if the names cannot be read, nothing goes to the model.
       const names = createNameMask(await deps.knownNames(caller(actor)));
       // The only form of the request that audit rows and drafts keep.
       const kept = storable(names, text);
       const timeZone = await deps.timezoneOf(caller(actor));
       const today = toLocalDate(now(), timeZone);
-      const page = await describePage(actor, viewing, { classes: deps.classes, kanban: deps.kanban });
+      // What is on screen is not described for an area that may not be read.
+      const seen = viewing && {
+        ...viewing,
+        ...(isOn(switches, 'sessions', 'read') ? {} : { sessionId: undefined }),
+        ...(isOn(switches, 'projects', 'read') ? {} : { boardId: undefined }),
+      };
+      const page = await describePage(actor, seen, { classes: deps.classes, kanban: deps.kanban });
       const first = await deps.model.respond(
         buildModelRequest({ request: text, offered, names, today, history, page }),
       );
       // The real names go back in here, on the server, before any tool sees the arguments.
       const turn = names.restore(first);
       const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
+      if (proposal && !offered.propose) {
+        return {
+          kind: 'refused',
+          message: await refuseRequest(actor, kept, PLAN_TOOL, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
+        };
+      }
       if (proposal) {
         const outcome = await plans.propose(actor, proposal.args, kept);
         if (outcome.kind === 'refused') {
@@ -480,7 +529,9 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       }
       const calls = withClassRead(text, turn.calls).map(call => ({ call, tool: findTool(call.tool) }));
       // A tool the person lacks was not offered; a call to one anyway is refused here, before anything runs.
-      const barred = calls.find(entry => entry.tool && !toolAllowed(entry.tool.name, actor, wired));
+      const barred = calls.find(
+        entry => entry.tool && !toolAllowed(entry.tool.name, actor, wired, switches, entry.call.args),
+      );
       if (barred) {
         return {
           kind: 'refused',

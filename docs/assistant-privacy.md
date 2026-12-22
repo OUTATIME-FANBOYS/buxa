@@ -22,6 +22,10 @@ Each tool has one rule (`layers/server/src/assistant/catalogue.ts`): the permiss
 - **Messages to parents** can only be drafted as text in the chat. Nothing is saved or sent.
 - **Not included:** alerts for teachers, camp holidays (a proposed date is marked when it is at a weekend or in the past).
 
+## Switches and activity
+
+Camp settings (`/camp/settings`) has one Ask Buxa section for the owner and admins: the camp switch (owner only), who can use it, and read, create and change switches for each area. Reading and creating are on until switched off; changing existing records is off until switched on. A switched-off tool is left out of the request and refused if called, and Apply checks again. Recent activity lists proposals, decisions, refusals and setting changes from the audit log; reads are recorded but not listed.
+
 ## Saved chats
 
 Chats are saved per person per camp (migration `0041`). Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.

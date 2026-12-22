@@ -87,6 +87,8 @@ interface Stored {
   title: string;
   items: ChangeItem[];
   blocked: ChangePlan['blocked'];
+  /** For a tool that can create or change: the argument that says which, so the camp's switch is checked again on Apply. */
+  args?: Record<string, unknown>;
 }
 
 const resultsOf = (run: Run): ItemResult[] =>
@@ -106,11 +108,19 @@ const undoUntil = (tool: ChangeTool, undoable: number, at: Date): string | null 
 const toolOf = (name: string): ChangeTool | undefined => CHANGE_TOOLS.find(tool => tool.name === name);
 /** Children's names are not stored in a proposal: they are looked up again when it is shown. */
 const namesChildren = (name: string) => RULES[name as ToolName]?.area === 'placement';
+
+/** Which record a create-or-change tool was asked to edit, as a mark only: no name is stored. */
+function editsOf(tool: string, args: unknown): Record<string, unknown> | undefined {
+  const { edits } = RULES[tool as ToolName];
+
+  return edits && (args as Record<string, unknown>)[edits] !== undefined ? { [edits]: true } : edits ? {} : undefined;
+}
 const EXPIRED = 'This proposal has expired. Ask again.';
 
 export function createChangeService(deps: ChangeServiceDeps): ChangeService {
   const caller = (actor: Actor): AssistantCaller => ({ userId: actor.userId, orgId: actor.orgId });
-  const allowed = (actor: Actor, tool: string) => toolAllowed(tool as ToolName, actor, deps.wired);
+  const allowed = async (actor: Actor, tool: string, args?: Record<string, unknown>) =>
+    toolAllowed(tool as ToolName, actor, deps.wired, await deps.killSwitch.switches(caller(actor)), args);
 
   async function record(
     actor: Actor,
@@ -187,6 +197,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       });
       const stored: Stored = {
         title: plan.title,
+        args: editsOf(tool.name, args),
         items: items.map(item => (hidden ? { ...item, label: '' } : item)),
         blocked: hidden ? plan.blocked.map(b => ({ ...b, label: 'A child' })) : plan.blocked,
       };
@@ -233,7 +244,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       if (draft.status !== 'pending') {
         return refused('This proposal has already been decided.');
       }
-      if (!(await deps.enabled(actor)) || !allowed(actor, draft.tool)) {
+      if (!(await deps.enabled(actor)) || !(await allowed(actor, draft.tool, stored.args))) {
         await record(actor, draft, 'assistant.refuse', 'refused', []);
 
         return refused('You can no longer make this change.');
@@ -396,7 +407,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
       if (!found || !tool?.undo || found.draft.status !== 'confirmed' || !saved?.undo?.length) {
         return refused('There is nothing to undo.');
       }
-      if (!(await deps.enabled(actor)) || !allowed(actor, found.draft.tool)) {
+      if (!(await deps.enabled(actor)) || !(await allowed(actor, found.draft.tool, found.stored.args))) {
         return refused('You can no longer make this change.');
       }
       const decided = found.draft.decidedAt ?? found.draft.createdAt;

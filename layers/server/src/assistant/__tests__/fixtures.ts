@@ -85,4 +85,9 @@ export type World = ReturnType<typeof world>;
 /** Turns the camp's kill switch on as the owner, as the owner would from settings. */
 export async function turnOn(w: World, owner: Actor = w.actorFor('owner')): Promise<void> {
   await w.assistant.setEnabled(owner, true);
+  // Changing existing records is off by default; the tests of those tools switch it on, without an audit row of its own.
+  await w.store.setSwitches(
+    { userId: owner.userId, orgId: owner.orgId },
+    { 'sessions.change': true, 'groups.change': true, 'projects.change': true },
+  );
 }

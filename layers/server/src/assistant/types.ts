@@ -1,3 +1,4 @@
+import type { Switches } from './switches';
 import type { Actor } from '@buxa/domain';
 
 /** A draft can be confirmed for this long after it is made, and no longer (docs/specs/agents.md; decided default). */
@@ -62,6 +63,8 @@ export interface DraftStore {
 
 /** The camp's kill switch. Read by everyone in the camp; written only by the owner (the service and a database trigger both check). */
 export interface KillSwitchStore {
+  switches(caller: AssistantCaller): Promise<Switches>;
+  setSwitches(caller: AssistantCaller, switches: Switches): Promise<void>;
   isEnabled(caller: AssistantCaller): Promise<boolean>;
   setEnabled(caller: AssistantCaller, enabled: boolean): Promise<void>;
   roles(caller: AssistantCaller): Promise<RoleSwitches>;
@@ -78,6 +81,8 @@ export interface RoleSwitches {
 export interface AssistantActivity {
   at: string;
   person: string;
+  /** The tool it was about, when there was one. */
+  tool: string | null;
   action: string;
   result: string;
 }

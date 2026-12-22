@@ -120,6 +120,7 @@ export async function undoPlanAction(draftId: string): Promise<SimpleOutcome> {
 export async function setAssistantAction(input: {
   enabled?: boolean;
   roles?: { admins: boolean; teachers: boolean };
+  switches?: Record<string, boolean>;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   const actor = await currentActor();
   if (!actor) {
@@ -128,6 +129,9 @@ export async function setAssistantAction(input: {
   try {
     if (input.enabled !== undefined) {
       await assistant().setEnabled(actor, input.enabled === true);
+    }
+    if (input.switches) {
+      await assistant().setSwitches(actor, input.switches);
     }
     if (input.roles) {
       await assistant().setRoles(actor, {

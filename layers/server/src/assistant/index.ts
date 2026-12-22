@@ -23,3 +23,4 @@ export type { PageContext } from './pageContext';
 export type { ApplyOutcome, ChangeState, ChangeView, ItemResult } from './changeService';
 export type { StartCard, StartScreen } from './startScreen';
 export type { Run, RunState, RunStep, StepState } from './run';
+export { AREA_OPERATIONS, AREAS, isOn, type Area, type Operation, type Switches } from './switches';

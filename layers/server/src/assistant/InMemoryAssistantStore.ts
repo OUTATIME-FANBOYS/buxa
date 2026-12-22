@@ -1,3 +1,5 @@
+import { ACTIVITY_ACTIONS } from './activity';
+import type { Switches } from './switches';
 import type {
   AssistantAudit,
   AssistantAuditEntry,
@@ -15,7 +17,7 @@ import type {
 } from './types';
 import { REQUEST_REMOVED } from './types';
 
-const ACTIVITY = new Set(['assistant.create_session', 'assistant.discard', 'assistant.undo', 'assistant.apply']);
+const ACTIVITY = new Set(ACTIVITY_ACTIONS);
 
 /** Drafts, the kill switch and the audit rows in memory, for the unit tests. Scoped by camp and person, as the database is. */
 export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, AssistantAudit {
@@ -100,6 +102,18 @@ export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, Assi
     return Promise.resolve();
   }
 
+  private readonly switchesByOrg = new Map<string, Switches>();
+
+  switches(caller: AssistantCaller): Promise<Switches> {
+    return Promise.resolve(this.switchesByOrg.get(caller.orgId) ?? {});
+  }
+
+  setSwitches(caller: AssistantCaller, switches: Switches): Promise<void> {
+    this.switchesByOrg.set(caller.orgId, switches);
+
+    return Promise.resolve();
+  }
+
   roles(caller: AssistantCaller): Promise<RoleSwitches> {
     return Promise.resolve(this.rolesByOrg.get(caller.orgId) ?? { admins: true, teachers: true });
   }
@@ -119,6 +133,7 @@ export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, Assi
           at: new Date().toISOString(),
           person: row.actor.userId,
           action: row.action,
+          tool: 'tool' in row.data ? row.data.tool : null,
           result: 'result' in row.data ? (row.data.result ?? '') : '',
         })),
     );

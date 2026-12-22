@@ -1,3 +1,5 @@
+import { cleanSwitches, type Switches } from './switches';
+import { ACTIVITY_ACTIONS } from './activity';
 import { isUuid } from '@buxa/domain';
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
@@ -177,6 +179,23 @@ export class PgKillSwitchStore implements KillSwitchStore {
     });
   }
 
+  async switches(caller: AssistantCaller): Promise<Switches> {
+    return withOrg(this.pool, caller.userId, caller.orgId, async db => {
+      const { rows } = await db.query<{ assistant_switches: unknown }>(
+        'SELECT assistant_switches FROM orgs WHERE id = $1',
+        [caller.orgId],
+      );
+
+      return cleanSwitches(rows[0]?.assistant_switches);
+    });
+  }
+
+  async setSwitches(caller: AssistantCaller, switches: Switches): Promise<void> {
+    await withOrg(this.pool, caller.userId, caller.orgId, db =>
+      db.query('UPDATE orgs SET assistant_switches = $1 WHERE id = $2', [JSON.stringify(switches), caller.orgId]),
+    );
+  }
+
   async setRoles(caller: AssistantCaller, roles: RoleSwitches): Promise<void> {
     await withOrg(this.pool, caller.userId, caller.orgId, db =>
       db.query('UPDATE orgs SET assistant_admins = $1, assistant_teachers = $2 WHERE id = $3', [
@@ -329,20 +348,27 @@ export class PgAssistantAudit implements AssistantAudit {
 
   async activity(caller: AssistantCaller): Promise<AssistantActivity[]> {
     return withOrg(this.pool, caller.userId, caller.orgId, async db => {
-      const { rows } = await db.query<{ at: Date; person: string | null; action: string; result: string | null }>(
-        `SELECT a.at, u.name AS person, a.action, a.data->>'result' AS result
+      const { rows } = await db.query<{
+        at: Date;
+        person: string | null;
+        action: string;
+        tool: string | null;
+        result: string | null;
+      }>(
+        `SELECT a.at, u.name AS person, a.action, a.data->>'result' AS result, a.data->>'tool' AS tool
            FROM audit_log a
            LEFT JOIN users u ON u.id = a.actor_id
-          WHERE a.org_id = $1 AND a.action IN ('assistant.create_session', 'assistant.discard', 'assistant.undo', 'assistant.apply')
+          WHERE a.org_id = $1 AND a.action = ANY($2)
           ORDER BY a.at DESC
           LIMIT 20`,
-        [caller.orgId],
+        [caller.orgId, ACTIVITY_ACTIONS],
       );
 
       return rows.map(row => ({
         at: row.at.toISOString(),
         person: row.person ?? 'A camp member',
         action: row.action,
+        tool: row.tool,
         result: row.result ?? '',
       }));
     });

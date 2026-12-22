@@ -190,3 +190,17 @@
   gap: var(--s2);
   align-items: center;
 }
+
+.assistant-scroll {
+  overflow-x: auto;
+}
+
+.assistant-switches td,
+.assistant-switches th {
+  padding-block: var(--s1);
+}
+
+.assistant-switches th[scope='row'] {
+  text-align: left;
+  font-weight: inherit;
+}

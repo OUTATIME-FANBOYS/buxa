@@ -1,5 +1,6 @@
 'use client';
 
+import type { AssistantSettings } from '@buxa/server/assistant';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import type { HomeData } from '@buxa/shared/home/homeData';
@@ -75,9 +76,11 @@ export function ReportsPage() {
 export function SettingsPage({
   camp,
   archivedCamps,
+  assistant,
 }: {
   camp?: SettingsCamp;
   archivedCamps?: readonly ArchivedCamp[];
+  assistant?: AssistantSettings | null;
 }) {
-  return <Settings camp={camp} archivedCamps={archivedCamps} />;
+  return <Settings camp={camp} archivedCamps={archivedCamps} assistant={assistant} />;
 }

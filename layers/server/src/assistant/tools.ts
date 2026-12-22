@@ -1,3 +1,4 @@
+import type { Switches } from './switches';
 import type { Class } from '@buxa/contracts';
 import type { ClockFormat } from '@buxa/domain';
 import { classRows } from './classRows';
@@ -487,11 +488,15 @@ const PROPOSE_DESCRIPTION = [
  * and the service checks again when one is called. Change tools only propose; they are offered to whoever may apply them.
  */
 export function describeTools(
-  offered: { writes?: boolean; propose?: boolean; actor?: Actor; wired?: Wired } = { writes: true },
+  offered: { writes?: boolean; propose?: boolean; actor?: Actor; wired?: Wired; switches?: Switches } = {
+    writes: true,
+  },
 ): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
   const { actor, wired } = offered;
   const listed = TOOLS.filter(
-    tool => (tool.kind !== 'write' || offered.writes) && (!actor || toolAllowed(tool.name, actor, wired)),
+    tool =>
+      (tool.kind !== 'write' || 'change' in tool || offered.writes) &&
+      (!actor || toolAllowed(tool.name, actor, wired, offered.switches)),
   ).map(tool => ({
     name: tool.name,
     description:

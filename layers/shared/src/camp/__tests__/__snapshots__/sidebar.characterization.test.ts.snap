@@ -54,7 +54,6 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
         "items": [
           "People -> /camp/people",
           "Team access -> /camp/members",
-          "Assistant -> /camp/assistant",
         ],
         "label": "Admin",
       },
@@ -93,7 +92,6 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
         "items": [
           "People -> /camp/people",
           "Team access -> /camp/members",
-          "Assistant -> /camp/assistant",
         ],
         "label": "Admin",
       },

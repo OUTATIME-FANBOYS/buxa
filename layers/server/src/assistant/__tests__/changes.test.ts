@@ -193,6 +193,53 @@ describe('a run', () => {
   });
 });
 
+describe('the change tools', () => {
+  it('are offered where the older write tools are switched off, as in the app', () => {
+    const offered = describeTools({ writes: false, actor: world().actorFor('admin') }).map(t => t.name);
+
+    expect(offered).toContain('tasks.create');
+    expect(offered).not.toContain('task.move');
+  });
+});
+
+describe('the camp switches', () => {
+  it('leaves changes off until switched on, and checks again when Apply is pressed', async () => {
+    const { w, admin, late, due } = await seeded();
+    const change = await proposed(w, MOVE);
+    await w.assistant.setSwitches(admin, { 'projects.change': false });
+    w.model.requests.length = 0;
+
+    const asked = await w.assistant.ask(admin, MOVE);
+    const offered = w.model.requests[0]?.tools.map(t => t.name) ?? [];
+    const applied = await w.assistant.changes.apply(admin, change.draftId, [late.id]);
+
+    expect(offered).toContain('tasks.create');
+    expect(offered).not.toContain('tasks.change');
+    expect(asked).toMatchObject({ kind: 'refused' });
+    expect(applied).toMatchObject({ kind: 'refused' });
+    expect((await due())['Book the bus']).toBe('2027-06-28');
+  });
+
+  it('takes a whole area away, the start screen and a new session included', async () => {
+    const { w, admin } = await seeded();
+    await w.assistant.setSwitches(admin, { 'projects.read': false, 'sessions.create': false });
+    w.model.requests.length = 0;
+
+    await w.assistant.ask(admin, ask('tasks.list', {}));
+    const start = await w.assistant.start(admin);
+
+    expect(w.model.requests[0]?.tools.map(t => t.name)).not.toContain('tasks.list');
+    expect(JSON.stringify(start)).not.toContain('task');
+    expect((await w.assistant.capabilities(admin)).canCreate).toBe(false);
+  });
+
+  it('is changed only by someone who may change the camp', async () => {
+    const w = world();
+
+    await expect(w.assistant.setSwitches(w.actorFor('staff'), { 'projects.change': true })).rejects.toThrow();
+  });
+});
+
 describe('tools by role', () => {
   it('leaves a tool the person lacks out of the request, and refuses a direct call', async () => {
     const { w, board } = await seeded();
