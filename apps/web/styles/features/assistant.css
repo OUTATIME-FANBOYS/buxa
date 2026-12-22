@@ -44,7 +44,24 @@
   background: var(--accent-soft);
 }
 .assistant-reply {
+  display: grid;
+  gap: var(--s2);
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.assistant-reply p,
+.assistant-reply ul {
+  margin: 0;
+}
+.assistant-reply ul {
+  display: grid;
+  gap: var(--s1);
+  padding-left: var(--s4);
+  list-style: disc;
+}
+.assistant-reply .assistant-read {
+  color: var(--muted);
+  font-size: 0.85em;
 }
 .assistant-card {
   display: grid;

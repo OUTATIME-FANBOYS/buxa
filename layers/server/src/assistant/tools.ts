@@ -1,3 +1,6 @@
+import type { Class } from '@buxa/contracts';
+import type { ClockFormat } from '@buxa/domain';
+import { classRows } from './classRows';
 import { can, type Actor } from '@buxa/domain';
 import { HIDDEN_TITLE } from '../kanban/presentTask';
 import {
@@ -48,6 +51,8 @@ export interface ToolContext {
    */
   childData: boolean;
   instructors: (actor: Actor) => Promise<Array<{ id: string; name: string }>>;
+  /** The camp's zone and the person's 12 or 24 hour clock. */
+  campClock: () => Promise<{ timeZone: string; clockFormat: ClockFormat }>;
 }
 
 /** A service said no in a way the person should read (not a permission refusal, which arrives as a 403). */
@@ -59,6 +64,8 @@ export interface ReadTool {
   description: string;
   args: z.ZodType<Record<string, unknown>>;
   run(ctx: ToolContext, args: Record<string, unknown>): Promise<unknown[]>;
+  /** Rows in one page, when not PAGE_SIZE. */
+  pageSize?: number;
 }
 
 export interface WriteTool {
@@ -131,10 +138,6 @@ async function findBoard(ctx: ToolContext, boardId: string) {
 }
 
 /** Shows a session's classes' names and times only, no seats, no campers and no instructors' contact details. */
-function classSummary(c: { id: string; name: string; startsAt: string; endsAt: string; location: string }) {
-  return { id: c.id, name: c.name, startsAt: c.startsAt, endsAt: c.endsAt, location: c.location };
-}
-
 const READ_TOOLS: ReadTool[] = [
   {
     kind: 'read',
@@ -155,28 +158,22 @@ const READ_TOOLS: ReadTool[] = [
   {
     kind: 'read',
     name: 'classes.list',
-    description: 'List classes, optionally for one session: name, times, location, age range and instructor names.',
+    description:
+      'List classes, optionally for one session, one row per class: days, camp time, first and last date, number of meetings, location, age range and instructors (an empty list means none).',
+    // Series rows are small, and the model gets no second read, so one page holds far more than other lists.
+    pageSize: 100,
     args: z.object({ sessionId: uuid.optional() }).strict(),
     async run(ctx, args) {
       const sessionIds = args.sessionId
         ? [args.sessionId as string]
         : unwrap(await ctx.classes.listSessions(ctx.actor)).map(session => session.id);
-      const rows: unknown[] = [];
+      const days: Class[] = [];
       for (const sessionId of sessionIds) {
-        for (const c of unwrap(await ctx.classes.listClasses(ctx.actor, sessionId))) {
-          rows.push({
-            ...classSummary(c),
-            sessionId: c.sessionId,
-            sessionName: c.sessionName,
-            ageRange: c.ageRange,
-            capacity: c.capacity,
-            instructorIds: c.instructorIds,
-            instructors: c.instructors.map(instructor => ({ id: instructor.id, name: instructor.name })),
-          });
-        }
+        days.push(...unwrap(await ctx.classes.listClasses(ctx.actor, sessionId)));
       }
+      const { timeZone, clockFormat } = await ctx.campClock();
 
-      return rows;
+      return classRows(days, timeZone, clockFormat);
     },
   },
   {

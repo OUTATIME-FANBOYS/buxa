@@ -8,6 +8,7 @@ import { getRuntime } from '../../shared/runtime';
 import { RATE_RULES } from '../../shared/rateLimit/limiter';
 import type { AssistantOutcome } from '../../assistant/AssistantService';
 import type { ConfirmPlanOutcome, SimpleOutcome } from '../../assistant/planService';
+import { campClock } from '../attendance/campActor';
 import { currentActor } from '../common/camp';
 import { NO_CAMP } from '../common/failures';
 
@@ -45,7 +46,9 @@ export async function askAssistantAction(request: string): Promise<AssistantOutc
       return { kind: 'refused', message: 'Too many questions just now. Try again in a few minutes.' };
     }
 
-    return assistant().ask(actor, String(request).slice(0, 4000));
+    const { clockFormat } = await campClock(actor);
+
+    return assistant().ask(actor, String(request).slice(0, 4000), clockFormat);
   });
 }
 

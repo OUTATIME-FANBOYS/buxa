@@ -6,6 +6,7 @@ import { Button, TextField } from '@/components/atoms';
 import { Tag } from '@/components/elements';
 import { Dialog } from '@/components/components/shared';
 import { askAssistantAction, assistantCapabilitiesAction } from '@/actions/assistant';
+import { AnswerText } from './AnswerText';
 import { PlanCard } from './PlanCard';
 
 type Capabilities = NonNullable<Awaited<ReturnType<typeof assistantCapabilitiesAction>>>;
@@ -19,11 +20,11 @@ const ADMIN_PROMPTS = [
 const OTHER_PROMPTS = ['What classes are on this week?', 'List the sessions'];
 
 const READ_LABEL: Record<string, string> = {
-  'sessions.list': 'your sessions',
-  'classes.list': 'your classes',
-  'instructors.list': 'your instructors',
-  'rooms.list': 'your rooms',
-  'tasks.list': 'your tasks',
+  'sessions.list': 'sessions',
+  'classes.list': 'classes',
+  'instructors.list': 'instructors',
+  'rooms.list': 'rooms',
+  'tasks.list': 'tasks',
   'tasks.get': 'a task',
 };
 
@@ -143,21 +144,12 @@ function Reply({ outcome }: { outcome: AssistantOutcome }) {
     return <PlanCard plan={outcome.plan} />;
   }
   if (outcome.kind === 'answer') {
+    const read = [...new Set(outcome.results.map(result => READ_LABEL[result.tool] ?? result.tool))];
+
     return (
       <div className="assistant-reply">
-        {outcome.results.map((result, i) => (
-          <p className="muted" key={i}>
-            ✓ Read {READ_LABEL[result.tool] ?? result.tool}
-          </p>
-        ))}
-        <p>{outcome.text}</p>
-        {outcome.results.map((result, i) => (
-          <ul key={i}>
-            {(result.data as Array<{ id?: string; name?: string; title?: string }>).map((row, j) => (
-              <li key={row.id ?? j}>{row.name ?? row.title}</li>
-            ))}
-          </ul>
-        ))}
+        {read.length > 0 && <p className="assistant-read">✓ Read {new Intl.ListFormat('en').format(read)}</p>}
+        <AnswerText text={outcome.text.trim() || 'No answer came back. Try asking again.'} />
       </div>
     );
   }

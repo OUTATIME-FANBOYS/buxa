@@ -45,7 +45,7 @@ From the owner's decisions:
 
 ## What is merged, behind the flag, and untested against Postgres
 
-- **Merged to the branch and pushed:** signed cursors, the read audit row (`assistant.read`, with its cursor field), the read cap of 25, the truncation note, the `ASSISTANT_CHILD_DATA` config value (off by default, read but not yet used to hide anything), and the permission.
+- **Merged to the branch and pushed:** signed cursors, the read audit row (`assistant.read`, with its cursor field), the read cap of 25 (classes: 100, one row per class), the truncation note, the `ASSISTANT_CHILD_DATA` config value (off by default, read but not yet used to hide anything), and the permission.
 - **Behind the flag:** the assistant as a whole is off for every camp by default (`orgs.assistant_enabled`, owner-only). `ASSISTANT_CHILD_DATA` stays `0`.
 - **Tested against Postgres in CI (commit `352e08af`):** the assistant tenant isolation tests, including the new check that an `assistant.read` row keeps its cursor and that staff cannot read it. The database job passed on that commit.
 - **Postgres:** migration `0022_task_child_mentions.sql` is covered by the shared repository contract (mention add, list, remove, and no visibility outside the camp), run against the database. The permission is code only and is covered by the domain unit tests.

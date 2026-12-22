@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { ZodError } from 'zod';
-import { can, type Actor } from '@buxa/domain';
+import { can, toLocalDate, type Actor } from '@buxa/domain';
+import type { ClockFormat } from '@buxa/domain';
+import type { ToolCall } from './model';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
@@ -83,7 +85,8 @@ export interface CampAssistant {
   settings(actor: Actor): Promise<AssistantSettings>;
   setRoles(actor: Actor, roles: RoleSwitches): Promise<void>;
   /** Reads the person's request. Reads run now; a change becomes a draft that waits for confirm. Nothing is written here. */
-  ask(actor: Actor, request: string): Promise<AssistantOutcome>;
+  /** `clockFormat` is the person's own 12 or 24 hour choice, for the times in read results. */
+  ask(actor: Actor, request: string, clockFormat?: ClockFormat): Promise<AssistantOutcome>;
   /**
    * Confirms a draft and runs the same service call the screen makes. `edit` replaces some of the draft's fields first; the decision
    * is then `changed`. A draft cannot be confirmed after it expires, or once it has a decision.
@@ -136,6 +139,24 @@ function isRefusal(error: unknown): boolean {
   return (
     (isHttpError(error) && error.statusCode === 403) || error instanceof AssistantToolError || error instanceof ZodError
   );
+}
+
+/** A question, as opposed to a request to create or change something. */
+const ASKS_ABOUT_CLASSES = /\bclass(es)?\b/i;
+const ASKS_FOR_CHANGE = /\b(create|add|make|new|set ?up|schedule a|move|change|delete|remove|archive|assign|cancel)\b/i;
+
+/**
+ * A small model may answer a question about classes from the sessions alone. When the question names classes and nothing but reads
+ * were asked for, the classes are read too.
+ */
+function withClassRead(text: string, calls: ToolCall[]): ToolCall[] {
+  const onlyReads = calls.every(call => findTool(call.tool)?.kind === 'read');
+  const has = calls.some(call => call.tool === 'classes.list');
+  if (!onlyReads || has || !ASKS_ABOUT_CLASSES.test(text) || ASKS_FOR_CHANGE.test(text)) {
+    return calls;
+  }
+
+  return [...calls, { tool: 'classes.list', args: {} }];
 }
 
 export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
@@ -249,7 +270,11 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     newId,
   });
 
-  const toolContext = (actor: Actor): ToolContext => ({
+  const toolContext = (actor: Actor, clockFormat: ClockFormat): ToolContext => ({
+    campClock: async () => ({
+      timeZone: await deps.timezoneOf(caller(actor)),
+      clockFormat,
+    }),
     instructors,
     actor,
     classes: deps.classes,
@@ -320,7 +345,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       });
     },
 
-    async ask(actor, request) {
+    async ask(actor, request, clockFormat = '24h') {
       const text = request.trim();
       if (text.length === 0) {
         return { kind: 'unsupported', message: 'Type what you would like the assistant to do.' };
@@ -337,7 +362,9 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       const offered = { writes: writesOffered, propose: plans.permitted(actor) };
       // Read before anything is sent: if the names cannot be read, nothing goes to the model.
       const names = createNameMask(await deps.knownNames(caller(actor)));
-      const first = await deps.model.respond(buildModelRequest({ request: text, offered, names }));
+      const timeZone = await deps.timezoneOf(caller(actor));
+      const today = toLocalDate(now(), timeZone);
+      const first = await deps.model.respond(buildModelRequest({ request: text, offered, names, today }));
       // The real names go back in here, on the server, before any tool sees the arguments.
       const turn = names.restore(first);
       const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
@@ -349,7 +376,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
 
         return outcome;
       }
-      const calls = turn.calls.map(call => ({ call, tool: findTool(call.tool) }));
+      const calls = withClassRead(text, turn.calls).map(call => ({ call, tool: findTool(call.tool) }));
       const unknown = calls.find(entry => !entry.tool || (entry.tool.kind === 'write' && !writesOffered));
       if (unknown) {
         return {
@@ -365,7 +392,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         };
       }
 
-      const ctx = toolContext(actor);
+      const ctx = toolContext(actor, clockFormat);
       const results: ToolResultInput[] = [];
       for (const entry of calls.filter(item => item.tool?.kind === 'read')) {
         const tool = entry.tool as ReadTool;
@@ -395,7 +422,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         const issue = key ? (lastId: string) => signCursor(key, binding, lastId) : null;
         try {
           const rows = await tool.run(ctx, parsed.data);
-          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after, issue);
+          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after, issue, tool.pageSize);
           await auditRead(actor, tool.name, rows.length, paged.rows, paged.page);
           results.push({ tool: tool.name, raw: paged.rows, page: paged.page });
         } catch (error) {
@@ -463,7 +490,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       let reply = turn.text;
       const shown = results.length > 0 ? buildModelRequest({ request: text, results }).results : [];
       if (results.length > 0) {
-        const second = await deps.model.respond(buildModelRequest({ request: text, results, offered, names }));
+        const second = await deps.model.respond(buildModelRequest({ request: text, results, offered, names, today }));
         reply = names.restore(second.text);
       }
 
@@ -519,7 +546,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           return { kind: 'invalid', message: messageOf(merged.error) };
         }
         try {
-          const prepared = await tool.prepare(toolContext(actor), merged.data);
+          const prepared = await tool.prepare(toolContext(actor, '24h'), merged.data);
           finalArgs = prepared.args;
           next = prepared.next;
           current = prepared.current;
@@ -576,7 +603,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
 
       let result;
       try {
-        result = await tool.run(toolContext(actor), finalArgs);
+        result = await tool.run(toolContext(actor, '24h'), finalArgs);
       } catch (error) {
         if (isRefusal(error)) {
           return refuse(
