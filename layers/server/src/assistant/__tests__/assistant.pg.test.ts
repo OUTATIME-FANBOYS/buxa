@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { createClassFixture, type ClassFixture } from '../../classes/__tests__/pgClassFixture';
-import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore } from '../PgAssistantStore';
+import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore, pgKnownNames } from '../PgAssistantStore';
 import type { AssistantCaller, DraftRecord } from '../types';
 
 const url = process.env.DATABASE_URL;
@@ -201,5 +201,23 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ person: 'Class test staff', action: 'assistant.discard' });
     expect(await audit.activity(ownerB())).toEqual([]);
+  });
+
+  it('lists camper and emergency contact names for the camp, and no other camp', async () => {
+    const camper = await fx.addPerson(fx.orgA, '2017-01-01', 'Zephyrine');
+    await withOrg(pool, fx.actor.userId, fx.orgA, async db => {
+      await db.query(`INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'camper')`, [fx.orgA, camper]);
+      await db.query(
+        `UPDATE people SET emergency_contact_name = 'Aunt Ottoline', emergency_contact_phone = '+1 555 0101',
+                  emergency_contact_relationship = 'aunt' WHERE id = $1`,
+        [camper],
+      );
+    });
+    await fx.addPerson(fx.orgB, '2017-01-01', 'Elsewhere');
+
+    const names = await pgKnownNames(pool)(ownerA());
+
+    expect(names).toEqual(expect.arrayContaining(['Zephyrine Test', 'Aunt Ottoline']));
+    expect(names).not.toContain('Elsewhere Test');
   });
 });

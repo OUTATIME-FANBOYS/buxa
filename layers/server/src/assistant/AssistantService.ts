@@ -6,6 +6,7 @@ import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
+import { createNameMask } from './nameMask';
 import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
 import { createPlanService, type PlanService, type PlanView } from './planService';
 import type { Instructor } from './plan';
@@ -101,6 +102,10 @@ export interface CampAssistantDeps {
   instructors?: (actor: Actor) => Promise<Instructor[]>;
   /** The camp's zone: the class times in a plan are wall-clock times there. */
   timezoneOf: (actor: AssistantCaller) => Promise<string>;
+  /** Every camper and household member name in the camp, to withhold from the model. */
+  knownNames: (caller: AssistantCaller) => Promise<string[]>;
+  /** Runs the work as one database transaction. */
+  atomically: <T>(caller: AssistantCaller, work: () => Promise<T>) => Promise<T>;
   /** Whether the model may draft the older one-change tools (task and class edits). Off in the app: the screen has no card for them. */
   writes?: boolean;
   drafts: DraftStore;
@@ -238,6 +243,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     audit: deps.audit,
     instructors,
     timezoneOf: deps.timezoneOf,
+    atomically: deps.atomically,
     enabledFor,
     now,
     newId,
@@ -329,7 +335,11 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       }
 
       const offered = { writes: writesOffered, propose: plans.permitted(actor) };
-      const turn = await deps.model.respond(buildModelRequest({ request: text, offered }));
+      // Read before anything is sent: if the names cannot be read, nothing goes to the model.
+      const names = createNameMask(await deps.knownNames(caller(actor)));
+      const first = await deps.model.respond(buildModelRequest({ request: text, offered, names }));
+      // The real names go back in here, on the server, before any tool sees the arguments.
+      const turn = names.restore(first);
       const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
       if (proposal) {
         const outcome = await plans.propose(actor, proposal.args, text);
@@ -453,8 +463,8 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       let reply = turn.text;
       const shown = results.length > 0 ? buildModelRequest({ request: text, results }).results : [];
       if (results.length > 0) {
-        const second = await deps.model.respond(buildModelRequest({ request: text, results, offered }));
-        reply = second.text;
+        const second = await deps.model.respond(buildModelRequest({ request: text, results, offered, names }));
+        reply = names.restore(second.text);
       }
 
       return { kind: 'answer', text: reply, results: shown };

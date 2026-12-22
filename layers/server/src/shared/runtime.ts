@@ -256,6 +256,8 @@ export function createServices(
       writes: false,
       drafts: repositories.assistant.drafts,
       killSwitch: repositories.assistant.killSwitch,
+      knownNames: repositories.assistant.knownNames,
+      atomically: repositories.assistant.atomically,
       audit: repositories.assistant.audit,
       childData: assistantOptions.childData,
       cursorKey: assistantOptions.cursorKey,

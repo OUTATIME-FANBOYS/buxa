@@ -14,5 +14,5 @@ export { FakeAssistantModel, type AssistantModel, type ModelTurn, type ToolCall 
 export { buildModelRequest, redactText, SYSTEM_INSTRUCTIONS, type ModelRequest } from './requestBuilder';
 export { describeTools, findTool, TOOLS, TOOL_NAMES, READ_TOOL_NAMES, WRITE_TOOL_NAMES, type ToolName } from './tools';
 export { InMemoryAssistantStore } from './InMemoryAssistantStore';
-export { PgAssistantAudit, PgDraftStore, PgKillSwitchStore } from './PgAssistantStore';
+export { PgAssistantAudit, PgDraftStore, PgKillSwitchStore, pgKnownNames } from './PgAssistantStore';
 export * from './types';

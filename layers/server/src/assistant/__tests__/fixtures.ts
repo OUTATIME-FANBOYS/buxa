@@ -37,6 +37,8 @@ export function world() {
   const store = new InMemoryAssistantStore();
   const model = new RecordingModel();
   const clock = { at: new Date('2027-07-01T09:00:00Z') };
+  /** The camp's camper and household names, which a test fills. */
+  const knownNames: string[] = [];
   const assistant: CampAssistant = createCampAssistant({
     classes: classStore.service,
     kanban,
@@ -48,6 +50,9 @@ export function world() {
     newId: () => randomUUID(),
     cursorKey: TEST_CURSOR_KEY,
     timezoneOf: () => Promise.resolve(CAMP_TZ),
+    knownNames: () => Promise.resolve([...knownNames]),
+    // The in-memory repositories cannot roll back; the transaction is tested on Postgres.
+    atomically: (_caller, work) => work(),
   });
 
   /** An actor in the camp, registered with the kanban repository under the same role the screen would see. */
@@ -66,6 +71,7 @@ export function world() {
     store,
     model,
     clock,
+    knownNames,
     assistant,
     actorFor,
   };

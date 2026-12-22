@@ -17,7 +17,7 @@ import {
 /**
  * Propose, confirm, discard and undo for a new session and its classes. Proposing saves only an expiring draft. Confirming is called by
  * the screen's button, never by the model, and goes through the same service calls as the New session and New class forms. Those calls
- * each commit on their own, so a failure part way deletes the session again.
+ * run inside one transaction, so a failure part way leaves nothing behind.
  */
 
 export interface PlanView {
@@ -65,9 +65,14 @@ export interface PlanServiceDeps {
   timezoneOf: (actor: AssistantCaller) => Promise<string>;
   /** The camp switch and the role switch together. */
   enabledFor: (actor: Actor) => Promise<boolean>;
+  /** Runs the work as one database transaction: it all commits, or none of it does. */
+  atomically: <T>(actor: AssistantCaller, work: () => Promise<T>) => Promise<T>;
   now: () => Date;
   newId: () => string;
 }
+
+/** Thrown inside the transaction so it rolls back; the message is what the person reads. */
+class CreateRefused extends Error {}
 
 const NOT_ALLOWED = 'Only a camp admin can create sessions and classes with the assistant.';
 const OFF = 'The assistant is turned off.';
@@ -262,41 +267,46 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
         return { kind: 'refused', message };
       };
 
-      const session = await deps.classes.createSession(actor, checked.records.session);
-      if (!session.ok) {
-        return fail(session.failure.message);
-      }
-      const classes: CreatedClass[] = [];
-      const rollBack = () => deps.classes.deleteSessionWithClasses(actor, session.value.id, session.value.name);
+      const records = checked.records;
+      let created: { session: { id: string; name: string }; classes: CreatedClass[] };
       try {
-        for (const input of checked.records.series) {
-          const series = await deps.classes.addSeries(actor, session.value.id, input);
-          if (!series.ok) {
-            await rollBack();
-
-            return await fail(`${series.failure.message} Nothing was created.`);
+        // The session, its classes, the draft's result and the audit row are one transaction.
+        created = await deps.atomically(caller(actor), async () => {
+          const session = await deps.classes.createSession(actor, records.session);
+          if (!session.ok) {
+            throw new CreateRefused(session.failure.message);
           }
-          classes.push({ id: series.value.id, name: series.value.name, classId: series.value.anchorClassId ?? null });
-        }
+          const classes: CreatedClass[] = [];
+          for (const input of records.series) {
+            const series = await deps.classes.addSeries(actor, session.value.id, input);
+            if (!series.ok) {
+              throw new CreateRefused(`${series.failure.message} Nothing was created.`);
+            }
+            classes.push({ id: series.value.id, name: series.value.name, classId: series.value.anchorClassId ?? null });
+          }
+          await deps.drafts.transition(caller(actor), draftId, status, {
+            status,
+            at,
+            resultId: session.value.id,
+            decisionArgs: { ...checked.input, seriesIds: classes.map(c => c.id) },
+          });
+          await record(actor, 'assistant.create_session', final, 'created', session.value.id);
+
+          return { session: session.value, classes };
+        });
       } catch (error) {
-        await rollBack();
+        if (error instanceof CreateRefused) {
+          return fail(error.message);
+        }
         await fail('The classes could not be saved. Nothing was created.');
         throw error;
       }
 
-      await deps.drafts.transition(caller(actor), draftId, status, {
-        status,
-        at,
-        resultId: session.value.id,
-        decisionArgs: { ...checked.input, seriesIds: classes.map(c => c.id) },
-      });
-      await record(actor, 'assistant.create_session', final, 'created', session.value.id);
-
       return {
         kind: 'created',
-        sessionId: session.value.id,
-        sessionName: session.value.name,
-        classes,
+        sessionId: created.session.id,
+        sessionName: created.session.name,
+        classes: created.classes,
         undoUntil: new Date(at.getTime() + ASSISTANT_UNDO_MS).toISOString(),
       };
     },

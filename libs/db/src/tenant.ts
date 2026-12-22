@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Pool, PoolClient } from 'pg';
 import { isUuid } from '@buxa/domain';
 import { errorMessage } from './errors';
@@ -33,6 +34,45 @@ export async function transaction<T>(pool: Pool, work: (db: PoolClient) => Promi
   return result;
 }
 
+interface Ambient {
+  pool: Pool;
+  userId: string;
+  orgId: string;
+  db: PoolClient;
+  /** A nested call failed. The transaction must not be committed, even if the caller handled the error. */
+  failed: boolean;
+  open: boolean;
+}
+
+const ambient = new AsyncLocalStorage<Ambient>();
+
+/**
+ * Runs `work` as one tenant transaction: every `withOrg` call inside it, for the same pool, person and camp, joins it instead of
+ * opening its own. So several service calls that each commit on their own here commit together or not at all. Run them one after
+ * another, not in parallel: they share one connection.
+ */
+export async function withOneTransaction<T>(
+  pool: Pool,
+  userId: string,
+  orgId: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  return withOrg(pool, userId, orgId, async db => {
+    const joined: Ambient = { pool, userId, orgId, db, failed: false, open: true };
+    try {
+      const result = await ambient.run(joined, work);
+      if (joined.failed) {
+        // Postgres would turn a COMMIT of a failed transaction into a silent rollback, so say so.
+        throw new Error('A step failed, so nothing was saved.');
+      }
+
+      return result;
+    } finally {
+      joined.open = false;
+    }
+  });
+}
+
 /**
  * The only way request code touches tenant data: a transaction run as the restricted `buxa_app` role with the signed-in
  * user and the organisation fixed, so row-level security decides what is visible. The user must be a member of the
@@ -50,6 +90,18 @@ export async function withOrg<T>(
   }
   if (orgId !== null && !isUuid(orgId)) {
     throw new Error('Invalid organisation id');
+  }
+  const joined = ambient.getStore();
+  if (joined?.open && joined.pool === pool) {
+    if (joined.userId !== userId || joined.orgId !== orgId) {
+      throw new Error('A joined transaction belongs to one person and one camp.');
+    }
+    try {
+      return await work(joined.db);
+    } catch (error) {
+      joined.failed = true;
+      throw error;
+    }
   }
   // In production, tenant data is served only through a login that row-level security applies to. The check is
   // memoised per pool, so it costs one query per instance. Tests and local runs skip it.

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { migrate } from '@buxa/db';
+import { migrate, withOneTransaction, withOrg } from '@buxa/db';
 import { createClassService, type ClassService } from '../../classes/ClassService';
 import { createClassFixture, type ClassFixture } from '../../classes/__tests__/pgClassFixture';
 import { enrolAsBuyerService } from '../../classes/__tests__/membershipFixture';
@@ -9,6 +9,7 @@ import { PgAssistantAudit, PgDraftStore } from '../PgAssistantStore';
 import { createPlanService, type PlanService } from '../planService';
 
 const url = process.env.DATABASE_URL;
+const GHOST = randomUUID();
 
 /** Create and undo against the real tables, grants and foreign keys. */
 describe.skipIf(!url)('session plans on Postgres', () => {
@@ -25,9 +26,11 @@ describe.skipIf(!url)('session plans on Postgres', () => {
       classes,
       drafts: new PgDraftStore(pool),
       audit: new PgAssistantAudit(pool),
-      instructors: async () => [],
+      // An instructor who does not exist: a class naming them passes the checks and then fails in the database.
+      instructors: async () => [{ id: GHOST, name: 'Ghost Teacher' }],
       timezoneOf: async () => 'Australia/Sydney',
       enabledFor: async () => true,
+      atomically: (caller, work) => withOneTransaction(pool, caller.userId, caller.orgId, work),
       now: () => new Date(),
       newId: randomUUID,
     });
@@ -93,5 +96,58 @@ describe.skipIf(!url)('session plans on Postgres', () => {
       message: "Can't be undone: it has enrolments.",
     });
     expect(await names()).toContain('Keep me');
+  });
+
+  it('leaves nothing behind when a later class fails to save', async () => {
+    const count = () =>
+      withOrg(pool, fx.actor.userId, fx.orgA, async db => {
+        const { rows } = await db.query<{ sessions: string; series: string; days: string; made: string }>(
+          `SELECT (SELECT count(*) FROM sessions) AS sessions, (SELECT count(*) FROM classes) AS series,
+                  (SELECT count(*) FROM class_meetings) AS days,
+                  (SELECT count(*) FROM audit_log WHERE action NOT LIKE 'assistant.%') AS made`,
+        );
+
+        return rows[0];
+      });
+    const before = await count();
+    const shared = { days: [2], startTime: '11:00', endTime: '12:00', places: 8 };
+    const proposed = await plans.propose(
+      fx.actor,
+      {
+        name: 'Half made',
+        startDate: '2027-07-05',
+        endDate: '2027-07-16',
+        ageMin: 8,
+        ageMax: 12,
+        classes: [
+          { ...shared, name: 'Saves', room: 'Attic' },
+          { ...shared, name: 'Fails', room: 'Cellar', instructor: 'Ghost Teacher' },
+        ],
+      },
+      'make a session',
+    );
+    if (proposed.kind !== 'plan') {
+      throw new Error(JSON.stringify(proposed));
+    }
+
+    const outcome = await plans.confirm(fx.actor, proposed.plan.draftId).catch(() => ({ kind: 'threw' }));
+
+    expect(['refused', 'threw']).toContain(outcome.kind);
+    expect(await count()).toEqual(before);
+    expect(await names()).not.toContain('Half made');
+    expect((await plans.confirm(fx.actor, proposed.plan.draftId)).kind).toBe('refused');
+  });
+
+  it('does not report success if a failure inside the transaction was swallowed', async () => {
+    await expect(
+      withOneTransaction(pool, fx.actor.userId, fx.orgA, async () => {
+        await withOrg(pool, fx.actor.userId, fx.orgA, db => db.query('SELECT 1 / 0')).catch(() => undefined);
+      }),
+    ).rejects.toThrow(/nothing was saved/);
+    await expect(
+      withOneTransaction(pool, fx.actor.userId, fx.orgA, () =>
+        withOrg(pool, fx.otherActor.userId, fx.orgB, async () => 1),
+      ),
+    ).rejects.toThrow(/one person and one camp/);
   });
 });

@@ -6,7 +6,9 @@ This is the working checklist for the rule in `docs/phases/05-staff-board.md`, "
 
 ## The model provider (21 December 2026)
 
-The assistant is a real feature, not a demo. Its model is reached through the Vercel AI Gateway (`ASSISTANT_MODEL`, default `anthropic/claude-sonnet-5.6`), and only when `AI_GATEWAY_API_KEY` is set. What leaves Buxa: the system instructions, today's date, the typed question (emails and phone numbers removed, **names are not**), the tool descriptions, and the allow-listed fields of read results. Before a key is added, the owner should confirm the gateway's data retention terms.
+The assistant is a real feature, not a demo. Its model is reached through the Vercel AI Gateway (`ASSISTANT_MODEL`, default `anthropic/claude-sonnet-5.6`), and only when `AI_GATEWAY_API_KEY` is set. What leaves Buxa: the system instructions, today's date, the typed question, the tool descriptions, and the allow-listed fields of read results. Email addresses are removed.
+
+**Names are withheld.** Before each call, every word of a camper's, guardian's, household member's or emergency contact's name (archived people included) is replaced in the question and the results with a placeholder such as `[person 1]`. The server puts the real word back into the model's tool arguments and reply, so a room, class or instructor that shares a camper's name is masked too and still resolves. Matching is by whole word, ignoring case, accents and a possessive, and on the parts of hyphenated and apostrophe names. A camper called May or Summer also masks that ordinary word, which can make the model ask again. **Not caught:** misspellings, nicknames, initials, one-letter names, letters with no accent to strip (ø, ł), names run into other text (including Chinese or Japanese without spaces), people the camp has not recorded, and the names of staff who are only staff. There is no chat history: each question is sent on its own. Phone numbers in typed text are not removed. Before a key is added, the owner should confirm the gateway's data retention terms.
 
 ## The rule
 

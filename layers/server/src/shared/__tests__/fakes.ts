@@ -452,7 +452,13 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       // These tests create no check-in links or households, so the gate finds nothing.
       gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
       kanban: new InMemoryKanbanRepository(),
-      assistant: { drafts: this.assistantStore, killSwitch: this.assistantStore, audit: this.assistantStore },
+      assistant: {
+        drafts: this.assistantStore,
+        killSwitch: this.assistantStore,
+        audit: this.assistantStore,
+        knownNames: () => Promise.resolve([]),
+        atomically: (_caller, work) => work(),
+      },
       projectSummaries: unavailableProjectSummaries,
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {

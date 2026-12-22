@@ -163,6 +163,8 @@ describe('session plans', () => {
       killSwitch: w.store,
       audit: w.store,
       timezoneOf: () => Promise.resolve('Europe/London'),
+      knownNames: () => Promise.resolve([]),
+      atomically: (_caller, work) => work(),
     });
 
     expect((await assistant.ask(admin, 'list the sessions')).kind).toBe('no_model');

@@ -157,6 +157,31 @@ export class PgKillSwitchStore implements KillSwitchStore {
   }
 }
 
+/**
+ * The names withheld from the model: everyone who is a camper, participant or guardian, belongs to a household, or has no role
+ * (so only people who are purely staff are left out), and every emergency contact. Archived people included.
+ */
+export function pgKnownNames(pool: Pool): (caller: AssistantCaller) => Promise<string[]> {
+  return caller =>
+    withOrg(pool, caller.userId, caller.orgId, async db => {
+      const { rows } = await db.query<{ name: string }>(
+        `SELECT p.given_name || ' ' || p.family_name AS name
+           FROM people p
+          WHERE p.org_id = $1
+            AND (EXISTS (SELECT 1 FROM household_members h WHERE h.org_id = p.org_id AND h.person_id = p.id)
+                 OR EXISTS (SELECT 1 FROM person_roles r
+                             WHERE r.org_id = p.org_id AND r.person_id = p.id
+                               AND r.role IN ('camper', 'participant', 'guardian'))
+                 OR NOT EXISTS (SELECT 1 FROM person_roles r WHERE r.org_id = p.org_id AND r.person_id = p.id))
+         UNION
+         SELECT emergency_contact_name FROM people WHERE org_id = $1 AND emergency_contact_name IS NOT NULL`,
+        [caller.orgId],
+      );
+
+      return rows.map(row => row.name);
+    });
+}
+
 /** The audit row's data holds flat values only, so the draft is written as JSON text. */
 function flatten(entry: AssistantAuditEntry): AuditData {
   const { data } = entry;
