@@ -413,6 +413,7 @@ describe('class series: ages against the session', () => {
     const refused = await service.addSeries(as('admin'), sessionId, series({ ageRange: { minAge: 3, maxAge: 9 } }));
     expect(refused.ok).toBe(false);
     expect(!refused.ok && refused.failure.message).toContain('session ages (4 to 8)');
+    expect(!refused.ok && refused.failure.reason).toBe('class_ages_outside_session');
 
     const made = await service.addSeries(as('admin'), sessionId, series({ ageRange: { minAge: 5, maxAge: 8 } }));
     if (!made.ok) {

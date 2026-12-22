@@ -209,7 +209,7 @@ function assertClassAgesFitSession(
 ): void {
   const message = classAgesOutsideSession(ageRange, session);
   if (message !== null) {
-    throw new RecurrenceRefusedError('recurrence_invalid', message);
+    throw new RecurrenceRefusedError('class_ages_outside_session', message);
   }
 }
 

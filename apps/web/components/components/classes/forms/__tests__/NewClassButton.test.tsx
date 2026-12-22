@@ -279,3 +279,21 @@ describe('the New class dialog: Ends cannot be before Starts', () => {
     expect(shownText()).not.toContain('Ends must be after Starts.');
   });
 });
+
+describe('the New class dialog: ages outside the session ages', () => {
+  it('shows the refusal under the age fields, before Starts, and marks both ages', async () => {
+    const message = 'The class ages (3 to 9) must fall inside the session ages (4 to 8).';
+    actions.addSeriesAction.mockResolvedValue({ status: 'error', message, fieldErrors: { ageRange: message } });
+    openDialog();
+
+    await submit();
+
+    const alerts = [...document.querySelectorAll('[role="alert"]')];
+    expect(alerts.map(a => a.textContent)).toEqual([message]);
+    for (const name of ['minAge', 'maxAge']) {
+      expect(input(name)?.getAttribute('aria-invalid')).toBe('true');
+      expect(input(name)?.getAttribute('aria-describedby')).toBe(alerts[0]?.id);
+    }
+    expect(shownText().indexOf(message)).toBeLessThan(shownText().indexOf('Starts'));
+  });
+});

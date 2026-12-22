@@ -8,6 +8,7 @@ import type { NewSeriesInput, Series } from '@buxa/contracts';
 import { getRuntime } from '../../shared/runtime';
 import { currentActor } from '../common/camp';
 import { expectedFailure, NO_CAMP, gone } from '../common/failures';
+import { seriesFailure } from './seriesFailure';
 
 /** A saved series as the edit form would post it, so a name-only edit keeps every other field as it is saved. */
 function seriesAsInput(series: Series): NewSeriesInput {
@@ -59,7 +60,7 @@ export async function updateSeriesAction(_previous: ActionState, form: FormData)
     }
     const outcome = await services.updateSeries(actor, seriesId, input.data);
     if (!outcome.ok) {
-      return failure(outcome.failure.message);
+      return seriesFailure(outcome.failure);
     }
   } catch (error) {
     return expectedFailure(error, 'Could not save the class.');

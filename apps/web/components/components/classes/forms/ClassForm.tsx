@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { DateTimeField, NumberField, TextField, Button } from '@/components/atoms';
 import { sessionPath } from '@/config/routes';
 import { fieldError, idle, NO_WEEKDAY } from '@buxa/shared';
@@ -106,6 +106,9 @@ export function ClassForm({
   }, [pending, onPendingChange]);
 
   const err = (name: string) => fieldError(state, name);
+  // The session's age refusal is about both ages, so it sits under the row rather than in one narrow column.
+  const ageError = err('ageRange');
+  const ageErrorId = useId();
   const weekdayError = err('weekdays') ?? (noWeekday ? NO_WEEKDAY : undefined);
   const saveLabel = series ? 'Save class' : 'Add class';
 
@@ -147,6 +150,7 @@ export function ClassForm({
               maxValue={MAX_CLASS_AGE}
               defaultValue={series?.ageRange.minAge}
               error={err('minAge')}
+              errorId={ageError ? ageErrorId : undefined}
             />
             <NumberField
               label="Oldest age"
@@ -156,6 +160,7 @@ export function ClassForm({
               maxValue={MAX_CLASS_AGE}
               defaultValue={series?.ageRange.maxAge}
               error={err('maxAge')}
+              errorId={ageError ? ageErrorId : undefined}
             />
             <NumberField
               label="Camp Size"
@@ -167,6 +172,11 @@ export function ClassForm({
               error={err('capacity')}
             />
           </div>
+          {ageError && (
+            <p id={ageErrorId} className="field-error" role="alert">
+              {ageError}
+            </p>
+          )}
           {/* Starts and Ends: two equal columns (50%), side by side. */}
           <div className="buxa:grid buxa:grid-cols-2 buxa:max-[480px]:grid-cols-1 buxa:gap-[var(--s3)] buxa:items-end">
             <DateTimeField
