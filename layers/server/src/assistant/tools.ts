@@ -520,6 +520,7 @@ const PROPOSE_DESCRIPTION = [
   'Draft a new session and its classes. Nothing is saved: the person reviews the draft and creates it with a button.',
   'args: { name, startDate (YYYY-MM-DD), endDate, ageMin, ageMax, classes: [{ name, days: [1..7, Monday is 1], startTime (HH:MM),',
   'endTime, room, places, instructor (name) }] }. Leave out what you do not know.',
+  'Call it directly with names; the server finds the rooms and instructors, so do not list them first.',
 ].join(' ');
 
 /** The fixed list the model is told about: names and descriptions only. `propose` adds the draft tool, for people who may create. */
@@ -527,7 +528,7 @@ export function describeTools(
   offered: { writes?: boolean; propose?: boolean } = { writes: true },
 ): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
   const listed = TOOLS.filter(tool => tool.kind === 'read' || offered.writes).map(tool => ({
-    name: tool.name as string,
+    name: tool.name,
     description:
       tool.kind === 'read'
         ? `${tool.description} A page holds up to 25 rows. Pass the cursor from a result's page to get the next page.`

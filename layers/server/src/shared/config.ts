@@ -27,6 +27,13 @@ const schema = z
     ASSISTANT_CURSOR_KEY: z.string().min(32, 'must be at least 32 characters').optional(),
     // Uses the built-in stand-in model so the assistant screens can be tried without a provider. Ignored in production.
     ASSISTANT_FAKE_MODEL: z.enum(['0', '1']).default('0'),
+    // The Vercel AI Gateway key. Set, the assistant calls the model below through the gateway; unset, no model is connected.
+    AI_GATEWAY_API_KEY: z.string().min(1).optional(),
+    // A gateway `creator/model` string.
+    ASSISTANT_MODEL: z
+      .string()
+      .regex(/^[^/]+\/[^/]+$/, 'must look like creator/model')
+      .default('anthropic/claude-sonnet-5.6'),
     // Session reminders (docs/phases/06-comms-extras.md; scheduled reminders are 1.x). Off unless 1: the reminder service refuses and the
     // job sends nothing. Never set in tests by default.
     REMINDERS_ENABLED: z.enum(['0', '1']).default('0'),
@@ -64,6 +71,8 @@ export interface Config {
   assistantCursorKey?: string;
   /** True only when ASSISTANT_FAKE_MODEL is 1 outside production. With no provider and no stand-in, no model is connected. */
   assistantFakeModel: boolean;
+  /** The gateway model to call, or undefined while AI_GATEWAY_API_KEY is unset. The key itself is read by the AI SDK. */
+  assistantModel?: string;
   /** True only when REMINDERS_ENABLED is 1. Off by default in every environment. */
   remindersEnabled: boolean;
   /** True only when PARENT_PORTAL is 1. Off by default in every environment; off, the /parent routes answer not found. */
@@ -100,6 +109,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     assistantChildData: e.ASSISTANT_CHILD_DATA === '1',
     assistantCursorKey: e.ASSISTANT_CURSOR_KEY,
     assistantFakeModel: e.ASSISTANT_FAKE_MODEL === '1' && e.NODE_ENV !== 'production',
+    assistantModel: e.AI_GATEWAY_API_KEY ? e.ASSISTANT_MODEL : undefined,
     remindersEnabled: e.REMINDERS_ENABLED === '1',
     parentPortal: e.PARENT_PORTAL === '1',
   };

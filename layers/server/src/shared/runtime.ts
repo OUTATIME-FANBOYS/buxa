@@ -35,7 +35,7 @@ import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../ga
 import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
-import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
+import { createCampAssistant, createGatewayModel, FakeAssistantModel, type CampAssistant } from '../assistant';
 
 export interface Runtime {
   config: Config;
@@ -164,6 +164,7 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
         childData: config.assistantChildData,
         cursorKey: config.assistantCursorKey,
         fakeModel: config.assistantFakeModel,
+        gatewayModel: config.assistantModel,
       },
     ),
     startupCheck,
@@ -175,7 +176,9 @@ export function createServices(
   repositories: Repositories,
   clock: Clock,
   gateDeps: GateDeps = defaultGateDeps(),
-  assistantOptions: { childData: boolean; cursorKey?: string; fakeModel?: boolean } = { childData: false },
+  assistantOptions: { childData: boolean; cursorKey?: string; fakeModel?: boolean; gatewayModel?: string } = {
+    childData: false,
+  },
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -238,8 +241,12 @@ export function createServices(
     assistant: createCampAssistant({
       classes: built.classes,
       kanban: built.kanban,
-      // No provider is connected yet. ASSISTANT_FAKE_MODEL=1 uses the stand-in, outside production.
-      model: assistantOptions.fakeModel ? new FakeAssistantModel() : undefined,
+      // The gateway model when its key is set. Otherwise ASSISTANT_FAKE_MODEL=1 uses the stand-in outside production, or none.
+      model: assistantOptions.gatewayModel
+        ? createGatewayModel(assistantOptions.gatewayModel)
+        : assistantOptions.fakeModel
+          ? new FakeAssistantModel()
+          : undefined,
       instructors: async actor =>
         (await built.people.list(actor, { role: 'instructor' })).map(p => ({
           id: p.id,
