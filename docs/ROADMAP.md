@@ -65,6 +65,16 @@ Needs: an "offered" state on the waitlist entry with an expiry time, a job that 
 
 A camp can register someone at the desk, on the day, and take payment there. It builds on the membership link to sessions (migration 0042), so the registration creates a membership for the chosen session, and the payment step is added in phase 8 with Stripe. Not started; recorded so the membership and payment work stays aligned.
 
+## Phase 6 demo: AI assistant (decided 21 December 2026)
+
+Phase 6 is the demo release. Besides the parent and instructor portals, it ships an AI assistant that proposes and a person approves, following `docs/agents/AI-AGENTS.md` (no children's data, every proposal audited, off by default per camp). Board epic: #623. The exact demo story is still to be agreed with the owner.
+
+Waivers, reminders, the rest of team access (remove a member, volunteer check-in, instructor access window, staff permission rights) and the portal security review moved to Phase 7. They are listed under "Phase 7 carry-over from phase 6" below.
+
+## Phase 7 carry-over from phase 6
+
+Built on the backend but not wired, or not started: waivers (versioned, signed, immutable) with a guardian signing screen and a staff publish-and-see-who-signed screen; reminders with a staff preview and schedule; removing a member from the camp; volunteer check-in access; the instructor access window; the ended-access message for people already signed in; the staff permission and Organizer-assignment decisions; the security review of the parent and instructor portals; and the clean-up of unwired server features. Board epics: #610 (team access), #611 (waivers and reminders), #612 (server architecture), #593 (exit tests, partly done).
+
 ## Phase 7: camp subdomains and custom domains
 
 Each camp gets its own address, such as `camp-birchwood.buxa.app`, through a wildcard domain on Vercel. The camp's existing unique slug is the subdomain; reserved names (`www`, `app`, `api`, `admin`) are blocked. Sign-in and invite links use the camp's address, and the Supabase Site URL and redirect list cover the wildcard.

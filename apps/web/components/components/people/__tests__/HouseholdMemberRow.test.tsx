@@ -19,23 +19,30 @@ const member = {
 } as unknown as HouseholdMember;
 
 describe('HouseholdMemberRow', () => {
-  it('links the member to their record and states the two pick-up facts in words', () => {
+  it('links the member to their record, tags their responsibility, and shows the relationship as text', () => {
     const html = renderToStaticMarkup(<HouseholdMemberRow member={member} householdId="h-1" canUpdate={false} />);
     expect(html).toContain('href="/camp/people/p-2"');
     expect(html).toContain('Jo Cole');
-    expect(html).toContain('Guardian');
-    expect(html).toContain('Can collect child');
+    expect(html).toContain('Guardian, can collect the child');
+    expect(html).toContain('Mother');
     expect(html).not.toContain('Unlink');
   });
-  it('shows no pick-up pills for someone who is neither guardian nor collector', () => {
+  it('tags a guardian who cannot collect, and a parent who is not a guardian, in the Responsibility words', () => {
+    const render = (over: Partial<HouseholdMember>) =>
+      renderToStaticMarkup(<HouseholdMemberRow member={{ ...member, ...over }} householdId="h-1" canUpdate={false} />);
+    expect(render({ isGuardian: true, canPickup: false })).toContain('Guardian, no pick-up');
+    expect(render({ isGuardian: false, canPickup: false })).toContain('Parent');
+  });
+  it('tags a camper as Child, whatever their relationship text says', () => {
     const html = renderToStaticMarkup(
       <HouseholdMemberRow
-        member={{ ...member, isGuardian: false, canPickup: false }}
+        member={{ ...member, roles: ['camper'], relationship: 'Son', isGuardian: false, canPickup: false }}
         householdId="h-1"
         canUpdate={false}
       />,
     );
-    expect(html).not.toContain('Guardian');
-    expect(html).not.toContain('Can collect');
+    expect(html).toContain('Child');
+    expect(html).toContain('Son');
+    expect(html).not.toContain('Parent');
   });
 });

@@ -354,13 +354,13 @@ describe('Add person household picker', () => {
 });
 
 describe('HouseholdScreen', () => {
-  it('shows the household name and its members with their roles and the Can collect child tag', async () => {
+  it('shows the household name and its members, each tagged with their responsibility', async () => {
     const html = render(await HouseholdScreen({ householdId: ID.household }));
     expect(html).toContain('<h1>Lee family</h1>');
     expect(html).toContain('2 members');
     expect(html).toContain('Anna Lee');
-    expect(html).toContain('Guardian');
-    expect(html).toContain('Can collect child');
+    expect(html).toContain('Guardian, can collect the child');
+    expect(html).toContain('Child');
     // A member row shows the relationship the household wrote down (the person page shows the role word instead).
     expect(html).toContain('Son');
   });

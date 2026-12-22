@@ -798,11 +798,23 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
         }),
       );
 
-      return perClass
-        .flat()
-        .filter(e => e.status === 'enrolled')
-        .map(e => ({ camperId: e.camperId, camperName: e.camperName, classId: e.classId, className: e.className }))
-        .sort((a, b) => a.className.localeCompare(b.className) || a.camperName.localeCompare(b.camperName));
+      // A class is a series of meetings, and listing the enrolments of any one meeting returns the whole series' enrolments. The
+      // teacher's scope holds every meeting, so the same enrolment comes back once per meeting: keep one row per camper and class.
+      const students = new Map<string, Omit<TeacherStudent, 'onSite'>>();
+      for (const e of perClass.flat()) {
+        if (e.status === 'enrolled') {
+          students.set(`${e.classId}:${e.camperId}`, {
+            camperId: e.camperId,
+            camperName: e.camperName,
+            classId: e.classId,
+            className: e.className,
+          });
+        }
+      }
+
+      return [...students.values()].sort(
+        (a, b) => a.className.localeCompare(b.className) || a.camperName.localeCompare(b.camperName),
+      );
     },
 
     async listCampWaitlists(actor) {

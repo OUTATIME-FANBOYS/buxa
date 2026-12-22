@@ -113,3 +113,13 @@ export const impliedAccess = (roles: readonly PersonRole[]): OrgAccess => {
 /** True when the access a person holds is weaker than their roles call for, like an Admin who only has Viewer access. */
 export const accessBelowRoles = (access: OrgAccess, roles: readonly PersonRole[]): boolean =>
   orgAccessPriority(access) > orgAccessPriority(impliedAccess(roles));
+
+/**
+ * True when someone holds Organizer or Admin access that none of their roles call for: an Admin whose Admin role was removed, an
+ * Organizer who is now only an Instructor. Only these two levels are judged. Staff access does not come from a role, so it is never
+ * flagged, and a person with no roles at all is left alone (nobody has chosen their roles yet).
+ */
+export const accessAboveRoles = (access: OrgAccess, roles: readonly PersonRole[]): boolean =>
+  roles.length > 0 &&
+  (access === 'owner' || access === 'admin') &&
+  orgAccessPriority(access) < orgAccessPriority(impliedAccess(roles));

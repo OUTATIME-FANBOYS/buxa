@@ -83,7 +83,13 @@ describe('saving a person offers the access their roles call for', () => {
   };
 
   it('asks first, and changes the access only when the person confirms', async () => {
-    mocks.offer.mockResolvedValue({ userId: 'u-ana', name: 'Ana Ruiz', from: 'viewer', to: 'admin' });
+    mocks.offer.mockResolvedValue({
+      direction: 'raise',
+      userId: 'u-ana',
+      name: 'Ana Ruiz',
+      from: 'viewer',
+      to: 'admin',
+    });
     await save();
     expect(document.body.textContent).toContain("Set Ana's access to Admin as well?");
     expect(mocks.changeRole).not.toHaveBeenCalled();
@@ -95,11 +101,35 @@ describe('saving a person offers the access their roles call for', () => {
   });
 
   it('changes nothing when they choose not to', async () => {
-    mocks.offer.mockResolvedValue({ userId: 'u-ana', name: 'Ana Ruiz', from: 'viewer', to: 'admin' });
+    mocks.offer.mockResolvedValue({
+      direction: 'raise',
+      userId: 'u-ana',
+      name: 'Ana Ruiz',
+      from: 'viewer',
+      to: 'admin',
+    });
     await save();
     act(() => requirePresent(buttonNamed('Cancel'), 'the cancel button').click());
     await flush();
     expect(mocks.changeRole).not.toHaveBeenCalled();
+  });
+
+  it('asks before lowering access the roles no longer call for, and lowers it only on confirm', async () => {
+    mocks.offer.mockResolvedValue({
+      direction: 'lower',
+      userId: 'u-ana',
+      name: 'Ana Ruiz',
+      from: 'admin',
+      to: 'viewer',
+    });
+    await save();
+    expect(document.body.textContent).toContain("Lower Ana's access to Viewer?");
+    expect(mocks.changeRole).not.toHaveBeenCalled();
+
+    act(() => requirePresent(buttonNamed('Lower access to Viewer'), 'the confirm button').click());
+    await flush();
+    const form = mocks.changeRole.mock.calls[0]?.[1] as FormData;
+    expect([form.get('userId'), form.get('role')]).toEqual(['u-ana', 'viewer']);
   });
 
   it('shows no prompt when there is nothing to offer', async () => {

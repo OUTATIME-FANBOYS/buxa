@@ -106,7 +106,7 @@ export function PersonHouseholdFields({
             }
           }}
           error={err('responsibility')}
-          hint="Pick-up is never on by default. Choose it on purpose."
+          hint="Only a guardian gets the Family portal and sees the child. Pick-up is never on by default. Choose it on purpose."
           options={RESPONSIBILITY_OPTIONS.map(option => ({ ...option }))}
         />
       )}

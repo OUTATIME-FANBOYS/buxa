@@ -1,8 +1,20 @@
 import type { Member } from '@buxa/contracts';
-import { accessBelowRoles, can, impliedAccess, isPersonRole, type Actor, type OrgAccess } from '@buxa/domain';
+import {
+  accessAboveRoles,
+  accessBelowRoles,
+  can,
+  impliedAccess,
+  isPersonRole,
+  type Actor,
+  type OrgAccess,
+} from '@buxa/domain';
 
-/** An offer to raise someone's access to what their roles call for. Shown to the person who may grant it; nothing is changed by it. */
+/**
+ * An offer to bring someone's access in line with their roles: raise it when it is weaker than the roles call for, lower it when it is
+ * stronger (an Admin whose Admin role was removed). Shown to the person who may make the change; nothing is changed by it.
+ */
 export interface AccessSuggestion {
+  direction: 'raise' | 'lower';
   /** The login to change (the id changeMemberRole takes). */
   userId: string;
   name: string;
@@ -28,7 +40,12 @@ export function accessSuggestionFor(
     return null;
   }
   const roles = member.personRoles.filter(isPersonRole);
-  if (!accessBelowRoles(member.role, roles)) {
+  const raise = accessBelowRoles(member.role, roles);
+  const lower = accessAboveRoles(member.role, roles);
+  if (!raise && !lower) {
+    return null;
+  }
+  if (lower && member.role === 'owner' && members.filter(m => m.role === 'owner').length < 2) {
     return null;
   }
   const to = impliedAccess(roles);
@@ -38,5 +55,7 @@ export function accessSuggestionFor(
     newRole: to,
   });
 
-  return allowed ? { userId: member.id, name: member.name, from: member.role, to } : null;
+  return allowed
+    ? { direction: raise ? 'raise' : 'lower', userId: member.id, name: member.name, from: member.role, to }
+    : null;
 }

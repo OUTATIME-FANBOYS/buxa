@@ -2,6 +2,7 @@ import type { Member } from '@buxa/contracts';
 import {
   HOME_NAME,
   MEMBER_OPTIONS,
+  accessAboveRoles,
   accessBelowRoles,
   impliedAccess,
   portalsOf,
@@ -89,6 +90,16 @@ export function MembersTable({
                   <Pill tone={ROLE_TONE[m.role]} dot={false}>
                     {ROLE_LABEL[m.role]}
                   </Pill>
+                )}
+                {accessAboveRoles(m.role, m.personRoles as PersonRole[]) && (
+                  <span
+                    className="buxa:block buxa:mt-[var(--s1)]"
+                    title="Their roles no longer call for this much access. Lower it in the Access menu, or add the role back."
+                  >
+                    <Pill tone="warn" dot={false}>
+                      Roles call for {ROLE_LABEL[impliedAccess(m.personRoles as PersonRole[])]}
+                    </Pill>
+                  </span>
                 )}
                 {accessBelowRoles(m.role, m.personRoles as PersonRole[]) && (
                   <span

@@ -19,8 +19,8 @@ The rule that decides most calls: **real children's data goes live only when the
 | Phase 3 (registration)                                                    | In progress: forms and sign-up built; pricing, confirmation and series open.                                  |
 | Phase 4 (seats, rosters)                                                  | Built in parts; its exit tests have not been run on the latest work.                                          |
 | Phase 5 (staff board)                                                     | Tasks in the database, project sharing, owners see every project, camp switch fixed. Open items in section 4. |
-| Phase 6 (comms, portals, waivers, reports)                                | Spec only. Installable staff app (PWA) manifest built.                                                        |
-| Phase 7 (plans, licences)                                                 | Spec only. The repository has no licence file.                                                                |
+| Phase 6 (portals and AI assistant demo)                                   | Parent and instructor portals built; AI assistant demo in progress (#623). Waivers and reminders moved to 7.  |
+| Phase 7 (plans, licences, and phase 6 carry-over)                         | Spec only. Takes waivers, reminders and team-access items from 6. No licence file in the repository.          |
 | Phase 8 (payments, go-live)                                               | Spec only.                                                                                                    |
 | Post-release (scheduling)                                                 | Spec only.                                                                                                    |
 
@@ -53,6 +53,8 @@ Key: **1.0** = required for 1.0 (and so for the pilot's real data). **MVP** = ne
 | Tasks linked to a session or camper                                                                                                                      | **Cut** | Adds a privacy question for little staff value. Revisit with the assistant.                                                                                                                                |
 
 ### Phase 6: comms, portals, waivers, reports
+
+> Scope change, 21 December 2026: Phase 6 ships the portals and the AI assistant demo (epic #623). The waivers and scheduled reminders rows below, and the remaining team-access work, move to Phase 7 (epics #610, #611, #612).
 
 | Item                                                                              | Release                                                        | Why                                                                                                                                                                                       |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
