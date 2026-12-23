@@ -30,12 +30,13 @@ export function ask(tool: string, args: Record<string, unknown>, prefix = 'Pleas
 /** A test-only signing key for page cursors. Real keys come from ASSISTANT_CURSOR_KEY and are never written in code. */
 export const TEST_CURSOR_KEY = 'test-only-cursor-key-0123456789abcdefghijkl';
 
-export function world() {
+/** `inner` stands in for the model when a test needs a reply the fake one does not give. */
+export function world(inner?: AssistantModel) {
   const classStore = setup();
   const kanbanRepo = new InMemoryKanbanRepository();
   const kanban = createKanbanService({ repo: kanbanRepo });
   const store = new InMemoryAssistantStore();
-  const model = new RecordingModel();
+  const model = new RecordingModel(inner);
   const chats = new InMemoryChatStore();
   const clock = { at: new Date('2027-07-01T09:00:00Z') };
   /** The camp's camper and household names, which a test fills. */

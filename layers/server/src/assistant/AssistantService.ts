@@ -190,16 +190,24 @@ function isRefusal(error: unknown): boolean {
 
 /** A question, as opposed to a request to create or change something. */
 const ASKS_ABOUT_CLASSES = /\bclass(es)?\b/i;
+const READS_AS_QUESTION = /\?|^\s*(which|what|who|when|where|how|list|show|summari[sz]e)\b/i;
 const ASKS_FOR_CHANGE = /\b(create|add|make|new|set ?up|schedule a|move|change|delete|remove|archive|assign|cancel)\b/i;
 
 /**
- * A small model may answer a question about classes from the sessions alone. When the question names classes and nothing but reads
- * were asked for, the classes are read too.
+ * A small model may answer a question about classes from the sessions alone. When the question names classes and the model asked
+ * only for other reads, the classes are read too. With no call at all they are read only for a question: a message that merely
+ * mentions classes ("no classes yet") keeps the model's own reply.
  */
 function withClassRead(text: string, calls: ToolCall[]): ToolCall[] {
   const onlyReads = calls.every(call => findTool(call.tool)?.kind === 'read');
   const has = calls.some(call => call.tool === 'classes.list');
-  if (!onlyReads || has || !ASKS_ABOUT_CLASSES.test(text) || ASKS_FOR_CHANGE.test(text)) {
+  if (
+    (calls.length === 0 && !READS_AS_QUESTION.test(text)) ||
+    !onlyReads ||
+    has ||
+    !ASKS_ABOUT_CLASSES.test(text) ||
+    ASKS_FOR_CHANGE.test(text)
+  ) {
     return calls;
   }
 
@@ -677,7 +685,8 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         const second = await deps.model.respond(
           buildModelRequest({ request: text, results, offered, names, today, history, page }),
         );
-        reply = names.restore(second.text);
+        // A model can come back with nothing once it has the results; what it said before them is better than that.
+        reply = names.restore(second.text).trim() ? names.restore(second.text) : turn.text;
       }
 
       return { kind: 'answer', text: reply, results: shown };

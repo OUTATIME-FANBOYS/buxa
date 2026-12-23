@@ -49,4 +49,25 @@ describe('gateway model (no real calls)', () => {
     expect(mock.doGenerateCalls[0]?.tools).toBeUndefined();
     expect(JSON.stringify(mock.doGenerateCalls[0]?.prompt)).not.toContain('a@b.co');
   });
+
+  it('leaves a blank earlier message out, so one empty reply does not fail the rest of the chat', async () => {
+    const mock = new MockLanguageModelV4({
+      doGenerate: async () => ({
+        content: [{ type: 'text', text: 'Hello.' }],
+        finishReason: { unified: 'stop', raw: undefined },
+        usage,
+        warnings: [],
+      }),
+    });
+    await createGatewayModel(mock).respond({
+      ...buildModelRequest({ request: 'hi' }),
+      history: [
+        { from: 'you', text: 'Earlier question' },
+        { from: 'assistant', text: '  ' },
+      ],
+    });
+
+    const roles = mock.doGenerateCalls[0]?.prompt.map(message => message.role);
+    expect(roles).toEqual(['system', 'user', 'user']);
+  });
 });

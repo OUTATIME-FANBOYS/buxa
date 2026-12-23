@@ -50,10 +50,13 @@ export function createGatewayModel(model: LanguageModel, now: () => Date = () =>
           ...(request.page ? [request.page] : []),
         ].join('\n'),
         messages: [
-          ...(request.history ?? []).map(item => ({
-            role: item.from === 'you' ? ('user' as const) : ('assistant' as const),
-            content: item.text,
-          })),
+          // A provider rejects a blank message, and one empty reply would then fail every later turn of the chat.
+          ...(request.history ?? [])
+            .filter(item => item.text.trim())
+            .map(item => ({
+              role: item.from === 'you' ? ('user' as const) : ('assistant' as const),
+              content: item.text,
+            })),
           {
             role: 'user' as const,
             content: answering

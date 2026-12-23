@@ -24,6 +24,25 @@ describe('a question about classes', () => {
     expect(await readsFor(ask('sessions.list', {}, 'List the sessions'))).toEqual(['sessions.list']);
   });
 
+  it('leaves a reply alone when the message only mentions classes', async () => {
+    expect(await readsFor('Watercolor 1 to 3, ages 4-6, no classes in each yet')).toEqual([]);
+  });
+
+  it('keeps what the model first said when it words nothing from the results', async () => {
+    const w = world({
+      respond: async request =>
+        request.results.length > 0
+          ? { text: '  ', calls: [] }
+          : { text: 'Here is what I looked at.', calls: [{ tool: 'sessions.list', args: {} }] },
+    });
+    await turnOn(w);
+
+    expect(await w.assistant.ask(w.actorFor('admin'), 'List the sessions')).toMatchObject({
+      kind: 'answer',
+      text: 'Here is what I looked at.',
+    });
+  });
+
   it('asks the model to answer briefly, in the subset the panel renders', () => {
     expect(SYSTEM_INSTRUCTIONS).toContain('Answer briefly');
     expect(SYSTEM_INSTRUCTIONS).toContain('14 Dec – 28 Feb');
