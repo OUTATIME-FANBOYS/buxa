@@ -1,19 +1,40 @@
 import { randomUUID } from 'node:crypto';
 import { ZodError } from 'zod';
-import type { Actor } from '@buxa/domain';
+import { can, toLocalDate, type Actor } from '@buxa/domain';
+import type { ClockFormat } from '@buxa/domain';
+import type { ToolCall } from './model';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
-import { buildModelRequest, fieldsDropped, type ToolResultInput } from './requestBuilder';
+import { accessOf, areaGrants } from './access';
+import { cleanSwitches, isOn, type Switches } from './switches';
+import type { Run } from './run';
+import { startScreen, type StartScreen } from './startScreen';
+import { toolAllowed, type Wired } from './catalogue';
+import { createChangeService, type ApplyOutcome, type ChangeView } from './changeService';
+import type { GroupService } from '../groups/GroupService';
+import type { PeopleService } from '../people/PeopleService';
+import type { AttendanceService } from '../attendance/AttendanceService';
+import type { ChangeTool } from './changeTools';
+import { describePage, type PageContext } from './pageContext';
+import { createChatService, type ChatService } from './chatService';
+import { createNameMask } from './nameMask';
+import { buildModelRequest, storable, fieldsDropped, type HistoryItem, type ToolResultInput } from './requestBuilder';
+import { createPlanService, type PlanService, type PlanView } from './planService';
+import type { Instructor } from './plan';
 import { filtersOf, pageOf, signCursor, verifyCursor, type CursorBinding, type PageInfo } from './paging';
 import {
   ASSISTANT_DISABLED_MESSAGE,
   ASSISTANT_DRAFT_TTL_MS,
   ASSISTANT_FORBIDDEN_MESSAGE,
+  PLAN_TOOL,
+  type AssistantActivity,
+  type RoleSwitches,
   type AssistantAudit,
   type AssistantCaller,
+  type ChatStore,
   type AssistantDecision,
   type DraftRecord,
   type DraftStatus,
@@ -37,6 +58,11 @@ export type AssistantOutcome =
   | { kind: 'refused'; message: string }
   | { kind: 'unsupported'; message: string }
   | { kind: 'draft'; draft: DraftView }
+  | { kind: 'plan'; plan: PlanView }
+  // Several sessions asked for at once: one draft each, reviewed and created one at a time.
+  | { kind: 'plans'; plans: PlanView[]; problems: string[] }
+  | { kind: 'change'; change: ChangeView }
+  | { kind: 'no_model'; message: string }
   | {
       kind: 'answer';
       text: string;
@@ -53,11 +79,50 @@ export type ConfirmOutcome =
   | { kind: 'already_decided'; status: DraftStatus }
   | { kind: 'invalid'; message: string };
 
+export const NO_MODEL_MESSAGE = 'No model provider connected.';
+
+export interface AssistantSettings {
+  enabled: boolean;
+  switches: Switches;
+  roles: RoleSwitches;
+  connected: boolean;
+  /** Only the owner may turn the whole assistant on or off. */
+  isOwner: boolean;
+  activity: AssistantActivity[];
+}
+
 export interface CampAssistant {
   /** Whether the camp has the assistant turned on. Anyone in the camp may read it. */
   status(actor: Actor): Promise<{ enabled: boolean }>;
+  /** What the panel needs: may this person use it (camp and role switches), is a model connected, may they create. */
+  capabilities(actor: Actor): Promise<{ enabled: boolean; connected: boolean; canCreate: boolean }>;
+  /** Draft, confirm, discard and undo of a new session and its classes. */
+  plans: PlanService;
+  /** The empty chat: what needs attention and what to ask, from the tools this person may use. */
+  start(actor: Actor, clockFormat?: ClockFormat): Promise<StartScreen | null>;
+  /** Apply and discard for the other proposals. Screen buttons only. */
+  changes: {
+    apply(
+      actor: Actor,
+      draftId: string,
+      keys: readonly string[],
+      clockFormat?: ClockFormat,
+      answer?: { key: string; choice: string },
+    ): Promise<ApplyOutcome>;
+    /** How an applied proposal is getting on. */
+    progress(actor: Actor, draftId: string): Promise<Run | null>;
+    stop(actor: Actor, draftId: string): Promise<boolean>;
+    discard(actor: Actor, draftId: string): Promise<boolean>;
+    undo(actor: Actor, draftId: string, clockFormat?: ClockFormat): Promise<ApplyOutcome>;
+  };
+  /** Saved chats, and asking with the open chat's memory. */
+  chats: ChatService;
+  /** The settings page. Needs org:update. */
+  settings(actor: Actor): Promise<AssistantSettings>;
+  setRoles(actor: Actor, roles: RoleSwitches): Promise<void>;
+  setSwitches(actor: Actor, switches: Switches): Promise<void>;
   /** Reads the person's request. Reads run now; a change becomes a draft that waits for confirm. Nothing is written here. */
-  ask(actor: Actor, request: string): Promise<AssistantOutcome>;
+  ask(actor: Actor, request: string, options?: AskOptions): Promise<AssistantOutcome>;
   /**
    * Confirms a draft and runs the same service call the screen makes. `edit` replaces some of the draft's fields first; the decision
    * is then `changed`. A draft cannot be confirmed after it expires, or once it has a decision.
@@ -67,10 +132,34 @@ export interface CampAssistant {
   setEnabled(actor: Actor, enabled: boolean): Promise<void>;
 }
 
+export interface AskOptions {
+  /** The person's own 12 or 24 hour choice, for the times in read results. */
+  clockFormat?: ClockFormat;
+  /** What the person is looking at. Ids from the browser, checked before use. */
+  page?: PageContext;
+  /** Earlier messages of the open chat. */
+  history?: HistoryItem[];
+}
+
 export interface CampAssistantDeps {
+  chats: ChatStore;
   classes: ClassService;
   kanban: KanbanService;
-  model: AssistantModel;
+  groups?: GroupService;
+  people?: PeopleService;
+  attendance?: AttendanceService;
+  /** Undefined while no provider is connected: the assistant then says so and calls nothing. */
+  model?: AssistantModel;
+  /** The camp's instructors, for drafting classes. */
+  instructors?: (actor: Actor) => Promise<Instructor[]>;
+  /** The camp's zone: the class times in a plan are wall-clock times there. */
+  timezoneOf: (actor: AssistantCaller) => Promise<string>;
+  /** Every camper and household member name in the camp, to withhold from the model. */
+  knownNames: (caller: AssistantCaller) => Promise<string[]>;
+  /** Runs the work as one database transaction. */
+  atomically: <T>(caller: AssistantCaller, work: () => Promise<T>) => Promise<T>;
+  /** Whether the model may draft the older one-change tools (task and class edits). Off in the app: the screen has no card for them. */
+  writes?: boolean;
   drafts: DraftStore;
   killSwitch: KillSwitchStore;
   audit: AssistantAudit;
@@ -99,6 +188,35 @@ function isRefusal(error: unknown): boolean {
   return (
     (isHttpError(error) && error.statusCode === 403) || error instanceof AssistantToolError || error instanceof ZodError
   );
+}
+
+/** How many sessions one message may draft: each is a card the person has to read. */
+const MAX_PLANS = 5;
+
+/** A question, as opposed to a request to create or change something. */
+const ASKS_ABOUT_CLASSES = /\bclass(es)?\b/i;
+const READS_AS_QUESTION = /\?|^\s*(which|what|who|when|where|how|list|show|summari[sz]e)\b/i;
+const ASKS_FOR_CHANGE = /\b(create|add|make|new|set ?up|schedule a|move|change|delete|remove|archive|assign|cancel)\b/i;
+
+/**
+ * A small model may answer a question about classes from the sessions alone. When the question names classes and the model asked
+ * only for other reads, the classes are read too. With no call at all they are read only for a question: a message that merely
+ * mentions classes ("no classes yet") keeps the model's own reply.
+ */
+function withClassRead(text: string, calls: ToolCall[]): ToolCall[] {
+  const onlyReads = calls.every(call => findTool(call.tool)?.kind === 'read');
+  const has = calls.some(call => call.tool === 'classes.list');
+  if (
+    (calls.length === 0 && !READS_AS_QUESTION.test(text)) ||
+    !onlyReads ||
+    has ||
+    !ASKS_ABOUT_CLASSES.test(text) ||
+    ASKS_FOR_CHANGE.test(text)
+  ) {
+    return calls;
+  }
+
+  return [...calls, { tool: 'classes.list', args: {} }];
 }
 
 export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
@@ -187,11 +305,63 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     return message;
   }
 
-  const toolContext = (actor: Actor): ToolContext => ({
+  const instructors = deps.instructors ?? (() => Promise.resolve([]));
+  const writesOffered = deps.writes ?? true;
+
+  /** The camp switch, then the switch for this person's role. */
+  async function enabledFor(actor: Actor): Promise<boolean> {
+    if (!(await deps.killSwitch.isEnabled(caller(actor)))) {
+      return false;
+    }
+    const roles = await deps.killSwitch.roles(caller(actor));
+
+    return actor.role === 'owner' || actor.role === 'admin' ? roles.admins : roles.teachers;
+  }
+
+  const plans = createPlanService({
+    classes: deps.classes,
+    drafts: deps.drafts,
+    audit: deps.audit,
+    instructors,
+    timezoneOf: deps.timezoneOf,
+    atomically: deps.atomically,
+    // A new session is a "create" in the sessions area.
+    enabledFor: async actor => (await enabledFor(actor)) && isOn(await switchesOf(actor), 'sessions', 'create'),
+    now,
+    newId,
+  });
+  const switchesOf = (actor: Actor) => deps.killSwitch.switches(caller(actor));
+  const mayPlan = async (actor: Actor) => plans.permitted(actor) && isOn(await switchesOf(actor), 'sessions', 'create');
+
+  const toolContext = (actor: Actor, clockFormat: ClockFormat): ToolContext => ({
+    campClock: async () => ({
+      timeZone: await deps.timezoneOf(caller(actor)),
+      clockFormat,
+    }),
+    instructors,
     actor,
     classes: deps.classes,
     kanban: deps.kanban,
     childData: deps.childData ?? false,
+    groups: deps.groups,
+    people: deps.people,
+    attendance: deps.attendance,
+    now,
+  });
+
+  const wired: Wired = {
+    groups: deps.groups !== undefined,
+    people: deps.people !== undefined,
+    attendance: deps.attendance !== undefined,
+  };
+  const changes = createChangeService({
+    drafts: deps.drafts,
+    killSwitch: deps.killSwitch,
+    audit: deps.audit,
+    enabled: enabledFor,
+    wired,
+    now,
+    newId,
   });
 
   function toView(draft: DraftRecord): DraftView {
@@ -206,40 +376,243 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     };
   }
 
-  return {
+  function requireSettings(actor: Actor): void {
+    if (!can(actor, 'org:update')) {
+      throw forbidden('Only a camp admin can open the assistant settings.');
+    }
+  }
+
+  const service: CampAssistant = {
+    plans,
+    async start(actor, clockFormat = '24h') {
+      return (await enabledFor(actor))
+        ? startScreen(toolContext(actor, clockFormat), wired, await switchesOf(actor), await mayPlan(actor))
+        : null;
+    },
+    changes: {
+      apply: (actor, draftId, keys, clockFormat = '24h', answer) =>
+        changes.apply(toolContext(actor, clockFormat), draftId, keys, answer),
+      progress: (actor, draftId) => changes.progress(toolContext(actor, '24h'), draftId),
+      stop: (actor, draftId) => changes.stop(actor, draftId),
+      discard: (actor, draftId) => changes.discard(actor, draftId),
+      undo: (actor, draftId, clockFormat = '24h') => changes.undo(toolContext(actor, clockFormat), draftId),
+    },
+    chats: createChatService({
+      chats: deps.chats,
+      drafts: deps.drafts,
+      ask: (actor, request, options) => service.ask(actor, request, options),
+      plans,
+      changes: {
+        state: (actor, draftId) => changes.state(toolContext(actor, '24h'), draftId),
+        supersede: (actor, draftId) => changes.supersede(actor, draftId),
+      },
+      access: async actor => ({
+        enabled: await enabledFor(actor),
+        grants: await accessOf(actor, {
+          classes: deps.classes,
+          kanban: deps.kanban,
+          childData: deps.childData ?? false,
+        }),
+        areas: areaGrants(await switchesOf(actor)),
+      }),
+      now,
+      newId,
+    }),
+
     async status(actor) {
       return { enabled: await deps.killSwitch.isEnabled(caller(actor)) };
     },
 
-    async ask(actor, request) {
+    async capabilities(actor) {
+      return {
+        enabled: await enabledFor(actor),
+        connected: deps.model !== undefined,
+        canCreate: await mayPlan(actor),
+      };
+    },
+
+    async settings(actor) {
+      requireSettings(actor);
+      const [enabled, roles, activity, switches] = await Promise.all([
+        deps.killSwitch.isEnabled(caller(actor)),
+        deps.killSwitch.roles(caller(actor)),
+        deps.audit.activity(caller(actor)),
+        switchesOf(actor),
+      ]);
+
+      return {
+        enabled,
+        roles,
+        activity,
+        switches,
+        connected: deps.model !== undefined,
+        isOwner: actor.role === 'owner',
+      };
+    },
+
+    async setRoles(actor, roles) {
+      requireSettings(actor);
+      await deps.killSwitch.setRoles(caller(actor), roles);
+      await deps.audit.record({
+        actor: caller(actor),
+        action: 'assistant.settings',
+        entityId: actor.orgId,
+        data: {
+          via: 'camp_assistant',
+          request: `admins ${roles.admins ? 'on' : 'off'}, teachers ${roles.teachers ? 'on' : 'off'}`,
+          tool: null,
+          draft: null,
+          decision: 'confirmed',
+          reason: null,
+          result: null,
+        },
+      });
+    },
+
+    async setSwitches(actor, given) {
+      requireSettings(actor);
+      const next = cleanSwitches({ ...(await switchesOf(actor)), ...given });
+      await deps.killSwitch.setSwitches(caller(actor), next);
+      await deps.audit.record({
+        actor: caller(actor),
+        action: 'assistant.settings',
+        entityId: actor.orgId,
+        data: {
+          via: 'camp_assistant',
+          request: Object.entries(cleanSwitches(given))
+            .map(([key, on]) => `${key} ${on ? 'on' : 'off'}`)
+            .join(', '),
+          tool: null,
+          draft: null,
+          decision: 'confirmed',
+          reason: null,
+          result: null,
+        },
+      });
+    },
+
+    async ask(actor, request, { clockFormat = '24h', history = [], page: viewing }: AskOptions = {}) {
       const text = request.trim();
       if (text.length === 0) {
         return { kind: 'unsupported', message: 'Type what you would like the assistant to do.' };
       }
-      if (!(await deps.killSwitch.isEnabled(caller(actor)))) {
-        await audit(actor, 'refused', { request: text, tool: null, entityId: 'request', reason: 'assistant_disabled' });
+      if (!(await enabledFor(actor))) {
+        const request = storable(createNameMask(await deps.knownNames(caller(actor))), text);
+        await audit(actor, 'refused', { request, tool: null, entityId: 'request', reason: 'assistant_disabled' });
 
         return { kind: 'disabled', message: ASSISTANT_DISABLED_MESSAGE };
       }
+      if (!deps.model) {
+        return { kind: 'no_model', message: NO_MODEL_MESSAGE };
+      }
 
-      const turn = await deps.model.respond(buildModelRequest({ request: text }));
-      const calls = turn.calls.map(call => ({ call, tool: findTool(call.tool) }));
-      const unknown = calls.find(entry => !entry.tool);
+      const switches = await switchesOf(actor);
+      const offered = { writes: writesOffered, propose: await mayPlan(actor), actor, wired, switches };
+      // Read before anything is sent: if the names cannot be read, nothing goes to the model.
+      const names = createNameMask(await deps.knownNames(caller(actor)));
+      // The only form of the request that audit rows and drafts keep.
+      const kept = storable(names, text);
+      const timeZone = await deps.timezoneOf(caller(actor));
+      const today = toLocalDate(now(), timeZone);
+      // What is on screen is not described for an area that may not be read.
+      const seen = viewing && {
+        ...viewing,
+        ...(isOn(switches, 'sessions', 'read') ? {} : { sessionId: undefined }),
+        ...(isOn(switches, 'projects', 'read') ? {} : { boardId: undefined }),
+      };
+      const page = await describePage(actor, seen, { classes: deps.classes, kanban: deps.kanban });
+      const first = await deps.model.respond(
+        buildModelRequest({ request: text, offered, names, today, history, page }),
+      );
+      // The real names go back in here, on the server, before any tool sees the arguments.
+      const turn = names.restore(first);
+      const proposals = turn.calls.filter(call => call.tool === PLAN_TOOL);
+      if (proposals.length > 0 && !offered.propose) {
+        return {
+          kind: 'refused',
+          message: await refuseRequest(actor, kept, PLAN_TOOL, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
+        };
+      }
+      if (proposals.length > MAX_PLANS) {
+        const message = `Ask for up to ${MAX_PLANS} sessions at a time.`;
+
+        return {
+          kind: 'refused',
+          message: await refuseRequest(actor, kept, PLAN_TOOL, 'multiple_changes', message),
+        };
+      }
+      if (proposals.length > 0) {
+        const drafted: PlanView[] = [];
+        const problems: string[] = [];
+        // One after another: each draft is its own row, review and audit entry.
+        for (const proposal of proposals) {
+          const outcome = await plans.propose(actor, proposal.args, kept);
+          if (outcome.kind === 'plan') {
+            drafted.push(outcome.plan);
+          } else {
+            problems.push(outcome.message);
+            await audit(actor, 'refused', { request: kept, tool: PLAN_TOOL, entityId: PLAN_TOOL, reason: 'refused' });
+          }
+        }
+        const [first] = drafted;
+        if (!first) {
+          return { kind: 'refused', message: problems[0] ?? 'That plan is not valid.' };
+        }
+
+        return drafted.length === 1 && problems.length === 0
+          ? { kind: 'plan', plan: first }
+          : { kind: 'plans', plans: drafted, problems };
+      }
+      const calls = withClassRead(text, turn.calls).map(call => ({ call, tool: findTool(call.tool) }));
+      // A tool the person lacks was not offered; a call to one anyway is refused here, before anything runs.
+      const barred = calls.find(
+        entry => entry.tool && !toolAllowed(entry.tool.name, actor, wired, switches, entry.call.args),
+      );
+      if (barred) {
+        return {
+          kind: 'refused',
+          message: await refuseRequest(actor, kept, barred.call.tool, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
+        };
+      }
+      const proposed = calls.find(entry => entry.tool && 'change' in entry.tool);
+      if (proposed) {
+        const tool = proposed.tool as ChangeTool;
+        const parsed = tool.args.safeParse(proposed.call.args);
+        if (!parsed.success) {
+          return {
+            kind: 'refused',
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_args', messageOf(parsed.error)),
+          };
+        }
+        try {
+          const change = await changes.propose(toolContext(actor, clockFormat), tool, parsed.data, kept);
+
+          return { kind: 'change', change };
+        } catch (error) {
+          if (!isRefusal(error)) {
+            throw error;
+          }
+          const message = isHttpError(error) ? ASSISTANT_FORBIDDEN_MESSAGE : messageOf(error);
+
+          return { kind: 'refused', message: await refuseRequest(actor, kept, tool.name, 'invalid_args', message) };
+        }
+      }
+      const unknown = calls.find(entry => !entry.tool || (entry.tool.kind === 'write' && !writesOffered));
       if (unknown) {
         return {
           kind: 'refused',
-          message: await refuseRequest(actor, text, unknown.call.tool, 'unknown_tool', 'The assistant cannot do that.'),
+          message: await refuseRequest(actor, kept, unknown.call.tool, 'unknown_tool', 'The assistant cannot do that.'),
         };
       }
       const writes = calls.filter(entry => entry.tool?.kind === 'write');
       if (writes.length > 1) {
         return {
           kind: 'refused',
-          message: await refuseRequest(actor, text, null, 'multiple_changes', 'Ask for one change at a time.'),
+          message: await refuseRequest(actor, kept, null, 'multiple_changes', 'Ask for one change at a time.'),
         };
       }
 
-      const ctx = toolContext(actor);
+      const ctx = toolContext(actor, clockFormat);
       const results: ToolResultInput[] = [];
       for (const entry of calls.filter(item => item.tool?.kind === 'read')) {
         const tool = entry.tool as ReadTool;
@@ -255,21 +628,21 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         if (!cursorPage.ok) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'invalid_cursor', 'That page link is not valid.'),
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_cursor', 'That page link is not valid.'),
           };
         }
         const parsed = tool.args.safeParse(toolArgs);
         if (!parsed.success) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'invalid_args', messageOf(parsed.error)),
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_args', messageOf(parsed.error)),
           };
         }
         const key = deps.cursorKey;
         const issue = key ? (lastId: string) => signCursor(key, binding, lastId) : null;
         try {
           const rows = await tool.run(ctx, parsed.data);
-          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after, issue);
+          const paged = pageOf(rows as Array<{ id?: unknown }>, cursorPage.after, issue, tool.pageSize);
           await auditRead(actor, tool.name, rows.length, paged.rows, paged.page);
           results.push({ tool: tool.name, raw: paged.rows, page: paged.page });
         } catch (error) {
@@ -279,7 +652,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           const message = isHttpError(error) ? ASSISTANT_FORBIDDEN_MESSAGE : messageOf(error);
           const reason = isHttpError(error) ? 'forbidden' : 'tool_error';
 
-          return { kind: 'refused', message: await refuseRequest(actor, text, tool.name, reason, message) };
+          return { kind: 'refused', message: await refuseRequest(actor, kept, tool.name, reason, message) };
         }
       }
 
@@ -290,13 +663,13 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
         if (!parsed.success) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'invalid_args', messageOf(parsed.error)),
+            message: await refuseRequest(actor, kept, tool.name, 'invalid_args', messageOf(parsed.error)),
           };
         }
         if (!tool.permitted(actor)) {
           return {
             kind: 'refused',
-            message: await refuseRequest(actor, text, tool.name, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
+            message: await refuseRequest(actor, kept, tool.name, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
           };
         }
         let prepared;
@@ -309,14 +682,14 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           const message = isHttpError(error) ? ASSISTANT_FORBIDDEN_MESSAGE : messageOf(error);
           const reason = isHttpError(error) ? 'forbidden' : 'invalid_args';
 
-          return { kind: 'refused', message: await refuseRequest(actor, text, tool.name, reason, message) };
+          return { kind: 'refused', message: await refuseRequest(actor, kept, tool.name, reason, message) };
         }
         const at = now();
         const draft: DraftRecord = {
           id: newId(),
           orgId: actor.orgId,
           userId: actor.userId,
-          requestText: text,
+          requestText: kept,
           tool: tool.name,
           args: prepared.args,
           summary: prepared.summary,
@@ -337,8 +710,11 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       let reply = turn.text;
       const shown = results.length > 0 ? buildModelRequest({ request: text, results }).results : [];
       if (results.length > 0) {
-        const second = await deps.model.respond(buildModelRequest({ request: text, results }));
-        reply = second.text;
+        const second = await deps.model.respond(
+          buildModelRequest({ request: text, results, offered, names, today, history, page }),
+        );
+        // A model can come back with nothing once it has the results; what it said before them is better than that.
+        reply = names.restore(second.text).trim() ? names.restore(second.text) : turn.text;
       }
 
       return { kind: 'answer', text: reply, results: shown };
@@ -347,6 +723,10 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
     async confirm(actor, draftId, edit) {
       const draft = await deps.drafts.find(caller(actor), draftId);
       if (!draft) {
+        return { kind: 'not_found' };
+      }
+      // A session plan is confirmed only through plans.confirm.
+      if (draft.tool === PLAN_TOOL) {
         return { kind: 'not_found' };
       }
       if (draft.status !== 'pending') {
@@ -389,7 +769,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           return { kind: 'invalid', message: messageOf(merged.error) };
         }
         try {
-          const prepared = await tool.prepare(toolContext(actor), merged.data);
+          const prepared = await tool.prepare(toolContext(actor, '24h'), merged.data);
           finalArgs = prepared.args;
           next = prepared.next;
           current = prepared.current;
@@ -446,7 +826,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
 
       let result;
       try {
-        result = await tool.run(toolContext(actor), finalArgs);
+        result = await tool.run(toolContext(actor, '24h'), finalArgs);
       } catch (error) {
         if (isRefusal(error)) {
           return refuse(
@@ -491,4 +871,6 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       await audit(actor, 'confirmed', { request, tool: null, entityId: actor.orgId, result: null, enabled });
     },
   };
+
+  return service;
 }

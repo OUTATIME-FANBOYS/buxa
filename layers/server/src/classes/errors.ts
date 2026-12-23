@@ -274,7 +274,7 @@ export class HoldExistsError extends Error {
 export class RecurrenceRefusedError extends Error {
   readonly kind = 'recurrence-refused';
   constructor(
-    readonly reason: 'recurrence_invalid' | 'class_clash',
+    readonly reason: 'recurrence_invalid' | 'class_clash' | 'class_ages_outside_session',
     message: string,
   ) {
     super(message);

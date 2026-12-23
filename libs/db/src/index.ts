@@ -9,5 +9,5 @@ export {
   type LoginPrivileges,
 } from './connection';
 export { SUPABASE_ROOT_CA_2021 } from './supabaseRootCa';
-export { transaction, withOrg } from './tenant';
+export { transaction, withOneTransaction, withOrg } from './tenant';
 export { errorMessage, isUniqueViolation } from './errors';

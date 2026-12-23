@@ -35,7 +35,7 @@ import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../ga
 import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
-import { createCampAssistant, FakeAssistantModel, type CampAssistant } from '../assistant';
+import { createCampAssistant, createGatewayModel, FakeAssistantModel, type CampAssistant } from '../assistant';
 
 export interface Runtime {
   config: Config;
@@ -75,7 +75,7 @@ export interface Services {
   gate: GateService;
   /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
   kanban: KanbanService;
-  /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). Uses the fake model by default. */
+  /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). No model until one is connected. */
   assistant: CampAssistant;
   /** The project summary agent: a stored weekly summary per project, read-only for tasks (docs/agents/AI-AGENTS.md). */
   projectSummary: ProjectSummaryService;
@@ -160,7 +160,12 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
           }),
         limiter: rateLimiter,
       },
-      { childData: config.assistantChildData, cursorKey: config.assistantCursorKey },
+      {
+        childData: config.assistantChildData,
+        cursorKey: config.assistantCursorKey,
+        fakeModel: config.assistantFakeModel,
+        gatewayModel: config.assistantModel,
+      },
     ),
     startupCheck,
   };
@@ -171,7 +176,9 @@ export function createServices(
   repositories: Repositories,
   clock: Clock,
   gateDeps: GateDeps = defaultGateDeps(),
-  assistantOptions: { childData: boolean; cursorKey?: string } = { childData: false },
+  assistantOptions: { childData: boolean; cursorKey?: string; fakeModel?: boolean; gatewayModel?: string } = {
+    childData: false,
+  },
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -234,9 +241,27 @@ export function createServices(
     assistant: createCampAssistant({
       classes: built.classes,
       kanban: built.kanban,
-      model: new FakeAssistantModel(),
+      groups: built.groups,
+      people: built.people,
+      attendance: built.attendance,
+      // The gateway model when its key is set. Otherwise ASSISTANT_FAKE_MODEL=1 uses the stand-in outside production, or none.
+      model: assistantOptions.gatewayModel
+        ? createGatewayModel(assistantOptions.gatewayModel)
+        : assistantOptions.fakeModel
+          ? new FakeAssistantModel()
+          : undefined,
+      instructors: async actor =>
+        (await built.people.list(actor, { role: 'instructor' })).map(p => ({
+          id: p.id,
+          name: `${p.givenName} ${p.familyName}`,
+        })),
+      timezoneOf: async scope => (await repositories.orgs.get(scope.userId, scope.orgId)).timezone,
+      writes: false,
       drafts: repositories.assistant.drafts,
+      chats: repositories.assistant.chats,
       killSwitch: repositories.assistant.killSwitch,
+      knownNames: repositories.assistant.knownNames,
+      atomically: repositories.assistant.atomically,
       audit: repositories.assistant.audit,
       childData: assistantOptions.childData,
       cursorKey: assistantOptions.cursorKey,

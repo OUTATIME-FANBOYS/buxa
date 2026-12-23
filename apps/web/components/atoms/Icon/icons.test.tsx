@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ICONS } from '@/components/atoms';
+import { Icon, ICONS } from '@/components/atoms';
 import { PriorityIcon, StatusIcon } from './icons';
 
 describe('StatusIcon', () => {
@@ -24,6 +24,35 @@ describe('icon set', () => {
     expect(names.length).toBeGreaterThan(10);
     for (const name of ['user', 'agent', 'check', 'message', 'edit', 'arrowRight', 'plus', 'help', 'settings']) {
       expect(names).toContain(name);
+    }
+  });
+});
+
+describe('the Ask Buxa mark', () => {
+  it('draws in currentColor, like the icons beside it', () => {
+    const html = renderToStaticMarkup(<Icon name="ask-buxa" />);
+
+    expect(html).toContain('stroke="currentColor"');
+    expect(html).not.toContain('var(--');
+  });
+
+  it('keeps the extra layers for sizes with room for them', () => {
+    expect(renderToStaticMarkup(<Icon name="ask-buxa" size={20} />)).not.toContain('ask-buxa-ai');
+    expect(renderToStaticMarkup(<Icon name="ask-buxa" size={52} />)).toContain('ask-buxa-orbit');
+  });
+
+  it('gives each large copy on a page its own glow', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <Icon name="ask-buxa" size={52} />
+        <Icon name="ask-buxa" size={52} />
+      </>,
+    );
+    const ids = [...html.matchAll(/<radialGradient id="([^"]+)"/g)].map(match => match[1]);
+
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) {
+      expect(html).toContain(`url(#${id})`);
     }
   });
 });

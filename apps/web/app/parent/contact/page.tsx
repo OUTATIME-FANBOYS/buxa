@@ -3,7 +3,7 @@ import { Button, TextField } from '@/components/atoms';
 import { PageHeader } from '@/components/components';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
-import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
+import { guardedCamps, ownContact } from '@buxa/server/guardian/guardianPortal';
 import { updateContactAction } from './actions';
 
 export const metadata: Metadata = { title: 'Contact details' };
@@ -26,6 +26,7 @@ export default async function Page({
   const camps = await guardedCamps(getRuntime().pool, session.user.id);
   const { camp, saved, error } = await searchParams;
   const selected = camps.find(c => c.orgId === camp) ?? camps[0] ?? null;
+  const contact = selected ? await ownContact(getRuntime().pool, session.user.id, selected.orgId) : null;
 
   return (
     <div className="parent-page">
@@ -51,7 +52,8 @@ export default async function Page({
               {MESSAGES[error]}
             </p>
           ) : null}
-          <form action={updateContactAction} className="parent-form">
+          {/* Keyed by camp: the fields keep their own value, and each camp has its own saved details. */}
+          <form key={selected.orgId} action={updateContactAction} className="parent-form">
             <input type="hidden" name="camp" value={selected.orgId} />
             <TextField
               label="Phone"
@@ -59,6 +61,7 @@ export default async function Page({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              defaultValue={contact?.phone ?? ''}
               minLength={3}
               maxLength={32}
               isRequired
@@ -69,6 +72,7 @@ export default async function Page({
               type="email"
               inputMode="email"
               autoComplete="email"
+              defaultValue={contact?.email ?? ''}
               maxLength={254}
             />
             <Button variant="primary" type="submit">

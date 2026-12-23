@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
@@ -24,6 +25,7 @@ vi.mock('@buxa/server/shared/session/index', () => ({
 const { default: ChildPage } = await import('../../app/parent/children/[personId]/page');
 const { GET: calendar } = await import('../../app/parent/schedule/calendar/route');
 const { updateContactAction } = await import('../../app/parent/contact/actions');
+const { default: ContactPage } = await import('../../app/parent/contact/page');
 
 /** True for the error Next.js throws from notFound(). */
 const isNotFound = (error: unknown): boolean =>
@@ -171,15 +173,9 @@ describe.skipIf(!url)('parent portal: a guardian changing an id in the page, the
       await expect(page('6f1c2b8e-9a3d-4c5e-8f70-1a2b3c4d5e6f')).rejects.toSatisfy(isNotFound);
     });
 
-    it('never renders a page for an id that is not a uuid', async () => {
-      await expect(page('not-a-uuid')).rejects.toThrow();
-      await expect(page(`${childA}' OR '1'='1`)).rejects.toThrow();
-    });
-
-    // Known gap, not a leak: childDetail passes the id to a uuid column, so the database throws and the page answers 500, not 404.
-    // This test is expected to fail until the page (or childDetail) answers notFound for a malformed id; then remove `.fails`.
-    it.fails('is not found (404) for an id that is not a uuid', async () => {
+    it('is not found (404) for an id that is not a uuid', async () => {
       await expect(page('not-a-uuid')).rejects.toSatisfy(isNotFound);
+      await expect(page(`${childA}' OR '1'='1`)).rejects.toSatisfy(isNotFound);
     });
 
     it('is not found for a camp the login does not guard, even with the right child', async () => {
@@ -218,6 +214,15 @@ describe.skipIf(!url)('parent portal: a guardian changing an id in the page, the
       h.userId = '';
 
       expect((await calendarFor(`camp=${camp}&child=${childB}`)).status).toBe(401);
+    });
+  });
+
+  describe('the contact page, /parent/contact', () => {
+    it('opens with the guardian’s own saved phone, and not another family’s', async () => {
+      const html = renderToStaticMarkup(await ContactPage({ searchParams: Promise.resolve({ camp }) }));
+
+      expect(html).toContain(`value="${await phoneOf(guardianA)}"`);
+      expect(html).not.toContain(await phoneOf(guardianB));
     });
   });
 

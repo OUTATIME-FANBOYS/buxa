@@ -184,28 +184,29 @@ async function requireWithinSession(
   sessionId: string,
   times: { startsAt: string; endsAt: string },
   timeZone: string,
-): Promise<void> {
+): Promise<SessionAges> {
   const session = await repo.getSession(actor.userId, actor.orgId, sessionId);
   if (!session) {
     throw new SessionNotFoundError();
   }
   if (session.startsOn === null || session.endsOn === null) {
-    return;
+    return session;
   }
   const days = { startsOn: session.startsOn, endsOn: session.endsOn };
   if (!classWithinSession(times, days, timeZone)) {
     throw new ClassOutsideSessionError(days.startsOn, days.endsOn);
   }
+
+  return session;
 }
 
+type SessionAges = { ageMin: number | null; ageMax: number | null };
+
 /** Refuses a class whose ages reach outside its session's ages (see classAgesOutsideSession). */
-function assertClassAgesFitSession(
-  ageRange: { minAge: number; maxAge: number },
-  session: { ageMin: number | null; ageMax: number | null },
-): void {
+function assertClassAgesFitSession(ageRange: { minAge: number; maxAge: number }, session: SessionAges): void {
   const message = classAgesOutsideSession(ageRange, session);
   if (message !== null) {
-    throw new RecurrenceRefusedError('recurrence_invalid', message);
+    throw new RecurrenceRefusedError('class_ages_outside_session', message);
   }
 }
 
@@ -680,7 +681,8 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
       const timeZone = await timezoneOf(actor);
 
       return attempt(async () => {
-        await requireWithinSession(repo, actor, sessionId, input, timeZone);
+        const session = await requireWithinSession(repo, actor, sessionId, input, timeZone);
+        assertClassAgesFitSession(input.ageRange, session);
         const others = otherPlaces(await repo.listCampClassSpans(actor.userId, actor.orgId), null);
         assertNoLocationClash(
           { name: input.name, location: input.location },
