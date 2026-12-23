@@ -86,12 +86,61 @@
   line-height: 1.5;
 }
 
+/* The danger zone is one short band: what the actions do on the left, the actions on the right. */
+.settings-page .panel.danger-zone {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.danger-zone-text {
+  display: grid;
+  gap: var(--s1);
+}
+
+/* Settings controls are a slim 32px with a mouse; touch screens keep 44px. Buttons and fields read --control-h. */
+.settings-page {
+  --control-h: var(--control-slim);
+}
+@media (pointer: coarse) {
+  .settings-page {
+    --control-h: var(--control-touch);
+  }
+}
+/* The segmented choices (time format, appearance) follow the same height. */
+.settings-page .segmented button {
+  height: calc(var(--control-h) - 6px);
+  min-height: 0;
+}
+@media (pointer: coarse) {
+  .settings-page .segmented button {
+    height: var(--control-touch);
+  }
+}
+
+/* Before there is a link, the card's one action sits on the right, beside the title and the text. */
+@media (min-width: 600px) {
+  .settings-page .panel.calendar-card:has(.classes-actions) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s4);
+  }
+  .calendar-card:has(.classes-actions) > * {
+    grid-column: 1;
+  }
+  .calendar-card > .classes-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+
 /* The calendar link: one field, with the copy and refresh icon buttons at its right edge. */
 .calendar-link {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--control-touch);
+  min-height: var(--control-h);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
   background: var(--surface);
@@ -102,7 +151,7 @@
 .calendar-link__input {
   flex: 1 1 auto;
   min-width: 0;
-  height: var(--control-touch);
+  height: var(--control-h);
   padding: 0 var(--s3);
   border: 0;
   background: transparent;

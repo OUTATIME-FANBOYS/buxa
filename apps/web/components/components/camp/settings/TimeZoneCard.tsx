@@ -43,13 +43,14 @@ export function TimeZoneCard({
       <h2 id="camp-timezone-title" className={SETTINGS_TILE_HEADING}>
         Camp time zone
       </h2>
-      <p className="muted">Camp time zone: {currentZone}</p>
+      <p className="muted">{HELP}</p>
       {canChange ? (
         <>
           <form className={`settings-name ${NAME_FORM}`} action={formAction}>
             <HiddenField name="campId" value={campId} />
             <Select
               label="Camp time zone"
+              hideLabel
               name="timezone"
               options={options}
               value={zone}
@@ -61,7 +62,6 @@ export function TimeZoneCard({
               Update
             </Button>
           </form>
-          <p className="muted">{HELP}</p>
           {formMessage && (
             <p className="field-error" role="alert">
               {formMessage}
@@ -69,7 +69,7 @@ export function TimeZoneCard({
           )}
         </>
       ) : (
-        <p className="muted">{HELP}</p>
+        <p>{currentZone}</p>
       )}
     </section>
   );

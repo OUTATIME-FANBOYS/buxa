@@ -1,11 +1,13 @@
 # Phase 6: communications, parent and instructor portals, waivers and reports
 
-Status: **spec for review. Not started**, except the PWA manifest and install hint (see "Staff mobile app" below). Roadmap row: "Comms & extras: reminders, waivers, parent portal, reports."
+Status (2026-12-23): **merged and released in v0.6.0** with the reduced scope below. Waivers, reminders and the other items listed there moved to phase 7. Roadmap row: "Comms & extras: reminders, waivers, parent portal, reports."
+**Built:** the family portal (behind `PARENT_PORTAL`; no screen creates a family's link yet), the teacher portal (behind `BUXA_INSTRUCTOR_PORTAL`), a home per portal with a switch, person roles guiding access, and Ask Buxa (`docs/assistant-privacy.md`). Waivers and reminders have server and database code only.
+
 Depends on: phases 3 and 4. The parent portal is the largest part and needs the privacy review before real data (see `docs/security.md`).
 
 ## Scope change (21 December 2026)
 
-Phase 6 now ships the parent portal (family home, children, check-in badge), the instructor portal, the team-access and portal-switch work, and the **AI assistant** (a real feature, not a demo; epic #623, built on `docs/agents/AI-AGENTS.md`). Everything below that is not built moves to **Phase 7**: waivers (#556, #597, #598, #601), reminders (#560, #599, #600), the remaining team-access items (#604 to #608, #551, #610), the server clean-up of unwired features (#609, #612) and the portal security review (#602). The acceptance criteria and exit tests for those items stay as written; they apply to Phase 7 now. Still in Phase 6: the malformed-id bug (#592) and the status docs (#603).
+Phase 6 ships the parent portal (family home, children, check-in badge), the instructor portal, the team-access and portal-switch work, and the **AI assistant** (a real feature, not a demo; epic #623, built on `docs/agents/AI-AGENTS.md`). Everything below that is not built moves to **Phase 7**: waivers (#556, #597, #598, #601), reminders (#560, #599, #600), the remaining team-access items (#604 to #608, #551, #610), the server clean-up of unwired features (#609, #612) and the portal security review (#602). The acceptance criteria and exit tests for those items stay as written; they apply to Phase 7 now. Still in Phase 6: the malformed-id bug (#592) and the status docs (#603).
 
 ## Moved from phase 3: price display on registration
 

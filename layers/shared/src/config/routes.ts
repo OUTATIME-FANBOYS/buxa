@@ -54,6 +54,7 @@ export const ROUTES = {
   // The guardian's area: their children, the schedule and attendance across them, all read only. Needs a session and a guardian
   // link, not a camp membership. The link page is also under /parent, so the invite address keeps working.
   assistant: '/camp/assistant',
+  assistantActivity: '/camp/settings/activity',
   // The full-page chat. `assistant` above is its settings and activity page.
   askBuxa: '/assistant',
   parent: '/parent',

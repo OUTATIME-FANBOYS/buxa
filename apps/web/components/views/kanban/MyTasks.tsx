@@ -45,7 +45,7 @@ export function MyTasks() {
         </div>
         <div className="page-actions">
           <SearchField
-            className="search-local"
+            className="search-local search-expand"
             value={q}
             onChange={setQ}
             placeholder="Search my tasks"

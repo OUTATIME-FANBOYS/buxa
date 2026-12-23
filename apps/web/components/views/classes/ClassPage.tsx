@@ -82,6 +82,7 @@ export async function ClassPage({
         titleAction={
           canManage && (
             <EditSessionButton
+              reveal
               session={session}
               canUnarchive={can(actor, 'org:update')}
               canPublish={can(actor, 'classes:publish')}

@@ -98,7 +98,7 @@ export function FilterBar({
   return (
     <div className="filters" role="group" aria-label="Filters and sorting">
       <SearchField
-        className="search-local"
+        className="search-local search-expand"
         value={filter.q}
         onChange={q => set({ q })}
         placeholder="Filter tasks"

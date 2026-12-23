@@ -18,7 +18,7 @@ describe('QuickAdd', () => {
     );
     expect(html).toContain('aria-label="New task in Doing"');
     expect(html).toContain('placeholder="What needs doing?"');
-    expect(html).toContain('>Add</button>');
-    expect(html).toContain('>Done</button>');
+    expect(html).toContain('>Add</span></button>');
+    expect(html).toContain('>Done</span></button>');
   });
 });

@@ -41,7 +41,7 @@ export function CalendarLinkCard({ own = false }: { own?: boolean }) {
   }
 
   return (
-    <section className="panel settings-tile">
+    <section className="panel settings-tile calendar-card">
       <h2 className="settings-tile-heading">{own ? 'Your calendar link' : 'Calendar link'}</h2>
       <p className="class-helper">
         {own

@@ -17,12 +17,13 @@ section 6 are done and the privacy review is signed off. This page says what is 
 | Badges                                    | SHA-256 hash of a random 128-bit token, and the token encrypted (AES-256-GCM) | Postgres                                                           | staff cannot read it; admins and owners, the person, and their guardian can show it (see section 2) | until reissued or revoked                 |
 | Attendance                                | check-in and check-out times, who checked them in                             | Postgres                                                           | staff and above                                                                                     | not yet defined                           |
 | Audit log                                 | who did what, when, to which record                                           | Postgres, append-only                                              | admins                                                                                              | not yet defined                           |
-| Staff board tasks (browser demo)          | task titles and comments                                                      | the user's browser (local storage)                                 | the browser only                                                                                    | until cleared                             |
+| Staff board                               | task titles, descriptions and comments                                        | Postgres, row-level security per camp                              | by camp role and project membership                                                                 | deleted items: 30 days (section 9)        |
+| Ask Buxa chats and drafts                 | questions, answers, proposed changes                                          | Postgres, row-level security per person and camp                   | the person who wrote the chat                                                                       | 30 days (`docs/assistant-privacy.md`)     |
 
 | Family documents (uploads) | immunization records sent with a registration (PDF or image, up to 1 MB) | Postgres, row-level security per camp (`registration_files`, migration `0061`) | staff with `registration:read`; a review needs `registration:confirm` | with the registration: erased with it (section 2) |
 | Form attachments | a blank form families download, such as an immunization form (up to 1 MB) | Postgres, row-level security per camp (`registration_form_files`, migration `0060`) | camp members; families only through the download route for the session they register for (section 2) | while the form exists |
 
-**Rule:** the staff board keeps its data only in the browser. It is not sent to the Buxa server, so it must not hold real data.
+**Rule:** the staff board holds staff work, not children's details. Migration numbers on this page name files that were squashed into `0001_baseline.sql` at v0.6.0; what they added is in the baseline.
 
 ## 2. What is built
 
@@ -99,7 +100,8 @@ section 6 are done and the privacy review is signed off. This page says what is 
 - **Request bodies:** capped at 1 MB by counting bytes as they are read. A request without a Content-Length is cut off at the same point.
 - **Input format:** email and phone are checked for shape in `libs/contracts` (`contact.ts`). A value the database refuses (check constraint, too long, wrong type) is a 400 with a generic message, never a 500 and never the database's own text.
 - **Static files:** `_next/static`, `_next/image` and `icon.svg` send `X-Content-Type-Options: nosniff` (from `next.config.ts`, because `proxy.ts` skips them).
-- **Local dev server** (`npm run server`, code in `layers/server/src/agents`, not part of the deployed app): it listens on loopback only unless `BUXA_ALLOW_REMOTE_HOST=yes` is set. Every `/api` request must send the run secret in `X-Buxa-Run-Secret`. The server prints a new secret each run, or uses `BUXA_LEGACY_SECRET` (at least 16 characters) if set. The browser reads the same value from `NEXT_PUBLIC_LEGACY_SECRET`. The event stream takes it as a `run_secret` query parameter, because the browser's EventSource cannot send headers.
+- **Family portal** (off unless `PARENT_PORTAL=1`): a guardian holds no camp role. Each read runs as the guardian's login, and row-level security (`guardian_can_see_person`) limits it to children of households where their person is a guardian. A link is accepted once and can expire or be cancelled; the database stores only its hash. No screen creates links yet. The security review of the portals is still open (phase 7).
+- **Assistant** (Ask Buxa): the model has no way to write; a person applies each proposal. Names, email addresses and phone numbers are removed before sending. See `docs/assistant-privacy.md`.
 
 ## 3. Planned, not built
 

@@ -1,8 +1,8 @@
 # Camp assistant: child-data protection
 
-Status as of 2026-12-10. Branch `v0.5/feat/camp-assistant`, PR #511 (base `Phase5`). Nothing in this document is enabled for anyone yet.
+Status as of 2026-12-23. Ask Buxa is built and merged (phase 6, released in v0.6.0). It is off for every camp until the owner switches it on, and it answers only when a model key is set.
 
-This is the working checklist for the rule in `docs/phases/05-staff-board.md`, "AI assistant", rule 3: children's data stays out of the model. It records what is built, what is behind the flag, what has not run against Postgres, and what is still the owner's decision.
+This records the rule in `docs/phases/05-staff-board.md`, "AI assistant", rule 3 (children's data stays out of the model): how it is enforced, its known gaps and what is still the owner's decision. The flow is drawn in `docs/HLD.md`, section 6.5.
 
 ## The model provider (21 December 2026)
 
@@ -28,13 +28,13 @@ Camp settings (`/camp/settings`) has one Ask Buxa section for the owner and admi
 
 ## Saved chats
 
-Chats are saved per person per camp (migration `0041`). Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.
+Chats are saved per person per camp. Row-level security lets only that person read them, the camp owner included. A saved answer holds its text and which lists were read, never the rows; a draft is saved as its id, so a reopened chat shows its current state. A person can delete a chat at any time.
 
 **Access.** Each saved message records what the person could see when it was written: their read permissions (child details among them), whether child data could reach the model, for an instructor's restricted view their classes, and for anyone who is not an admin or owner the projects they belong to. Once any of those is lost, the replies written under it are shown as hidden and nothing saved under it is sent to the model; the person's own words stay visible to them. Messages saved before this was recorded count as out of reach. The camp's switches count too: once reading an area is switched off, answers that read it (and follow-up answers that could repeat them) are hidden and not sent, and a draft or proposal is hidden once its area is switched off altogether. A refusal message is not tied to an area. The assistant reads nothing through guardian links, so they are not recorded.
 
-**What is kept.** Audit rows and drafts hold the request only after names and phone numbers are removed (the same filter as for the model, with the same gaps). A draft's proposed values (session and class names, ids) are kept as typed, because creating needs them. Request text stored before this filter was removed from drafts by migration `0042`; audit rows cannot be rewritten.
+**What is kept.** Audit rows and drafts hold the request only after names and phone numbers are removed (the same filter as for the model, with the same gaps). A draft's proposed values (session and class names, ids) are kept as typed, because creating needs them. Request text stored before this filter was removed from drafts when that filter was added; audit rows cannot be rewritten.
 
-**For how long.** A chat is hidden 30 days after it was started. Its rows are deleted when its owner next opens the panel, and by the database's daily job (migration `0042`, see `docs/deploy.md`), which also removes the request text of drafts older than 30 days that were never confirmed. Deleting a chat does not delete its drafts or audit rows.
+**For how long.** A chat is hidden 30 days after it was started. Its rows are deleted when its owner next opens the panel, and by the database's daily job (see `docs/deploy.md`), which also removes the request text of drafts older than 30 days that were never confirmed. Deleting a chat does not delete its drafts or audit rows.
 
 ## The rule
 
@@ -44,7 +44,7 @@ From the owner's decisions:
 - Hide the text only, not the task. The viewer sees "This task mentions a camper". Status, assignee and due date stay visible and editable.
 - The writer is warned on save when their text will be hidden from some viewers.
 - Mentions are the main path for new text (a structured reference to a child, shown per viewer). Free text that names a child is the safety net and the way existing text is handled.
-- Nothing is enabled until all of Phase 4 is in, because mentions alone leave existing free text exposed.
+- The original rule was that nothing is enabled until flag-on-save and backfill were also in. Those are still not built (see "Not built").
 
 ## The permission
 
@@ -55,46 +55,30 @@ From the owner's decisions:
 - Role grants are in code, so there is no SQL to reverse. Reverting is removing the line from `STAFF`.
 - The hiding rule will check this permission only, through one helper in the shared permission layer. No role-name checks.
 
-## Steps
+## How child-linked task text is handled
 
-| Step      | What                                                                                 | State                                                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1         | Exposure check: can real users or a real model provider reach the assistant?         | Done. No real provider in any code path (`runtime.ts` always builds the fake model). Real users: not verified for Vercel preview builds of this branch. |
-| 2         | Cursor binding: signed page cursors bound to person, camp, tool and filters          | Done in `c37dd66e`. HMAC-SHA256 under `ASSISTANT_CURSOR_KEY`. Unit and service tests.                                                                   |
-| 3         | Review `321ede4a..8dff647d` for unexpected changes                                   | Done. Two stray comments fixed in `c37dd66e`.                                                                                                           |
-| 4A        | Mentions: migration, the permission, and the shared hiding rule                      | Done. Migration `0022`, mention storage (Postgres contract tests), the shared rule in `presentTask.ts`, and the assistant's task view (see below).      |
-| 4B        | Flag on save and one-click "convert to mention"                                      | Not started.                                                                                                                                            |
-| Backfill  | Dry run of existing free text, with counts                                           | Not started.                                                                                                                                            |
-| Leak test | Compares the assistant and the UI against each role                                  | Done in `layers/server/src/assistant/__tests__/childLeak.test.ts`. Runs in unit tests; the Postgres repository contract covers mentions.                |
-| Phase 3   | Redaction backstop: roster names to "[camper]", phone, email, date of birth, medical | Not started.                                                                                                                                            |
-| Phase 5   | This document, the flag checklist, and legal/privacy sign-off                        | This document is the checklist. Sign-off is open (see below).                                                                                           |
+- **The assistant never gets child-linked text, whatever the person's permission.** A task linked to a child is sent with a hidden title and a `mentionsCamper` flag. Staff see the names on screen; the model does not.
+- **The model never gets task descriptions, subtasks or comments**, on any task.
+- **Titles of tasks that link no child are sent after name masking.** A name the masking misses (see the gaps above) would be sent.
+- **`ASSISTANT_CHILD_DATA`** is still read from configuration and changes nothing. Leave it `0`.
+- **Activity lines** for a child-linked task show the hidden title to a person without `people:read_child_details`.
+- **Text edits** to such a task need `people:read_child_details`.
+- The leak test is `layers/server/src/assistant/__tests__/childLeak.test.ts`.
 
-## What is merged, behind the flag, and untested against Postgres
+## Not built
 
-- **Merged to the branch and pushed:** signed cursors, the read audit row (`assistant.read`, with its cursor field), the read cap of 25 (classes: 100, one row per class), the truncation note, the `ASSISTANT_CHILD_DATA` config value (off by default, read but not yet used to hide anything), and the permission.
-- **Behind the flag:** the assistant as a whole is off for every camp by default (`orgs.assistant_enabled`, owner-only). `ASSISTANT_CHILD_DATA` stays `0`.
-- **Tested against Postgres in CI (commit `352e08af`):** the assistant tenant isolation tests, including the new check that an `assistant.read` row keeps its cursor and that staff cannot read it. The database job passed on that commit.
-- **Postgres:** migration `0022_task_child_mentions.sql` is covered by the shared repository contract (mention add, list, remove, and no visibility outside the camp), run against the database. The permission is code only and is covered by the domain unit tests.
+- Flag on save and "convert to mention" for a child named in free text.
+- A backfill over existing free text.
+- Redaction of dates of birth and medical details typed into free text (no tool reads those fields).
 
-## Choices made where the rule was open
+## Open items (owner)
 
-- **The assistant never gets child-linked text, whatever the person's permission.** A child-linked task's title is sent as the hidden title, and its `mentionsCamper` flag is true. Staff see the names on screen; the model does not.
-- **The model never gets task description, subtasks, comments or camper names**, on any task. These are removed from the allowlist and dropped by the key filter, so a field added under those names is also refused.
-- **Titles of tasks that name no camper are sent as written.** A free-text name in such a title can only be caught by the flag-on-save check (step 4B), which is not built. This is the main residual risk.
-- **`ASSISTANT_CHILD_DATA` no longer changes what the assistant sees.** It is still read from configuration so existing deployments do not break, but the model never receives child-linked text, so turning it on widens nothing.
-- **Activity lines** for a child-linked task show the hidden title and hide subtask text to a person without `people:read_child_details`.
-- **Text edits need `people:read_child_details`.** A person without it can still move a task and set status, assignee and dates, but a save that sets `title` or `description` is refused. No role has `tasks:update` without the permission today, so this changes nothing yet.
-- **Activity lines are not in any model input yet.** The Summary agent in `docs/agents/AI-AGENTS.md` reads activity; when it is built it must use the same presentation (`presentActivity`), and its allowlist must drop the raw task title.
-
-## Open items
-
-1. **Migration numbers (resolved locally).** This branch has `0021_camp_assistant.sql` and `0022_task_child_mentions.sql`. The parent portal branch, rebased onto this one, has its migration renamed to `0023_parent_portal.sql`, and its two pinned migration lists updated. Nothing is pushed for the parent portal yet; it needs a PR, and that PR must land after this one.
-2. **Scope conflict with the release plan.** `docs/RELEASE-PLAN.md` lists "Tasks linked to a session or camper" as **Cut** until the assistant is revisited. Step 4A reintroduces that link. The owner should confirm that the revisit is now.
-3. **Legal and privacy sign-off.** This is for the owner and the team. It has not been decided here.
-4. **Vercel previews.** Check whether this branch gets a preview deployment with a real database. If it does, the exposure answer in step 1 needs revisiting.
+1. Legal and privacy sign-off has not been recorded.
+2. Confirm the model gateway's data retention terms.
+3. `docs/RELEASE-PLAN.md` marks "Tasks linked to a session or camper" as cut; mentions exist in the schema and in the assistant's task view. Confirm which is intended.
 
 ## How to check this document is still true
 
-- `ASSISTANT_CHILD_DATA` is `0` in every environment (it no longer widens anything, but keep it off): `grep -rn ASSISTANT_CHILD_DATA` in the Vercel project settings.
-- `people:read_child_details` appears in `STAFF` and not in `VIEWER`: `libs/domain/src/permissions.ts`.
-- The migration list ends at `0022` on this branch: `ls libs/db/migrations`.
+- The tool rules: `layers/server/src/assistant/catalogue.ts`. What is sent: `requestBuilder.ts` and `nameMask.ts`.
+- `people:read_child_details` is granted to staff and above, not viewers: `libs/domain/src/permissions.ts`.
+- `npm test` runs the assistant tests, including the leak test.

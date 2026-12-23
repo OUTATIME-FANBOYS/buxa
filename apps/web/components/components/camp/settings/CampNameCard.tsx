@@ -36,6 +36,7 @@ export function CampNameCard({ campId, currentName }: { campId: string; currentN
         <TextField
           className={`settings-name__field ${NAME_FIELD} ${NAME_SINGLE_FIELD}`}
           label="Camp name"
+          hideLabel
           name="name"
           value={name}
           onChange={setName}

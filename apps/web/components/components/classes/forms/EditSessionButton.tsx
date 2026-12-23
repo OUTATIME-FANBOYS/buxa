@@ -25,12 +25,15 @@ export function EditSessionButton({
   canPublish = false,
   ariaLabel,
   triggerVariant = 'glass',
+  reveal = false,
 }: {
   session: Session;
   /** The accessible name. The session page says "Edit session"; the sessions list names the session. */
   ariaLabel?: string;
   /** The trigger's style: the page title's pencil is a plain icon (ghost); the sessions list keeps the glass button. */
   triggerVariant?: 'glass' | 'ghost';
+  /** Opens to show "Edit" on hover. For a title; in a table row it would shift the row's other buttons. */
+  reveal?: boolean;
   canUnarchive?: boolean;
   /** Admin and owner (classes:publish) see Go live on a draft session. */
   canPublish?: boolean;
@@ -79,13 +82,15 @@ export function EditSessionButton({
         type="button"
         variant={triggerVariant}
         size="sm"
-        iconOnly
+        {...(reveal ? { className: 'button-reveal' } : { iconOnly: true })}
         icon="edit"
         aria-label={ariaLabel ?? `Edit ${session.name}`}
         title="Edit session"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-      />
+      >
+        {reveal && <span className="button-reveal__label">Edit</span>}
+      </Button>
       {open && (
         <FormPopUp
           title="Edit session"

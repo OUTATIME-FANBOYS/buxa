@@ -60,3 +60,16 @@ export async function markNotificationsRead(
   }
   await db.query('UPDATE notifications SET read_at = now() WHERE read_at IS NULL AND id = ANY($1::uuid[])', [ids]);
 }
+
+/**
+ * Deletes the given notifications, or all of the signed-in user's read ones when `ids` is null. Row-level security limits the
+ * delete to the user's own rows.
+ */
+export async function deleteNotifications(db: Pick<PoolClient, 'query'>, ids: readonly string[] | null): Promise<void> {
+  if (ids === null) {
+    await db.query('DELETE FROM notifications WHERE read_at IS NOT NULL');
+
+    return;
+  }
+  await db.query('DELETE FROM notifications WHERE id = ANY($1::uuid[])', [ids]);
+}

@@ -241,7 +241,7 @@ describe('PeopleList', () => {
   it('shows the Households tab from ?tab=households, and lists households without the people list', async () => {
     const html = render(await PeopleList({ searchParams: { tab: 'households' } }));
     expect(html).toContain('Lee family');
-    expect(html).toContain('Members of Lee family');
+    expect(html).toContain('Adults in Lee family');
     expect(html).toContain(`href="/camp/households/${ID.household}"`);
     expect(html).toContain('Search households by name');
     expect(html).not.toContain('Search by name');
@@ -258,7 +258,7 @@ describe('PeopleList', () => {
   it('falls back to the People list for an unknown tab', async () => {
     const html = render(await PeopleList({ searchParams: { tab: 'nonsense' } }));
     expect(html).toContain('Ben Lee');
-    expect(html).not.toContain('Members of Lee family');
+    expect(html).not.toContain('Adults in Lee family');
   });
 
   it('passes the search and role from the address to the service, and keeps them in the form', async () => {

@@ -10,13 +10,40 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
-  height: 32px;
-  padding: 0 var(--s3);
+  height: var(--search-h, 32px);
   background: var(--surface);
-  border-radius: var(--r-1);
+  border-radius: 9999px;
   border: 1px solid var(--line-strong);
   color: var(--text-3);
   width: 220px;
+}
+/* The box has no padding of its own: the field inside already leaves room for its glyph and clear button. */
+.search-local .search-field__box {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.search-local .search-field__icon {
+  left: calc((var(--search-h, 32px) - 18px) / 2); /* centres the 16px glyph in the circle, inside its 1px border */
+}
+/* With a mouse the filter starts as its glyph and opens on hover or focus; it stays open while it holds text. */
+@media (hover: hover) and (min-width: 761px) {
+  .search-local.search-expand {
+    width: var(--search-h, 32px);
+    flex: none;
+    overflow: hidden;
+    transition: width 0.45s ease-in-out;
+  }
+  .search-local.search-expand:hover,
+  .search-local.search-expand:focus-within,
+  .search-local.search-expand:has(input:not(:placeholder-shown)) {
+    width: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-local.search-expand {
+    transition: none;
+  }
 }
 .search-local input {
   border: 0;
@@ -142,9 +169,10 @@
   height: 32px;
 }
 .segmented {
+  position: relative;
   display: inline-flex;
   background: var(--surface-3);
-  border-radius: var(--r-1);
+  border-radius: 9999px;
   padding: 2px;
   gap: 2px;
 }
@@ -152,9 +180,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  /* Fills the track, which a form row can stretch to the height of the field beside it. */
+  height: auto;
+  min-height: 30px;
   padding: 0 var(--s3);
-  border-radius: 5px;
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -165,4 +197,28 @@
 }
 .segmented button:hover:not(.on) {
   color: var(--text);
+}
+/* One pill glides to the chosen option; the option itself then has no background of its own. */
+.segmented__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+  transition:
+    transform 0.45s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease);
+}
+.segmented[data-glide] button.on,
+.segmented[data-glide] button.on:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented__thumb {
+    transition: none;
+  }
 }
