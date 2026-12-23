@@ -38,7 +38,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 /** The camp cards, in order. The person's own cards (name, email, time format, appearance) are on the profile page. */
-const TILES = ['Keyboard shortcuts'];
+const TILES: string[] = [];
 const OWNER_CAMP = {
   id: 'o-1',
   name: 'Camp Birchwood',
@@ -165,9 +165,9 @@ describe('the camp settings page', () => {
     expect(titles()).not.toContain('Timezone');
   });
 
-  it('keeps the keyboard shortcuts card, and no agents or data cards', () => {
+  it('has no keyboard shortcuts, agents or data cards', () => {
     render();
-    expect(tile('Keyboard shortcuts').textContent).toContain('Create a task');
+    expect(titles()).not.toContain('Keyboard shortcuts');
     expect(titles()).not.toContain('Agents');
     expect(titles()).not.toContain('Your data');
   });

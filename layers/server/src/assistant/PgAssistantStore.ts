@@ -1,11 +1,11 @@
 import { cleanSwitches, type Switches } from './switches';
-import { ACTIVITY_ACTIONS } from './activity';
+import { ACTIVITY_ACTIONS, ACTIVITY_LIMIT, proposalResult } from './activity';
 import { isUuid } from '@buxa/domain';
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { AuditData } from '../shared/audit/types';
-import { REQUEST_REMOVED } from './types';
+import { PLAN_TOOL, REQUEST_REMOVED } from './types';
 import type {
   AssistantAudit,
   AssistantAuditEntry,
@@ -354,14 +354,22 @@ export class PgAssistantAudit implements AssistantAudit {
         action: string;
         tool: string | null;
         result: string | null;
+        subject: string | null;
+        followed_up: boolean;
       }>(
-        `SELECT a.at, u.name AS person, a.action, a.data->>'result' AS result, a.data->>'tool' AS tool
+        `SELECT a.at, u.name AS person, a.action, a.data->>'result' AS result, a.data->>'tool' AS tool,
+                CASE WHEN a.data->>'tool' = $3 THEN (a.data->>'draft')::jsonb->'args'->>'name' END AS subject,
+                a.action = 'assistant.propose' AND EXISTS (
+                  SELECT 1 FROM audit_log b
+                   WHERE b.org_id = a.org_id AND b.entity = a.entity AND b.entity_id = a.entity_id
+                     AND b.action <> a.action AND b.action = ANY($2)
+                ) AS followed_up
            FROM audit_log a
            LEFT JOIN users u ON u.id = a.actor_id
           WHERE a.org_id = $1 AND a.action = ANY($2)
           ORDER BY a.at DESC
-          LIMIT 20`,
-        [caller.orgId, ACTIVITY_ACTIONS],
+          LIMIT $4`,
+        [caller.orgId, ACTIVITY_ACTIONS, PLAN_TOOL, ACTIVITY_LIMIT],
       );
 
       return rows.map(row => ({
@@ -369,7 +377,13 @@ export class PgAssistantAudit implements AssistantAudit {
         person: row.person ?? 'A camp member',
         action: row.action,
         tool: row.tool,
-        result: row.result ?? '',
+        result: proposalResult({
+          action: row.action,
+          result: row.result ?? '',
+          at: row.at,
+          followedUp: row.followed_up,
+        }),
+        subject: row.subject,
       }));
     });
   }

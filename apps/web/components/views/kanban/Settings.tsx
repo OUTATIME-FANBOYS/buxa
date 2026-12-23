@@ -1,16 +1,10 @@
 'use client';
 
-import type { AssistantSettings } from '@buxa/server/assistant';
+import type { AssistantSettingsView } from '@/components/components/assistant';
 import { AssistantSettingsSection } from '@/components/components/assistant';
 import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
-import {
-  CampNameCard,
-  HoldLengthCard,
-  SETTINGS_GRID,
-  SETTINGS_TILE_HEADING,
-  TimeZoneCard,
-} from '@/components/components/camp/settings';
+import { CampNameCard, HoldLengthCard, SETTINGS_GRID, TimeZoneCard } from '@/components/components/camp/settings';
 import { ArchivedCampsCard, CalendarLinkCard, DangerZone } from '@/components/components/camp';
 import type { ArchivedCamp } from '@/actions/camp';
 
@@ -37,7 +31,7 @@ export interface SettingsCamp {
 
 /**
  * Camp settings: one grid of cards for the camp this person is working in. The person's own settings (name, email, time
- * format, appearance) are on the Profile page, which a link at the top points to. Then the shortcut card, the camp calendar link,
+ * format, appearance) are on the Profile page, which a link at the top points to. Then the camp calendar link,
  * archived camps and the danger zone. On a phone every card stacks.
  */
 export function Settings({
@@ -48,7 +42,7 @@ export function Settings({
   camp?: SettingsCamp;
   archivedCamps?: readonly ArchivedCamp[];
   /** The assistant's settings, for the people who may change them. */
-  assistant?: AssistantSettings | null;
+  assistant?: AssistantSettingsView | null;
 }) {
   return (
     // Settings: every setting is a full-width card, stacked in one column, as Cloudflare's account settings. Cards share
@@ -72,35 +66,6 @@ export function Settings({
             <TimeZoneCard campId={camp.id} currentZone={camp.timezone} canChange={camp.canRename && !camp.archived} />
           </div>
         )}
-        <section className="panel settings-tile">
-          <h2 className={SETTINGS_TILE_HEADING}>Keyboard shortcuts</h2>
-          <dl className="keys">
-            <div>
-              <dt>
-                <kbd className="kbd">C</kbd>
-              </dt>
-              <dd>Create a task</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd className="kbd">/</kbd> or <kbd className="kbd">⌘K</kbd>
-              </dt>
-              <dd>Search</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd className="kbd">Alt</kbd> <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd>
-              </dt>
-              <dd>Move a focused card between columns</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd className="kbd">Esc</kbd>
-              </dt>
-              <dd>Close menus and panels</dd>
-            </div>
-          </dl>
-        </section>
         {camp?.canManageFeed && !camp.archived && <CalendarLinkCard />}
         {camp?.isInstructor && !camp.archived && <CalendarLinkCard own />}
         {assistant && <AssistantSettingsSection settings={assistant} />}

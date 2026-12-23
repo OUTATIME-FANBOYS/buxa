@@ -1,4 +1,4 @@
-import { ACTIVITY_ACTIONS } from './activity';
+import { ACTIVITY_ACTIONS, proposalResult } from './activity';
 import type { Switches } from './switches';
 import type {
   AssistantAudit,
@@ -134,7 +134,13 @@ export class InMemoryAssistantStore implements DraftStore, KillSwitchStore, Assi
           person: row.actor.userId,
           action: row.action,
           tool: 'tool' in row.data ? row.data.tool : null,
-          result: 'result' in row.data ? (row.data.result ?? '') : '',
+          result: proposalResult({
+            action: row.action,
+            result: 'result' in row.data ? (row.data.result ?? '') : '',
+            at: new Date(),
+            followedUp: this.auditRows.some(other => other.entityId === row.entityId && other.action !== row.action),
+          }),
+          subject: null,
         })),
     );
   }

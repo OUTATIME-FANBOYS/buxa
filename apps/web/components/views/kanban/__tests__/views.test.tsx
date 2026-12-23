@@ -60,9 +60,9 @@ describe('kanban views', () => {
     h.store = store();
   });
 
-  it('Settings lists the shortcuts card and links to the profile, with no agents or data tiles', () => {
+  it('Settings links to the profile, with no agents or data tiles', () => {
     const html = page(<Settings />);
-    expect(html).toContain('Keyboard shortcuts');
+    expect(html).not.toContain('Keyboard shortcuts');
     expect(html).not.toContain('>Agents<');
     expect(html).not.toContain('Export JSON');
     expect(html).toContain('href="/account"');
