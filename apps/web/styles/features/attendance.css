@@ -187,18 +187,14 @@
 .onsite-search {
   display: flex;
   justify-content: flex-end;
-  --control-h: var(--control-compact);
+  --search-h: var(--control-compact);
 }
 .onsite-wrap {
   margin-top: var(--s4);
 }
-.onsite-search .search-field__input {
-  height: var(--control-h);
-  border-radius: 999px;
-}
 @media (pointer: coarse) {
   .onsite-search {
-    --control-h: var(--control-touch);
+    --search-h: var(--control-touch);
   }
 }
 .onsite-list {
