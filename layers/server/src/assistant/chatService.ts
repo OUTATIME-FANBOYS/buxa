@@ -108,26 +108,73 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
     };
   }
 
-  const replyOf = (outcome: AssistantOutcome): StoredMessage | null => {
+  /** What to save for an outcome: nothing, one reply, or one per draft. */
+  const repliesOf = (outcome: AssistantOutcome): StoredMessage[] => {
     switch (outcome.kind) {
       case 'answer':
-        return {
-          from: 'assistant',
-          kind: 'answer',
-          text: outcome.text,
-          read: [...new Set(outcome.results.map(result => result.tool))],
-        };
+        return [
+          {
+            from: 'assistant',
+            kind: 'answer',
+            text: outcome.text,
+            read: [...new Set(outcome.results.map(result => result.tool))],
+          },
+        ];
       case 'plan':
-        return { from: 'assistant', kind: 'plan', draftId: outcome.plan.draftId };
+        return [{ from: 'assistant', kind: 'plan', draftId: outcome.plan.draftId }];
+      case 'plans':
+        return [
+          ...outcome.plans.map(plan => ({ from: 'assistant' as const, kind: 'plan' as const, draftId: plan.draftId })),
+          ...outcome.problems.map(message => ({ from: 'assistant' as const, kind: 'refused' as const, message })),
+        ];
       case 'change':
-        return { from: 'assistant', kind: 'change', draftId: outcome.change.draftId };
+        return [{ from: 'assistant', kind: 'change', draftId: outcome.change.draftId }];
       case 'refused':
-        return { from: 'assistant', kind: 'refused', message: outcome.message };
+        return [{ from: 'assistant', kind: 'refused', message: outcome.message }];
       default:
         // Turned off, no model, or nothing to do: there is no conversation to keep.
-        return null;
+        return [];
     }
   };
+
+  const sessionNameOf = (args: Record<string, unknown> | undefined): string =>
+    typeof args?.name === 'string' ? args.name.trim().toLowerCase() : '';
+
+  /**
+   * Closes what a new proposal replaces. A changed set of changes replaces the earlier ones. A session draft replaces the pending
+   * draft of the same name, so correcting one of several leaves the others; a single draft following a single one replaces it
+   * even when the name changed.
+   */
+  async function replace(actor: Actor, saved: StoredMessage[], outcome: AssistantOutcome): Promise<string[]> {
+    const plans = outcome.kind === 'plan' ? [outcome.plan] : outcome.kind === 'plans' ? outcome.plans : [];
+    if (plans.length === 0 && outcome.kind !== 'change') {
+      return [];
+    }
+    const pending: Array<{ kind: 'plan' | 'change'; draftId: string; name: string }> = [];
+    for (const message of saved) {
+      if (message.from !== 'assistant' || (message.kind !== 'plan' && message.kind !== 'change')) {
+        continue;
+      }
+      const draft = await deps.drafts.find(caller(actor), message.draftId);
+      if (draft?.status === 'pending') {
+        pending.push({ kind: message.kind, draftId: message.draftId, name: sessionNameOf(draft.args) });
+      }
+    }
+    const names = new Set(plans.map(plan => sessionNameOf({ ...plan.input })));
+    const onlyOne = plans.length === 1 && pending.filter(draft => draft.kind === 'plan').length === 1;
+    const superseded: string[] = [];
+    for (const draft of pending) {
+      if (draft.kind === 'plan' && !onlyOne && !names.has(draft.name)) {
+        continue;
+      }
+      const service = draft.kind === 'plan' ? deps.plans : deps.changes;
+      if (await service.supersede(actor, draft.draftId)) {
+        superseded.push(draft.draftId);
+      }
+    }
+
+    return superseded;
+  }
 
   return {
     async send(actor, chatId, request, clockFormat, page) {
@@ -141,23 +188,11 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
           .map(message => toHistory(actor, message)),
       );
       const outcome = await deps.ask(actor, request, { clockFormat, history, page });
-      const reply = replyOf(outcome);
-      if (!reply) {
+      const replies = repliesOf(outcome);
+      if (replies.length === 0) {
         return { chatId: saved ? chatId : null, outcome, superseded: [] };
       }
-
-      const superseded: string[] = [];
-      if (outcome.kind === 'plan' || outcome.kind === 'change') {
-        for (const message of saved ?? []) {
-          if (message.from !== 'assistant' || (message.kind !== 'plan' && message.kind !== 'change')) {
-            continue;
-          }
-          const service = message.kind === 'plan' ? deps.plans : deps.changes;
-          if (await service.supersede(actor, message.draftId)) {
-            superseded.push(message.draftId);
-          }
-        }
-      }
+      const superseded = await replace(actor, saved ?? [], outcome);
 
       const id = saved && chatId ? chatId : deps.newId();
       const text = request.trim();
@@ -170,7 +205,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
       }
       await deps.chats.append(caller(actor), id, [
         { from: 'you', text, access: grants },
-        { ...reply, access: grants },
+        ...replies.map(reply => ({ ...reply, access: grants })),
       ]);
 
       return { chatId: id, outcome, superseded };

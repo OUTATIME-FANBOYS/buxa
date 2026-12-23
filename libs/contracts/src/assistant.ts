@@ -29,7 +29,8 @@ export const PlanInputSchema = z.object({
   endDate: text,
   ageMin: z.number().int().optional(),
   ageMax: z.number().int().optional(),
-  classes: z.array(PlanClassSchema).min(1, 'Add at least one class.').max(12, 'A plan holds up to 12 classes.'),
+  // A session can be set up first and given its classes later.
+  classes: z.array(PlanClassSchema).max(12, 'A plan holds up to 12 classes.').default([]),
 });
 export type PlanInput = z.infer<typeof PlanInputSchema>;
 

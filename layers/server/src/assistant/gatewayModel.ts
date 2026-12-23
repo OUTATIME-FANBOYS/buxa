@@ -37,6 +37,28 @@ function toolsOf(request: ModelRequest): ToolSet {
   );
 }
 
+/**
+ * The earlier messages as the provider takes them. It rejects a blank one, which would fail every later turn of a chat, and
+ * expects the speakers to alternate, so several drafts from one turn are sent as one message.
+ */
+function messagesOf(history: NonNullable<ModelRequest['history']>) {
+  const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  for (const item of history) {
+    const role = item.from === 'you' ? 'user' : 'assistant';
+    const last = messages.at(-1);
+    if (!item.text.trim()) {
+      continue;
+    }
+    if (role === 'assistant' && last?.role === role) {
+      last.content += `\n${item.text}`;
+    } else {
+      messages.push({ role, content: item.text });
+    }
+  }
+
+  return messages;
+}
+
 export function createGatewayModel(model: LanguageModel, now: () => Date = () => new Date()): AssistantModel {
   return {
     async respond(request: ModelRequest): Promise<ModelTurn> {
@@ -50,13 +72,7 @@ export function createGatewayModel(model: LanguageModel, now: () => Date = () =>
           ...(request.page ? [request.page] : []),
         ].join('\n'),
         messages: [
-          // A provider rejects a blank message, and one empty reply would then fail every later turn of the chat.
-          ...(request.history ?? [])
-            .filter(item => item.text.trim())
-            .map(item => ({
-              role: item.from === 'you' ? ('user' as const) : ('assistant' as const),
-              content: item.text,
-            })),
+          ...messagesOf(request.history ?? []),
           {
             role: 'user' as const,
             content: answering

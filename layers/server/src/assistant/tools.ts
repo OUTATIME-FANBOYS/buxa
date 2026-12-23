@@ -477,6 +477,7 @@ export function findTool(name: string): Tool | undefined {
 
 const PROPOSE_DESCRIPTION = [
   'Draft a new session and its classes. Nothing is saved: the person reviews the draft and creates it with a button.',
+  'One session per call. For several sessions, call it once for each, in the same reply. Use classes: [] when none are wanted yet.',
   'args: { name, startDate (YYYY-MM-DD), endDate, ageMin, ageMax, classes: [{ name, days: [1..7, Monday is 1], startTime (HH:MM),',
   'endTime, room, places, instructor (name) }] }. Leave out what you do not know.',
   'Call it directly with names; the server finds the rooms and instructors, so do not list them first.',

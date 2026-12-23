@@ -59,6 +59,8 @@ export type AssistantOutcome =
   | { kind: 'unsupported'; message: string }
   | { kind: 'draft'; draft: DraftView }
   | { kind: 'plan'; plan: PlanView }
+  // Several sessions asked for at once: one draft each, reviewed and created one at a time.
+  | { kind: 'plans'; plans: PlanView[]; problems: string[] }
   | { kind: 'change'; change: ChangeView }
   | { kind: 'no_model'; message: string }
   | {
@@ -187,6 +189,9 @@ function isRefusal(error: unknown): boolean {
     (isHttpError(error) && error.statusCode === 403) || error instanceof AssistantToolError || error instanceof ZodError
   );
 }
+
+/** How many sessions one message may draft: each is a card the person has to read. */
+const MAX_PLANS = 5;
 
 /** A question, as opposed to a request to create or change something. */
 const ASKS_ABOUT_CLASSES = /\bclass(es)?\b/i;
@@ -520,20 +525,42 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
       );
       // The real names go back in here, on the server, before any tool sees the arguments.
       const turn = names.restore(first);
-      const proposal = turn.calls.find(call => call.tool === PLAN_TOOL);
-      if (proposal && !offered.propose) {
+      const proposals = turn.calls.filter(call => call.tool === PLAN_TOOL);
+      if (proposals.length > 0 && !offered.propose) {
         return {
           kind: 'refused',
           message: await refuseRequest(actor, kept, PLAN_TOOL, 'forbidden', ASSISTANT_FORBIDDEN_MESSAGE),
         };
       }
-      if (proposal) {
-        const outcome = await plans.propose(actor, proposal.args, kept);
-        if (outcome.kind === 'refused') {
-          await audit(actor, 'refused', { request: kept, tool: PLAN_TOOL, entityId: PLAN_TOOL, reason: 'refused' });
+      if (proposals.length > MAX_PLANS) {
+        const message = `Ask for up to ${MAX_PLANS} sessions at a time.`;
+
+        return {
+          kind: 'refused',
+          message: await refuseRequest(actor, kept, PLAN_TOOL, 'multiple_changes', message),
+        };
+      }
+      if (proposals.length > 0) {
+        const drafted: PlanView[] = [];
+        const problems: string[] = [];
+        // One after another: each draft is its own row, review and audit entry.
+        for (const proposal of proposals) {
+          const outcome = await plans.propose(actor, proposal.args, kept);
+          if (outcome.kind === 'plan') {
+            drafted.push(outcome.plan);
+          } else {
+            problems.push(outcome.message);
+            await audit(actor, 'refused', { request: kept, tool: PLAN_TOOL, entityId: PLAN_TOOL, reason: 'refused' });
+          }
+        }
+        const [first] = drafted;
+        if (!first) {
+          return { kind: 'refused', message: problems[0] ?? 'That plan is not valid.' };
         }
 
-        return outcome;
+        return drafted.length === 1 && problems.length === 0
+          ? { kind: 'plan', plan: first }
+          : { kind: 'plans', plans: drafted, problems };
       }
       const calls = withClassRead(text, turn.calls).map(call => ({ call, tool: findTool(call.tool) }));
       // A tool the person lacks was not offered; a call to one anyway is refused here, before anything runs.

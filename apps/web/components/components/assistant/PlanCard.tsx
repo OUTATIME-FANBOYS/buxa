@@ -16,6 +16,10 @@ type Created = Extract<ConfirmPlanOutcome, { kind: 'created' }>;
 const NUMBER = (value: string): number | undefined => (/^\d+$/.test(value.trim()) ? Number(value) : undefined);
 const UNASSIGNED = 'none';
 
+const classCount = (count: number): string => `${count} ${count === 1 ? 'class' : 'classes'}`;
+/** " and 2 classes", or nothing for a session on its own. */
+const andClasses = (count: number): string => (count === 0 ? '' : ` and ${classCount(count)}`);
+
 /** One draft in the chat: what would be created, what is missing, and the way to review it. Nothing is saved from this card. */
 export function PlanCard({ plan, replaced = false }: { plan: PlanView; replaced?: boolean }) {
   const [input, setInput] = useState<PlanInput>(plan.input);
@@ -50,9 +54,7 @@ export function PlanCard({ plan, replaced = false }: { plan: PlanView; replaced?
           {input.startDate ?? '?'} to {input.endDate ?? '?'}
         </Tag>
         <Tag>{agesLabel(input)}</Tag>
-        <Tag>
-          {input.classes.length} {input.classes.length === 1 ? 'class' : 'classes'}
-        </Tag>
+        <Tag>{input.classes.length === 0 ? 'No classes yet' : classCount(input.classes.length)}</Tag>
       </div>
       {input.classes.map((c, index) => {
         const blocked = checks.some(check => check.classIndex === index && check.status === 'blocker');
@@ -185,7 +187,7 @@ function ReviewDialog({
   return (
     <Dialog
       wide
-      title={`Review: ${input.name ?? 'new session'} and ${count} ${count === 1 ? 'class' : 'classes'}`}
+      title={`Review: ${input.name ?? 'new session'}${andClasses(count)}`}
       onClose={onClose}
       footer={
         <>
@@ -199,7 +201,7 @@ function ReviewDialog({
             data-assistant-busy={busy || undefined}
             onClick={() => void create()}
           >
-            {busy ? 'Creating…' : `Create session and ${count} ${count === 1 ? 'class' : 'classes'}`}
+            {busy ? 'Creating…' : `Create session${andClasses(count)}`}
           </Button>
         </>
       }
@@ -312,7 +314,7 @@ export function CreatedCard({ draftId, created }: { draftId: string; created: Cr
   const [canUndo] = useState(() => Date.now() < Date.parse(created.undoUntil));
 
   if (state.undone) {
-    return <p className="muted">Undone. {created.sessionName} and its classes were removed.</p>;
+    return <p className="muted">Undone. {created.sessionName} was removed.</p>;
   }
 
   return (
@@ -321,7 +323,8 @@ export function CreatedCard({ draftId, created }: { draftId: string; created: Cr
         <Tag tone="success">Created</Tag>
       </div>
       <h3>
-        Created {created.sessionName} and {count} {count === 1 ? 'class' : 'classes'}
+        Created {created.sessionName}
+        {andClasses(count)}
       </h3>
       <ul className="assistant-links">
         <li>

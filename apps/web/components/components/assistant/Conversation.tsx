@@ -264,6 +264,20 @@ function Reply({ outcome, replaced }: { outcome: AssistantOutcome; replaced: str
   if (outcome.kind === 'plan') {
     return <PlanCard plan={outcome.plan} replaced={replaced.includes(outcome.plan.draftId)} />;
   }
+  if (outcome.kind === 'plans') {
+    return (
+      <>
+        {outcome.plans.map(plan => (
+          <PlanCard key={plan.draftId} plan={plan} replaced={replaced.includes(plan.draftId)} />
+        ))}
+        {outcome.problems.map((problem, i) => (
+          <p className="assistant-reply" key={i}>
+            {problem}
+          </p>
+        ))}
+      </>
+    );
+  }
   if (outcome.kind === 'change') {
     return <ChangeCard change={outcome.change} replaced={replaced.includes(outcome.change.draftId)} />;
   }

@@ -70,7 +70,7 @@ const CLOSED: Record<string, string> = {
   discarded: 'Draft discarded. Nothing was created.',
   superseded: 'Replaced by a newer draft.',
   expired: 'This draft expired. Nothing was created.',
-  undone: 'Undone. The session and its classes were removed.',
+  undone: 'Undone. The session was removed.',
   refused: 'Not created: saving it failed.',
 };
 
