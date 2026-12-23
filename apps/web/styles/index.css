@@ -45,6 +45,7 @@
 @import './tokens.css';
 @import './base.css';
 @import './components/button.css';
+@import './components/ask-buxa-icon.css';
 @import './components/notices.css';
 @import './components/pill.css';
 @import './components/pagination.css';

@@ -14,11 +14,9 @@
   align-items: center;
   padding-top: var(--s4);
 }
-/* One type size for the name in both places. */
 .assistant-head h1,
 .assistant-head h2 {
   margin: 0;
-  font-size: 1.15rem;
 }
 .assistant-state {
   margin: 0;
@@ -134,8 +132,7 @@
 .assistant-page {
   display: flex;
   flex-direction: column;
-  max-width: 60rem;
-  min-height: 70vh;
+  max-width: 52rem;
   margin-inline: auto;
 }
 
@@ -159,16 +156,6 @@
   display: grid;
   gap: var(--s1);
   justify-items: start;
-}
-
-@media (forced-colors: active) {
-  .ask-buxa-icon .ask-buxa-fill {
-    fill: currentColor;
-  }
-
-  .ask-buxa-icon .ask-buxa-stroke {
-    stroke: currentColor;
-  }
 }
 
 .assistant-scroll {
@@ -195,10 +182,34 @@
   display: flex;
   flex-direction: column;
   gap: var(--s4);
-  min-height: 100%;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* The glow belongs to the whole page area. On the centred column it stopped in a hard edge. */
+.main:has(.assistant-page) {
   background:
-    radial-gradient(60% 40% at 100% 0%, color-mix(in srgb, var(--f-brand) 12%, transparent), transparent),
-    radial-gradient(60% 40% at 0% 100%, color-mix(in srgb, var(--f-info) 10%, transparent), transparent);
+    radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--f-brand) 12%, transparent), transparent),
+    radial-gradient(60% 45% at 0% 100%, color-mix(in srgb, var(--f-info) 10%, transparent), transparent);
+}
+
+.assistant-page > .assistant-head {
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+/* A new chat sits in the middle of the space above the message box; `safe` keeps its top reachable in a short window. */
+.assistant-page > .assistant-messages:has(.assistant-start):not([hidden]) {
+  align-content: safe center;
+}
+
+.assistant-head [aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.assistant-history h2 {
+  margin: var(--s3) 0 0;
 }
 
 .assistant-head-actions {
@@ -211,23 +222,12 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, var(--glass-highlight), var(--surface-2) 70%);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--f-brand) 30%, transparent);
-}
-
-.assistant-orb--large {
-  width: 104px;
-  height: 104px;
-  box-shadow: 0 0 48px color-mix(in srgb, var(--f-brand) 35%, transparent);
+  color: var(--accent-deep);
 }
 
 .assistant-start {
   display: grid;
-  gap: var(--s5, 24px);
+  gap: var(--s4);
   padding-block: var(--s4);
 }
 
@@ -242,9 +242,10 @@
 .assistant-greeting {
   display: grid;
   margin: 0;
-  font-size: clamp(1.5rem, 5cqi, 3rem);
-  font-weight: 700;
-  line-height: 1.15;
+  font-size: var(--fs-h);
+  font-weight: 650;
+  letter-spacing: -0.024em;
+  line-height: 1.25;
 }
 
 .assistant-hero-orb {
@@ -270,17 +271,21 @@
 
 .assistant-choice {
   display: grid;
-  gap: var(--s3);
+  gap: var(--s2);
   align-content: start;
   justify-items: start;
   padding: var(--s4);
   border: 1px solid var(--line);
   border-radius: var(--r-3);
-  background: var(--surface-2);
+  background: var(--surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.assistant-choice > strong {
+  font-weight: 600;
 }
 
 .assistant-choice:hover {
@@ -292,8 +297,8 @@
 
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border: 1px solid color-mix(in srgb, var(--tint) 35%, transparent);
   border-radius: var(--r-3);
   background: color-mix(in srgb, var(--tint) 14%, transparent);
@@ -333,8 +338,20 @@
   display: grid;
   gap: var(--s3);
   padding: var(--s3);
+  border: 1px solid transparent;
   border-radius: var(--r-3);
   background: var(--bg);
+}
+
+/* One frame around the message and its chips, not a field inside a box inside a box. The box takes the focus colour. */
+.assistant-box:has(input:focus) {
+  border-color: var(--focus);
+}
+
+.assistant-ask input:is(input),
+.assistant-ask input:is(input):focus {
+  border-color: transparent;
+  background: transparent;
 }
 
 .assistant-ask {

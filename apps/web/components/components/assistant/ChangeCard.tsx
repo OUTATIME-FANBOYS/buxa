@@ -35,7 +35,11 @@ export function ChangeRun({ draftId, run: saved, undoUntil }: { draftId: string;
   }
 
   return (
-    <section className="assistant-card" aria-label="Changes applied">
+    <section
+      className="assistant-card"
+      aria-label="Changes applied"
+      data-assistant-busy={busy || underWay(run) || undefined}
+    >
       {undone ? (
         <>
           <p role="status">
@@ -148,7 +152,7 @@ export function ChangeCard({
   }
   if (busy && run) {
     return (
-      <section className="assistant-card" aria-label={`Applying: ${change.title}`}>
+      <section className="assistant-card" aria-label={`Applying: ${change.title}`} data-assistant-busy>
         <RunProgress draftId={change.draftId} run={run} />
       </section>
     );
@@ -163,7 +167,11 @@ export function ChangeCard({
   }
 
   return (
-    <section className="assistant-card" aria-label={`Proposal: ${change.title}`}>
+    <section
+      className="assistant-card"
+      aria-label={`Proposal: ${change.title}`}
+      data-assistant-busy={busy || undefined}
+    >
       <div className="assistant-card-head">
         <h3>Proposed changes</h3>
         <Tag tone="warning">Not applied</Tag>

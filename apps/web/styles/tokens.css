@@ -174,17 +174,8 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --material: color-mix(in srgb, var(--surface) 78%, transparent);
   color-scheme: light;
-  /* The Ask Buxa mark's sweep, and nothing else: red, violet, blue, green, yellow, orange. All but yellow are the fill steps
-     above; the palette has no yellow, and without one green meets orange through mud. */
-  --ask-1: var(--f-crit);
-  --ask-2: var(--f-agent);
-  --ask-3: var(--f-info);
-  --ask-4: var(--f-ok);
-  --ask-5: #c99a00;
-  --ask-6: var(--f-warn);
 }
 [data-theme='dark'] {
-  --ask-5: #facc15;
   --bg: #1e2026;
   --surface: #272932;
   --surface-2: #2e313b;

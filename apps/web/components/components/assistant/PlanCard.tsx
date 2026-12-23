@@ -192,7 +192,13 @@ function ReviewDialog({
           <Button type="button" onClick={onClose}>
             Back to chat
           </Button>
-          <Button type="button" variant="primary" disabled={busy || blocked} onClick={() => void create()}>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={busy || blocked}
+            data-assistant-busy={busy || undefined}
+            onClick={() => void create()}
+          >
             {busy ? 'Creating…' : `Create session and ${count} ${count === 1 ? 'class' : 'classes'}`}
           </Button>
         </>

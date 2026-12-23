@@ -34,7 +34,7 @@ export function StartScreen({
         {start.cards.map(card => (
           <button type="button" className="assistant-choice" key={card.title} onClick={() => onAsk(card.prompt)}>
             <span className={`assistant-tile assistant-tile--${card.tint}`}>
-              <Icon name={card.icon} size={22} />
+              <Icon name={card.icon} size={16} />
             </span>
             <strong>{card.title}</strong>
             <span className="muted">{card.body}</span>

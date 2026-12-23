@@ -99,6 +99,8 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
       return;
     }
     setText('');
+    // The reply would be out of sight behind the list of earlier chats.
+    setChats(null);
     update(owner, now => ({ busy: true, messages: [...now.messages, { from: 'you', text: trimmed }] }));
     const page = viewing ? { sessionId: viewing.sessionId, boardId: viewing.boardId } : undefined;
     const sent = await askAssistantAction(trimmed, chatId, page).catch(() => null);
@@ -161,7 +163,8 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
         </p>
       )}
       {chats && (
-        <div className="assistant-messages">
+        <div className="assistant-messages assistant-history">
+          <h2>Earlier chats</h2>
           {chats.length === 0 && <p className="muted">No earlier chats.</p>}
           <ul className="assistant-chats">
             {chats.map(chat => (
@@ -230,7 +233,7 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
             />
             <Button variant="primary" iconOnly icon="arrowUp" aria-label="Send" disabled={!ready || busy} />
           </div>
-          {messages.length === 0 && ready && start && start.chips.length > 0 && (
+          {chats === null && messages.length === 0 && ready && start && start.chips.length > 0 && (
             <div className="assistant-chips">
               {start.chips.map(chip => (
                 <Button type="button" size="sm" variant="glass" key={chip.label} onClick={() => void send(chip.prompt)}>

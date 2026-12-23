@@ -3,6 +3,16 @@ import { ROUTES } from '@buxa/shared/config/routes';
 const ID = '([0-9a-fA-F-]{36})';
 const under = (base: string) => new RegExp(`^${base}/${ID}(?:/|$)`);
 
+/**
+ * Whether the top bar offers Ask Buxa: on the sessions and board pages, where it opens beside the work. Everywhere else the
+ * sidebar row is the one way in.
+ */
+export function offersPanel(pathname: string): boolean {
+  return [ROUTES.sessions, ROUTES.boards, ROUTES.projects].some(
+    base => pathname === base || pathname.startsWith(`${base}/`),
+  );
+}
+
 /** The session or board in an address, and what to call it. Ids only: the server checks them. */
 export function pageContextOf(pathname: string): { sessionId?: string; boardId?: string; label: string } | null {
   const sessionId = under(ROUTES.sessions).exec(pathname)?.[1];
