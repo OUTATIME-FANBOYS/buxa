@@ -112,7 +112,11 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
   });
 
   it('applies the baseline and the later migrations, and nothing on a second run', async () => {
-    expect(handle?.applied).toEqual(['0001_baseline.sql', '0002_notification_delete.sql']);
+    expect(handle?.applied).toEqual([
+      '0001_baseline.sql',
+      '0002_notification_delete.sql',
+      '0003_no_teacher_access.sql',
+    ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });
 
