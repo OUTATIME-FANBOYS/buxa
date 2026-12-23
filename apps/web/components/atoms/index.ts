@@ -11,3 +11,4 @@ export * from './SearchField';
 export * from './RadioGroup';
 export * from './Select';
 export * from './TextField';
+export * from './Toggle';
