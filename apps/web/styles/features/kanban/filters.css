@@ -142,9 +142,10 @@
   height: 32px;
 }
 .segmented {
+  position: relative;
   display: inline-flex;
   background: var(--surface-3);
-  border-radius: var(--r-1);
+  border-radius: 9999px;
   padding: 2px;
   gap: 2px;
 }
@@ -152,9 +153,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  /* Fills the track, which a form row can stretch to the height of the field beside it. */
+  height: auto;
+  min-height: 30px;
   padding: 0 var(--s3);
-  border-radius: 5px;
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -165,4 +170,28 @@
 }
 .segmented button:hover:not(.on) {
   color: var(--text);
+}
+/* One pill glides to the chosen option; the option itself then has no background of its own. */
+.segmented__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+  transition:
+    transform 0.45s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease);
+}
+.segmented[data-glide] button.on,
+.segmented[data-glide] button.on:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented__thumb {
+    transition: none;
+  }
 }
