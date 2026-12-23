@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { errorMessage } from './errors';
 
 /** The .sql files live next to this package. */
@@ -22,6 +22,23 @@ export function migrationDatabaseUrl(env: Record<string, string | undefined>): s
   return url;
 }
 
+/**
+ * The baseline is recorded under one name in every history. A database that recorded it from an earlier history and stopped
+ * before the v0.6.0 schema would skip the squashed file and be left short, so it is refused. `orgs.assistant_switches` is the
+ * last thing that history added.
+ */
+async function assertBaselineComplete(c: PoolClient): Promise<void> {
+  const last = await c.query(
+    `SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'orgs' AND column_name = 'assistant_switches'`,
+  );
+  if (last.rowCount === 0) {
+    throw new Error(
+      'This database stopped before the v0.6.0 schema. Run the v0.6.0-release migrations on it first, or rebuild it (see docs/deploy.md).',
+    );
+  }
+}
+
 /** Applies any migration files not yet recorded, in filename order, each in its own transaction. */
 export async function migrate(pool: Pool): Promise<string[]> {
   const c = await pool.connect();
@@ -32,6 +49,9 @@ export async function migrate(pool: Pool): Promise<string[]> {
       'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())',
     );
     const done = new Set((await c.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map(r => r.name));
+    if (done.has('0001_baseline.sql')) {
+      await assertBaselineComplete(c);
+    }
     for (const file of readdirSync(DIR)
       .filter(f => f.endsWith('.sql'))
       .sort()) {
