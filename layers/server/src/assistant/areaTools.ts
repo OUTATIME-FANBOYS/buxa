@@ -63,6 +63,8 @@ export async function dueTasks(ctx: ToolContext) {
   const boards = await ctx.kanban.listBoards(ctx.actor);
   const columns = new Map(boards.flatMap(b => b.columns.map(c => [c.id, c] as const)));
 
+  const projects = new Map(boards.map(b => [b.id, b.name]));
+
   return (await allTasks(ctx))
     .filter(
       ({ task }) =>
@@ -71,6 +73,7 @@ export async function dueTasks(ctx: ToolContext) {
     .map(({ boardId, task }) => ({
       ...taskView(boardId, task),
       column: columns.get(task.columnId)?.name,
+      project: projects.get(boardId),
       when: (task.due ?? '') < today ? 'overdue' : 'due soon',
     }));
 }

@@ -1,6 +1,6 @@
 # Staff board: tasks and projects per camp
 
-Status: **spec for review.** The board is built in the browser (`apps/shared/src/kanban`, the Work pages under `/camp`). Moving it to Postgres has not started: there is no tasks table yet. Roadmap row: "ops, staff board (existing kanban): move onto the new backend, scoped per org; existing tests ported or replaced."
+Status (2026-12-23): **the board is on the database** (tables, row-level security, project sharing with edit or view). The assistant was built in phase 6 as Ask Buxa; see `docs/assistant-privacy.md`. The text below is the original spec.
 Depends on: phase 1 (one app, camp shell). Runs alongside phases 2 to 5, not in sequence.
 
 ## Words we use
@@ -50,7 +50,7 @@ Rules:
 5. **Prompt input is untrusted.** Text in a task, a camp name or a form answer can contain instructions. The assistant treats it as data, and an instruction inside data never changes what it is allowed to do.
 6. **A kill switch per camp.** The owner can turn the assistant off for the camp.
 
-Status of rule 3 (2026-12-10): not yet true for task text. A task can name a child today, and the assistant can read that text. The hiding rule, mentions and the leak test are in progress on the camp assistant branch, with the flag off. The step-by-step checklist is in `docs/assistant-privacy.md`.
+Status of rule 3 (2026-12-23): enforced by name masking and hidden child-linked text, with known gaps. See `docs/assistant-privacy.md`.
 
 Acceptance: an admin can create a camp and a class by conversation, with a confirmation step before anything is saved; a teacher asking to create a class is refused and the refusal is audited; a guardian's contact details never appear in any request to the provider.
 

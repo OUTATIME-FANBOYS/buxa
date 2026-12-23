@@ -65,11 +65,13 @@ export function DangerZone({
   return (
     // The destructive colour on the border, last in the settings column (forced: .panel's border is unlayered CSS).
     <section className="panel danger-zone buxa:border-[var(--danger)]!" aria-labelledby="danger-zone-title">
-      <h2 id="danger-zone-title">Danger zone</h2>
-      <p className="muted">
-        {canArchive && 'Archive hides this camp and keeps its data.'}
-        {canDelete && ' Delete removes the camp and everything in it, for good.'}
-      </p>
+      <div className="danger-zone-text">
+        <h2 id="danger-zone-title">Danger zone</h2>
+        <p className="muted">
+          {canArchive && 'Archive hides this camp and keeps its data.'}
+          {canDelete && ' Delete removes the camp and everything in it, for good.'}
+        </p>
+      </div>
       <div className="row">
         {canArchive && (
           <Button variant="glass" disabled={busy} onClick={() => setArchiving(true)}>

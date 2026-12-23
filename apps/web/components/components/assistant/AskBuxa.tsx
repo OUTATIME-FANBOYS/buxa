@@ -35,6 +35,7 @@ export function AskBuxa({ owner }: { owner: string }) {
         <Dialog drawer title="Ask Buxa" onClose={() => setOpen(false)} className="assistant-panel">
           {close => (
             <Conversation
+              panel
               owner={owner}
               title={<h2>Ask Buxa</h2>}
               actions={<Button type="button" size="sm" iconOnly icon="x" aria-label="Close" onClick={close} />}

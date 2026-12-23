@@ -4,15 +4,23 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Icon } from '@/components/atoms';
 import { Empty, Popover } from '@/components/components';
-import { markNotificationsRead } from '@/actions/notifications';
+import { deleteNotifications, markNotificationsRead } from '@/actions/notifications';
 import { ROUTES } from '@/config/routes';
-import { ago, NOTIFICATION_ICON, NOTIFICATION_LIMIT, type NotificationItem } from '@buxa/shared';
+import {
+  ago,
+  groupNotifications,
+  NOTIFICATION_ICON,
+  NOTIFICATION_LIMIT,
+  type NotificationGroup,
+  type NotificationItem,
+} from '@buxa/shared';
 
 // The panel is left-aligned throughout: the head, each row's title and time. The row's button styles are forced (.button is unlayered CSS).
 const HEAD =
   'buxa:flex buxa:justify-between buxa:items-center buxa:[padding:var(--s3)_var(--s4)] buxa:border-b buxa:border-[var(--line)] buxa:sticky buxa:top-0 buxa:bg-[var(--surface)] buxa:text-left';
+// A row is as tall as its text, and the text wraps: a button's one-line, fixed-height defaults made the list scroll sideways.
 const ITEM =
-  'buxa:flex! buxa:gap-[var(--s3)] buxa:items-start buxa:w-full! buxa:justify-start! buxa:text-left! buxa:[padding:var(--s3)_var(--s4)]! buxa:hover:bg-[var(--hover)]!';
+  'buxa:flex! buxa:gap-[var(--s3)] buxa:items-start buxa:flex-1 buxa:min-w-0 buxa:h-auto! buxa:whitespace-normal! buxa:leading-snug! buxa:rounded-none! buxa:justify-start! buxa:text-left! buxa:[padding:var(--s3)_var(--s4)]! buxa:hover:bg-[var(--hover)]!';
 const UNREAD = 'buxa:bg-[color-mix(in_srgb,var(--f-crit)_12%,var(--surface))]!';
 const DOT =
   'buxa:w-[26px] buxa:h-[26px] buxa:rounded-full buxa:grid buxa:place-items-center buxa:flex-none buxa:bg-[var(--surface-3)] buxa:text-[var(--text-2)]';
@@ -26,6 +34,8 @@ export interface BellRow {
   at: string | null;
   unread: boolean;
   onOpen: () => void;
+  /** Removes the row. Absent for reminders, which go away when the task does. */
+  onDismiss?: () => void;
 }
 
 /**
@@ -51,10 +61,15 @@ export function HeaderTools({
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
 
-  async function openItem(item: NotificationItem) {
-    await markNotificationsRead([item.id]);
+  async function openGroup({ latest, ids }: NotificationGroup) {
+    await markNotificationsRead(ids);
     setOpen(false);
-    router.push(item.link);
+    router.push(latest.link);
+  }
+
+  async function remove(ids: readonly string[] | null) {
+    await deleteNotifications(ids);
+    router.refresh();
   }
   const pick = (row: BellRow) => {
     setOpen(false);
@@ -67,14 +82,17 @@ export function HeaderTools({
     router.refresh();
   }
 
-  const fromServer: BellRow[] = items.map(item => ({
-    key: item.id,
-    text: item.title,
-    icon: NOTIFICATION_ICON[item.kind],
-    at: item.createdAt,
-    unread: item.readAt === null,
+  const fromServer: BellRow[] = groupNotifications(items).map(group => ({
+    key: group.latest.id,
+    text: group.ids.length > 1 ? `${group.latest.title} (${group.ids.length})` : group.latest.title,
+    icon: NOTIFICATION_ICON[group.latest.kind],
+    at: group.latest.createdAt,
+    unread: group.unread,
     onOpen: () => {
-      void openItem(item);
+      void openGroup(group);
+    },
+    onDismiss: () => {
+      void remove(group.ids);
     },
   }));
   const recentRows = [...recent, ...fromServer]
@@ -112,18 +130,32 @@ export function HeaderTools({
         >
           <div className={`notif-head ${HEAD}`}>
             <strong>Notifications</strong>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="link"
-              icon="check"
-              onClick={() => void markAll()}
-              disabled={!recentRows.some(row => row.unread)}
-            >
-              Mark all read
-            </Button>
+            <span className="buxa:flex buxa:gap-[var(--s1)]">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="button-reveal"
+                icon="trash"
+                aria-label="Clear read"
+                onClick={() => void remove(null)}
+                disabled={!items.some(item => item.readAt !== null)}
+              >
+                <span className="button-reveal__label">Clear read</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="button-reveal"
+                icon="check"
+                aria-label="Mark all read"
+                onClick={() => void markAll()}
+                disabled={!recentRows.some(row => row.unread)}
+              >
+                <span className="button-reveal__label">Mark all read</span>
+              </Button>
+            </span>
           </div>
-          <div className="notif-list buxa:text-left">
+          <div className="notif-list buxa:text-left buxa:overflow-x-hidden">
             {attention.length > 0 && <div className="eyebrow pad">Needs attention</div>}
             {attention.map(row => (
               <BellItem key={row.key} row={row} onPick={pick} />
@@ -148,18 +180,31 @@ export function HeaderTools({
 
 function BellItem({ row, onPick }: { row: BellRow; onPick: (row: BellRow) => void }) {
   return (
-    <Button
-      variant="ghost"
-      className={`notif-item ${ITEM} ${row.unread ? `unread ${UNREAD}` : ''}`}
-      onClick={() => onPick(row)}
-    >
-      <span className={`notif-dot ${DOT}`}>
-        <Icon name={row.icon} size={14} />
-      </span>
-      <span className="notif-text">
-        <span>{row.text}</span>
-        {row.at && <span className="muted small block">{ago(row.at)}</span>}
-      </span>
-    </Button>
+    <div className="buxa:flex buxa:items-center">
+      <Button
+        variant="ghost"
+        className={`notif-item ${ITEM} ${row.unread ? `unread ${UNREAD}` : ''}`}
+        onClick={() => onPick(row)}
+      >
+        <span className={`notif-dot ${DOT}`}>
+          <Icon name={row.icon} size={14} />
+        </span>
+        <span className="notif-text buxa:min-w-0">
+          <span>{row.text}</span>
+          {row.at && <span className="muted small block">{ago(row.at)}</span>}
+        </span>
+      </Button>
+      {row.onDismiss && (
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon="x"
+          className="buxa:mr-[var(--s2)]"
+          aria-label={`Dismiss ${row.text}`}
+          onClick={row.onDismiss}
+        />
+      )}
+    </div>
   );
 }

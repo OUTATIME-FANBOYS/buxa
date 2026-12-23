@@ -85,6 +85,8 @@ export interface AssistantActivity {
   tool: string | null;
   action: string;
   result: string;
+  /** The name of the session a plan was about. Other drafts keep record ids only, so they have none. */
+  subject: string | null;
 }
 
 export type AssistantDecision = 'confirmed' | 'changed' | 'refused';

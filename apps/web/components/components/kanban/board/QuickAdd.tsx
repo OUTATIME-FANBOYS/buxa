@@ -58,11 +58,18 @@ export function QuickAdd({ project, column, onDone }: { project: Project; column
         </span>
       )}
       <div className="row">
-        <Button variant="primary" size="sm" icon="plus" onClick={() => void submit()}>
-          Add
+        <Button
+          variant="primary"
+          size="sm"
+          className="button-reveal"
+          icon="plus"
+          aria-label="Add"
+          onClick={() => void submit()}
+        >
+          <span className="button-reveal__label">Add</span>
         </Button>
-        <Button variant="ghost" size="sm" icon="check" onClick={onDone}>
-          Done
+        <Button variant="ghost" size="sm" className="button-reveal" icon="check" aria-label="Done" onClick={onDone}>
+          <span className="button-reveal__label">Done</span>
         </Button>
         <span className="muted small grow" style={{ textAlign: 'right' }}>
           Enter to add

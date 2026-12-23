@@ -45,13 +45,14 @@ export async function findTask(ctx: ToolContext, taskId: string): Promise<TaskLi
 
 /** Tasks as the model sees them, each with the name of its column, which is its status. */
 export async function taskRows(ctx: ToolContext, boardId?: string) {
-  const columns = new Map(
-    (await ctx.kanban.listBoards(ctx.actor)).flatMap(board => board.columns.map(c => [c.id, c] as const)),
-  );
+  const boards = await ctx.kanban.listBoards(ctx.actor);
+  const columns = new Map(boards.flatMap(board => board.columns.map(c => [c.id, c] as const)));
+  const projects = new Map(boards.map(board => [board.id, board.name]));
 
   return (await allTasks(ctx, boardId)).map(entry => ({
     ...taskView(entry.boardId, entry.task),
     column: columns.get(entry.task.columnId)?.name,
+    project: projects.get(entry.boardId),
   }));
 }
 

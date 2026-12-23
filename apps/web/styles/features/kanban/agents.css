@@ -1,9 +1,8 @@
 /* ---------- Agents ---------- */
-.avatar-agent {
+/* An AI agent's avatar is a squircle, to tell it from a person's circle. The shape has its own class, because
+ * `avatar-agent` is also one of the colours a person's name can pick. */
+.avatar-bot {
   border-radius: 30%;
-  background: var(--agent-soft);
-  color: var(--agent-ink);
-  border-color: transparent;
 }
 .sidebar nav a {
   position: relative;

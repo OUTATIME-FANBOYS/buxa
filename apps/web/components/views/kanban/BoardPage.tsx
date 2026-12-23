@@ -112,11 +112,13 @@ export function BoardPage({
               <Button
                 variant="ghost"
                 size="sm"
-                iconOnly
+                className="button-reveal"
                 icon="edit"
                 aria-label="Edit project"
                 onClick={() => setEdit(true)}
-              />
+              >
+                <span className="button-reveal__label">Edit</span>
+              </Button>
             )}
             {target && summaries && <ProjectSummaryButton projectId={target.id} initial={summaries} />}
           </div>
@@ -159,8 +161,15 @@ export function BoardPage({
         <div className="page-actions">
           <Segmented<ViewKind> label="Board view" value={view} onChange={actions.setView} options={options} />
           {canEdit && (
-            <Button variant="primary" size="header" icon="plus" onClick={() => openTask('new', { boardId: target.id })}>
-              Add task
+            <Button
+              variant="primary"
+              size="header"
+              className="button-reveal"
+              icon="plus"
+              aria-label="Add task"
+              onClick={() => openTask('new', { boardId: target.id })}
+            >
+              <span className="button-reveal__label">Add task</span>
             </Button>
           )}
         </div>

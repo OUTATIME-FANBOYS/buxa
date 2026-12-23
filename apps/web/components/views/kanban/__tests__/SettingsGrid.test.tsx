@@ -38,7 +38,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 /** The camp cards, in order. The person's own cards (name, email, time format, appearance) are on the profile page. */
-const TILES = ['Keyboard shortcuts'];
+const TILES: string[] = [];
 const OWNER_CAMP = {
   id: 'o-1',
   name: 'Camp Birchwood',
@@ -165,9 +165,9 @@ describe('the camp settings page', () => {
     expect(titles()).not.toContain('Timezone');
   });
 
-  it('keeps the keyboard shortcuts card, and no agents or data cards', () => {
+  it('has no keyboard shortcuts, agents or data cards', () => {
     render();
-    expect(tile('Keyboard shortcuts').textContent).toContain('Create a task');
+    expect(titles()).not.toContain('Keyboard shortcuts');
     expect(titles()).not.toContain('Agents');
     expect(titles()).not.toContain('Your data');
   });
@@ -196,7 +196,7 @@ describe('the camp settings page', () => {
   it('shows the camp time zone to staff as text, with no time zone select', () => {
     render({ camp: STAFF_CAMP });
     const card = tile('Camp time zone');
-    expect(card.textContent).toContain('Camp time zone: America/Los_Angeles');
+    expect(card.textContent).toContain('America/Los_Angeles');
     expect(card.querySelector('select')).toBeNull();
     expect(card.textContent).toContain('Changing the time zone changes how days and the 23:00 check-out are counted.');
   });
@@ -217,7 +217,7 @@ describe('the camp settings page', () => {
   it('shows the camp time zone read-only for an archived camp, even to its owner', () => {
     render({ camp: { ...OWNER_CAMP, archived: true } });
     expect(tile('Camp time zone').querySelector('select')).toBeNull();
-    expect(tile('Camp time zone').textContent).toContain('Camp time zone: America/Los_Angeles');
+    expect(tile('Camp time zone').textContent).toContain('America/Los_Angeles');
   });
 
   it('renames the camp inline from the camp name card: the current name in a field, an Update button, no dialog', async () => {

@@ -32,13 +32,10 @@ export function HoldLengthCard({ campId, currentMinutes }: { campId: string; cur
       <h2 id="hold-length-title" className={SETTINGS_TILE_HEADING}>
         Seat hold length
       </h2>
-      <div className="buxa:flex buxa:flex-wrap buxa:items-baseline buxa:justify-between buxa:gap-x-3 buxa:gap-y-1">
-        <span className="field-label">Seat hold length (minutes)</span>
-        <span className="muted buxa:text-[length:var(--fs-s)]">
-          How long a family&apos;s place is held while they finish registering. Between 5 and 60 minutes. Holds already
-          placed keep their time.
-        </span>
-      </div>
+      <p className="muted">
+        How many minutes a family&apos;s place is held while they finish registering, from 5 to 60. Holds already placed
+        keep their time.
+      </p>
       <form className={`settings-name ${NAME_FORM}`} action={formAction}>
         <HiddenField name="campId" value={campId} />
         <TextField

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PeopleSearch } from '@/components/components/people';
+
+vi.mock('next/navigation', async original => ({ ...(await original()), useRouter: () => ({ replace: vi.fn() }) }));
 
 describe('PeopleSearch', () => {
   it('is a bookmarkable GET search with the current name and role kept in the fields', () => {

@@ -52,7 +52,7 @@ Vitest is the unit test runner for the whole repo, including `apps/web`, `layers
 
 ## Migrations
 
-- A new migration takes the next number after the highest one on `Phase2` (`ls libs/db/migrations`). Rebase onto the latest `Phase2` before you number it, and renumber if someone else took your number first.
+- A new migration takes the next number after the highest one on your base branch (`ls libs/db/migrations`; the history starts again at `0001_baseline.sql`). Rebase onto the latest base branch before you number it, and renumber if someone else took your number first.
 - Never rename or edit a migration that has run anywhere. Databases record migrations by filename, so a rename makes them run it again. Write a new migration instead.
 - `libs/db/test/migration-numbering.test.ts` fails the build on a duplicate or a gap in the numbers.
 - Expand, then contract. The old release keeps running while a migration runs, so a migration must not drop a function, column, table, policy or trigger that the running release still calls. Add the new object first, move the code, and drop the old one in a later release.
@@ -65,11 +65,11 @@ Vitest is the unit test runner for the whole repo, including `apps/web`, `layers
 3. Merge it with a merge commit.
 4. Tag the `main` commit `vX.Y.Z` and push the tag.
 
-Tags so far: `v0.1.0`, `v0.1.1`, `v0.1.2`, `v0.1.3-release`, `v0.2.1` and `v0.2.2`. `v0.1.3-release` and `v0.2.2` are on `main`.
+List the release tags with `git tag`.
 
 ## Enforcement
 
-GitHub branch protection is not available on this plan (private repo, free org). Until it is, these rules are enforced by CI and by review. When the org moves to GitHub Team, require the PR and the **Verify build** check on `develop` and `main`, require `Branch flow` on `main`, and block force pushes and deletions on both.
+The repository is public, and `main` and `develop` are protected branches on GitHub. CI (**Verify build**, and `Branch flow` for `main`) and review enforce the rest of these rules.
 
 ## Work outside the phase
 

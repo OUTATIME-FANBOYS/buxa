@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { authorize, can, isInstructorView } from '@buxa/domain';
 import { getRuntime } from '@buxa/server/shared/runtime';
-import { campContext, loadCampProfile } from '@buxa/server/composers/index.server';
+import { campClock, campContext, loadCampProfile } from '@buxa/server/composers/index.server';
+import { activityView } from '@/components/components/assistant';
 import { SettingsPage } from '@/components/views/kanban';
 import { listArchivedCamps } from '@/actions/camp';
 
@@ -18,8 +19,8 @@ export default async function Page() {
   const archived = archivedCamps.some(c => c.id === camp.orgId);
 
   // The same rule as before the section moved here: org:update, the owner and admins.
-  const assistant =
-    !archived && can(actor, 'org:update') ? await getRuntime().services.assistant.settings(actor) : null;
+  const settings = !archived && can(actor, 'org:update') ? await getRuntime().services.assistant.settings(actor) : null;
+  const assistant = settings && { ...settings, activity: activityView(settings.activity, await campClock(actor)) };
 
   return (
     <SettingsPage

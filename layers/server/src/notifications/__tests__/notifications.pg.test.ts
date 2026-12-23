@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { recordAudit } from '../../shared/audit/recordAudit';
-import { listNotificationRows, markNotificationsRead } from '../notificationRows';
+import { deleteNotifications, listNotificationRows, markNotificationsRead } from '../notificationRows';
 
 const url = process.env.DATABASE_URL;
 
@@ -86,6 +86,14 @@ describe.skipIf(!url)('notifications (0037)', () => {
     await withOrg(pool, staff, camp, db => markNotificationsRead(db, [staffRow]));
     const seen = await withOrg(pool, staff, camp, listNotificationRows);
     expect(seen.rows.find(row => row.id === staffRow)?.readAt).not.toBeNull();
+  });
+
+  it('only the recipient can delete their notification', async () => {
+    const [target] = (await withOrg(pool, staff, camp, listNotificationRows)).rows;
+    await withOrg(pool, viewer, camp, db => deleteNotifications(db, [target.id]));
+    expect((await withOrg(pool, staff, camp, listNotificationRows)).rows.map(row => row.id)).toContain(target.id);
+    await withOrg(pool, staff, camp, db => deleteNotifications(db, null));
+    expect((await withOrg(pool, staff, camp, listNotificationRows)).rows.map(row => row.id)).not.toContain(target.id);
   });
 
   it('a write notifies the people who may see it, in the same transaction, and not the person who made it', async () => {

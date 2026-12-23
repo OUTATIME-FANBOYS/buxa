@@ -40,13 +40,11 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
           <h1>People</h1>
           <p className="muted">Children, families, teachers and staff who belong to the camp.</p>
         </div>
-        {canAdd && tab === 'people' && (
-          <div className="page-actions">
-            <AddPersonButton initialOpen={addOpen} householdId={householdId} />
-          </div>
-        )}
+        <div className="page-actions">
+          <PeopleTabs active={tab} />
+          {canAdd && tab === 'people' && <AddPersonButton reveal initialOpen={addOpen} householdId={householdId} />}
+        </div>
       </header>
-      <PeopleTabs active={tab} />
       {tab === 'households' ? (
         <HouseholdsTab actor={actor} query={params.q} />
       ) : (

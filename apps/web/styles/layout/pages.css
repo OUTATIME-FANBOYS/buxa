@@ -375,12 +375,10 @@
   justify-content: space-between;
   align-items: center;
 }
-dl.keys,
 .roles dl {
   display: grid;
   gap: var(--s3);
 }
-.keys > div,
 .roles dl > div {
   display: flex;
   justify-content: space-between;

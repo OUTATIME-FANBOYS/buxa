@@ -1,6 +1,7 @@
 'use server';
 
 import type { PageContext } from '../../assistant/pageContext';
+import type { StartPage } from '../../assistant/startScreen';
 
 import { revalidatePath } from 'next/cache';
 import { ROUTES } from '@buxa/shared/config/routes';
@@ -169,7 +170,7 @@ export async function discardChangeAction(draftId: string): Promise<boolean> {
   return actor && isUuid(draftId) ? assistant().changes.discard(actor, draftId) : false;
 }
 
-export async function assistantStartAction() {
+export async function assistantStartAction(page?: StartPage) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
   const actor = await currentActor();
@@ -177,7 +178,7 @@ export async function assistantStartAction() {
     return null;
   }
   const { clockFormat } = await campClock(actor);
-  const start = await assistant().start(actor, clockFormat);
+  const start = await assistant().start(actor, clockFormat, page);
 
   return start && { ...start, campName: camp.name, firstName: session.user.name.trim().split(/\s+/)[0] ?? '' };
 }

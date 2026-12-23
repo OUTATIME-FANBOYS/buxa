@@ -1,6 +1,24 @@
 import { CAMP_ROLE_LABELS } from '@buxa/domain';
-import type { HouseholdMember } from '@buxa/contracts';
+import type { Household, HouseholdMember } from '@buxa/contracts';
 import type { RoleTone } from '@buxa/shared';
+
+export const isChild = (member: Pick<HouseholdMember, 'roles'>): boolean => member.roles.includes('camper');
+
+/** A guardian who may not collect the child. Viewers get no flags, so nothing is restricted for them. */
+export function hasPickupRestriction(household: Household): boolean {
+  return household.members.some(member => !isChild(member) && member.isGuardian === true && member.canPickup === false);
+}
+
+/** The search matches the family's name or any member's full name, ignoring case. */
+export function matchesHousehold(household: Household, search: string): boolean {
+  const needle = search.trim().toLowerCase();
+
+  return (
+    needle === '' ||
+    household.name.toLowerCase().includes(needle) ||
+    household.members.some(member => `${member.givenName} ${member.familyName}`.toLowerCase().includes(needle))
+  );
+}
 
 /**
  * The colour of a member's household tag: a camper is the Child (camper tone), and every other member is a family member (the

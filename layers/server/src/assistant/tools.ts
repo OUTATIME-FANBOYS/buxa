@@ -209,8 +209,9 @@ const READ_TOOLS: ReadTool[] = [
     args: z.object({ taskId: uuid }).strict(),
     async run(ctx, args) {
       const task = await findTask(ctx, args.taskId as string);
+      const project = (await findBoard(ctx, task.boardId)).name;
 
-      return [taskView(task.boardId, task)];
+      return [{ ...taskView(task.boardId, task), project }];
     },
   },
 ];

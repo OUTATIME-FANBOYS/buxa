@@ -74,9 +74,9 @@ export function ProjectSummaryButton({
   return (
     <>
       <Button
-        iconOnly
         variant="ghost"
         size="sm"
+        className="button-reveal"
         icon="sparkles"
         aria-label="Project summary"
         title="Project summary"
@@ -85,7 +85,9 @@ export function ProjectSummaryButton({
           setOpen(true);
           generate();
         }}
-      />
+      >
+        <span className="button-reveal__label">Summary</span>
+      </Button>
       {open && (
         <Dialog
           drawer
