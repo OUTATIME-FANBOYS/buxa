@@ -19,7 +19,7 @@ export function Avatar({ user, size = 24 }: { user?: AvatarUser | null; size?: n
   if (user.agent) {
     return (
       <span
-        className="avatar avatar-agent"
+        className="avatar avatar-agent avatar-bot"
         style={{ width: size, height: size }}
         title={`${user.name} (agent)`}
         aria-label={`${user.name}, agent`}
