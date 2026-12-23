@@ -193,3 +193,44 @@
     transform: none;
   }
 }
+
+/* Starts as a round icon and opens to show its label on hover or keyboard focus. A touch screen cannot hover, so the label
+ * is always shown there. Give the button an aria-label and put the text in .button-reveal__label. */
+.button.button-reveal {
+  min-width: 30px;
+  padding-inline: 8px;
+  gap: 0;
+}
+/* A header-height button is 36px: a wider inset keeps it a circle when closed. */
+.button.button-reveal.button--header {
+  min-width: 36px;
+  padding-inline: 10px;
+}
+.button-reveal__label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 0.8s ease-in-out,
+    margin 0.8s ease-in-out,
+    opacity 0.8s ease-in-out;
+}
+.button-reveal:hover .button-reveal__label,
+.button-reveal:focus-visible .button-reveal__label {
+  max-width: 6.5rem;
+  margin-left: var(--s2);
+  opacity: 1;
+}
+@media (hover: none) {
+  .button-reveal__label {
+    max-width: 6.5rem;
+    margin-left: var(--s2);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button-reveal__label {
+    transition: none;
+  }
+}
