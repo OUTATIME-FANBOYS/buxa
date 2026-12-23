@@ -151,14 +151,25 @@ export function Conversation({
           </Pill>
         )}
         <span className="assistant-head-actions">
-          <Button type="button" size="sm" variant="glass" onClick={newChat} disabled={busy}>
-            <Icon name="plus" size={16} />
-            New chat
+          <Button
+            type="button"
+            size="sm"
+            variant="glass"
+            icon="plus"
+            className="button-reveal"
+            aria-label="New chat"
+            onClick={newChat}
+            disabled={busy}
+          >
+            <span className="button-reveal__label">New chat</span>
           </Button>
           <Button
             type="button"
             size="sm"
             variant="glass"
+            icon="clock"
+            className="button-reveal"
+            aria-label="History"
             aria-pressed={chats !== null}
             disabled={busy}
             onClick={() => {
@@ -169,8 +180,7 @@ export function Conversation({
               }
             }}
           >
-            <Icon name="clock" size={16} />
-            History
+            <span className="button-reveal__label">History</span>
           </Button>
           {actions}
         </span>
