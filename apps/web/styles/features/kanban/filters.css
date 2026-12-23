@@ -11,12 +11,39 @@
   align-items: center;
   gap: var(--s2);
   height: 32px;
-  padding: 0 var(--s3);
   background: var(--surface);
-  border-radius: var(--r-1);
+  border-radius: 9999px;
   border: 1px solid var(--line-strong);
   color: var(--text-3);
   width: 220px;
+}
+/* The box has no padding of its own: the field inside already leaves room for its glyph and clear button. */
+.search-local .search-field__box {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.search-local .search-field__icon {
+  left: 7px; /* centres the 16px glyph in the 32px circle, inside its 1px border */
+}
+/* With a mouse the filter starts as its glyph and opens on hover or focus; it stays open while it holds text. */
+@media (hover: hover) and (min-width: 761px) {
+  .search-local.search-expand {
+    width: 32px;
+    flex: none;
+    overflow: hidden;
+    transition: width 0.45s ease-in-out;
+  }
+  .search-local.search-expand:hover,
+  .search-local.search-expand:focus-within,
+  .search-local.search-expand:has(input:not(:placeholder-shown)) {
+    width: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-local.search-expand {
+    transition: none;
+  }
 }
 .search-local input {
   border: 0;
