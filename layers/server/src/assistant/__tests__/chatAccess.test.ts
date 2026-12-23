@@ -51,6 +51,29 @@ describe('a saved chat after access is reduced', () => {
     expect((await w.assistant.chats.open(staff, chatId ?? ''))?.[1]).toEqual({ from: 'assistant', kind: 'hidden' });
   });
 
+  it('hides a reply, and sends nothing of it, once its area is switched off', async () => {
+    const w = world();
+    await turnOn(w);
+    const admin = w.actorFor('admin');
+    const { chatId } = await w.assistant.chats.send(admin, null, ask('sessions.list', {}, 'What is on?'));
+    // A follow-up that reads nothing can still repeat the first answer, so it goes with it.
+    await w.assistant.chats.send(admin, chatId, 'Say that again');
+    await w.assistant.setSwitches(admin, { 'projects.read': false });
+    expect((await w.assistant.chats.open(admin, chatId ?? ''))?.[1]).toMatchObject({ kind: 'answer' });
+
+    await w.assistant.setSwitches(admin, { 'sessions.read': false });
+    w.model.requests.length = 0;
+    await w.assistant.chats.send(admin, chatId, 'And now?');
+    const shown = await w.assistant.chats.open(admin, chatId ?? '');
+
+    // The person's own words still go with the question; nothing read from the area does.
+    expect(w.model.requests[0]?.history?.map(item => item.from)).toEqual(['you', 'you']);
+    expect([shown?.[1], shown?.[3]]).toEqual([
+      { from: 'assistant', kind: 'hidden' },
+      { from: 'assistant', kind: 'hidden' },
+    ]);
+  });
+
   it('counts a lost class, board or child-details right, and not wider access gained', async () => {
     const w = world();
     const teacher = { ...w.actorFor('viewer'), instructor: true };

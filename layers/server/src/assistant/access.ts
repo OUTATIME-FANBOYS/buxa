@@ -1,6 +1,7 @@
 import { ACTIONS, can, canSeeProject, isInstructorView, type Action, type Actor } from '@buxa/domain';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
+import { AREAS, AREA_OPERATIONS, isOn, type Area, type Switches } from './switches';
 
 /**
  * What a person can see right now, as a list of grants: the read permissions they hold (child details among them), whether child
@@ -42,6 +43,21 @@ export async function accessOf(
   }
 
   return grants;
+}
+
+/*
+ * The camp's switches as grants. A reply depends on the areas it used: an answer on reading them, a draft or proposal on the area
+ * not being switched off altogether, so a camp that only lets the assistant create keeps its cards.
+ */
+export const readGrant = (area: Area): string => `area-read:${area}`;
+export const useGrant = (area: Area): string => `area:${area}`;
+export const isAreaGrant = (grant: string): boolean => grant.startsWith('area-read:') || grant.startsWith('area:');
+
+export function areaGrants(switches: Switches): string[] {
+  return AREAS.flatMap(area => [
+    ...(isOn(switches, area, 'read') ? [readGrant(area)] : []),
+    ...(AREA_OPERATIONS[area].some(operation => isOn(switches, area, operation)) ? [useGrant(area)] : []),
+  ]);
 }
 
 /** True while every grant held then is held now. A reply saved with no record of its grants is treated as out of reach. */

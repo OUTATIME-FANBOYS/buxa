@@ -8,7 +8,7 @@ import type { KanbanService } from '../kanban/KanbanService';
 import { forbidden, isHttpError } from '../shared/http/errors';
 import { AssistantToolError, findTool, type ReadTool, type ToolContext, type ToolName, type WriteTool } from './tools';
 import type { AssistantModel } from './model';
-import { accessOf } from './access';
+import { accessOf, areaGrants } from './access';
 import { cleanSwitches, isOn, type Switches } from './switches';
 import type { Run } from './run';
 import { startScreen, type StartScreen } from './startScreen';
@@ -413,6 +413,7 @@ export function createCampAssistant(deps: CampAssistantDeps): CampAssistant {
           kanban: deps.kanban,
           childData: deps.childData ?? false,
         }),
+        areas: areaGrants(await switchesOf(actor)),
       }),
       now,
       newId,

@@ -1,6 +1,8 @@
 import type { Actor } from '@buxa/domain';
 import type { ClockFormat } from '@buxa/domain';
-import { stillAllowed } from './access';
+import { isAreaGrant, readGrant, stillAllowed, useGrant } from './access';
+import { RULES } from './catalogue';
+import type { ToolName } from './tools';
 import type { PageContext } from './pageContext';
 import type { ChangeState } from './changeService';
 import type { PlanState } from './planService';
@@ -66,8 +68,8 @@ export interface ChatServiceDeps {
     state(actor: Actor, draftId: string): Promise<ChangeState>;
     supersede(actor: Actor, draftId: string): Promise<boolean>;
   };
-  /** The person's grants now, and whether the assistant is on for them. */
-  access: (actor: Actor) => Promise<{ enabled: boolean; grants: string[] }>;
+  /** The person's grants now, the camp areas still switched on, and whether the assistant is on for them. */
+  access: (actor: Actor) => Promise<{ enabled: boolean; grants: string[]; areas: string[] }>;
   now: () => Date;
   newId: () => string;
 }
@@ -109,7 +111,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
   }
 
   /** What to save for an outcome: nothing, one reply, or one per draft. */
-  const repliesOf = (outcome: AssistantOutcome): StoredMessage[] => {
+  const repliesOf = (outcome: AssistantOutcome): Array<Exclude<StoredMessage, { from: 'you' }>> => {
     switch (outcome.kind) {
       case 'answer':
         return [
@@ -176,17 +178,47 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
     return superseded;
   }
 
+  const areaOf = (tool: string | undefined) => RULES[tool as ToolName]?.area;
+
+  /** The camp areas a saved reply used. A person's own words and a refusal use none. */
+  async function areasUsed(actor: Actor, message: StoredMessage): Promise<string[]> {
+    if (message.from !== 'assistant' || message.kind === 'refused') {
+      return [];
+    }
+    if (message.kind === 'answer') {
+      return message.read.flatMap(tool => {
+        const area = areaOf(tool);
+
+        return area ? [readGrant(area)] : [];
+      });
+    }
+    if (message.kind === 'plan') {
+      return [useGrant('sessions')];
+    }
+    const area = areaOf((await deps.drafts.find(caller(actor), message.draftId))?.tool);
+
+    return area ? [useGrant(area)] : [];
+  }
+
+  /** A saved message the person may still be shown, with the areas it depends on. */
+  async function reachable(actor: Actor, message: StoredMessage & { access?: string[] }, held: string[]) {
+    if (!message.access) {
+      return null;
+    }
+    const areas = [...message.access.filter(isAreaGrant), ...(await areasUsed(actor, message))];
+
+    return stillAllowed([...message.access, ...areas], held) ? { message, areas } : null;
+  }
+
   return {
     async send(actor, chatId, request, clockFormat, page) {
       const saved = chatId ? await deps.chats.messages(caller(actor), chatId, since()) : null;
-      const { grants } = await deps.access(actor);
-      // Anything saved under access the person no longer has is left out, before the last few are chosen.
-      const history = await Promise.all(
-        (saved ?? [])
-          .filter(message => stillAllowed(message.access, grants))
-          .slice(-ASSISTANT_HISTORY_LIMIT)
-          .map(message => toHistory(actor, message)),
-      );
+      const { grants, areas } = await deps.access(actor);
+      // Anything saved under access the person no longer has, or from an area since switched off, is left out before the last
+      // few are chosen.
+      const usable = await Promise.all((saved ?? []).map(message => reachable(actor, message, [...grants, ...areas])));
+      const recent = usable.filter(entry => entry !== null).slice(-ASSISTANT_HISTORY_LIMIT);
+      const history = await Promise.all(recent.map(entry => toHistory(actor, entry.message)));
       const outcome = await deps.ask(actor, request, { clockFormat, history, page });
       const replies = repliesOf(outcome);
       if (replies.length === 0) {
@@ -205,7 +237,14 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
       }
       await deps.chats.append(caller(actor), id, [
         { from: 'you', text, access: grants },
-        ...replies.map(reply => ({ ...reply, access: grants })),
+        ...(await Promise.all(
+          replies.map(async reply => {
+            // An answer can repeat what it was told from earlier messages, so it depends on their areas too.
+            const carried = reply.kind === 'answer' ? recent.flatMap(entry => entry.areas) : [];
+
+            return { ...reply, access: [...new Set([...grants, ...(await areasUsed(actor, reply)), ...carried])] };
+          }),
+        )),
       ]);
 
       return { chatId: id, outcome, superseded };
@@ -219,7 +258,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
         return null;
       }
 
-      const { enabled, grants } = await deps.access(actor);
+      const { enabled, grants, areas } = await deps.access(actor);
 
       return Promise.all(
         saved.map(async (message): Promise<ChatEntry> => {
@@ -228,7 +267,7 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
             // The person's own words stay theirs to read.
             return shown;
           }
-          if (!enabled || !stillAllowed(access, grants)) {
+          if (!enabled || !(await reachable(actor, { ...shown, access }, [...grants, ...areas]))) {
             return { from: 'assistant', kind: 'hidden' };
           }
 
