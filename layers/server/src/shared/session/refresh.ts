@@ -13,7 +13,7 @@ export interface CookieWrite {
 }
 const REFRESH_TIMEOUT_MS = 2500;
 
-export interface Refreshed {
+interface Refreshed {
   cookies: CookieWrite[];
   headers: Record<string, string>;
 }

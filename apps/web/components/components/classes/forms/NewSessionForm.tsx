@@ -75,7 +75,7 @@ export function NewSessionForm({
         <textarea name="description" rows={3} maxLength={2000} aria-invalid={err('description') ? true : undefined} />
       </Field>
       {/* Start and End: two equal columns (50%), side by side. */}
-      <div className="buxa:grid buxa:grid-cols-2 buxa:gap-[var(--s3)] buxa:items-end">
+      <div className="buxa:grid buxa:grid-cols-2 buxa:max-[480px]:grid-cols-1 buxa:gap-[var(--s3)] buxa:items-end">
         <DatePicker label="Start" name="startsOn" error={err('startsOn')} isRequired />
         <DatePicker label="End" name="endsOn" error={err('endsOn')} isRequired />
       </div>

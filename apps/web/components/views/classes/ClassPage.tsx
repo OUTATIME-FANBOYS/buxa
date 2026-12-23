@@ -99,7 +99,12 @@ export async function ClassPage({
               <Button variant="glass" size="sm" href={placementPath(session.id)} icon="user-plus">
                 Assign people
               </Button>
-              <NewClassButton sessionId={session.id} sessionName={session.name} instructors={instructorChoices} />
+              <NewClassButton
+                sessionId={session.id}
+                sessionName={session.name}
+                sessionDates={{ startsOn: session.startsOn, endsOn: session.endsOn }}
+                instructors={instructorChoices}
+              />
             </>
           )
         }

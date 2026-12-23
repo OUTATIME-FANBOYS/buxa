@@ -25,7 +25,7 @@ import { importErrorReportCsv, importTemplateCsv } from './importCsv';
  * - Overrides: not in this version. A row that clashes is refused, and an admin fixes the row in the file.
  */
 
-export const MAX_FILE_NAME = 255;
+const MAX_FILE_NAME = 255;
 
 export interface ImportFile {
   fileName: string;
@@ -40,7 +40,7 @@ export interface ImportPreview {
   input: ImportRow[];
 }
 
-export interface ImportConfirmation {
+interface ImportConfirmation {
   fileName: string;
   counts: ImportPlan['counts'];
   results: RowResult[];
@@ -57,7 +57,7 @@ export interface ImportService {
   errorReport(actor: Actor, preview: ImportPreview): Promise<string>;
 }
 
-export interface ImportServiceDeps {
+interface ImportServiceDeps {
   classes: ClassRepository;
   imports: ImportRepository;
   /** The camp's IANA zone (orgs.timezone): the zone the file's times are written in. */
@@ -124,7 +124,7 @@ export function createImportService({ classes, imports, timezoneOf }: ImportServ
         counts: fresh.counts,
         results: fresh.results,
         written: fresh.writes.length,
-        changedSincePreview: outcomeOf(preview.results) !== outcomeOf(fresh.results),
+        changedSincePreview: fingerprintOf(preview.results) !== fingerprintOf(fresh.results),
       };
     },
 
@@ -139,5 +139,5 @@ export function createImportService({ classes, imports, timezoneOf }: ImportServ
 }
 
 /** Each row's status and problems, as a string, to compare a preview with a fresh check. */
-const outcomeOf = (results: readonly RowResult[]): string =>
+const fingerprintOf = (results: readonly RowResult[]): string =>
   JSON.stringify(results.map(r => [r.rowNumber, r.status, r.problems]));

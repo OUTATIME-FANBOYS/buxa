@@ -8,9 +8,12 @@
  * - Person roles (PERSON_ROLES): what a person is at camp. A person can hold several. They never change access.
  */
 
-/** Organization access, highest first. `priority` 0 is the most powerful. */
+/**
+ * Organization access, highest first. `priority` 0 is the most powerful. The top level is shown as "Organizer" so it reads the same as
+ * the Organizer person role; its stored key stays `owner` (the database, the audit log and every permission rule use that name).
+ */
 export const ORG_ACCESS = [
-  { key: 'owner', label: 'Owner', priority: 0 },
+  { key: 'owner', label: 'Organizer', priority: 0 },
   { key: 'admin', label: 'Admin', priority: 1 },
   { key: 'staff', label: 'Staff', priority: 2 },
   { key: 'viewer', label: 'Viewer', priority: 3 },
@@ -19,9 +22,9 @@ export type OrgAccess = (typeof ORG_ACCESS)[number]['key'];
 
 /** Person roles, highest priority first. Staff roles rank above family roles; `type` says which side a role is on. */
 export const PERSON_ROLES = [
-  { key: 'admin_staff', label: 'Admin staff', type: 'staff', priority: 0 },
-  { key: 'organizer', label: 'Organizer', type: 'staff', priority: 1 },
-  { key: 'instructor', label: 'Teacher', type: 'staff', priority: 2 },
+  { key: 'organizer', label: 'Organizer', type: 'staff', priority: 0 },
+  { key: 'admin_staff', label: 'Admin', type: 'staff', priority: 1 },
+  { key: 'instructor', label: 'Instructor', type: 'staff', priority: 2 },
   { key: 'participant', label: 'Participant', type: 'staff', priority: 3 },
   { key: 'guardian', label: 'Parent or guardian', type: 'family', priority: 4 },
   { key: 'camper', label: 'Camper', type: 'family', priority: 5 },
@@ -74,7 +77,7 @@ export const isOrgAccess = (value: unknown): value is OrgAccess =>
 export const isPersonRole = (value: unknown): value is PersonRole =>
   typeof value === 'string' && (PERSON_ROLE_KEYS as readonly string[]).includes(value);
 
-/** Staff roles (Admin staff, Organizer, Instructor, Participant) run the camp; family roles (Guardian, Camper) are the family side. */
+/** Staff roles (Admin, Organizer, Instructor, Participant) run the camp; family roles (Guardian, Camper) are the family side. */
 export const isStaffRole = (role: PersonRole): boolean => personRoleDef(role).type === 'staff';
 
 /** Only an instructor can be assigned to a class. The class picker lists people with this role and no other. */
@@ -93,3 +96,30 @@ export const primaryPersonRole = (roles: readonly PersonRole[]): PersonRole | nu
 
   return highest(roles.filter(isStaffRole)) ?? highest(roles.filter(role => !isStaffRole(role)));
 };
+
+/**
+ * The access level a person's roles call for, as a default and a check (never a grant on its own): Organizer is the owner level and
+ * Admin the admin level; every other role starts at Viewer (an Instructor is a Viewer with the instructor view). The highest role
+ * decides. Someone with no role calls for nothing above Viewer.
+ */
+export const impliedAccess = (roles: readonly PersonRole[]): OrgAccess => {
+  if (roles.includes('organizer')) {
+    return 'owner';
+  }
+
+  return roles.includes('admin_staff') ? 'admin' : 'viewer';
+};
+
+/** True when the access a person holds is weaker than their roles call for, like an Admin who only has Viewer access. */
+export const accessBelowRoles = (access: OrgAccess, roles: readonly PersonRole[]): boolean =>
+  orgAccessPriority(access) > orgAccessPriority(impliedAccess(roles));
+
+/**
+ * True when someone holds Organizer or Admin access that none of their roles call for: an Admin whose Admin role was removed, an
+ * Organizer who is now only an Instructor. Only these two levels are judged. Staff access does not come from a role, so it is never
+ * flagged, and a person with no roles at all is left alone (nobody has chosen their roles yet).
+ */
+export const accessAboveRoles = (access: OrgAccess, roles: readonly PersonRole[]): boolean =>
+  roles.length > 0 &&
+  (access === 'owner' || access === 'admin') &&
+  orgAccessPriority(access) < orgAccessPriority(impliedAccess(roles));

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { isHttpError } from '../shared/http/errors';
-import { CAMPER_ADA, JULY_SESSION, as, classAt, monday9to12, robotics, setup } from './__tests__/fixtures';
+import {
+  CAMPER_ADA,
+  JULY_SESSION,
+  as,
+  classAt,
+  monday9to12,
+  robotics,
+  setup,
+  enrolAsMember,
+} from './__tests__/fixtures';
 
 // The session lifecycle: a new session is a draft, an admin or the owner takes it live, and an archived session is closed. A draft
 // takes no enrolment and is deleted with everything under it; a live session is deleted only once nobody is enrolled.
@@ -27,7 +36,7 @@ async function draftWithClass(ctx: ReturnType<typeof setup>) {
 }
 
 const enrolAda = (ctx: ReturnType<typeof setup>, classId: string) =>
-  ctx.service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+  enrolAsMember(ctx.repo, ctx.service, as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
 
 describe('a new session is a draft', () => {
   it('starts as a draft with no archive time', async () => {

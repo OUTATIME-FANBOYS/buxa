@@ -1,5 +1,8 @@
+import type { Switches } from './switches';
+import type { Class } from '@buxa/contracts';
+import type { ClockFormat } from '@buxa/domain';
+import { classRows } from './classRows';
 import { can, type Actor } from '@buxa/domain';
-import { HIDDEN_TITLE } from '../kanban/presentTask';
 import {
   BoardDeleteInputSchema,
   ClassInputSchema,
@@ -9,6 +12,17 @@ import {
 import { z } from 'zod';
 import type { ClassService } from '../classes/ClassService';
 import type { KanbanService } from '../kanban/KanbanService';
+import type { AttendanceService } from '../attendance/AttendanceService';
+import type { GroupService } from '../groups/GroupService';
+import type { PeopleService } from '../people/PeopleService';
+import type { Wired } from './catalogue';
+import { AREA_TOOLS } from './areaTools';
+import { CHANGE_TOOLS, type ChangeTool } from './changeTools';
+import { toolAllowed } from './catalogue';
+import { AssistantToolError, unwrap, findTask, taskRows, findBoard, taskView } from './toolKit';
+import { PLAN_TOOL } from './types';
+
+export { AssistantToolError, taskView } from './toolKit';
 
 /**
  * The assistant's fixed tool list (docs/specs/agents.md, Tools). Each tool is a thin wrapper over one service method, which checks
@@ -16,7 +30,31 @@ import type { KanbanService } from '../kanban/KanbanService';
  * on confirm. No tool reads children's data: the projections below pick names, dates and ids, and nothing else.
  */
 
-export const READ_TOOL_NAMES = ['classes.list', 'sessions.list', 'tasks.list', 'tasks.get'] as const;
+export const READ_TOOL_NAMES = [
+  'classes.list',
+  'sessions.list',
+  'instructors.list',
+  'rooms.list',
+  'tasks.list',
+  'tasks.get',
+  'tasks.due',
+  'staffing.gaps',
+  'groups.list',
+  'placement.summary',
+  'attendance.now',
+  'people.staff',
+  'reports.capacity',
+] as const;
+export const CHANGE_TOOL_NAMES = [
+  'tasks.create',
+  'tasks.change',
+  'classes.edit',
+  'sessions.edit',
+  'groups.save',
+  'rooms.save',
+  'placement.auto',
+  'placement.enrol',
+] as const;
 export const WRITE_TOOL_NAMES = [
   'task.move',
   'task.update',
@@ -27,22 +65,27 @@ export const WRITE_TOOL_NAMES = [
   'teacher.assign',
   'project.delete',
 ] as const;
-export const TOOL_NAMES = [...READ_TOOL_NAMES, ...WRITE_TOOL_NAMES] as const;
+export const TOOL_NAMES = [...READ_TOOL_NAMES, ...WRITE_TOOL_NAMES, ...CHANGE_TOOL_NAMES] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 export interface ToolContext {
   actor: Actor;
   classes: ClassService;
   kanban: KanbanService;
+  /** Absent where not wired: the tools that need one are then not offered. */
+  groups?: GroupService;
+  people?: PeopleService;
+  attendance?: AttendanceService;
   /**
    * ASSISTANT_CHILD_DATA. Kept for configuration compatibility only: the assistant never receives child-linked task text, whatever this
    * is set to (see taskView). Nothing in the assistant reads it to widen what the model sees.
    */
   childData: boolean;
+  instructors: (actor: Actor) => Promise<Array<{ id: string; name: string }>>;
+  now: () => Date;
+  /** The camp's zone and the person's 12 or 24 hour clock. */
+  campClock: () => Promise<{ timeZone: string; clockFormat: ClockFormat }>;
 }
-
-/** A service said no in a way the person should read (not a permission refusal, which arrives as a 403). */
-export class AssistantToolError extends Error {}
 
 export interface ReadTool {
   kind: 'read';
@@ -50,6 +93,8 @@ export interface ReadTool {
   description: string;
   args: z.ZodType<Record<string, unknown>>;
   run(ctx: ToolContext, args: Record<string, unknown>): Promise<unknown[]>;
+  /** Rows in one page, when not PAGE_SIZE. */
+  pageSize?: number;
 }
 
 export interface WriteTool {
@@ -72,60 +117,14 @@ export interface Prepared {
   next: unknown;
 }
 
-export type RunResult = { ok: true; resultId: string | null } | { ok: false; message: string };
+type RunResult = { ok: true; resultId: string | null } | { ok: false; message: string };
 
-export type Tool = ReadTool | WriteTool;
+export type Tool = ReadTool | WriteTool | ChangeTool;
 
 const uuid = z.string().uuid();
 const dayOrNull = z.string().nullable().optional();
 
-/** Unwraps a service Outcome: a failure becomes a tool error with the message the screen would show. */
-function unwrap<T>(outcome: { ok: true; value: T } | { ok: false; failure: { message: string } }): T {
-  if (outcome.ok) {
-    return outcome.value;
-  }
-  throw new AssistantToolError(outcome.failure.message);
-}
-
-/** Every task on every board the person can read, or on one board. The service enforces tasks:read and project membership. */
-async function allTasks(ctx: ToolContext, boardId?: string): Promise<Array<{ boardId: string; task: TaskLike }>> {
-  const boards = await ctx.kanban.listBoards(ctx.actor);
-  const chosen = boardId ? boards.filter(board => board.id === boardId) : boards;
-  const rows: Array<{ boardId: string; task: TaskLike }> = [];
-  for (const board of chosen) {
-    for (const task of await ctx.kanban.listTasks(ctx.actor, board.id)) {
-      rows.push({ boardId: board.id, task });
-    }
-  }
-
-  return rows;
-}
-
-type TaskLike = Awaited<ReturnType<KanbanService['listTasks']>>[number];
-
-async function findTask(ctx: ToolContext, taskId: string): Promise<TaskLike> {
-  const row = (await allTasks(ctx)).find(entry => entry.task.id === taskId);
-  if (!row) {
-    throw new AssistantToolError('That task was not found in this camp.');
-  }
-
-  return row.task;
-}
-
-async function findBoard(ctx: ToolContext, boardId: string) {
-  const board = (await ctx.kanban.listBoards(ctx.actor)).find(entry => entry.id === boardId);
-  if (!board) {
-    throw new AssistantToolError('That project was not found in this camp.');
-  }
-
-  return board;
-}
-
 /** Shows a session's classes' names and times only, no seats, no campers and no instructors' contact details. */
-function classSummary(c: { id: string; name: string; startsAt: string; endsAt: string; location: string }) {
-  return { id: c.id, name: c.name, startsAt: c.startsAt, endsAt: c.endsAt, location: c.location };
-}
-
 const READ_TOOLS: ReadTool[] = [
   {
     kind: 'read',
@@ -146,28 +145,52 @@ const READ_TOOLS: ReadTool[] = [
   {
     kind: 'read',
     name: 'classes.list',
-    description: 'List classes, optionally for one session: name, times, location, age range and instructor names.',
+    description:
+      'List classes, optionally for one session, one row per class: days, camp time, first and last date, number of meetings, location, age range and instructors (an empty list means none).',
+    // Series rows are small, and the model gets no second read, so one page holds far more than other lists.
+    pageSize: 100,
     args: z.object({ sessionId: uuid.optional() }).strict(),
     async run(ctx, args) {
       const sessionIds = args.sessionId
         ? [args.sessionId as string]
         : unwrap(await ctx.classes.listSessions(ctx.actor)).map(session => session.id);
-      const rows: unknown[] = [];
+      const days: Class[] = [];
       for (const sessionId of sessionIds) {
-        for (const c of unwrap(await ctx.classes.listClasses(ctx.actor, sessionId))) {
-          rows.push({
-            ...classSummary(c),
-            sessionId: c.sessionId,
-            sessionName: c.sessionName,
-            ageRange: c.ageRange,
-            capacity: c.capacity,
-            instructorIds: c.instructorIds,
-            instructors: c.instructors.map(instructor => ({ id: instructor.id, name: instructor.name })),
-          });
+        days.push(...unwrap(await ctx.classes.listClasses(ctx.actor, sessionId)));
+      }
+      const { timeZone, clockFormat } = await ctx.campClock();
+
+      return classRows(days, timeZone, clockFormat);
+    },
+  },
+  {
+    kind: 'read',
+    name: 'instructors.list',
+    description: 'List the instructors in this camp: names only.',
+    args: z.object({}).strict(),
+    async run(ctx) {
+      // Only the people who plan classes need the list; the screen's New class form is behind the same permission.
+      if (!can(ctx.actor, 'classes:manage')) {
+        throw new AssistantToolError('Your role cannot do this');
+      }
+
+      return (await ctx.instructors(ctx.actor)).map(i => ({ id: i.id, name: i.name }));
+    },
+  },
+  {
+    kind: 'read',
+    name: 'rooms.list',
+    description: 'List the rooms classes are held in: names only.',
+    args: z.object({}).strict(),
+    async run(ctx) {
+      const rooms = new Set<string>();
+      for (const session of unwrap(await ctx.classes.listSessions(ctx.actor))) {
+        for (const c of unwrap(await ctx.classes.listClasses(ctx.actor, session.id))) {
+          rooms.add(c.location);
         }
       }
 
-      return rows;
+      return [...rooms].sort().map(name => ({ id: name, name }));
     },
   },
   {
@@ -176,9 +199,7 @@ const READ_TOOLS: ReadTool[] = [
     description: 'List tasks, optionally on one project: title, description, column, priority, dates and assignee id.',
     args: z.object({ boardId: uuid.optional() }).strict(),
     async run(ctx, args) {
-      return (await allTasks(ctx, args.boardId as string | undefined)).map(({ boardId, task }) =>
-        taskView(boardId, task),
-      );
+      return taskRows(ctx, args.boardId as string | undefined);
     },
   },
   {
@@ -193,29 +214,6 @@ const READ_TOOLS: ReadTool[] = [
     },
   },
 ];
-
-/**
- * The task as the assistant may see it. Stricter than the screen: the model never gets task description, subtasks, comments or camper
- * names, and a task that names a camper (mentionsCamper) shows the hidden title for everyone, staff included. Only the title of a task
- * that names no camper is sent as written, because free text that names a child is only caught by the flag-on-save check (step 4B,
- * docs/assistant-privacy.md), which is not built yet. Status, column, priority, dates and ids are sent as stored.
- */
-export function taskView(boardId: string, task: TaskLike) {
-  return {
-    id: task.id,
-    version: task.version,
-    boardId,
-    columnId: task.columnId,
-    title: task.mentionsCamper ? HIDDEN_TITLE : task.title,
-    priority: task.priority,
-    assigneeId: task.assigneeId,
-    start: task.start,
-    due: task.due,
-    archived: task.archived,
-    mentionsCamper: task.mentionsCamper,
-    childTextHidden: task.childTextHidden,
-  };
-}
 
 const TASK_PATCH_FIELDS = ['title', 'description', 'priority', 'assigneeId', 'start', 'due', 'archived'] as const;
 
@@ -471,20 +469,43 @@ const WRITE_TOOLS: WriteTool[] = [
   },
 ];
 
-export const TOOLS: Tool[] = [...READ_TOOLS, ...WRITE_TOOLS];
+export const TOOLS: readonly Tool[] = [...READ_TOOLS, ...AREA_TOOLS, ...WRITE_TOOLS, ...CHANGE_TOOLS];
 
 export function findTool(name: string): Tool | undefined {
   return TOOLS.find(tool => tool.name === name);
 }
 
-/** The fixed list the model is told about: names and descriptions only. */
-export function describeTools(): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
-  return TOOLS.map(tool => ({
+const PROPOSE_DESCRIPTION = [
+  'Draft a new session and its classes. Nothing is saved: the person reviews the draft and creates it with a button.',
+  'One session per call. For several sessions, call it once for each, in the same reply. Use classes: [] when none are wanted yet.',
+  'args: { name, startDate (YYYY-MM-DD), endDate, ageMin, ageMax, classes: [{ name, days: [1..7, Monday is 1], startTime (HH:MM),',
+  'endTime, room, places, instructor (name) }] }. Leave out what you do not know.',
+  'Call it directly with names; the server finds the rooms and instructors, so do not list them first.',
+].join(' ');
+
+/** The fixed list the model is told about: names and descriptions only. `propose` adds the draft tool, for people who may create. */
+/**
+ * The tools the model is told about. With an actor, only those this person may use: a tool they lack is not in the request at all,
+ * and the service checks again when one is called. Change tools only propose; they are offered to whoever may apply them.
+ */
+export function describeTools(
+  offered: { writes?: boolean; propose?: boolean; actor?: Actor; wired?: Wired; switches?: Switches } = {
+    writes: true,
+  },
+): Array<{ name: string; description: string; kind: 'read' | 'write' }> {
+  const { actor, wired } = offered;
+  const listed = TOOLS.filter(
+    tool =>
+      (tool.kind !== 'write' || 'change' in tool || offered.writes) &&
+      (!actor || toolAllowed(tool.name, actor, wired, offered.switches)),
+  ).map(tool => ({
     name: tool.name,
     description:
       tool.kind === 'read'
         ? `${tool.description} A page holds up to 25 rows. Pass the cursor from a result's page to get the next page.`
         : tool.description,
-    kind: tool.kind,
+    kind: tool.kind === 'read' ? ('read' as const) : ('write' as const),
   }));
+
+  return offered.propose ? [...listed, { name: PLAN_TOOL, description: PROPOSE_DESCRIPTION, kind: 'write' }] : listed;
 }

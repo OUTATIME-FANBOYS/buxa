@@ -7,7 +7,7 @@ import { z } from 'zod';
  * The reliable control is the project's "Confirm email" setting: when it is on, an unconfirmed account never receives a token.
  * This reads that setting from Supabase's public auth settings, so the API can refuse to run in production without it.
  */
-export type EmailConfirmation = 'required' | 'not-required' | 'unknown';
+type EmailConfirmation = 'required' | 'not-required' | 'unknown';
 
 /** The part of Supabase's public auth settings this check reads. Anything else in the reply is ignored. */
 const SupabaseAuthSettings = z.object({ mailer_autoconfirm: z.boolean() });

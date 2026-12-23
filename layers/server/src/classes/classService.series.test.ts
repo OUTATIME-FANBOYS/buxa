@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NewSeriesInput } from '@buxa/contracts';
 import { isHttpError } from '../shared/http/errors';
-import { CAMPER_ADA, JULY_SESSION, ORG, as, monday9to12, robotics, setup } from './__tests__/fixtures';
+import { CAMPER_ADA, JULY_SESSION, ORG, as, monday9to12, robotics, setup, enrolAsMember } from './__tests__/fixtures';
 
 const expect403 = async (p: Promise<unknown>) => {
   const err = await p.then(
@@ -69,7 +69,7 @@ describe('class series: writing one series', () => {
   });
 
   it('one child enrolled once in a five-day series holds one place, not five', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(
       as('admin'),
@@ -81,7 +81,7 @@ describe('class series: writing one series', () => {
     }
     expect(made.value.occurrenceCount).toBe(5);
 
-    const enrolled = await service.enrol(as('admin'), {
+    const enrolled = await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -90,7 +90,7 @@ describe('class series: writing one series', () => {
 
     const [listed] = await service.listSeries(as('admin'), sessionId).then(r => (r.ok ? r.value : []));
     expect(listed.seatsTaken).toBe(1);
-    const again = await service.enrol(as('admin'), {
+    const again = await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -235,13 +235,13 @@ describe('class series: the edit is the New class form, saved against the days',
   });
 
   it('refuses a change that removes a day a child is enrolled on, names the child, and changes nothing', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(as('admin'), sessionId, series());
     if (!made.ok) {
       throw new Error(made.failure.message);
     }
-    const enrolled = await service.enrol(as('admin'), {
+    const enrolled = await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -268,13 +268,13 @@ describe('class series: the edit is the New class form, saved against the days',
   });
 
   it('a change that only adds days goes through while a child is enrolled', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(as('admin'), sessionId, series());
     if (!made.ok) {
       throw new Error(made.failure.message);
     }
-    await service.enrol(as('admin'), {
+    await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -291,13 +291,13 @@ describe('class series: the edit is the New class form, saved against the days',
   });
 
   it('a change to camp size or location is saved while a child is enrolled, and the days are kept', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const made = await service.addSeries(as('admin'), sessionId, series());
     if (!made.ok) {
       throw new Error(made.failure.message);
     }
-    await service.enrol(as('admin'), {
+    await enrolAsMember(repo, service, as('admin'), {
       classId: made.value.anchorClassId,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -398,5 +398,64 @@ describe('class series: a teacher on the series changes its name only', () => {
 
     expect(refused.ok).toBe(false);
     expect(refused.ok === false && refused.failure.reason).toBe('teacher_field_refused');
+  });
+});
+
+describe('class series: ages against the session', () => {
+  it('refuses a series whose ages reach outside the session ages, on create and on edit', async () => {
+    const { service } = setup();
+    const created = await service.createSession(as('admin'), { ...JULY_SESSION, ageMin: 4, ageMax: 8 });
+    if (!created.ok) {
+      throw new Error(created.failure.message);
+    }
+    const sessionId = created.value.id;
+
+    const refused = await service.addSeries(as('admin'), sessionId, series({ ageRange: { minAge: 3, maxAge: 9 } }));
+    expect(refused.ok).toBe(false);
+    expect(!refused.ok && refused.failure.message).toContain('session ages (4 to 8)');
+    expect(!refused.ok && refused.failure.reason).toBe('class_ages_outside_session');
+
+    const made = await service.addSeries(as('admin'), sessionId, series({ ageRange: { minAge: 5, maxAge: 8 } }));
+    if (!made.ok) {
+      throw new Error(made.failure.message);
+    }
+    const edited = await service.updateSeries(
+      as('admin'),
+      made.value.id,
+      series({ ageRange: { minAge: 4, maxAge: 9 } }),
+    );
+    expect(edited.ok).toBe(false);
+  });
+
+  it('refuses a single class whose ages reach outside the session ages', async () => {
+    const { service } = setup();
+    const created = await service.createSession(as('admin'), { ...JULY_SESSION, ageMin: 4, ageMax: 8 });
+    if (!created.ok) {
+      throw new Error(created.failure.message);
+    }
+    const cls = (ageRange: { minAge: number; maxAge: number }) => ({ ...robotics, ...monday9to12, ageRange });
+
+    const refused = await service.addClass(as('admin'), created.value.id, cls({ minAge: 3, maxAge: 9 }));
+    expect(!refused.ok && refused.failure.message).toContain('session ages (4 to 8)');
+
+    const made = await service.addClass(as('admin'), created.value.id, cls({ minAge: 4, maxAge: 8 }));
+    expect(made.ok).toBe(true);
+  });
+});
+
+describe('class series: Ends before Starts', () => {
+  it('refuses the series, and writes nothing', async () => {
+    const { service } = setup();
+    const sessionId = await newSession(service);
+
+    const refused = await service.addSeries(
+      as('admin'),
+      sessionId,
+      series({ startsAt: '2027-07-19T09:00', endsAt: '2027-07-05T12:00' }),
+    );
+
+    expect(!refused.ok && refused.failure.message).toBe('The series must end after it starts.');
+    const listed = await service.listSeries(as('admin'), sessionId);
+    expect(listed.ok && listed.value).toEqual([]);
   });
 });

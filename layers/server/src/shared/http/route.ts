@@ -7,18 +7,18 @@ import { HttpError, errorBody, isHttpError, payloadTooLarge } from './errors';
 import { MAX_BODY_BYTES } from './parse';
 import { generateRequestId } from './requestId';
 
-export interface ApiContext {
+interface ApiContext {
   request: Request;
   requestId: string;
   log: Logger;
   runtime: Runtime;
 }
-export interface AuthedContext extends ApiContext {
+interface AuthedContext extends ApiContext {
   session: Session;
 }
 /** A handler returns data (sent as 200 JSON) or a ready-made Response when it needs another status. */
 type Reply = Response | object;
-export type RouteFunction = (request: Request) => Promise<Response>;
+type RouteFunction = (request: Request) => Promise<Response>;
 
 export const created = (body: object): Response => Response.json(body, { status: 201 });
 

@@ -178,7 +178,7 @@ describe('KanbanService permissions by role', () => {
     }
   }
 
-  it('refuses the teaching view (an instructor viewer) any read of the board', async () => {
+  it('refuses the instructor view (an instructor viewer) any read of the board', async () => {
     const world = setUp();
     await seeded(world);
     await expect(world.service.listBoards(world.actorFor('instructor'))).rejects.toMatchObject(forbidden);

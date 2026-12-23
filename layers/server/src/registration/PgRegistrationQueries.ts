@@ -18,8 +18,8 @@ import { documentRowsFor } from './documentRows';
  * sees typed values and no casts. Every query runs inside withOrg (row-level security), so another camp's rows never appear.
  *
  * A form is read in two halves: the draft (name, season, sessions and questions as staff last saved them) and the published version
- * (what families register on, from registration_form_versions; migration 0071). The published session set comes from
- * buxa_form_published_session_ids, which falls back to the live rows for a version published before migration 0071.
+ * (what families register on, from registration_form_versions). The published session set comes from
+ * buxa_form_published_session_ids, which falls back to the live rows for a version published before its sessions were recorded.
  */
 
 /** The form row with its draft, its published version and its counts, as the list and the detail screens need it. */
@@ -264,7 +264,7 @@ interface PlaceRow {
  * The status of a place, read from the hold or the enrolment behind it. An enrolment wins: once there is one, the place is what
  * the enrolment says. Otherwise the hold says: held while it runs, expired once released (expired or cancelled before confirmation).
  */
-export function placeStatus(
+function placeStatus(
   row: Pick<PlaceRow, 'enrolment_status' | 'hold_id' | 'hold_released_at' | 'hold_expires_at'>,
   now: Date,
 ): RegistrationClass['status'] {

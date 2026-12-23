@@ -1,19 +1,29 @@
 import { CAMP_ROLE_LABELS } from '@buxa/domain';
 import type { HouseholdMember } from '@buxa/contracts';
+import type { RoleTone } from '@buxa/shared';
 
 /**
- * A member's role in a household, as one word. A camper is the Child; a guardian is the Guardian; otherwise the relationship the
- * household wrote down. Viewers get no relationship or guardian flag, so they see the camp role instead.
+ * The colour of a member's household tag: a camper is the Child (camper tone), and every other member is a family member (the
+ * guardian tone, pink), so a parent and a child read apart at a glance.
  */
-export function householdRoleLabel(member: Pick<HouseholdMember, 'roles' | 'isGuardian' | 'relationship'>): string {
+export function householdRoleTone(member: Pick<HouseholdMember, 'roles'>): RoleTone {
+  return member.roles.includes('camper') ? 'role-camper' : 'role-guardian';
+}
+
+/**
+ * A member's place in a household, as the words the Responsibility choice uses: a camper is the Child; a guardian is "Guardian, no
+ * pick-up" or "Guardian, can collect the child"; an adult who is not a guardian is "Parent". Viewers get no guardian
+ * flag, so they see the camp role instead. The free-text relationship (Son, Mother) is shown beside the name, not in this tag.
+ */
+export function householdRoleLabel(member: Pick<HouseholdMember, 'roles' | 'isGuardian' | 'canPickup'>): string {
   if (member.roles.includes('camper')) {
     return 'Child';
   }
-  if (member.isGuardian) {
-    return 'Guardian';
+  if (member.isGuardian === true) {
+    return member.canPickup === true ? 'Guardian, can collect the child' : 'Guardian, no pick-up';
   }
-  if (member.relationship) {
-    return member.relationship;
+  if (member.isGuardian === false) {
+    return 'Parent';
   }
 
   return member.roles.map(role => CAMP_ROLE_LABELS[role]).join(', ') || 'Member';

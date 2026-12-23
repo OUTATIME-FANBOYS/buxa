@@ -60,13 +60,13 @@ vi.mock('@/components/components/attendance/scanner', () => ({
   CameraScanner: () => 'CAMERA',
   canReadQrWithCamera: () => true,
 }));
-vi.mock('@buxa/server/composers/operations/attendance/searchPeople', () => ({
+vi.mock('@buxa/server/composers/attendance/searchPeople', () => ({
   searchPeopleAction: () => settle(() => ({ kind: 'ok', value: [] })),
 }));
-vi.mock('@buxa/server/composers/operations/attendance/checkIn', () => ({
+vi.mock('@buxa/server/composers/attendance/checkIn', () => ({
   checkInAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'archived' } })),
 }));
-vi.mock('@buxa/server/composers/operations/attendance/checkOut', () => ({
+vi.mock('@buxa/server/composers/attendance/checkOut', () => ({
   checkOutAction: () => settle(() => ({ kind: 'ok', value: { ok: false, reason: 'not_on_site' } })),
 }));
 

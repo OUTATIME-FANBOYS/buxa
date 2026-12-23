@@ -67,7 +67,7 @@ export function SessionPriceFields({
         />
       </div>
       {/* The three discount fields share one row, each a third of its width. */}
-      <div className="buxa:grid buxa:grid-cols-3 buxa:gap-[var(--s3)] buxa:items-start">
+      <div className="buxa:grid buxa:grid-cols-3 buxa:max-[720px]:grid-cols-1 buxa:gap-[var(--s3)] buxa:items-start">
         <div className="buxa:grid buxa:gap-2">
           <span className="field-label">Discount</span>
           <Segmented<DiscountChoice>

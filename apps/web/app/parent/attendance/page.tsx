@@ -72,7 +72,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
                         <th scope="col">In</th>
                         <th scope="col">Out</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Method</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -92,20 +91,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
                           <td>
                             <Pill tone="ok">Present</Pill>
                           </td>
-                          <td className="muted">{c.method}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               )}
-              <p className="muted parent-note">
-                Late and absent are not shown yet: the camp does not record them for check-ins.
-              </p>
             </section>
           );
         })
       )}
+      {records.length > 0 ? (
+        <p className="muted parent-note">
+          Late and absent are not shown yet: the camp does not record them for check-ins.
+        </p>
+      ) : null}
     </div>
   );
 }

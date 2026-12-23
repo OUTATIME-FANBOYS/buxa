@@ -1,0 +1,499 @@
+/* Ask Buxa: the panel and its cards. Tokens only. */
+.assistant-panel {
+  width: min(480px, 100vw);
+}
+.assistant-panel .drawer-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.assistant-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  padding-top: var(--s4);
+}
+.assistant-head h1,
+.assistant-head h2 {
+  margin: 0;
+}
+.assistant-state {
+  margin: 0;
+  padding: var(--s3);
+  border-radius: var(--r-3);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+.assistant-messages {
+  display: grid;
+  flex: 1;
+  gap: var(--s4);
+  align-content: start;
+  overflow-y: auto;
+  min-height: 0;
+}
+.assistant-messages[hidden] {
+  display: none;
+}
+.assistant-chats {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-chats li {
+  display: flex;
+  gap: var(--s2);
+  justify-content: space-between;
+  align-items: center;
+  min-width: 0;
+}
+.assistant-chats li > :first-child {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.assistant-you {
+  justify-self: end;
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-3);
+  background: var(--accent-soft);
+}
+.assistant-reply {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.assistant-reply p,
+.assistant-reply ul {
+  margin: 0;
+}
+.assistant-reply ul {
+  display: grid;
+  gap: var(--s1);
+  padding-left: var(--s4);
+  list-style: disc;
+}
+.assistant-reply .assistant-read {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.assistant-card {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+}
+.assistant-card h3 {
+  margin: 0;
+}
+.assistant-created {
+  border-color: var(--f-ok);
+}
+.assistant-class {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+  margin: 0;
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+}
+.assistant-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s3);
+  width: 100%;
+}
+.assistant-checks,
+.assistant-links {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-checks li {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+}
+.assistant-error {
+  color: var(--crit-ink);
+}
+
+/* The full page: the panel's conversation in a readable column that fills the page. */
+.assistant-page {
+  display: flex;
+  flex-direction: column;
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.assistant-page > .assistant-messages {
+  flex: 1;
+}
+
+.assistant-page > .assistant-messages[hidden] {
+  display: none;
+}
+
+.assistant-changes {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-changes li {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+}
+
+.assistant-scroll {
+  overflow-x: auto;
+}
+
+.assistant-switches td,
+.assistant-switches th {
+  padding-block: var(--s1);
+}
+
+.assistant-switches th[scope='row'] {
+  text-align: left;
+  font-weight: inherit;
+}
+
+/* The layout follows the width it is given: the full page or the 480px panel. */
+.assistant-page,
+.assistant-panel .drawer-body {
+  container-type: inline-size;
+}
+
+.assistant-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* The glow belongs to the whole page area. On the centred column it stopped in a hard edge. */
+.main:has(.assistant-page) {
+  background:
+    radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--f-brand) 12%, transparent), transparent),
+    radial-gradient(60% 45% at 0% 100%, color-mix(in srgb, var(--f-info) 10%, transparent), transparent);
+}
+
+.assistant-page > .assistant-head {
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+/* A new chat sits in the middle of the space above the message box; `safe` keeps its top reachable in a short window. */
+.assistant-page > .assistant-messages:has(.assistant-start):not([hidden]) {
+  align-content: safe center;
+}
+
+.assistant-head [aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.assistant-history h2 {
+  margin: var(--s3) 0 0;
+}
+
+.assistant-head-actions {
+  display: flex;
+  gap: var(--s2);
+  margin-left: auto;
+}
+
+.assistant-orb {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--accent-deep);
+}
+
+.assistant-start {
+  display: grid;
+  gap: var(--s4);
+  padding-block: var(--s4);
+}
+
+.assistant-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.assistant-greeting {
+  display: grid;
+  margin: 0;
+  font-size: var(--fs-h);
+  font-weight: 650;
+  letter-spacing: -0.024em;
+  line-height: 1.25;
+}
+
+.assistant-hero-orb {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+
+.assistant-bubble {
+  max-width: 24ch;
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3) var(--r-3) 4px;
+  background: var(--surface-2);
+}
+
+.assistant-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--s4);
+}
+
+.assistant-choice {
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
+  justify-items: start;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assistant-choice > strong {
+  font-weight: 600;
+}
+
+.assistant-choice:hover {
+  background: var(--hover);
+}
+
+.assistant-tile {
+  --tint: var(--f-brand);
+
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--tint) 35%, transparent);
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+  color: var(--tint);
+}
+
+.assistant-tile--info {
+  --tint: var(--f-info);
+}
+
+.assistant-tile--warn {
+  --tint: var(--f-warn);
+}
+
+.assistant-composer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+
+.assistant-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: space-between;
+  padding-inline: var(--s3);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.assistant-box {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--r-3);
+  background: var(--bg);
+}
+
+/* One frame around the message and its chips, not a field inside a box inside a box. The box takes the focus colour. */
+.assistant-box:has(input:focus) {
+  border-color: var(--focus);
+}
+
+.assistant-ask input:is(input),
+.assistant-ask input:is(input):focus {
+  border-color: transparent;
+  background: transparent;
+}
+
+.assistant-ask {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+
+.assistant-ask > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.assistant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.assistant-card-head {
+  display: flex;
+  gap: var(--s2);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.assistant-card > p {
+  margin: 0;
+}
+
+.assistant-stack {
+  display: grid;
+  gap: var(--s2);
+}
+
+.assistant-paused {
+  justify-items: center;
+  text-align: center;
+}
+
+.assistant-paused .assistant-stack {
+  justify-self: stretch;
+}
+
+.assistant-caution {
+  color: var(--warn-ink);
+  font-size: 0.85em;
+}
+
+.assistant-summary {
+  display: grid;
+  margin: 0;
+}
+
+.assistant-steps {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-steps li {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+
+.assistant-steps li > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.assistant-mark {
+  --tint: var(--f-neutral);
+
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+  color: var(--tint);
+}
+
+.assistant-mark--ok {
+  --tint: var(--f-ok);
+}
+
+.assistant-mark--warn {
+  --tint: var(--f-warn);
+}
+
+.assistant-mark--crit {
+  --tint: var(--f-crit);
+}
+
+.assistant-mark--info {
+  --tint: var(--f-info);
+}
+
+/* Saving: a turning dashed ring. Waiting: a small one. */
+.assistant-mark--info::before {
+  width: 16px;
+  height: 16px;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  animation: assistant-turn 2s linear infinite;
+  content: '';
+}
+
+.assistant-mark--neutral::before {
+  width: 8px;
+  height: 8px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+@keyframes assistant-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-mark--info::before {
+    animation: none;
+  }
+}
+
+.assistant-fan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+
+.assistant-fan h4 {
+  margin: 0 0 var(--s2);
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}

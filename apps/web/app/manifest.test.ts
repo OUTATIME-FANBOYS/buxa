@@ -35,6 +35,12 @@ describe('web app manifest', () => {
     }
   });
 
+  it('serialises to JSON a browser can read, with every icon path on the site root and start_url inside the scope', () => {
+    const parsed = JSON.parse(JSON.stringify(m)) as { start_url: string; scope: string; icons: { src: string }[] };
+    expect(parsed.start_url.startsWith(parsed.scope)).toBe(true);
+    expect(parsed.icons.every(i => i.src.startsWith('/icons/'))).toBe(true);
+  });
+
   it('takes its name and description from the brand constants', () => {
     expect(m.name).toBe(BRAND.name);
     expect(m.description).toBe(BRAND.description);

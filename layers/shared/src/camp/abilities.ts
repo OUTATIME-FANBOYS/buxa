@@ -16,8 +16,9 @@ export const ROLE_TONE: Readonly<Record<Role, RoleTone>> = {
 
 /** The abilities worth showing a person, in plain words. */
 const ABILITIES: readonly { action: Action; label: string }[] = [
-  { action: 'members:read', label: 'See who is in the camp' },
+  { action: 'people:read', label: 'See who is in the camp' },
   { action: 'people:create', label: 'Add and edit people' },
+  { action: 'members:read', label: 'See team access' },
   { action: 'attendance:record', label: 'Record attendance' },
   { action: 'tasks:create', label: 'Create and move staff tasks' },
   { action: 'org:update', label: 'Rename the camp' },
@@ -27,7 +28,7 @@ const ABILITIES: readonly { action: Action; label: string }[] = [
 ];
 
 /**
- * What this access level is granted, from the same table the server checks. `teaching` is the teaching view (a viewer whose person is
+ * What this access level is granted, from the same table the server checks. `teaching` is the instructor view (a viewer whose person is
  * an instructor). Per-request rules (like not granting above your own role, or the assigned-classes scope) are not shown here.
  */
 export const abilitiesFor = (role: Role, teaching = false): { label: string; allowed: boolean }[] =>

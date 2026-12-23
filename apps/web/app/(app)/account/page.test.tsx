@@ -32,7 +32,7 @@ vi.mock('@buxa/server/shared/session/index', () => ({ requireSession, getCurrent
 const badgeData = vi.hoisted(() => ({
   current: { campName: null as string | null, badges: [] as ProfileBadgeRow[] },
 }));
-vi.mock('@buxa/server/composers/admin/people/loadProfileBadges', () => ({
+vi.mock('@buxa/server/composers/people/loadProfileBadges', () => ({
   loadProfileBadges: () => settle(() => badgeData.current),
 }));
 

@@ -29,6 +29,8 @@ export const CATEGORY_PERMISSIONS = {
     'people:authorise_pickup',
     'memberships:manage',
     'credentials:manage',
+    // Camp messages to a role or a class (migration 0035). Admins and owners only.
+    'messages:post',
   ],
   'Classes and events': [
     'classes:manage',
@@ -48,6 +50,8 @@ export const CATEGORY_PERMISSIONS = {
     'registration:manage',
     'registration:delete',
     'holds:manage',
+    // Waivers are signed at registration (docs/phases/06-comms-extras.md). Not in the spec table; grouped with registration.
+    'waivers:manage',
   ],
   Team: [
     'members:read',
@@ -71,6 +75,7 @@ export const CATEGORY_PERMISSIONS = {
   ],
   Admin: [
     'org:read',
+    'org:create',
     'org:update',
     'audit:read',
     'org:delete',

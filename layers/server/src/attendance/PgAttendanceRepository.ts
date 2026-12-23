@@ -160,7 +160,7 @@ export class PgAttendanceRepository implements AttendanceRepository {
     });
   }
 
-  /** A SECURITY DEFINER function (migration 0075) lists the camps and one member of each, so the scheduled check-out can see them. */
+  /** A SECURITY DEFINER function lists the camps and one member of each, so the scheduled check-out can see them. */
   async campsWithOpenCamperVisits(): Promise<CamperCamp[]> {
     const { rows } = await this.pool.query<{ org_id: string; user_id: string | null; timezone: string }>(
       'SELECT org_id, user_id, timezone FROM buxa_camps_with_open_camper_visits()',

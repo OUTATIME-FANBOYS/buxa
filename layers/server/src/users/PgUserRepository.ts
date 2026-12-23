@@ -8,7 +8,7 @@ import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from './
 
 /**
  * Signing in needs two lookups row-level security cannot scope (no organisation is known yet, or the lookup spans all of
- * them). Both are SECURITY DEFINER functions (migration 0009), called as the request role with no organisation set, so
+ * them). Both are SECURITY DEFINER functions, called as the request role with no organisation set, so
  * this adapter never uses a login that bypasses row-level security. See docs/security.md, section 2.
  */
 /** The columns every user read returns, with the names the User type uses. The SQL functions return the same columns. */
@@ -157,6 +157,14 @@ export class PgUserRepository implements UserRepository {
       );
 
       return rows;
+    });
+  }
+
+  endedMembershipsOf(userId: string): Promise<string[]> {
+    return withOrg(this.pool, userId, null, async db => {
+      const { rows } = await db.query<{ org_name: string }>('SELECT org_name FROM buxa_ended_memberships_of()');
+
+      return rows.map(r => r.org_name);
     });
   }
 }

@@ -14,7 +14,6 @@ export const ROUTES = {
   // Camp operations: need a signed-in session and a camp.
   members: '/camp/members',
   // Manage access: change each member's role. Needs members:change_role (admins and the owner).
-  membersManage: '/camp/members/manage',
   newCamp: '/camp/new',
   people: '/camp/people',
   // Opens the Add person pop-up on the People page (the page itself has no add address).
@@ -29,6 +28,11 @@ export const ROUTES = {
   sessions: '/camp/sessions',
   // A teacher's own classes, grouped by session. Read only; teachers only (anyone else gets not found).
   myClasses: '/camp/my-classes',
+  // A teacher's students: the campers enrolled in its classes, with whether each is on site. Needs the check-in option; teachers only.
+  students: '/camp/students',
+  // The instructor portal (behind BUXA_INSTRUCTOR_PORTAL, off by default; see config/features.ts): a teacher's sessions and each
+  // class's roster, as names and ages. Teachers only; anyone else, or the flag off, gets not found.
+  portal: '/camp/portal',
   newSession: '/camp/sessions/new',
   sessionImport: '/camp/sessions/import',
   sessionImportTemplate: '/camp/sessions/import/template',
@@ -41,21 +45,30 @@ export const ROUTES = {
   projects: '/camp/projects',
   boards: '/camp/boards',
   calendar: '/camp/calendar',
+  // Stats (the old Reports page). The CSV export stays at /camp/reports/export, an API route, not navigation.
+  stats: '/camp/stats',
   reports: '/camp/reports',
   settings: '/camp/settings',
   // Help: how to export and import, in plain words. Anyone signed in to a camp may read it.
   help: '/camp/help',
   // The guardian's area: their children, the schedule and attendance across them, all read only. Needs a session and a guardian
   // link, not a camp membership. The link page is also under /parent, so the invite address keeps working.
+  assistant: '/camp/assistant',
+  // The full-page chat. `assistant` above is its settings and activity page.
+  askBuxa: '/assistant',
   parent: '/parent',
   parentSchedule: '/parent/schedule',
   parentAttendance: '/parent/attendance',
+  parentContact: '/parent/contact',
 } as const;
 
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 
 /** A person's page. Ids are validated by the page, not here. */
 export const personPath = (id: string): string => `${ROUTES.people}/${encodeURIComponent(id)}`;
+
+/** One class's roster in the instructor portal: names and ages. */
+export const portalRosterPath = (classId: string): string => `${ROUTES.portal}/classes/${encodeURIComponent(classId)}`;
 
 /** One session: its classes and their enrolments. */
 export const sessionPath = (sessionId: string): string => `${ROUTES.sessions}/${encodeURIComponent(sessionId)}`;

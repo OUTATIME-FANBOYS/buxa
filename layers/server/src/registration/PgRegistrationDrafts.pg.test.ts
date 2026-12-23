@@ -12,7 +12,7 @@ import { createRegistrationFixture, pgPeopleService, type RegistrationFixture } 
 const url = process.env.DATABASE_URL;
 
 /*
- * Drafts and the publish copy in Postgres (migration 0071). Saving a draft writes the draft columns only; publishing copies the draft
+ * Drafts and the publish copy in Postgres. Saving a draft writes the draft columns only; publishing copies the draft
  * into the live row and writes an immutable version with the name and sessions it was published with (no season: the camp no longer enters one). Needs DATABASE_URL.
  */
 describe.skipIf(!url)('registration form drafts in Postgres', () => {

@@ -20,7 +20,7 @@ interface Seeded {
   todoId: string;
 }
 
-describe.skipIf(!url)('staff board purge, per camp under row-level security (migration 0008)', () => {
+describe.skipIf(!url)('staff board purge, per camp under row-level security', () => {
   const pool = new pg.Pool({ connectionString: url });
   const repo = new PgKanbanRepository(pool);
   let campA: Camp;

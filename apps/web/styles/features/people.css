@@ -82,6 +82,8 @@
 }
 .people-member-main {
   display: grid;
+  /* A pill under the name is as wide as its words, not as wide as the name column. */
+  justify-items: start;
   gap: 2px;
   min-width: 0;
 }
@@ -197,6 +199,57 @@ form.person-form {
   font-size: var(--fs-b);
   font-weight: 700;
   color: var(--text);
+}
+.person-form .role-info {
+  position: relative;
+  display: inline-flex;
+  margin-left: var(--s2);
+  vertical-align: middle;
+}
+.person-form .role-info-button {
+  display: inline-flex;
+  padding: var(--s1);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  cursor: help;
+}
+.person-form .role-info-button:hover,
+.person-form .role-info-button:focus-visible {
+  color: var(--text);
+}
+.person-form .role-info-tip {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  top: calc(100% + var(--s1));
+  width: max-content;
+  max-width: min(320px, 70vw);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface-3);
+  box-shadow: var(--shadow);
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.person-form .role-info:hover .role-info-tip,
+.person-form .role-info:focus-within .role-info-tip {
+  visibility: visible;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .person-form .role-info-tip {
+    transition: none;
+  }
 }
 .person-form .person-helper,
 .person-form .field-hint,

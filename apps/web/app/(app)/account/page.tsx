@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { requireSession } from '@buxa/server/shared/session/index';
-import { loadProfileBadges } from '@buxa/server/composers/admin/people/loadProfileBadges';
+import { loadProfileBadges } from '@buxa/server/composers/people/loadProfileBadges';
 import { Profile } from '@/components/views/kanban';
 
 export const metadata: Metadata = { title: 'Profile' };

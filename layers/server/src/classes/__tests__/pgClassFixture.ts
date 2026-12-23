@@ -17,7 +17,7 @@ export interface ClassFixture {
   otherActor: Actor;
   orgA: string;
   orgB: string;
-  /** A person in the given camp. `dob` null is refused by the database: a date of birth is required (migration 0074). */
+  /** A person in the given camp. `dob` null is refused by the database: a date of birth is required. */
   addPerson(orgId: string, dob: string | null, givenName?: string): Promise<string>;
   /** Removes both camps. Their audit rows go with them (erasure is allowed; only edits and deletes of single rows are not). */
   close(): Promise<void>;
@@ -97,7 +97,7 @@ export async function createClassFixture(pool: Pool): Promise<ClassFixture> {
 let sessionSeq = 0;
 
 /**
- * A session name no other session in the same camp has. Session names are unique per camp (migration 0052), and the tests share one
+ * A session name no other session in the same camp has. Session names are unique per camp, and the tests share one
  * camp, so the default name is numbered.
  */
 export function uniqueSessionName(base: string): string {
@@ -107,7 +107,7 @@ export function uniqueSessionName(base: string): string {
 }
 
 /**
- * A location no other class in the camp has. Two classes in one location may not overlap in time (migration 0067), so a test that
+ * A location no other class in the camp has. Two classes in one location may not overlap in time, so a test that
  * adds several classes on the same day gives each one its own location.
  */
 export function uniqueLocation(): string {
@@ -144,7 +144,7 @@ export function sessionInput(
     capacity?: number;
     ageRange?: { minAge: number; maxAge: number };
     instructorIds?: string[];
-    /** Lab 1 by default. Two classes that overlap in time must be in different locations (migration 0066). */
+    /** Lab 1 by default. Two classes that overlap in time must be in different locations. */
     location?: string;
   } = {},
 ) {

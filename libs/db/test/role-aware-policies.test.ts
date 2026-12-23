@@ -293,7 +293,7 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
   describe('member_options and notifications', () => {
     it('member_options: a member reads their own, an admin or owner reads all, others and non-members read none', async () => {
       await pool.query(
-        `INSERT INTO member_options (org_id, user_id, option_key, enabled) VALUES ($1, $2, 'teacher.check_in_out', true)`,
+        `INSERT INTO member_options (org_id, user_id, option_key, enabled) VALUES ($1, $2, 'instructor.check_in_out', true)`,
         [camp, userOf('teacher')],
       );
       for (const [label, id] of everyone()) {
@@ -307,20 +307,20 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
         expect(
           await attempt(
             id,
-            `INSERT INTO member_options (org_id, user_id, option_key, enabled) VALUES ($1, $2, 'teacher.check_in_out', false)`,
+            `INSERT INTO member_options (org_id, user_id, option_key, enabled) VALUES ($1, $2, 'instructor.check_in_out', false)`,
             [camp, userOf('teacher')],
           ),
           label,
         ).toBe('denied');
       }
       expect(
-        await attempt(userOf('admin'), `SELECT buxa_set_member_option($1, $2, 'teacher.check_in_out', false)`, [
+        await attempt(userOf('admin'), `SELECT buxa_set_member_option($1, $2, 'instructor.check_in_out', false)`, [
           camp,
           userOf('teacher'),
         ]),
       ).toBe(1);
       expect(
-        await attempt(userOf('viewer'), `SELECT buxa_set_member_option($1, $2, 'teacher.check_in_out', true)`, [
+        await attempt(userOf('viewer'), `SELECT buxa_set_member_option($1, $2, 'instructor.check_in_out', true)`, [
           camp,
           userOf('teacher'),
         ]),

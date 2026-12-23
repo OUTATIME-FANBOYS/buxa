@@ -21,6 +21,7 @@ import {
   uniqueLocation,
   type ClassFixture,
 } from '../../classes/__tests__/pgClassFixture';
+import { enrolAsBuyer } from '../../classes/__tests__/membershipFixture';
 
 const url = process.env.DATABASE_URL;
 
@@ -37,7 +38,7 @@ async function addHousehold(
 
 /**
  * Moves a hold's expiry into the past, as if its time had passed, without waiting for the clock. The request role cannot change an
- * expiry (migration 0055), so this runs as the test login with triggers off for the one statement.
+ * expiry, so this runs as the test login with triggers off for the one statement.
  */
 async function expireHoldNow(fx: ClassFixture, _orgId: string, holdId: string): Promise<void> {
   const client = await fx.pool.connect();
@@ -117,9 +118,9 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
     ).rejects.toBeInstanceOf(SessionFullError);
     // A full session also refuses a camper: the hold is taken from the same places.
     const camper = await fx.addPerson(fx.orgA, '2016-03-01', 'Ivy');
-    await expect(fx.repo.enrol(actor, { classId: cls.id, camperId: camper }, enrolRule())).rejects.toBeInstanceOf(
-      SessionFullError,
-    );
+    await expect(
+      enrolAsBuyer(fx.pool, fx.repo, actor, { classId: cls.id, camperId: camper }, enrolRule()),
+    ).rejects.toBeInstanceOf(SessionFullError);
   });
 
   it('one child holds at most one place per class, and may hold again after releasing it', async () => {
@@ -177,7 +178,7 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
     expect(await unreleasedHoldCount(fx, fx.orgA, cls.id)).toBe(1);
     expect((await fx.repo.getClass(fx.actor.userId, fx.orgA, cls.id))?.seatsTaken).toBe(0);
     const camper = await fx.addPerson(fx.orgA, '2016-03-01', 'Nell');
-    const enrolment = await fx.repo.enrol(actor, { classId: cls.id, camperId: camper }, enrolRule());
+    const enrolment = await enrolAsBuyer(fx.pool, fx.repo, actor, { classId: cls.id, camperId: camper }, enrolRule());
     expect(enrolment.status).toBe('enrolled');
   });
 
@@ -196,7 +197,9 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
       expiresAt: holdExpiresAt(new Date()),
     });
     const camper = await fx.addPerson(fx.orgA, '2016-03-01', 'Wes');
-    const waiting = await fx.repo.enrol(
+    const waiting = await enrolAsBuyer(
+      fx.pool,
+      fx.repo,
       actor,
       { classId: cls.id, camperId: camper },
       enrolRule({ waitlistIfFull: true }),
@@ -234,7 +237,13 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
       expiresAt: holdExpiresAt(new Date()),
     });
     const camper = await fx.addPerson(fx.orgA, '2016-03-01', 'Ruth');
-    await fx.repo.enrol(actor, { classId: cls.id, camperId: camper }, enrolRule({ waitlistIfFull: true }));
+    await enrolAsBuyer(
+      fx.pool,
+      fx.repo,
+      actor,
+      { classId: cls.id, camperId: camper },
+      enrolRule({ waitlistIfFull: true }),
+    );
 
     const released = await holds.releaseHold(actor, hold.id);
     expect(released.releaseReason).toBe('cancelled');
@@ -253,13 +262,21 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
     const first = await fx.addPerson(fx.orgA, '2016-03-01', 'Ann');
     const second = await fx.addPerson(fx.orgA, '2016-03-01', 'Bea');
     const third = await fx.addPerson(fx.orgA, '2016-03-01', 'Cy');
-    const holder = await fx.repo.enrol(actor, { classId: cls.id, camperId: first }, enrolRule());
-    const waitA = await fx.repo.enrol(
+    const holder = await enrolAsBuyer(fx.pool, fx.repo, actor, { classId: cls.id, camperId: first }, enrolRule());
+    const waitA = await enrolAsBuyer(
+      fx.pool,
+      fx.repo,
       actor,
       { classId: cls.id, camperId: second },
       enrolRule({ waitlistIfFull: true }),
     );
-    const waitB = await fx.repo.enrol(actor, { classId: cls.id, camperId: third }, enrolRule({ waitlistIfFull: true }));
+    const waitB = await enrolAsBuyer(
+      fx.pool,
+      fx.repo,
+      actor,
+      { classId: cls.id, camperId: third },
+      enrolRule({ waitlistIfFull: true }),
+    );
 
     await fx.repo.cancelEnrolment(actor, holder.id, null);
     const list = await fx.repo.listEnrolments(fx.actor.userId, fx.orgA, cls.id);
@@ -276,8 +293,10 @@ describe.skipIf(!url)('seat holds on Postgres', () => {
     );
     const holder = await fx.addPerson(fx.orgA, '2016-03-01', 'Dan');
     const queued = await fx.addPerson(fx.orgA, '2016-03-01', 'Eli');
-    await fx.repo.enrol(actor, { classId: cls.id, camperId: holder }, enrolRule());
-    const waiting = await fx.repo.enrol(
+    await enrolAsBuyer(fx.pool, fx.repo, actor, { classId: cls.id, camperId: holder }, enrolRule());
+    const waiting = await enrolAsBuyer(
+      fx.pool,
+      fx.repo,
       actor,
       { classId: cls.id, camperId: queued },
       enrolRule({ waitlistIfFull: true }),

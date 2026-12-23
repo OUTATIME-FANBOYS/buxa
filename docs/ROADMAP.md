@@ -55,9 +55,25 @@ exit. The owner's checks for them (phone timing, install and sign-in from a phon
 
 Auto-scheduling, SSO, native apps, non-US payments. Agent approvals inside the camp flows are now phase 5 (see `docs/phases/05-staff-board.md`, "AI assistant").
 
+## Next phase: waitlist promotion window
+
+When a seat frees in a full class, the first waitlisted camper is offered it for a fixed time (48 hours), not enrolled at once. They confirm and pay within the window; if they do, they are enrolled. If not, the seat passes to the next person on the waitlist. Today the first waitlisted camper is enrolled immediately when a seat frees.
+
+Needs: an "offered" state on the waitlist entry with an expiry time, a job that moves the offer on when the time passes, a notice to the parent, and the online payment step (phase 8). The seat hold already expires and releases a place, so it can be reused for the offer. The purchase flow it belongs to is the session purchase flow in the project notes (membership first, then enrol or waitlist, with the waitlist charge pending).
+
 ## Future: on-the-spot registration with payment (phase 8)
 
 A camp can register someone at the desk, on the day, and take payment there. It builds on the membership link to sessions (migration 0042), so the registration creates a membership for the chosen session, and the payment step is added in phase 8 with Stripe. Not started; recorded so the membership and payment work stays aligned.
+
+## Phase 6: AI assistant (decided 21 December 2026)
+
+Phase 6 is the demo release. Besides the parent and instructor portals, it ships an AI assistant. It is a real feature, not a demo: it creates real sessions and classes after a person approves them, through a model reached over the Vercel AI Gateway. It proposes and a person approves, following `docs/agents/AI-AGENTS.md` (no children's data, every proposal audited, off by default per camp). Board epic: #623. No gateway key is set yet, so it shows "No model provider connected".
+
+Waivers, reminders, the rest of team access (remove a member, volunteer check-in, instructor access window, staff permission rights) and the portal security review moved to Phase 7. They are listed under "Phase 7 carry-over from phase 6" below.
+
+## Phase 7 carry-over from phase 6
+
+Built on the backend but not wired, or not started: waivers (versioned, signed, immutable) with a guardian signing screen and a staff publish-and-see-who-signed screen; reminders with a staff preview and schedule; removing a member from the camp; volunteer check-in access; the instructor access window; the ended-access message for people already signed in; the staff permission and Organizer-assignment decisions; the security review of the parent and instructor portals; and the clean-up of unwired server features. Board epics: #610 (team access), #611 (waivers and reminders), #612 (server architecture), #593 (exit tests, partly done).
 
 ## Phase 7: camp subdomains and custom domains
 

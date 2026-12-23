@@ -13,6 +13,7 @@ import {
   painting,
   robotics,
   setup,
+  enrolAsMember,
 } from './__tests__/fixtures';
 
 const expect403 = async (p: Promise<unknown>) => {
@@ -25,7 +26,7 @@ const expect403 = async (p: Promise<unknown>) => {
 
 describe('class service: permissions (role x method)', () => {
   it('viewers may read sessions, classes and enrolments, and create, edit or delete nothing', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { classId, sessionId } = await classWithSession(service);
     const viewer = as('viewer');
     expect((await service.listSessions(viewer)).ok).toBe(true);
@@ -37,13 +38,17 @@ describe('class service: permissions (role x method)', () => {
     await expect403(service.addClass(viewer, sessionId, classAt(robotics, monday9to12)));
     await expect403(service.updateClass(viewer, classId, classAt(robotics, monday9to12)));
     await expect403(service.deleteClass(viewer, classId));
-    await expect403(service.enrol(viewer, { classId, camperId: CAMPER_ADA, waitlistIfFull: false }));
+    await expect403(enrolAsMember(repo, service, viewer, { classId, camperId: CAMPER_ADA, waitlistIfFull: false }));
   });
 
   it('a viewer cannot cancel an enrolment either', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { classId } = await classWithSession(service);
-    const enrolled = await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    const enrolled = await enrolAsMember(repo, service, as('staff'), {
+      classId,
+      camperId: CAMPER_ADA,
+      waitlistIfFull: false,
+    });
     if (!enrolled.ok) {
       throw new Error('setup failed');
     }
@@ -51,7 +56,7 @@ describe('class service: permissions (role x method)', () => {
   });
 
   it('staff may create sessions, add, edit and delete classes, enrol and cancel', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const staff = as('staff');
     const session = await service.createSession(staff, JULY_SESSION);
     expect(session.ok).toBe(true);
@@ -66,7 +71,7 @@ describe('class service: permissions (role x method)', () => {
       return;
     }
     expect((await service.updateClass(staff, added.value.id, classAt(robotics, monday9to12))).ok).toBe(true);
-    const enrolled = await service.enrol(staff, {
+    const enrolled = await enrolAsMember(repo, service, staff, {
       classId: added.value.id,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
@@ -182,9 +187,9 @@ describe('class service: sessions and classes', () => {
   });
 
   it('a session lists its classes with their name, location and seat counts', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId, classId } = await classWithSession(service);
-    await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    await enrolAsMember(repo, service, as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
     const listed = await service.listClasses(as('viewer'), sessionId);
     expect(listed).toMatchObject({
       ok: true,
@@ -194,9 +199,9 @@ describe('class service: sessions and classes', () => {
   });
 
   it('enrolment lists show names, never contact details', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { classId } = await classWithSession(service);
-    await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    await enrolAsMember(repo, service, as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
     const listed = await service.listEnrolments(as('viewer'), classId);
     if (!listed.ok) {
       throw new Error('setup');
@@ -258,10 +263,10 @@ describe('class service: editing and deleting a class', () => {
   });
 
   it('an edit cannot take the camp size below the places already taken', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { classId } = await classWithSession(service, { ...robotics, capacity: 3 });
-    await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
-    await service.enrol(as('staff'), { classId, camperId: CAMPER_BEN, waitlistIfFull: false });
+    await enrolAsMember(repo, service, as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    await enrolAsMember(repo, service, as('staff'), { classId, camperId: CAMPER_BEN, waitlistIfFull: false });
     const floor = await service.updateClass(as('admin'), classId, classAt({ ...robotics, capacity: 1 }, monday9to12));
     expect(floor).toMatchObject({ ok: false, failure: { reason: 'capacity_below_enrolled' } });
     const fits = await service.updateClass(as('admin'), classId, classAt({ ...robotics, capacity: 2 }, monday9to12));
@@ -271,7 +276,11 @@ describe('class service: editing and deleting a class', () => {
   it('deleting a class with an enrolment is refused, cancelled ones included, and nothing is removed', async () => {
     const { service, repo } = setup();
     const { classId, sessionId } = await classWithSession(service);
-    const enrolled = await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    const enrolled = await enrolAsMember(repo, service, as('staff'), {
+      classId,
+      camperId: CAMPER_ADA,
+      waitlistIfFull: false,
+    });
     if (!enrolled.ok) {
       throw new Error('setup');
     }
@@ -314,10 +323,14 @@ describe('class service: audit', () => {
     const { service, repo } = setup();
     const { classId } = await classWithSession(service);
     expect(repo.audit.map(a => a.action)).toEqual(['session.create', 'session.publish', 'class.create']);
-    await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    await enrolAsMember(repo, service, as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
     const enrolment = repo.audit.find(a => a.action === 'enrolment.create');
     expect(enrolment).toMatchObject({ orgId: ORG, actorId: 'user-staff', entity: 'enrolment' });
-    const refused = await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    const refused = await enrolAsMember(repo, service, as('staff'), {
+      classId,
+      camperId: CAMPER_ADA,
+      waitlistIfFull: false,
+    });
     expect(refused.ok).toBe(false);
     expect(repo.audit.filter(a => a.action === 'enrolment.create')).toHaveLength(1);
   });

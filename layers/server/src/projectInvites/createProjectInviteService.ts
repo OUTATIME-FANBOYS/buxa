@@ -4,6 +4,7 @@ import { badRequest, conflict, forbidden, HttpError, notFound } from '../shared/
 import { generateInviteToken, hashInviteToken, looksLikeInviteToken } from '../invites/inviteToken';
 import { INVITE_UNUSABLE_MESSAGE } from '../invites/createInviteService';
 import type { InviteEmailSender } from '../invites/email/InviteEmailSender';
+import { projectInviteEmail } from '../email/inviteTemplates';
 import {
   ProjectInviteRefusedError,
   type AcceptingSession,
@@ -53,21 +54,9 @@ function isIsoDate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-/** The email text. It names no child and carries no medical or contact details beyond the invitee's own address. */
-function inviteEmailText(acceptUrl: string, expiresAt: Date): string {
-  return [
-    'You have been invited to a project in a Buxa camp.',
-    '',
-    `Open this link to sign in and see the project: ${acceptUrl}`,
-    '',
-    `The link works once and expires on ${expiresAt.toUTCString()}.`,
-    'If you did not expect this email, you can ignore it.',
-  ].join('\n');
-}
-
 /**
  * Project invites (issue #475). Only an admin, an owner or the project's creator may invite, and the database decides the same rule
- * (migration 0019). A known camp person with a login is added at once; anyone else gets a person record and an invite that expires in
+ *. A known camp person with a login is added at once; anyone else gets a person record and an invite that expires in
  * 7 days and works once.
  */
 export function createProjectInviteService({
@@ -89,11 +78,8 @@ export function createProjectInviteService({
 
   async function sendInvite(to: string, token: string, expiresAt: Date): Promise<void> {
     try {
-      await sender.send({
-        to,
-        subject: 'You have been invited to a project in Buxa',
-        text: inviteEmailText(buildAcceptUrl(token), expiresAt),
-      });
+      const email = projectInviteEmail({ acceptUrl: buildAcceptUrl(token), expiresAt });
+      await sender.send({ to, ...email });
     } catch {
       // The sender's message is not shown: it may name the provider. The invite row stays, so staff can send it again.
       throw new HttpError(

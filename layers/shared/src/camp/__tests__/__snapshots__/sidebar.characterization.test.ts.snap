@@ -1,0 +1,236 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`sidebar (characterization) > pins the sidebar for no camp, every access level, and every teaching option set 1`] = `
+[
+  {
+    "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+        ],
+        "label": "Work",
+      },
+    ],
+    "label": "no camp",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
+          "Sessions -> /camp/sessions",
+          "Registration -> /camp/registration (under /camp/sessions)",
+          "Attendance -> /camp/attendance",
+          "Check-in -> /camp/check-in (under /camp/attendance)",
+          "On site -> /camp/on-site (under /camp/attendance)",
+        ],
+        "label": "Operations",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+          "Stats -> /camp/stats",
+        ],
+        "label": "Work",
+      },
+      {
+        "items": [
+          "People -> /camp/people",
+          "Team access -> /camp/members",
+        ],
+        "label": "Admin",
+      },
+    ],
+    "label": "owner",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
+          "Sessions -> /camp/sessions",
+          "Registration -> /camp/registration (under /camp/sessions)",
+          "Attendance -> /camp/attendance",
+          "Check-in -> /camp/check-in (under /camp/attendance)",
+          "On site -> /camp/on-site (under /camp/attendance)",
+        ],
+        "label": "Operations",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+          "Stats -> /camp/stats",
+        ],
+        "label": "Work",
+      },
+      {
+        "items": [
+          "People -> /camp/people",
+          "Team access -> /camp/members",
+        ],
+        "label": "Admin",
+      },
+    ],
+    "label": "admin",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
+          "Sessions -> /camp/sessions",
+          "Registration -> /camp/registration (under /camp/sessions)",
+          "Attendance -> /camp/attendance",
+          "Check-in -> /camp/check-in (under /camp/attendance)",
+          "On site -> /camp/on-site (under /camp/attendance)",
+        ],
+        "label": "Operations",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+        ],
+        "label": "Work",
+      },
+      {
+        "items": [
+          "People -> /camp/people",
+        ],
+        "label": "Admin",
+      },
+    ],
+    "label": "staff",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "Home -> /camp",
+        ],
+        "label": "",
+      },
+      {
+        "items": [
+          "Sessions -> /camp/sessions",
+        ],
+        "label": "Operations",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+        ],
+        "label": "Work",
+      },
+      {
+        "items": [
+          "People -> /camp/people",
+        ],
+        "label": "Admin",
+      },
+    ],
+    "label": "viewer",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "My classes -> /camp/my-classes",
+        ],
+        "label": "Operations",
+      },
+    ],
+    "label": "viewer instructor options=[]",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "My classes -> /camp/my-classes",
+          "Students -> /camp/students",
+          "Check-in -> /camp/check-in",
+        ],
+        "label": "Operations",
+      },
+    ],
+    "label": "viewer instructor options=[instructor.check_in_out]",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "My classes -> /camp/my-classes",
+        ],
+        "label": "Operations",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+        ],
+        "label": "Work",
+      },
+    ],
+    "label": "viewer instructor options=[projects.read]",
+  },
+  {
+    "groups": [
+      {
+        "items": [
+          "My classes -> /camp/my-classes",
+          "Students -> /camp/students",
+          "Check-in -> /camp/check-in",
+        ],
+        "label": "Operations",
+      },
+      {
+        "items": [
+          "My tasks -> /camp/tasks",
+          "Projects -> /camp/projects",
+          "Boards -> /camp/boards (under /camp/projects)",
+          "Calendar -> /camp/calendar (under /camp/projects)",
+        ],
+        "label": "Work",
+      },
+    ],
+    "label": "viewer instructor options=[instructor.check_in_out,projects.read]",
+  },
+]
+`;

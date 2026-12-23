@@ -62,8 +62,12 @@ export const MemberSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
   role: RoleSchema,
-  /** True when this member's person holds the instructor role (the teaching view, with viewer access). */
+  /** True when this member's person holds the instructor role (the instructor view, with viewer access). */
   instructor: z.boolean(),
+  /** The person roles this member's person holds in the camp (guardian, instructor, ...), or none when they have no person record. */
+  personRoles: z.array(z.string()),
+  /** This member's person record in the camp, or null when none is linked to the login. */
+  personId: z.string().nullable(),
   /** When the team access ends (an ISO instant), or null for no expiry. */
   expiresAt: z.string().nullable(),
 });
@@ -183,6 +187,7 @@ export * from './invites';
 export * from './groups';
 export * from './gate';
 export * from './kanban';
+export * from './messages';
 
 /** A role change from Team access (Manage access). The role is one of the camp's permission roles. */
 export const ChangeMemberRoleInputSchema = z.object({
@@ -207,3 +212,4 @@ export const SetMemberExpiryInputSchema = z.discriminatedUnion('intent', [
   z.object({ userId: z.string().uuid('Choose a person.'), intent: z.literal('clear') }),
 ]);
 export type SetMemberExpiryInput = z.infer<typeof SetMemberExpiryInputSchema>;
+export * from './assistant';

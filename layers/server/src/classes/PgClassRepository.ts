@@ -393,8 +393,8 @@ export class PgClassRepository implements ClassRepository {
       if (!isUuid(teacherId)) {
         return [];
       }
-      // An instructor's classes are the classes its linked person (people.user_id) is an instructor of (migration 0051). The joins
-      // check the teaching view (viewer access and the instructor person role, migration 0069), so anyone else has no classes here.
+      // An instructor's classes are the classes its linked person (people.user_id) is an instructor of. The joins
+      // check the instructor view (viewer access and the instructor person role), so anyone else has no classes here.
       const { rows } = await db.query<{ class_meeting_id: string }>(
         `SELECT si.class_meeting_id
            FROM people p
@@ -406,6 +406,26 @@ export class PgClassRepository implements ClassRepository {
       );
 
       return rows.map(r => r.class_meeting_id);
+    });
+  }
+
+  camperBirthDatesIn(
+    userId: string,
+    orgId: string,
+    camperIds: readonly string[],
+  ): Promise<{ camperId: string; dateOfBirth: string | null }[]> {
+    const ids = camperIds.filter(isUuid);
+    if (ids.length === 0) {
+      return Promise.resolve([]);
+    }
+
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ id: string; date_of_birth: string | null }>(
+        `SELECT id::text AS id, to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth FROM people WHERE id = ANY($1::uuid[])`,
+        [ids],
+      );
+
+      return rows.map(r => ({ camperId: r.id, dateOfBirth: r.date_of_birth }));
     });
   }
 

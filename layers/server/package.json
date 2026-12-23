@@ -14,6 +14,7 @@
     "@buxa/db": "*",
     "@buxa/domain": "*",
     "@buxa/shared": "*",
+    "ai": "^7.1.17",
     "server-only": "^0.0.1"
   }
 }

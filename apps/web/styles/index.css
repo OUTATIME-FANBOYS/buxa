@@ -45,6 +45,7 @@
 @import './tokens.css';
 @import './base.css';
 @import './components/button.css';
+@import './components/ask-buxa-icon.css';
 @import './components/notices.css';
 @import './components/pill.css';
 @import './components/pagination.css';
@@ -53,6 +54,7 @@
 @import './features/kanban/filters.css';
 @import './features/kanban/board.css';
 @import './features/kanban/status.css';
+@import './features/kanban/summary.css';
 @import './components/table.css';
 @import './features/kanban/calendar.css';
 @import './features/kanban/timeline.css';
@@ -70,6 +72,7 @@
 @import './features/registration.css';
 @import './features/holds.css';
 @import './features/help.css';
+@import './features/assistant.css';
 @import './features/home.css';
 @import './features/badge-scanner.css';
 @import './features/install.css';

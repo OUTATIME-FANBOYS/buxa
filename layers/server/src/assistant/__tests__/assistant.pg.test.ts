@@ -3,13 +3,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
 import { createClassFixture, type ClassFixture } from '../../classes/__tests__/pgClassFixture';
-import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore } from '../PgAssistantStore';
+import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore, pgKnownNames, PgChatStore } from '../PgAssistantStore';
 import type { AssistantCaller, DraftRecord } from '../types';
 
 const url = process.env.DATABASE_URL;
 
 /**
- * The assistant on Postgres: drafts and the kill switch are per person and per camp under row-level security (migration 0021). A
+ * The assistant on Postgres: drafts and the kill switch are per person and per camp under row-level security. A
  * draft is visible only to the person who made it, in their camp. Only the camp's owner can turn the assistant on.
  */
 describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decision, owner-only kill switch', () => {
@@ -170,4 +170,145 @@ describe.skipIf(!url)('camp assistant on Postgres: tenant isolation, one decisio
     const asStaff = await readRows(staffId);
     expect(asStaff.rows).toHaveLength(0);
   });
+
+  it('role switches are on by default, and changing them stays inside the camp', async () => {
+    expect(await killSwitch.roles(ownerA())).toEqual({ admins: true, teachers: true });
+
+    await killSwitch.setRoles(ownerA(), { admins: true, teachers: false });
+
+    expect(await killSwitch.roles(ownerA())).toEqual({ admins: true, teachers: false });
+    expect(await killSwitch.roles(ownerB())).toEqual({ admins: true, teachers: true });
+  });
+
+  it('recent activity names the person, and shows only this camp', async () => {
+    await audit.record({
+      actor: ownerA(),
+      action: 'assistant.discard',
+      entityId: randomUUID(),
+      data: {
+        via: 'camp_assistant',
+        request: 'make a session',
+        tool: 'session.propose',
+        draft: null,
+        decision: 'discarded',
+        reason: null,
+        result: null,
+      },
+    });
+
+    const mine = await audit.activity(ownerA());
+
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ person: 'Class test staff', action: 'assistant.discard' });
+    expect(await audit.activity(ownerB())).toEqual([]);
+  });
+
+  it('lists camper and emergency contact names for the camp, and no other camp', async () => {
+    const camper = await fx.addPerson(fx.orgA, '2017-01-01', 'Zephyrine');
+    await withOrg(pool, fx.actor.userId, fx.orgA, async db => {
+      await db.query(`INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'camper')`, [fx.orgA, camper]);
+      await db.query(
+        `UPDATE people SET emergency_contact_name = 'Aunt Ottoline', emergency_contact_phone = '+1 555 0101',
+                  emergency_contact_relationship = 'aunt' WHERE id = $1`,
+        [camper],
+      );
+    });
+    await fx.addPerson(fx.orgB, '2017-01-01', 'Elsewhere');
+
+    const names = await pgKnownNames(pool)(ownerA());
+
+    expect(names).toEqual(expect.arrayContaining(['Zephyrine Test', 'Aunt Ottoline']));
+    expect(names).not.toContain('Elsewhere Test');
+  });
+
+  it('a chat is read, added to and deleted by its owner only, not even the camp owner or another camp', async () => {
+    const chats = new PgChatStore(pool);
+    const id = randomUUID();
+    const mine = staffA();
+    await chats.create(mine, { id, title: 'Mine', createdAt: new Date() });
+    await chats.append(mine, id, [{ from: 'you', text: 'hello' }]);
+    const long = new Date(0);
+
+    expect(await chats.messages(mine, id, long)).toEqual([{ from: 'you', text: 'hello' }]);
+    for (const other of [ownerA(), { userId: adminId, orgId: fx.orgA }, ownerB()]) {
+      expect(await chats.list(other, long)).toEqual([]);
+      expect(await chats.messages(other, id, long)).toBeNull();
+      expect(await chats.remove(other, id)).toBe(false);
+      await expect(chats.append(other, id, [{ from: 'you', text: 'intruder' }])).rejects.toThrow();
+    }
+    // Row-level security itself: the owner's own queries see no row of another person's chat.
+    const seen = await withOrg(pool, fx.actor.userId, fx.orgA, db =>
+      db.query('SELECT 1 FROM assistant_messages WHERE chat_id = $1', [id]),
+    );
+    expect(seen.rows).toHaveLength(0);
+
+    expect(await chats.remove(mine, id)).toBe(true);
+    const left = await pool.query('SELECT 1 FROM assistant_messages WHERE chat_id = $1', [id]);
+    expect(left.rows).toHaveLength(0);
+  });
+
+  it('the retention function deletes old chats and old unconfirmed request text, and no web login may run it', async () => {
+    const chats = new PgChatStore(pool);
+    const old = randomUUID();
+    const recent = randomUUID();
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+    await chats.create(staffA(), { id: old, title: 'Old', createdAt: daysAgo(31) });
+    await chats.append(staffA(), old, [{ from: 'you', text: 'old' }]);
+    await chats.create(ownerB(), { id: recent, title: 'Recent', createdAt: daysAgo(29) });
+    const aged = await oldDraft(staffA(), 'pending');
+    const confirmed = await oldDraft(staffA(), 'confirmed');
+
+    await expect(
+      withOrg(pool, staffId, fx.orgA, db => db.query('SELECT buxa_delete_expired_assistant_data()')),
+    ).rejects.toThrow(/permission denied/);
+    await pool.query('SELECT buxa_delete_expired_assistant_data()');
+
+    const left = await pool.query<{ id: string }>('SELECT id FROM assistant_chats WHERE id = ANY($1::uuid[])', [
+      [old, recent],
+    ]);
+    expect(left.rows.map(row => row.id)).toEqual([recent]);
+    expect(await requestOf(aged)).toBe('[removed]');
+    expect(await requestOf(confirmed)).toBe('Make a session');
+  });
+
+  it("a person opening the panel clears their own old chats and request text, and no one else's", async () => {
+    const chats = new PgChatStore(pool);
+    const mine = randomUUID();
+    const theirs = randomUUID();
+    const old = new Date(Date.now() - 31 * 86_400_000);
+    const before = new Date(Date.now() - 30 * 86_400_000);
+    await chats.create(staffA(), { id: mine, title: 'Mine', createdAt: old });
+    await chats.create(ownerA(), { id: theirs, title: 'Theirs', createdAt: old });
+    const own = await oldDraft(staffA(), 'pending');
+    const other = await oldDraft(ownerA(), 'pending');
+
+    expect(await chats.removeExpired(staffA(), before)).toBeGreaterThanOrEqual(1);
+    await drafts.forgetRequests(staffA(), before);
+
+    const left = await pool.query('SELECT id FROM assistant_chats WHERE id = ANY($1::uuid[])', [[mine, theirs]]);
+    expect(left.rows).toEqual([{ id: theirs }]);
+    expect(await requestOf(own)).toBe('[removed]');
+    expect(await requestOf(other)).toBe('Make a session');
+  });
+
+  async function oldDraft(caller: AssistantCaller, status: 'pending' | 'confirmed'): Promise<string> {
+    const id = randomUUID();
+    await pool.query(
+      `INSERT INTO assistant_drafts (id, org_id, user_id, request_text, tool, args, preview, status, created_at, expires_at, decided_at)
+       VALUES ($1, $2, $3, 'Make a session', 'session.propose', '{}', '{}', $4, now() - interval '31 days',
+               now() - interval '30 days', CASE WHEN $4 = 'pending' THEN NULL ELSE now() END)`,
+      [id, caller.orgId, caller.userId, status],
+    );
+
+    return id;
+  }
+
+  async function requestOf(id: string): Promise<string> {
+    const { rows } = await pool.query<{ request_text: string }>(
+      'SELECT request_text FROM assistant_drafts WHERE id = $1',
+      [id],
+    );
+
+    return rows[0]?.request_text ?? '';
+  }
 });

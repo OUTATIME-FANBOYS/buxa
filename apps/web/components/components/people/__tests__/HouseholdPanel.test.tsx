@@ -41,10 +41,10 @@ describe('HouseholdPanel (person page card, links only)', () => {
     expect(html).toContain('Open the Households tab');
   });
 
-  it('names the household, the role this person has in it, and links to the household page', () => {
+  it('names the household and links to the household page, with no role tag', () => {
     const html = renderToStaticMarkup(<HouseholdPanel {...base} households={[household()]} />);
     expect(html).toContain('The Coles');
-    expect(html).toContain('Child');
+    expect(html).not.toContain('Child');
     expect(html).toContain('href="/camp/households/h-1"');
     expect(html).toContain('Open household');
   });
@@ -54,7 +54,7 @@ describe('HouseholdPanel (person page card, links only)', () => {
     expect(child).not.toContain('Can collect child');
 
     const guardian = renderToStaticMarkup(<HouseholdPanel personId="p-2" households={[household()]} />);
-    expect(guardian).toContain('Guardian');
+    expect(guardian).not.toContain('Guardian');
     expect(guardian).toContain('Can collect child');
   });
 

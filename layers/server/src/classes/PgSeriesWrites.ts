@@ -67,7 +67,7 @@ function dayRecord(fields: SeriesFields, day: { startsAt: string; endsAt: string
 /**
  * Saves a series' shared fields on the series row and on every day of it, and replaces the instructors of every day. The days keep
  * their own times and status. Audits `series.update`. A camp size below the places taken is refused by the capacity trigger
- * (migration 0061), which the caller translates.
+ *, which the caller translates.
  */
 export async function updateSeriesRow(
   db: Db,
@@ -182,7 +182,7 @@ async function applySchedule(
 }
 
 /**
- * Deletes a series with all its days through buxa_delete_series_v1 (migration 0064), which refuses a series with an enrolment, a hold
+ * Deletes a series with all its days through buxa_delete_series_v1, which refuses a series with an enrolment, a hold
  * or a registration. Audits `series.delete`.
  */
 export async function deleteSeriesRow(db: Db, actor: Actor, seriesId: string, name: string): Promise<void> {

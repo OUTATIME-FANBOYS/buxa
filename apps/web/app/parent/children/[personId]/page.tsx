@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { isUuid } from '@buxa/domain';
 import { guardianTimeFormatter } from '../../clock';
 import {
   activeSeasonPass,
@@ -45,6 +46,10 @@ export default async function Page({
 }) {
   const { personId } = await params;
   const { camp } = await searchParams;
+  // A malformed id would reach a uuid column and answer 500, so it is not found here.
+  if (!isUuid(personId)) {
+    notFound();
+  }
   const session = await requireSession();
   const pool = getRuntime().pool;
   const camps = await guardedCamps(pool, session.user.id);
@@ -212,6 +217,12 @@ export default async function Page({
             ))}
           </section>
 
+          <section className="panel" aria-labelledby="waivers">
+            <h2 id="waivers">Waivers</h2>
+            {/* Status only. Waivers are signed in a separate flow, so this page links to nothing and shows no signature. */}
+            <p className="muted">Waiver status is not shown yet.</p>
+          </section>
+
           <section className="panel" aria-labelledby="attendance">
             <h2 id="attendance">Attendance and check-ins</h2>
             {checkIns.length === 0 ? <p className="muted">No check-ins yet.</p> : null}
@@ -222,7 +233,6 @@ export default async function Page({
               {checkIns.map(c => (
                 <li key={c.checkedInAt}>
                   <span>{`${dayLabel(c.checkedInAt, zone)}, in ${dateTime(c.checkedInAt)}${c.checkedOutAt ? `, out ${dateTime(c.checkedOutAt)}` : ''}`}</span>
-                  <span className="muted">{c.method}</span>
                 </li>
               ))}
             </ul>

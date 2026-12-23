@@ -1,5 +1,11 @@
 import { CAMP_ROLES, CAMP_ROLE_LABELS, isRoleAvailable, type CampRole } from '@buxa/domain';
+import { Icon } from '@/components/atoms';
 import { ROLE_GROUPS } from './roleGroups';
+
+const TIP_ID = 'person-roles-priority';
+
+/** The roles from highest priority to lowest, named as the form names them. CAMP_ROLES is already in priority order. */
+export const ROLE_PRIORITY_TEXT = `Priority, highest first: ${CAMP_ROLES.map(role => CAMP_ROLE_LABELS[role]).join(', ')}. A person with more than one role is shown as the highest one.`;
 
 /**
  * The Roles fieldset, the same in Add and Edit: checkboxes in two headed groups. A person holds only an allowed role set, so a box
@@ -28,12 +34,28 @@ export function PersonRoles({
           {' *'}
         </span>
       </legend>
-      <p className="person-helper">Choose everything that applies.</p>
-      {someDisabled && (
-        <p className="person-helper" role="status">
-          Some roles can&apos;t be combined. Greyed-out roles don&apos;t fit with what is ticked.
-        </p>
-      )}
+      <p className="person-helper">
+        Choose everything that applies.
+        {someDisabled && (
+          <span role="status">
+            {' '}
+            Some roles can&apos;t be combined. Greyed-out roles don&apos;t fit with what is ticked.
+          </span>
+        )}
+        <span className="role-info">
+          <button
+            type="button"
+            className="role-info-button"
+            aria-label="How role priority works"
+            aria-describedby={TIP_ID}
+          >
+            <Icon name="info" size={14} />
+          </button>
+          <span role="tooltip" id={TIP_ID} className="role-info-tip">
+            {ROLE_PRIORITY_TEXT}
+          </span>
+        </span>
+      </p>
       {ROLE_GROUPS.map(group => (
         <div key={group.heading} className="person-role-group">
           <h3 className="person-role-heading">{group.heading}</h3>

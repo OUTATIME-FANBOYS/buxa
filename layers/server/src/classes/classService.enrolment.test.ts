@@ -12,6 +12,7 @@ import {
   painting,
   robotics,
   setup,
+  enrolAsMember,
 } from './__tests__/fixtures';
 
 const CAMPER_DAN = '00000000-0000-4000-8000-0000000000d4';
@@ -26,12 +27,32 @@ const enrolInput = (
   override: extra.override,
 });
 
+describe('enrolment: a session membership comes first', () => {
+  it('refuses a camper who has not bought the session, and says what they need', async () => {
+    const { service } = setup();
+    const { classId } = await classWithSession(service);
+    const r = await service.enrol(as('staff'), enrolInput(classId, CAMPER_ADA));
+    expect(r).toMatchObject({ ok: false, failure: { reason: 'no_membership' } });
+    if (r.ok) {
+      return;
+    }
+    expect(r.failure.message).toContain('buy the session first');
+  });
+
+  it('enrols the camper once they hold a membership for the session', async () => {
+    const { service, repo } = setup();
+    const { classId } = await classWithSession(service);
+    repo.seedMembershipInClass(CAMPER_ADA, classId);
+    expect((await service.enrol(as('staff'), enrolInput(classId, CAMPER_ADA))).ok).toBe(true);
+  });
+});
+
 describe('enrolment: age range (inclusive, checked on the camp-local day)', () => {
   it('refuses a camper below the range, with the age and the range in the reason', async () => {
     const { service, repo } = setup();
     repo.seedCamper(ORG, CAMPER_DAN, 'Dan Young', '2020-01-01'); // 7 on 5 July 2027
     const { classId: sessionId } = await classWithSession(service);
-    const r = await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN));
+    const r = await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN));
     expect(r).toMatchObject({
       ok: false,
       failure: { reason: 'age_out_of_range', refusal: { age: 7, range: { minAge: 8, maxAge: 12 } } },
@@ -47,21 +68,21 @@ describe('enrolment: age range (inclusive, checked on the camp-local day)', () =
     const { service, repo } = setup();
     repo.seedCamper(ORG, CAMPER_DAN, 'Dan Young', '2019-07-05'); // exactly 8 on 5 July 2027
     const { classId: sessionId } = await classWithSession(service);
-    expect((await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN))).ok).toBe(true);
   });
 
   it('accepts a camper exactly on the maximum age', async () => {
     const { service, repo } = setup();
     repo.seedCamper(ORG, CAMPER_DAN, 'Dan Young', '2015-07-05'); // exactly 12 on 5 July 2027
     const { classId: sessionId } = await classWithSession(service);
-    expect((await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN))).ok).toBe(true);
   });
 
   it('refuses a camper one day over the maximum age', async () => {
     const { service, repo } = setup();
     repo.seedCamper(ORG, CAMPER_DAN, 'Dan Young', '2014-07-04'); // 13 on 5 July 2027
     const { classId: sessionId } = await classWithSession(service);
-    expect(await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN))).toMatchObject({
+    expect(await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN))).toMatchObject({
       ok: false,
       failure: { reason: 'age_out_of_range', refusal: { age: 13 } },
     });
@@ -76,14 +97,14 @@ describe('enrolment: age range (inclusive, checked on the camp-local day)', () =
       location: 'Lab 1',
       instructorIds: [],
     });
-    expect((await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN))).ok).toBe(true);
   });
 
   it('refuses a camper whose date of birth is unknown, rather than guessing', async () => {
     const { service, repo } = setup();
     repo.seedCamper(ORG, CAMPER_DAN, 'Dan Young', null);
     const { classId: sessionId } = await classWithSession(service);
-    expect(await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN))).toMatchObject({
+    expect(await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN))).toMatchObject({
       ok: false,
       failure: { reason: 'age_unknown' },
     });
@@ -93,7 +114,9 @@ describe('enrolment: age range (inclusive, checked on the camp-local day)', () =
     const { service, repo } = setup();
     repo.seedCamper(ORG, CAMPER_DAN, 'Dan Young', '2020-01-01');
     const { classId: sessionId } = await classWithSession(service);
-    const r = await service.enrol(
+    const r = await enrolAsMember(
+      repo,
+      service,
       as('admin'),
       enrolInput(sessionId, CAMPER_DAN, { override: { reason: 'Parent asked' } }),
     );
@@ -103,15 +126,15 @@ describe('enrolment: age range (inclusive, checked on the camp-local day)', () =
 
 describe('enrolment: overlap across the camp', () => {
   it('refuses a clash and names the session it clashes with', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId, classId: robo } = await classWithSession(service);
     const paint = await service.addClass(as('admin'), sessionId, { ...painting, ...monday11to13 });
     if (!paint.ok) {
       throw new Error('setup');
     }
-    expect((await service.enrol(as('staff'), enrolInput(robo, CAMPER_ADA))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(robo, CAMPER_ADA))).ok).toBe(true);
 
-    const r = await service.enrol(as('staff'), enrolInput(paint.value.id, CAMPER_ADA));
+    const r = await enrolAsMember(repo, service, as('staff'), enrolInput(paint.value.id, CAMPER_ADA));
     expect(r).toMatchObject({
       ok: false,
       failure: { reason: 'overlap', refusal: { clash: { className: 'Robotics' } } },
@@ -124,7 +147,7 @@ describe('enrolment: overlap across the camp', () => {
   });
 
   it('sessions that only touch do not clash', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId, classId: robo } = await classWithSession(service);
     const after = await service.addClass(as('admin'), sessionId, {
       ...painting,
@@ -137,12 +160,12 @@ describe('enrolment: overlap across the camp', () => {
     if (!after.ok) {
       throw new Error('setup');
     }
-    expect((await service.enrol(as('staff'), enrolInput(robo, CAMPER_ADA))).ok).toBe(true);
-    expect((await service.enrol(as('staff'), enrolInput(after.value.id, CAMPER_ADA))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(robo, CAMPER_ADA))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(after.value.id, CAMPER_ADA))).ok).toBe(true);
   });
 
   it('a session nested inside an enrolled one clashes with it', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId, classId: robo } = await classWithSession(service);
     const inner = await service.addClass(as('admin'), sessionId, {
       ...painting,
@@ -155,15 +178,15 @@ describe('enrolment: overlap across the camp', () => {
     if (!inner.ok) {
       throw new Error('setup');
     }
-    expect((await service.enrol(as('staff'), enrolInput(robo, CAMPER_ADA))).ok).toBe(true);
-    expect(await service.enrol(as('staff'), enrolInput(inner.value.id, CAMPER_ADA))).toMatchObject({
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(robo, CAMPER_ADA))).ok).toBe(true);
+    expect(await enrolAsMember(repo, service, as('staff'), enrolInput(inner.value.id, CAMPER_ADA))).toMatchObject({
       ok: false,
       failure: { reason: 'overlap', refusal: { clash: { className: 'Robotics' } } },
     });
   });
 
   it('a session that crosses midnight clashes with an enrolled session that starts after midnight', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId } = await classWithSession(service);
     const late = await service.addClass(as('admin'), sessionId, {
       ...robotics,
@@ -185,8 +208,8 @@ describe('enrolment: overlap across the camp', () => {
     if (!early.ok) {
       throw new Error('setup');
     }
-    expect((await service.enrol(as('staff'), enrolInput(late.value.id, CAMPER_ADA))).ok).toBe(true);
-    expect(await service.enrol(as('staff'), enrolInput(early.value.id, CAMPER_ADA))).toMatchObject({
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(late.value.id, CAMPER_ADA))).ok).toBe(true);
+    expect(await enrolAsMember(repo, service, as('staff'), enrolInput(early.value.id, CAMPER_ADA))).toMatchObject({
       ok: false,
       failure: { reason: 'overlap', refusal: { clash: { sessionId: late.value.id } } },
     });
@@ -199,9 +222,11 @@ describe('enrolment: overlap across the camp', () => {
     if (!paint.ok) {
       throw new Error('setup');
     }
-    await service.enrol(as('staff'), enrolInput(robo, CAMPER_ADA));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(robo, CAMPER_ADA));
 
-    const r = await service.enrol(
+    const r = await enrolAsMember(
+      repo,
+      service,
       as('admin'),
       enrolInput(paint.value.id, CAMPER_ADA, { override: { reason: 'Parent agreed to the clash' } }),
     );
@@ -215,9 +240,14 @@ describe('enrolment: overlap across the camp', () => {
   it('an override with a blank reason is refused, and nothing is written', async () => {
     const { service, repo } = setup();
     const { classId: sessionId } = await classWithSession(service);
-    await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_ADA));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_ADA));
     const before = repo.audit.length;
-    const r = await service.enrol(as('admin'), enrolInput(sessionId, CAMPER_ADA, { override: { reason: '   ' } }));
+    const r = await enrolAsMember(
+      repo,
+      service,
+      as('admin'),
+      enrolInput(sessionId, CAMPER_ADA, { override: { reason: '   ' } }),
+    );
     expect(r).toMatchObject({ ok: false, failure: { reason: 'override_needs_reason' } });
     expect(repo.audit.length).toBe(before);
   });
@@ -229,8 +259,10 @@ describe('enrolment: overlap across the camp', () => {
     if (!paint.ok) {
       throw new Error('setup');
     }
-    await service.enrol(as('staff'), enrolInput(robo, CAMPER_ADA));
-    const r = await service.enrol(
+    await enrolAsMember(repo, service, as('staff'), enrolInput(robo, CAMPER_ADA));
+    const r = await enrolAsMember(
+      repo,
+      service,
       as('staff'),
       enrolInput(paint.value.id, CAMPER_ADA, { override: { reason: 'Please' } }),
     );
@@ -241,11 +273,11 @@ describe('enrolment: overlap across the camp', () => {
 
 describe('enrolment: capacity (hard limit)', () => {
   it('a full session refuses with a message that offers the waitlist', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { classId: sessionId } = await classWithSession(service);
-    await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_ADA));
-    await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_BEN));
-    const r = await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_CY));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_ADA));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_BEN));
+    const r = await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_CY));
     expect(r).toMatchObject({ ok: false, failure: { reason: 'session_full' } });
     if (!r.ok) {
       expect(r.failure.message).toContain('waitlist');
@@ -253,43 +285,43 @@ describe('enrolment: capacity (hard limit)', () => {
   });
 
   it('waitlists instead when asked, without taking a seat', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId: parentId, classId } = await classWithSession(service);
-    await service.enrol(as('staff'), enrolInput(classId, CAMPER_ADA));
-    await service.enrol(as('staff'), enrolInput(classId, CAMPER_BEN));
-    const r = await service.enrol(as('staff'), enrolInput(classId, CAMPER_CY, { waitlistIfFull: true }));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(classId, CAMPER_ADA));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(classId, CAMPER_BEN));
+    const r = await enrolAsMember(repo, service, as('staff'), enrolInput(classId, CAMPER_CY, { waitlistIfFull: true }));
     expect(r).toMatchObject({ ok: true, value: { status: 'waitlisted' } });
     const listed = await service.listClasses(as('viewer'), parentId);
     expect(listed).toMatchObject({ ok: true, value: [{ seatsTaken: 2, waitlisted: 1 }] });
   });
 
   it('cancelling an enrolment frees the place for the next camper', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { classId: sessionId } = await classWithSession(service);
-    const ada = await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_ADA));
-    await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_BEN));
+    const ada = await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_ADA));
+    await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_BEN));
     if (!ada.ok) {
       throw new Error('setup');
     }
-    expect((await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_CY))).ok).toBe(false);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_CY))).ok).toBe(false);
     expect((await service.cancelEnrolment(as('staff'), { enrolmentId: ada.value.id })).ok).toBe(true);
-    expect((await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_CY))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_CY))).ok).toBe(true);
   });
 
   it("cancelling frees the camper's time, and a second cancel is a clear failure", async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const { sessionId, classId: robo } = await classWithSession(service);
     const paint = await service.addClass(as('admin'), sessionId, { ...painting, ...monday11to13 });
     if (!paint.ok) {
       throw new Error('setup');
     }
-    const ada = await service.enrol(as('staff'), enrolInput(robo, CAMPER_ADA));
+    const ada = await enrolAsMember(repo, service, as('staff'), enrolInput(robo, CAMPER_ADA));
     if (!ada.ok) {
       throw new Error('setup');
     }
-    expect((await service.enrol(as('staff'), enrolInput(paint.value.id, CAMPER_ADA))).ok).toBe(false);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(paint.value.id, CAMPER_ADA))).ok).toBe(false);
     expect((await service.cancelEnrolment(as('staff'), { enrolmentId: ada.value.id, note: 'Moved' })).ok).toBe(true);
-    expect((await service.enrol(as('staff'), enrolInput(paint.value.id, CAMPER_ADA))).ok).toBe(true);
+    expect((await enrolAsMember(repo, service, as('staff'), enrolInput(paint.value.id, CAMPER_ADA))).ok).toBe(true);
     expect(await service.cancelEnrolment(as('staff'), { enrolmentId: ada.value.id })).toMatchObject({
       ok: false,
       failure: { reason: 'enrolment_not_found' },
@@ -300,7 +332,7 @@ describe('enrolment: capacity (hard limit)', () => {
     const { service, repo } = setup();
     repo.seedCamper(OTHER_ORG, CAMPER_DAN, 'Dan Young', '2016-01-01');
     const { classId: sessionId } = await classWithSession(service);
-    expect(await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_DAN))).toMatchObject({
+    expect(await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_DAN))).toMatchObject({
       ok: false,
       failure: { reason: 'camper_not_found' },
     });
@@ -312,8 +344,8 @@ describe('enrolment: concurrency', () => {
     const { service, repo } = setup();
     const { sessionId: parentId, classId } = await classWithSession(service, { ...robotics, capacity: 1 });
     const [a, b] = await Promise.all([
-      service.enrol(as('staff'), enrolInput(classId, CAMPER_ADA)),
-      service.enrol(as('staff'), enrolInput(classId, CAMPER_BEN)),
+      enrolAsMember(repo, service, as('staff'), enrolInput(classId, CAMPER_ADA)),
+      enrolAsMember(repo, service, as('staff'), enrolInput(classId, CAMPER_BEN)),
     ]);
     const outcomes = [a, b];
     expect(outcomes.filter(o => o.ok)).toHaveLength(1);
@@ -327,8 +359,8 @@ describe('enrolment: concurrency', () => {
     const { service, repo } = setup();
     const { classId: sessionId } = await classWithSession(service);
     const results = await Promise.all([
-      service.enrol(as('staff'), enrolInput(sessionId, CAMPER_ADA)),
-      service.enrol(as('staff'), enrolInput(sessionId, CAMPER_ADA)),
+      enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_ADA)),
+      enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_ADA)),
     ]);
     expect(results.filter(r => r.ok)).toHaveLength(1);
     expect(repo.audit.filter(e => e.action === 'enrolment.create')).toHaveLength(1);
@@ -339,7 +371,7 @@ describe('enrolment: audit covers every write, once', () => {
   it('an enrolment and a cancellation are each one audit entry', async () => {
     const { service, repo } = setup();
     const { classId: sessionId } = await classWithSession(service);
-    const ada = await service.enrol(as('staff'), enrolInput(sessionId, CAMPER_ADA));
+    const ada = await enrolAsMember(repo, service, as('staff'), enrolInput(sessionId, CAMPER_ADA));
     if (!ada.ok) {
       throw new Error('setup');
     }

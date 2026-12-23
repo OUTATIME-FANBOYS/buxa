@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NewSeriesInput } from '@buxa/contracts';
-import { CAMPER_ADA, JULY_SESSION, as, monday9to12, robotics, setup } from './__tests__/fixtures';
+import { CAMPER_ADA, JULY_SESSION, as, monday9to12, robotics, setup, enrolAsMember } from './__tests__/fixtures';
 
 /** Robotics runs in 'Lab 1' on Monday 5 July, 09:00 to 12:00 camp time (see fixtures). */
 const lab = { ...robotics, ...monday9to12 };
@@ -206,21 +206,21 @@ describe('the location rule: classes in the same location may not overlap', () =
 
 describe('the child rule: a child cannot be in two overlapping classes, in any location', () => {
   it('a child enrolled in one class cannot be enrolled in an overlapping class in another location', async () => {
-    const { service } = setup();
+    const { service, repo } = setup();
     const sessionId = await newSession(service);
     const first = await service.addClass(as('admin'), sessionId, lab);
     const second = await service.addClass(as('admin'), sessionId, overlapping('Studio', 'Swim Stars'));
     if (!first.ok || !second.ok) {
       throw new Error('setup failed');
     }
-    const placed = await service.enrol(as('admin'), {
+    const placed = await enrolAsMember(repo, service, as('admin'), {
       classId: first.value.id,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,
     });
     expect(placed.ok).toBe(true);
 
-    const refused = await service.enrol(as('admin'), {
+    const refused = await enrolAsMember(repo, service, as('admin'), {
       classId: second.value.id,
       camperId: CAMPER_ADA,
       waitlistIfFull: false,

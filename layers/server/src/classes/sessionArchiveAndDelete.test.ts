@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isHttpError } from '../shared/http/errors';
 import { SESSION_HAS_ENROLMENTS_MESSAGE } from './errors';
-import { CAMPER_ADA, JULY_SESSION, as, classWithSession, setup } from './__tests__/fixtures';
+import { CAMPER_ADA, JULY_SESSION, as, classWithSession, setup, enrolAsMember } from './__tests__/fixtures';
 
 // Sessions (rows of `classes`) can be archived, and a session with classes can be deleted with them by an admin or the owner.
 // Session names are unique in a camp, ignoring case and spaces. The database rules are tested in libs/db/test.
@@ -77,7 +77,7 @@ describe('delete a session with its classes', () => {
     const { service, repo } = setup();
     const { sessionId, classId } = await classWithSession(service);
     const name = await sessionNameOf(service, sessionId);
-    await service.enrol(as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
+    await enrolAsMember(repo, service, as('staff'), { classId, camperId: CAMPER_ADA, waitlistIfFull: false });
 
     const outcome = await service.deleteSessionWithClasses(as('admin'), sessionId, name);
 

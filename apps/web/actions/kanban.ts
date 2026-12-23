@@ -1,42 +1,42 @@
 'use server';
 
-import { createBoardAction as createBoardActionImpl } from '@buxa/server/composers/operations/kanban/createBoardAction';
+import { createBoardAction as createBoardActionImpl } from '@buxa/server/composers/kanban/createBoardAction';
 import {
   createColumnAction as createColumnActionImpl,
   updateColumnAction as updateColumnActionImpl,
   moveColumnAction as moveColumnActionImpl,
   deleteColumnAction as deleteColumnActionImpl,
   restoreColumnAction as restoreColumnActionImpl,
-} from '@buxa/server/composers/operations/kanban/columnActions';
+} from '@buxa/server/composers/kanban/columnActions';
 import {
   updateBoardAction as updateBoardActionImpl,
   deleteBoardAction as deleteBoardActionImpl,
-} from '@buxa/server/composers/operations/kanban/boardActions';
+} from '@buxa/server/composers/kanban/boardActions';
 import {
   createTaskAction as createTaskActionImpl,
   updateTaskAction as updateTaskActionImpl,
   moveTaskAction as moveTaskActionImpl,
   deleteTaskAction as deleteTaskActionImpl,
   restoreTaskAction as restoreTaskActionImpl,
-} from '@buxa/server/composers/operations/kanban/taskActions';
+} from '@buxa/server/composers/kanban/taskActions';
 import {
   addCommentAction as addCommentActionImpl,
   addSubtaskAction as addSubtaskActionImpl,
   toggleSubtaskAction as toggleSubtaskActionImpl,
-} from '@buxa/server/composers/operations/kanban/taskDetailActions';
-import { loadBoards as loadBoardsImpl } from '@buxa/server/composers/operations/kanban/loadBoards';
-import { loadCampPeople as loadCampPeopleImpl } from '@buxa/server/composers/operations/kanban/loadCampPeople';
-import { loadBoard as loadBoardImpl } from '@buxa/server/composers/operations/kanban/loadBoard';
-import { generateProjectSummaryAction as generateProjectSummaryActionImpl } from '@buxa/server/composers/operations/projectSummary/summaryActions';
-import { loadProjectSummaries as loadProjectSummariesImpl } from '@buxa/server/composers/operations/projectSummary/loadProjectSummaries';
-import { loadActivity as loadActivityImpl } from '@buxa/server/composers/operations/kanban/loadActivity';
-import { loadBoardChanges as loadBoardChangesImpl } from '@buxa/server/composers/operations/kanban/loadBoardChanges';
+} from '@buxa/server/composers/kanban/taskDetailActions';
+import { loadBoards as loadBoardsImpl } from '@buxa/server/composers/kanban/loadBoards';
+import { loadCampPeople as loadCampPeopleImpl } from '@buxa/server/composers/kanban/loadCampPeople';
+import { loadBoard as loadBoardImpl } from '@buxa/server/composers/kanban/loadBoard';
+import { generateProjectSummaryAction as generateProjectSummaryActionImpl } from '@buxa/server/composers/projectSummary/summaryActions';
+import { loadProjectSummaries as loadProjectSummariesImpl } from '@buxa/server/composers/projectSummary/loadProjectSummaries';
+import { loadActivity as loadActivityImpl } from '@buxa/server/composers/kanban/loadActivity';
+import { loadBoardChanges as loadBoardChangesImpl } from '@buxa/server/composers/kanban/loadBoardChanges';
 import {
   loadProjectMembers as loadProjectMembersImpl,
   addProjectMemberAction as addProjectMemberActionImpl,
   removeProjectMemberAction as removeProjectMemberActionImpl,
   setProjectMemberAccessAction as setProjectMemberAccessActionImpl,
-} from '@buxa/server/composers/operations/kanban/projectMemberActions';
+} from '@buxa/server/composers/kanban/projectMemberActions';
 
 // Server action wrappers for the staff board. Client components import this module, never @buxa/server. Next.js allows only async
 // functions to be exported from a 'use server' file, so each composer is wrapped rather than re-exported.

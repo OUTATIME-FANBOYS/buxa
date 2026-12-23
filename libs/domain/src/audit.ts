@@ -93,6 +93,12 @@ export const AUDIT_ACTIONS = [
   'project.invite_accept',
   'project.summary_generate',
   'assistant.confirm',
+  'assistant.settings',
+  'assistant.undo',
+  'assistant.apply',
+  'assistant.discard',
+  'assistant.create_session',
+  'assistant.propose',
   'assistant.change',
   'assistant.refuse',
   'assistant.kill_switch',
@@ -102,5 +108,6 @@ export const AUDIT_ACTIONS = [
   'proposal.rejected',
   'proposal.applied',
   'proposal.expired',
+  'message.post',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

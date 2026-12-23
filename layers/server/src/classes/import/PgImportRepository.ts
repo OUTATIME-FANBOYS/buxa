@@ -9,7 +9,7 @@ import { getSession } from '../PgClassQueries';
 import { ClassNotFoundError, SessionNotFoundError } from '../errors';
 import type { ImportRepository, ImportUpload } from './ImportRepository';
 
-export interface PgImportOptions {
+interface PgImportOptions {
   now?: Clock;
 }
 

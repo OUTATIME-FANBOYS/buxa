@@ -1,5 +1,7 @@
 'use client';
 
+import type { AssistantSettings } from '@buxa/server/assistant';
+import { AssistantSettingsSection } from '@/components/components/assistant';
 import { Button } from '@/components/atoms';
 import { ROUTES } from '@/config/routes';
 import {
@@ -41,9 +43,12 @@ export interface SettingsCamp {
 export function Settings({
   camp,
   archivedCamps = [],
+  assistant,
 }: {
   camp?: SettingsCamp;
   archivedCamps?: readonly ArchivedCamp[];
+  /** The assistant's settings, for the people who may change them. */
+  assistant?: AssistantSettings | null;
 }) {
   return (
     // Settings: every setting is a full-width card, stacked in one column, as Cloudflare's account settings. Cards share
@@ -98,6 +103,7 @@ export function Settings({
         </section>
         {camp?.canManageFeed && !camp.archived && <CalendarLinkCard />}
         {camp?.isInstructor && !camp.archived && <CalendarLinkCard own />}
+        {assistant && <AssistantSettingsSection settings={assistant} />}
         <ArchivedCampsCard camps={archivedCamps} />
         {(camp?.canArchive || camp?.canDelete) && !camp.archived && (
           <DangerZone campId={camp.id} campName={camp.name} canArchive={camp.canArchive} canDelete={camp.canDelete} />

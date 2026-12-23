@@ -46,12 +46,11 @@ describe('CheckInsPanel', () => {
     expect(html).toContain('class="axis">4</text>');
   });
 
-  it('has a table alternative with every day of the range', () => {
+  it('shows the chart with no table or table toggle under it', () => {
     const html = renderToStaticMarkup(<CheckInsPanel series={series({ '2026-11-17': 4 })} />);
-    expect(html).toContain('Show as a table');
-    expect(html).toContain('<th scope="col">People checked in</th>');
-    expect(html.match(/<tr><td>/g)?.length).toBe(14);
-    expect(html).toContain('<tr><td>17 Nov</td><td>4</td></tr>');
+    expect(html).not.toContain('Show as a table');
+    expect(html).not.toContain('<table');
+    expect(html).toContain('aria-label="Check-ins per day, last 14 days, 4 in total"');
   });
 
   it('says so, and draws no chart, when nobody checked in during the range', () => {
@@ -80,12 +79,11 @@ describe('CheckInsPanel', () => {
     expect(html).toContain('+8 vs previous 14 days');
   });
 
-  it('keeps the parents and students split in the table, with the total', () => {
+  it('shows the split note only when the minor flag is missing, and no table with the split', () => {
     const html = renderToStaticMarkup(
       <CheckInsPanel series={series({ '2026-11-17': 5, '2026-11-16': 3 }, true, { '2026-11-17': 2 })} />,
     );
-    expect(html).toContain('<th scope="col">Students</th>');
-    expect(html).toContain('<tr><td>17 Nov</td><td>3</td><td>2</td><td>5</td></tr>');
+    expect(html).not.toContain('<table');
     expect(html).not.toContain('is not shown for your role');
   });
 

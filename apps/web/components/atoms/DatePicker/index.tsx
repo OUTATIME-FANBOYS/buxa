@@ -1,11 +1,15 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 /*
  * A labelled date. Plain HTML: a native date input, styled by the app's own field rules, and the device's own picker.
  * The value is a YYYY-MM-DD string (or null/'' when empty), so it crosses from the server to the page unchanged: a date
  * object cannot be passed from a server component to a client component.
+ *
+ * Uncontrolled use (`defaultValue`) keeps the typed value in the field's own state. A form action that fails makes React reset a
+ * form's uncontrolled inputs, which would empty the dates; held in state, the value survives an error and the person only fixes
+ * what the message names.
  */
 export interface DatePickerProps {
   label: string;
@@ -24,6 +28,8 @@ export interface DatePickerProps {
   /** Shows the value, which still submits with the form, but cannot be changed here (filled in from another record). */
   isReadOnly?: boolean;
   id?: string;
+  /** A shorter field, for a dialog or a row where the standard height is too tall. */
+  compact?: boolean;
 }
 
 export function DatePicker({
@@ -41,11 +47,13 @@ export function DatePicker({
   isDisabled,
   isReadOnly,
   id,
+  compact,
 }: DatePickerProps) {
   const generated = useId();
   const inputId = id ?? generated;
   const hintId = `${inputId}-hint`;
-  const controlled = value !== undefined ? { value: value ?? '' } : { defaultValue: defaultValue ?? '' };
+  const [own, setOwn] = useState(defaultValue ?? '');
+  const shown = value !== undefined ? (value ?? '') : own;
 
   return (
     <div className="select-field buxa:grid buxa:gap-[var(--s2)] buxa:min-w-0">
@@ -72,9 +80,12 @@ export function DatePicker({
         max={maxValue}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={[describedBy, error || hint ? hintId : undefined].filter(Boolean).join(' ') || undefined}
-        {...controlled}
-        onChange={e => onChange?.(e.target.value === '' ? null : e.target.value)}
-        className={`select-field__input buxa:min-w-0 buxa:aria-[invalid=true]:border-[var(--crit)]${isReadOnly ? ' field-readonly' : ''}`}
+        value={shown}
+        onChange={e => {
+          setOwn(e.target.value);
+          onChange?.(e.target.value === '' ? null : e.target.value);
+        }}
+        className={`select-field__input buxa:min-w-0 buxa:aria-[invalid=true]:border-[var(--crit)]${compact ? ' buxa:h-[36px]! buxa:py-0!' : ''}${isReadOnly ? ' field-readonly' : ''}`}
       />
       {error ? (
         <p id={hintId} className="field-error" role="alert">

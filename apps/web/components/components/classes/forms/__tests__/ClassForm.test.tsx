@@ -58,7 +58,7 @@ describe('ClassForm: the fields of a class', () => {
 
   it('shows the teachers as a dropdown and a scrolling tag box, with the label aligned with the others', () => {
     const html = render({ instructors: [{ id: INSTRUCTOR, name: 'Ana Ruiz' }] });
-    expect(html).toContain('>Teachers</label>');
+    expect(html).toContain('>Instructors</label>');
     expect(html).toContain('<select');
     expect(html).toContain('Add a teacher');
     expect(html).not.toContain('type="checkbox"');
@@ -72,7 +72,7 @@ describe('ClassForm: adding and editing', () => {
     expect(render({ variant: 'dialog' })).not.toContain('Specific days');
   });
 
-  it('lists the fields in the order Class name, ages, Camp Size, Starts, Ends, days, Location, Teachers', () => {
+  it('lists the fields in the order Class name, ages, Camp Size, Starts, Ends, days, Location, Instructors', () => {
     const html = render({ variant: 'dialog' });
     const order = [
       'Class name',
@@ -83,7 +83,7 @@ describe('ClassForm: adding and editing', () => {
       'Ends',
       'Days of the week',
       'Location',
-      'Teachers',
+      'Instructors',
     ];
     const positions = order.map(label => html.indexOf(label));
     for (const position of positions) {
@@ -105,5 +105,37 @@ describe('ClassForm: adding and editing', () => {
     expect(html).not.toContain('Class name *');
     expect(html).toContain('field-required');
     expect(html).toContain('aria-required="true"');
+  });
+});
+
+describe('ClassForm: the session window', () => {
+  it('bounds the Starts and Ends fields to the first and last day of the session, and leaves them empty', () => {
+    const html = renderToStaticMarkup(
+      <ClassForm
+        sessionId="s1"
+        sessionName="Art Session"
+        sessionDates={{ startsOn: '2027-01-04', endsOn: '2027-02-27' }}
+        instructors={[]}
+      />,
+    );
+    expect(html.match(/min="2027-01-04T00:00"/g)).toHaveLength(2);
+    expect(html.match(/max="2027-02-27T23:59"/g)).toHaveLength(2);
+    expect(html).toMatch(/name="startsAt"[^>]*value=""/);
+  });
+
+  it('adds no bounds when the session has no dates', () => {
+    const html = renderToStaticMarkup(
+      <ClassForm
+        sessionId="s1"
+        sessionName="Art Session"
+        sessionDates={{ startsOn: null, endsOn: null }}
+        instructors={[]}
+      />,
+    );
+    const dateTimeInputs = html.match(/<input[^>]*type="datetime-local"[^>]*>/g) ?? [];
+    expect(dateTimeInputs).toHaveLength(2);
+    for (const input of dateTimeInputs) {
+      expect(input).not.toMatch(/ (min|max)=/);
+    }
   });
 });

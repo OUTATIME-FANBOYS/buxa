@@ -35,7 +35,7 @@ import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabas
 import type { Repositories } from '../repositories';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
-import { InMemoryAssistantStore } from '../../assistant/InMemoryAssistantStore';
+import { InMemoryAssistantStore, InMemoryChatStore } from '../../assistant/InMemoryAssistantStore';
 import type { ProjectSummaryRepository } from '../../projectSummary/ProjectSummaryRepository';
 import { EmailInUseError, MemberHasNoPersonError, type UserRepository } from '../../users/UserRepository';
 
@@ -89,7 +89,7 @@ interface StoredOrg {
 export class InMemoryStore implements UserRepository, OrgRepository {
   readonly users = new Map<string, User & { authId: string }>();
   readonly orgs = new Map<string, StoredOrg>();
-  /** `expiresAt` is the team access end (migration 0043); absent or null means no expiry. */
+  /** `expiresAt` is the team access end; absent or null means no expiry. */
   readonly members: { orgId: string; userId: string; role: Role; expiresAt?: string | null }[] = [];
   /** Public so a test can read the people and badges a camp holds (the fake of the Postgres tables). */
   readonly database = new InMemoryDatabase();
@@ -223,6 +223,16 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     });
 
     return Promise.resolve(rows);
+  }
+
+  endedMembershipsOf(userId: string): Promise<string[]> {
+    const names = this.members.flatMap(m => {
+      const o = this.orgs.get(m.orgId);
+
+      return m.userId === userId && o && !isLive(m) ? [o.name] : [];
+    });
+
+    return Promise.resolve(names);
   }
 
   archive(actor: { userId: string; orgId: string }): Promise<{ archivedAt: string }> {
@@ -364,7 +374,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve();
   }
 
-  /** The same rule as the database (migration 0043): the owner rule and the self rule are checked by the service, as for a role. */
+  /** The same rule as the database: the owner rule and the self rule are checked by the service, as for a role. */
   setMemberExpiry(actor: Actor, userId: string, expiresAt: string | null): Promise<void> {
     const member = this.members.find(m => m.orgId === actor.orgId && m.userId === userId);
     if (!member) {
@@ -396,6 +406,8 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         email: u.email,
         role: m.role,
         instructor: this.instructors.has(`${orgId}:${u.id}`),
+        personRoles: this.instructors.has(`${orgId}:${u.id}`) ? ['instructor'] : [],
+        personId: null,
         expiresAt: m.expiresAt ?? null,
       });
     }
@@ -440,7 +452,14 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       // These tests create no check-in links or households, so the gate finds nothing.
       gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
       kanban: new InMemoryKanbanRepository(),
-      assistant: { drafts: this.assistantStore, killSwitch: this.assistantStore, audit: this.assistantStore },
+      assistant: {
+        drafts: this.assistantStore,
+        chats: new InMemoryChatStore(),
+        killSwitch: this.assistantStore,
+        audit: this.assistantStore,
+        knownNames: () => Promise.resolve([]),
+        atomically: (_caller, work) => work(),
+      },
       projectSummaries: unavailableProjectSummaries,
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {
@@ -452,7 +471,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
 }
 
 /**
- * Seat holds need the database (their capacity rule is in migration 0023), so the in-memory store has none. Holds are tested
+ * Seat holds need the database (their capacity rule is), so the in-memory store has none. Holds are tested
  * against Postgres in holds/__tests__; a test that reaches this stub fails loudly.
  */
 /** The camper people a registration's answers name: active, with the camper role, same name and birth date (see camperIdsInTx). */
@@ -477,7 +496,7 @@ export function camperIdsFor(
     .map(p => p.id);
 }
 
-/** Project summaries are stored under the board's own visibility in Postgres (migration 0026); the in-memory store has none. */
+/** Project summaries are stored under the board's own visibility in Postgres; the in-memory store has none. */
 const unavailableProjectSummaries: ProjectSummaryRepository = {
   readInput: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
   isVisible: () => Promise.reject(new Error('Project summaries are only available on Postgres')),

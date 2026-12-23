@@ -37,13 +37,15 @@ export const RATE_RULES = {
   gateVerifyByAddress: { name: 'gate.verify.address', limit: 30, windowSeconds: 600 },
   /** Code entries for one email, whether or not it is on file. */
   gateVerifyByEmail: { name: 'gate.verify.email', limit: 20, windowSeconds: 600 },
+  /** Questions to the assistant from one person. Each one may call a paid model. */
+  assistantAskByUser: { name: 'assistant.ask.user', limit: 30, windowSeconds: 600 },
 } as const satisfies Record<string, RateRule>;
 
 /** The table key: a hash, so no user id or address is stored in the clear. */
 export const rateKey = (rule: RateRule, identity: string): string =>
   createHash('sha256').update(`${rule.name}\u0000${identity}`).digest('hex');
 
-/** Counts hits in the `rate_limits` table through rate_limit_hit() (migration 0010). The database clock decides the window. */
+/** Counts hits in the `rate_limits` table through rate_limit_hit(). The database clock decides the window. */
 export function createPgRateLimiter(pool: Pool): RateLimiter {
   return {
     async hit(rule, identity) {

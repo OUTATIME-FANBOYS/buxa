@@ -1,3 +1,4 @@
+import { withOneTransaction } from '@buxa/db';
 import type { Pool } from 'pg';
 import { PgAttendanceRepository } from '../attendance/PgAttendanceRepository';
 import { type AttendanceRepository } from '../attendance/AttendanceRepository';
@@ -31,8 +32,14 @@ import type { GateRepository } from '../gate/GateRepository';
 import { PgGateRepository } from '../gate/PgGateRepository';
 import type { KanbanRepository } from '../kanban/KanbanRepository';
 import { PgKanbanRepository } from '../kanban/PgKanbanRepository';
-import type { AssistantAudit, DraftStore, KillSwitchStore } from '../assistant/types';
-import { PgAssistantAudit, PgDraftStore, PgKillSwitchStore } from '../assistant/PgAssistantStore';
+import type { AssistantAudit, AssistantCaller, ChatStore, DraftStore, KillSwitchStore } from '../assistant/types';
+import {
+  PgAssistantAudit,
+  PgDraftStore,
+  PgKillSwitchStore,
+  pgKnownNames,
+  PgChatStore,
+} from '../assistant/PgAssistantStore';
 import type { ProjectSummaryRepository } from '../projectSummary/ProjectSummaryRepository';
 import { PgProjectSummaryRepository } from '../projectSummary/PgProjectSummaryRepository';
 
@@ -52,7 +59,7 @@ export interface Repositories {
   groups: GroupRepository;
   /** Registration forms and submissions. The Postgres adapter in production; the in-memory one is for tests. */
   registration: RegistrationRepository;
-  /** Seat holds for registration. Postgres only: the seat rules live in the database (migration 0023). */
+  /** Seat holds for registration. Postgres only: the seat rules live in the database. */
   seatHolds: SeatHoldRepository;
   /** The iCal feed token and the camp classes it reads. */
   calendar: CalendarRepository;
@@ -65,8 +72,15 @@ export interface Repositories {
   /** The staff board: boards, columns, tasks, comments, subtasks and activity. The Postgres adapter in production; in-memory for tests. */
   kanban: KanbanRepository;
   /** The camp assistant: its drafts, the camp's kill switch and its audit rows. Postgres in production; in-memory for tests. */
-  assistant: { drafts: DraftStore; killSwitch: KillSwitchStore; audit: AssistantAudit };
-  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own, in migration 0026. */
+  assistant: {
+    drafts: DraftStore;
+    chats: ChatStore;
+    killSwitch: KillSwitchStore;
+    audit: AssistantAudit;
+    knownNames: (caller: AssistantCaller) => Promise<string[]>;
+    atomically: <T>(caller: AssistantCaller, work: () => Promise<T>) => Promise<T>;
+  };
+  /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own. */
   projectSummaries: ProjectSummaryRepository;
 }
 
@@ -89,6 +103,9 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
   kanban: new PgKanbanRepository(pool),
   assistant: {
     drafts: new PgDraftStore(pool),
+    chats: new PgChatStore(pool),
+    knownNames: pgKnownNames(pool),
+    atomically: (caller, work) => withOneTransaction(pool, caller.userId, caller.orgId, work),
     killSwitch: new PgKillSwitchStore(pool),
     audit: new PgAssistantAudit(pool),
   },

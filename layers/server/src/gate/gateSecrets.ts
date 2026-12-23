@@ -13,7 +13,7 @@ export const gateToken = (): string => randomBytes(32).toString('base64url');
 export const gateCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 /** What a hash is for. The scope is part of the input, so the same value hashed for two purposes gives two different hashes. */
-export type GateHashScope = 'link' | 'device' | 'code' | 'email';
+type GateHashScope = 'link' | 'device' | 'code' | 'email';
 
 export function hashGateSecret(pepper: string, scope: GateHashScope, value: string): Buffer {
   return createHmac('sha256', pepper).update(`${scope}\u0000${value}`, 'utf8').digest();

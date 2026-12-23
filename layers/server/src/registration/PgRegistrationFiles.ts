@@ -61,7 +61,7 @@ export async function removeFormFileInTx(db: Db, actor: Actor, formId: string, f
 }
 
 /**
- * A form attachment for a session. The file's form must cover the session in its published version (migration 0071: a family
+ * A form attachment for a session. The file's form must cover the session in its published version (a family
  * registers on that version, so a session only in the draft gives no file). A file of another form, or a session the published
  * version does not cover, reads as no row.
  */
@@ -118,7 +118,7 @@ export async function insertDocumentsInTx(
 }
 
 /**
- * Sets a document's review. The function (migration 0061) updates the file and the answer that names it together, and checks the
+ * Sets a document's review. The function updates the file and the answer that names it together, and checks the
  * caller's role itself. Audited without the file's name or contents.
  */
 export async function setDocumentReviewInTx(

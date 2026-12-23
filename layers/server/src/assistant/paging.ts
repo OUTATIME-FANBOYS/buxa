@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * Paging for the assistant's read tools. A page is at most PAGE_SIZE rows, ordered by id. The cursor after a page is the id of its
+ * Paging for the assistant's read tools. A page is at most PAGE_SIZE rows (a tool may set its own), ordered by id. The cursor after a page is the id of its
  * last row, signed with HMAC-SHA256 under ASSISTANT_CURSOR_KEY and bound to the person, the camp, the tool and a hash of the filters.
  * A cursor works only for the call it was made for: another person, camp, tool or filter set is refused, and a cursor without a valid
  * signature is refused. Ordering by id (not by offset) keeps the next page the same when rows are added or removed between calls.
@@ -21,7 +21,7 @@ export interface PageInfo {
 }
 
 /** A cursor the person or the model sent back: `after` is null for the first page, or the id the page starts after. */
-export type ParsedCursor = { ok: true; after: string | null } | { ok: false };
+type ParsedCursor = { ok: true; after: string | null } | { ok: false };
 
 /** The call a cursor is bound to. A cursor from one call does not work for any other. */
 export interface CursorBinding {
@@ -115,12 +115,13 @@ export function pageOf<T extends { id?: unknown }>(
   rows: readonly T[],
   after: string | null,
   issue: ((lastId: string) => string) | null,
+  size: number = PAGE_SIZE,
 ): { rows: T[]; page: PageInfo } {
   const key = (row: T) => (typeof row.id === 'string' ? row.id : '');
   const ordered = [...rows].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
   const remaining = after === null ? ordered : ordered.filter(row => key(row) > after);
-  const shown = remaining.slice(0, PAGE_SIZE);
-  const more = remaining.length > PAGE_SIZE;
+  const shown = remaining.slice(0, size);
+  const more = remaining.length > size;
   const last = shown[shown.length - 1];
   const nextCursor = more && last && issue ? issue(key(last)) : null;
 

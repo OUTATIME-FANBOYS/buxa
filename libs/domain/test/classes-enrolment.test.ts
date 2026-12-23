@@ -18,6 +18,7 @@ const facts = (over: Partial<EnrolmentFacts> = {}): EnrolmentFacts => ({
   session: baseSession,
   seatsTaken: 0,
   camperDateOfBirth: '2016-01-01',
+  camperHasMembership: true,
   sessionDay: '2027-07-05',
   camperActive: [],
   ...over,
@@ -34,6 +35,21 @@ const painting: ActiveEnrolmentFacts = {
   startsAt: '2027-07-05T11:00:00Z',
   endsAt: '2027-07-05T13:00:00Z',
 };
+
+describe('decideEnrolment: a session membership comes first', () => {
+  it('refuses a camper with no membership for the session, even when everything else fits', () => {
+    const r = decideEnrolment(facts({ camperHasMembership: false }), opts({ waitlistIfFull: true }));
+    expect(r).toEqual({ kind: 'refuse', reason: 'no_membership' });
+    expect(describeRefusal({ kind: 'refuse', reason: 'no_membership' }, 'Australia/Sydney')).toContain(
+      'buy the session first',
+    );
+  });
+
+  it('checks the membership before the age, so a camper with no membership is told that first', () => {
+    const r = decideEnrolment(facts({ camperHasMembership: false, camperDateOfBirth: null }), opts());
+    expect(r).toEqual({ kind: 'refuse', reason: 'no_membership' });
+  });
+});
 
 describe('decideEnrolment: the happy path', () => {
   it('enrols when the camper is in range, there is a seat and nothing clashes', () => {

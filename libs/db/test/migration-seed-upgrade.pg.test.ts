@@ -141,6 +141,22 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0026_project_summaries.sql',
       '0027_guardian_camp_timezone.sql',
       '0028_groups_rooms_delete.sql',
+      '0029_accept_invite_org_id.sql',
+      '0030_member_options_projects.sql',
+      '0031_instructor_check_in_option.sql',
+      '0032_waivers.sql',
+      '0033_guardian_update_own_contact.sql',
+      '0034_session_reminders.sql',
+      '0035_camp_messages.sql',
+      '0036_backfill_session_memberships.sql',
+      '0037_member_role_rules.sql',
+      '0038_ended_memberships.sql',
+      '0039_guardian_own_contact_read.sql',
+      '0040_assistant_plans.sql',
+      '0041_assistant_chats.sql',
+      '0042_assistant_retention.sql',
+      '0043_assistant_runs.sql',
+      '0044_assistant_switches.sql',
     ]);
   });
 

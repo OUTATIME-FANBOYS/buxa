@@ -15,6 +15,7 @@ export const rank = (r: Role): number => ORG_ACCESS_KEYS.length - 1 - orgAccessP
 /** `resource:verb`. Add actions here first; the compiler then forces a decision for each role. */
 export const ACTIONS = [
   'org:read',
+  'org:create',
   'org:update',
   'org:archive',
   'org:delete',
@@ -65,10 +66,13 @@ export const ACTIONS = [
   'registration:manage',
   'registration:confirm',
   'registration:delete',
+  'waivers:manage',
+  'messages:post',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
-const VIEWER: Action[] = ['org:read', 'members:read', 'people:read', 'events:read', 'tasks:read', 'members:leave'];
+// Team access (members:read) is for admins and owners only, as docs/ROLES.md sets out: viewers and staff do not see who has access.
+const VIEWER: Action[] = ['org:read', 'people:read', 'events:read', 'tasks:read', 'members:leave'];
 const STAFF: Action[] = [
   ...VIEWER,
   'people:read_contact',
@@ -95,8 +99,10 @@ const STAFF: Action[] = [
 ];
 const ADMIN: Action[] = [
   ...STAFF,
+  'members:read',
   'classes:delete_with_classes',
   'classes:publish',
+  'org:create',
   'org:update',
   'org:archive',
   'org:unarchive',
@@ -112,6 +118,8 @@ const ADMIN: Action[] = [
   'people:authorise_pickup',
   'memberships:manage',
   'credentials:manage',
+  'waivers:manage',
+  'messages:post',
   'attendance:override',
   'attendance:export',
   'events:create',
@@ -125,7 +133,7 @@ const ADMIN: Action[] = [
 ];
 const OWNER: Action[] = [...ADMIN, 'org:delete', 'org:transfer_ownership', 'data:erase'];
 /**
- * The restricted view of a viewer whose person holds the instructor role (the teaching view). It is the grant set of the retired
+ * The restricted view of a viewer whose person holds the instructor role (the instructor view). It is the grant set of the retired
  * teacher level, unchanged, so a teacher-era login keeps exactly what it had. It is narrower than viewer, and it never includes a
  * staff or admin right: teaching gives no more power than this list.
  */
@@ -147,7 +155,7 @@ export const GRANTS: Record<Role, ReadonlySet<Action>> = {
 };
 
 /**
- * Assigned-classes scope. In the teaching view (a viewer who is an instructor) these actions apply only to a class the person is
+ * Assigned-classes scope. In the instructor view (a viewer who is an instructor) these actions apply only to a class the person is
  * assigned to. The caller works out whether the class (or the person's class, or the sessions in a list) is one of theirs and passes
  * `assignedToClass: true`; without it the person is refused with `not_assigned`. Other access levels are not affected.
  */
@@ -161,13 +169,29 @@ const ASSIGNED_CLASSES_ONLY: ReadonlySet<Action> = new Set([
 ]);
 
 /**
- * Per-person options an admin turns on for an instructor in the teaching view (off by default). An option grants only the one action
- * it names; it is still inside the assigned-classes scope above. Stored per person in `member_options` (migration 0030). The stored
- * key keeps its old name, so existing rows still match.
+ * Per-person options an admin turns on for an instructor in the instructor view (off by default). An option grants only the one action
+ * it names. `instructor.check_in_out` is still inside the assigned-classes scope above. `projects.read` (read every project board) is
+ * not: a full-time teacher who has it sees the boards the same way a viewer does, and a teacher without it sees only their classes.
+ * Stored per person in `member_options`; the CHECK on option_key lists these names (migration 0030).
  */
-export const MEMBER_OPTIONS = ['teacher.check_in_out'] as const;
+export const MEMBER_OPTIONS = ['instructor.check_in_out', 'projects.read'] as const;
 export type MemberOption = (typeof MEMBER_OPTIONS)[number];
-export const OPTION_ACTION: Record<MemberOption, Action> = { 'teacher.check_in_out': 'attendance:record' };
+export const OPTION_ACTION: Record<MemberOption, Action> = {
+  'instructor.check_in_out': 'attendance:record',
+  'projects.read': 'tasks:read',
+};
+
+/**
+ * The scope a grant covers. `camp`: every record the action allows in the camp. `assigned_classes`: only the classes the person is
+ * assigned to. Other scopes (own children, own record, desk) are added with the checks that use them.
+ */
+export type Scope = 'camp' | 'assigned_classes';
+
+/** The scope of each option grant. Every option needs one: the record is exhaustive, so a new option cannot ship without a scope. */
+export const GRANT_SCOPE: Record<MemberOption, Scope> = {
+  'instructor.check_in_out': 'assigned_classes',
+  'projects.read': 'camp',
+};
 
 /** The fields a teacher may change on a class it is assigned to. Every other class field needs classes:manage. */
 export const TEACHER_CLASS_FIELDS = ['name', 'description'] as const;
@@ -176,25 +200,33 @@ export interface Actor {
   userId: string;
   orgId: string;
   role: Role;
-  /** True when this user's person holds the instructor role. With viewer access that gives the teaching view (see `isTeachingView`). */
+  /** True when this user's person holds the instructor role. With viewer access that gives the instructor view (see `isInstructorView`). */
   instructor?: boolean;
   /** True for an archived camp. Such a camp is read-only: only reads and the owner's delete are allowed. */
   archived?: boolean;
-  /** Options turned on for this person in this camp. Only the teaching view's options count (see `MEMBER_OPTIONS`). */
+  /** Options turned on for this person in this camp. Only the instructor view's options count (see `MEMBER_OPTIONS`). */
   options?: readonly MemberOption[];
 }
 
 /**
- * The teaching view: a viewer whose person is an instructor. It sees only the classes it is assigned to, and holds the grants in
+ * The instructor view: a viewer whose person is an instructor. It sees only the classes it is assigned to, and holds the grants in
  * INSTRUCTOR_VIEW. Staff and admin instructors are not in this view: they keep their staff or admin grants in full.
  */
-export const isTeachingView = (actor: Pick<Actor, 'role' | 'instructor'>): boolean =>
+export const isInstructorView = (actor: Pick<Actor, 'role' | 'instructor'>): boolean =>
   actor.role === 'viewer' && actor.instructor === true;
 
-/** The grants an actor holds: the teaching view's list for an instructor viewer, otherwise the access level's own list. */
+/** The grants an actor holds: the instructor view's list for an instructor viewer, otherwise the access level's own list. */
 const INSTRUCTOR_VIEW_GRANTS: ReadonlySet<Action> = new Set(INSTRUCTOR_VIEW);
 export const grantsOf = (actor: Pick<Actor, 'role' | 'instructor'>): ReadonlySet<Action> =>
-  isTeachingView(actor) ? INSTRUCTOR_VIEW_GRANTS : GRANTS[actor.role];
+  isInstructorView(actor) ? INSTRUCTOR_VIEW_GRANTS : GRANTS[actor.role];
+
+/**
+ * Whether the actor holds an action at all: through the role's grants, or in the instructor view through an option. It ignores the
+ * archive, the class scope and the per-request rules, so it answers "should this be shown?". The server still checks each request.
+ */
+export const holdsAction = (actor: Pick<Actor, 'role' | 'instructor' | 'options'>, action: Action): boolean =>
+  grantsOf(actor).has(action) ||
+  (isInstructorView(actor) && (actor.options ?? []).some(option => OPTION_ACTION[option] === action));
 
 /** What may still be done in an archived camp: reading it, and the owner deleting it or unarchiving it. Everything else is refused. */
 const readOnlyWhileArchived = (action: Action): boolean =>
@@ -243,13 +275,17 @@ export function authorize(actor: Actor, action: Action, res: Resource = {}): Dec
   if (actor.archived && !readOnlyWhileArchived(action)) {
     return no('archived_camp');
   }
-  // An option adds exactly the action it names, and only in the teaching view. It never widens any other access level.
-  const teaching = isTeachingView(actor);
-  const viaOption = teaching && (actor.options ?? []).some(o => OPTION_ACTION[o] === action);
-  if (!grantsOf(actor).has(action) && !viaOption) {
+  // An option adds exactly the action it names, and only in the instructor view. It never widens any other access level.
+  const teaching = isInstructorView(actor);
+  const optionScopes = teaching
+    ? (actor.options ?? []).filter(o => OPTION_ACTION[o] === action).map(o => GRANT_SCOPE[o])
+    : [];
+  if (!grantsOf(actor).has(action) && optionScopes.length === 0) {
     return no('role_not_allowed');
   }
-  if (teaching && ASSIGNED_CLASSES_ONLY.has(action) && res.assignedToClass !== true) {
+  // The action is limited to assigned classes by the instructor view itself, or by a grant whose scope is assigned classes.
+  const assignedOnly = teaching && (ASSIGNED_CLASSES_ONLY.has(action) || optionScopes.includes('assigned_classes'));
+  if (assignedOnly && res.assignedToClass !== true) {
     return no('not_assigned');
   }
 
@@ -334,3 +370,24 @@ export function authorize(actor: Actor, action: Action, res: Resource = {}): Dec
 }
 
 export const can = (actor: Actor, action: Action, res?: Resource): boolean => authorize(actor, action, res).allow;
+
+/**
+ * Who may start a camp (`org:create`: owners and admins). The one exception is first-run setup: a signed-in person with no camp yet
+ * may create their first. Pure, so the switcher, the page and the action all decide the same way.
+ * `who` is null when signed out; otherwise `camp` is the role the person holds in the camp they are working in, or null if they hold none.
+ * `hasAnyCamp` is whether the person belongs to any camp, archived ones included.
+ * Archive does not matter here: starting a new camp writes nothing to the current one.
+ */
+export const canCreateCamp = (
+  who: { camp: Pick<Actor, 'role' | 'instructor'> | null } | null,
+  hasAnyCamp: boolean,
+): boolean => {
+  if (who === null) {
+    return false;
+  }
+  if (!hasAnyCamp) {
+    return true;
+  }
+
+  return who.camp !== null && isOrgAccess(who.camp.role) && holdsAction(who.camp, 'org:create');
+};

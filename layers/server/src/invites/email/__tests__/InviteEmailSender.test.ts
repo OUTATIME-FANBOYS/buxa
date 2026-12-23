@@ -52,7 +52,12 @@ describe('the Resend sender', () => {
     }) as typeof fetch;
     const sender = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, fakeFetch);
 
-    await sender.send({ to: 'jordan.lee@example.test', subject: 'Invite', text: 'Open the link.' });
+    await sender.send({
+      to: 'jordan.lee@example.test',
+      subject: 'Invite',
+      text: 'Open the link.',
+      html: '<p>Open the link.</p>',
+    });
 
     expect(urls).toEqual(['https://api.resend.com/emails']);
     expect(auth).toEqual([`Bearer ${KEY}`]);
@@ -61,19 +66,65 @@ describe('the Resend sender', () => {
     expect(body.to).toEqual(['jordan.lee@example.test']);
   });
 
+  it('returns the provider message id from Resend, and null when the answer has none', async () => {
+    const withId = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, () =>
+      Promise.resolve(new Response('{"id":"msg_123"}', { status: 200 })),
+    );
+    const withoutId = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, () =>
+      Promise.resolve(new Response('not json', { status: 200 })),
+    );
+    const email = { to: 'a@example.test', subject: 's', text: 't', html: '<p>t</p>' };
+
+    expect(await withId.send(email)).toEqual({ providerMessageId: 'msg_123' });
+    expect(await withoutId.send(email)).toEqual({ providerMessageId: null });
+  });
+
   it('reports a failed send by status only: no key, no response body', async () => {
     const fakeFetch = (() => Promise.resolve(new Response(`bad key ${KEY}`, { status: 401 }))) as typeof fetch;
     const sender = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, fakeFetch);
 
     let failure: Error | undefined;
     try {
-      await sender.send({ to: 'a@example.test', subject: 's', text: 't' });
+      await sender.send({ to: 'a@example.test', subject: 's', text: 't', html: '<p>t</p>' });
     } catch (error) {
       failure = error as Error;
     }
 
-    expect(failure?.message).toBe('Invite email was not sent (Resend answered 401).');
+    expect(failure?.message).toBe('Email was not sent (Resend answered 401).');
     expect(failure?.message).not.toContain(KEY);
+  });
+
+  it('sends the HTML and the text part together', async () => {
+    const bodies: string[] = [];
+    const fakeFetch = ((_url: string, init?: RequestInit) => {
+      bodies.push(typeof init?.body === 'string' ? init.body : '');
+
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    }) as typeof fetch;
+    const sender = createResendInviteEmailSender({ apiKey: KEY, domain: 'camp.example.test' }, fakeFetch);
+
+    await sender.send({ to: 'a@example.test', subject: 's', text: 'plain', html: '<p>rich</p>' });
+
+    const body = JSON.parse(bodies[0]) as { text: string; html: string };
+    expect(body.text).toBe('plain');
+    expect(body.html).toBe('<p>rich</p>');
+  });
+
+  it('the dev outbox sender sends nothing: no fetch call', async () => {
+    const calls: unknown[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (...args: unknown[]) => {
+      calls.push(args);
+
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    };
+    try {
+      await devOutboxInviteEmailSender.send({ to: 'a@example.test', subject: 's', text: 't', html: '<p>h</p>' });
+    } finally {
+      globalThis.fetch = original;
+    }
+
+    expect(calls).toEqual([]);
   });
 
   it('builds the sender address from the domain', () => {

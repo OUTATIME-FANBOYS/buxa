@@ -66,10 +66,14 @@ describe('HouseholdDirectory', () => {
 });
 
 describe('householdRoleLabel', () => {
-  it('reads a camper as Child, a guardian as Guardian, and otherwise the relationship or the camp role', () => {
-    expect(householdRoleLabel({ roles: ['camper'], isGuardian: false, relationship: 'Son' })).toBe('Child');
-    expect(householdRoleLabel({ roles: ['guardian'], isGuardian: true, relationship: 'Mother' })).toBe('Guardian');
-    expect(householdRoleLabel({ roles: ['guardian'], isGuardian: false, relationship: 'Aunt' })).toBe('Aunt');
-    expect(householdRoleLabel({ roles: ['guardian'], isGuardian: null, relationship: null })).not.toBe('');
+  it('reads a camper as Child, and an adult by the Responsibility words, or the camp role when the flag is hidden', () => {
+    const base = { canPickup: false };
+    expect(householdRoleLabel({ ...base, roles: ['camper'], isGuardian: false })).toBe('Child');
+    expect(householdRoleLabel({ ...base, roles: ['guardian'], isGuardian: true })).toBe('Guardian, no pick-up');
+    expect(householdRoleLabel({ roles: ['guardian'], isGuardian: true, canPickup: true })).toBe(
+      'Guardian, can collect the child',
+    );
+    expect(householdRoleLabel({ ...base, roles: ['guardian'], isGuardian: false })).toBe('Parent');
+    expect(householdRoleLabel({ roles: ['guardian'], isGuardian: null, canPickup: null })).not.toBe('');
   });
 });

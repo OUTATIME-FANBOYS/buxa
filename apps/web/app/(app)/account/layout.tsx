@@ -6,13 +6,15 @@ import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { ROUTES } from '@/config/routes';
-import { navGroupsFor, PARENT_NAV_GROUPS } from '@buxa/shared';
+import { navGroupsFor, navViewerOf, PARENT_NAV_GROUPS } from '@buxa/shared';
+import { instructorPortalOn } from '@buxa/shared/config/features';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { guardedCamps } from '@buxa/server/guardian/guardianPortal';
-import { teachingViewOf } from '@buxa/server/composers/shared/members/withMemberOptions';
+import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
 import { listArchivedCamps } from '@/actions/camp';
-import { loadNotifications } from '@buxa/server/composers/shared/notifications/loadNotifications';
+import { loadHomeSwitch } from '@buxa/server/composers/home/loadHomeSwitch';
+import { loadNotifications } from '@buxa/server/composers/notifications/loadNotifications';
 
 /**
  * The shell for the profile page. It needs a session, not a camp: with no camp, the camp switcher shows its empty state and
@@ -21,10 +23,11 @@ import { loadNotifications } from '@buxa/server/composers/shared/notifications/l
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
   const camp = await getCurrentCamp(session);
+  const homeSwitch = await loadHomeSwitch(session);
   if (camp === null) {
     // No camp: the board store has nothing to load (it reads camp data), so the page gets the plain shell. A guardian gets the
     // guardian's navigation, and anyone else gets the same navigation as the camp's first-run screen.
-    const guarded = await guardedCamps(getRuntime().pool, session.user.id);
+    const guarded = getRuntime().config.parentPortal ? await guardedCamps(getRuntime().pool, session.user.id) : [];
 
     return (
       <AppShellProviders>
@@ -34,7 +37,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           topBarEnd={
             <>
               <HeaderTools items={[]} unread={0} />
-              <AccountMenu user={session.user} hasCamp={false} />
+              <AccountMenu user={session.user} hasCamp={false} homeSwitch={homeSwitch} />
             </>
           }
         >
@@ -46,19 +49,18 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();
   const archived = camp?.archived ?? false;
-  const teaching = await teachingViewOf(camp ? toActor(session, camp) : null);
+  const navViewer = navViewerOf(camp ? await withMemberOptions(toActor(session, camp)) : null, instructorPortalOn());
   const notifications = await loadNotifications();
 
   return (
     <WorkArea user={user} campRole={camp?.role ?? null} archived={archived}>
       <WorkFrame
-        role={camp?.role ?? null}
-        teaching={teaching}
+        navViewer={navViewer}
         archived={archived}
         topBarStart={<CampSwitcher camps={session.memberships} current={camp} archivedCamps={archivedCamps} />}
         topBarEnd={
           <TaskTopBar
-            account={<AccountMenu user={session.user} hasCamp={camp !== null} />}
+            account={<AccountMenu user={session.user} hasCamp={camp !== null} homeSwitch={homeSwitch} />}
             items={notifications.rows}
             unread={notifications.unread}
           />

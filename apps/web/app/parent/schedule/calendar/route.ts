@@ -8,6 +8,9 @@ import { scheduleCalendar, type FeedSession } from '../../parentView';
  * links before anything is read: a camp they are not linked to, or a child that is not theirs, is not found.
  */
 export async function GET(request: Request): Promise<Response> {
+  if (!getRuntime().config.parentPortal) {
+    return new Response('Not found', { status: 404 });
+  }
   const session = await getOptionalSession();
   if (!session) {
     return new Response('Sign in to download the schedule.', { status: 401 });

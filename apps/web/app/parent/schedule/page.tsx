@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Button } from '@/components/atoms';
 import { PageHeader, Pill } from '@/components/components';
 import { getRuntime } from '@buxa/server/shared/runtime';
 import { requireSession } from '@buxa/server/shared/session/index';
@@ -92,9 +93,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sch
         title="Schedule"
         subtitle={`${selected.name} · times shown in camp time (${campZoneLabel(selected.timezone)})`}
         actions={
-          <a className="parent-button" href={calendarHref} download>
+          <Button variant="secondary" size="header" icon="calendar" href={calendarHref} download>
             {focus ? `Add ${focus.givenName} to calendar` : 'Add all to calendar'}
-          </a>
+          </Button>
         }
       />
       <p className="muted parent-note">
@@ -119,7 +120,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sch
             {c.givenName}
           </Link>
         ))}
-        <Link className="parent-filter" href={scheduleHref(selected.orgId, focus?.id ?? 'all', !showPast)}>
+        <Link
+          className="parent-filter parent-filter-toggle"
+          href={scheduleHref(selected.orgId, focus?.id ?? 'all', !showPast)}
+        >
           {showPast ? 'Hide past sessions' : 'Show past sessions'}
         </Link>
       </nav>
@@ -150,18 +154,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sch
         groups.map(group => (
           <section key={group.weekStart} className="panel" aria-labelledby={`week-${group.weekStart}`}>
             <h2 id={`week-${group.weekStart}`}>{weekLabel(group.weekStart)}</h2>
-            <ul className="parent-rows">
+            <ul className="parent-schedule-rows">
               {group.items.map(({ child, session: s }) => (
                 <li key={`${child.id}-${s.startsAt}-${s.className}`}>
-                  <time className="parent-day" dateTime={s.startsAt}>
+                  <time className="parent-schedule-day" dateTime={s.startsAt}>
                     {dayLabel(s.startsAt, selected.timezone)}
                   </time>
                   <span>
                     <span className="parent-row-title">{s.className}</span>
                     <span className="muted">{` · ${child.givenName}`}</span>
                   </span>
-                  <span className="muted">{timeOf(s)}</span>
-                  <span className="muted">{s.location}</span>
+                  <span className="muted">{s.location ? `${timeOf(s)} · ${s.location}` : timeOf(s)}</span>
                   {Date.parse(s.startsAt) < nowMs ? <Pill tone="neutral">Past</Pill> : null}
                 </li>
               ))}

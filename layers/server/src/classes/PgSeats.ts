@@ -6,7 +6,7 @@ import { ClassNotFoundError } from './errors';
 /*
  * Seat helpers shared by enrolments, cancellations and seat holds. They run inside the caller's transaction.
  * Lock order is fixed: a session's row is locked before any enrolment or hold row of that session is written, so no two
- * transactions can wait on each other in a cycle. The capacity triggers (migrations 0008 and 0025) take the same lock.
+ * transactions can wait on each other in a cycle. The capacity triggers take the same lock.
  */
 
 /** Locks the session row (a class, in the app's words) and returns its capacity. Throws ClassNotFoundError when it is not in this camp. */

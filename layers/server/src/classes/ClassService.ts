@@ -23,12 +23,14 @@ import {
   type Session,
   type SessionDeleteImpact,
   type SessionEditInput,
+  type RosterRow,
+  type TeacherStudent,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
 import type { CampWaitlistEntry, ClassRecord, ClassRepository } from './ClassRepository';
 import { activeDays, assertNoLocationClash, dayOf, otherPlaces } from './locationClash';
 import { detailsOfInput, detailsOfSeries, fieldsOf, scheduleOfSeries } from './seriesSchedule';
-import { teacherScopeOf, type TeacherScope } from './teacherScope';
+import { instructorScopeOf, type InstructorScope } from './instructorScope';
 import {
   ClassNotFoundError,
   ClassOutsideSessionError,
@@ -40,7 +42,9 @@ import {
 } from './errors';
 import { createEnrolmentMethods } from './EnrolmentService';
 import { attempt, ok, type Outcome } from './outcome';
-import { cancelReasonOf } from '@buxa/domain';
+import { ageOn, cancelReasonOf, classAgesOutsideSession } from '@buxa/domain';
+import { systemClock, type Clock } from '../shared/clock';
+import { campToday } from '../shared/campDay';
 
 export type { Outcome, Failure, FailureReason } from './outcome';
 
@@ -49,7 +53,7 @@ export type { Outcome, Failure, FailureReason } from './outcome';
  * throws a 403) and returns an Outcome for the expected cases. Unexpected errors throw.
  */
 /** One of a teacher's classes, with only what the teacher needs to plan the day: no seats, no campers, no instructors. */
-export type AssignedClass = Pick<Class, 'id' | 'name' | 'ageRange' | 'startsAt' | 'endsAt' | 'location'>;
+type AssignedClass = Pick<Class, 'id' | 'name' | 'ageRange' | 'startsAt' | 'endsAt' | 'location'>;
 
 /** A session that holds at least one of the teacher's classes, and those classes in start order. */
 export interface AssignedSession {
@@ -61,7 +65,7 @@ export interface AssignedSession {
 }
 
 /** The classes a session date change would flag, and the ones that would refuse it (see previewSessionDates). */
-export interface SessionDatesPreview {
+interface SessionDatesPreview {
   outside: NamedClass[];
   blocked: NamedClass[];
 }
@@ -69,7 +73,7 @@ export interface SessionDatesPreview {
 export interface ClassService {
   listSessions(actor: Actor): Promise<Outcome<Session[]>>;
   /**
-   * The signed-in teacher's own classes, grouped by session. Only the actor's assigned classes are read (teacherScope), so no other
+   * The signed-in teacher's own classes, grouped by session. Only the actor's assigned classes are read (instructorScope), so no other
    * teacher's class and no camper appears. A person who is not a teacher gets an empty list.
    */
   listMyClasses(actor: Actor): Promise<Outcome<AssignedSession[]>>;
@@ -142,6 +146,18 @@ export interface ClassService {
   deleteClass(actor: Actor, classId: string): Promise<Outcome<null>>;
   listEnrolments(actor: Actor, classId: string): Promise<Outcome<Enrolment[]>>;
   /**
+   * The campers enrolled (not waitlisted or cancelled) in the teacher's own classes, one row per enrolment, with only the name, the
+   * class and the id. Needs attendance:record with the check-in option (the Students page is check-in only), and each class is read
+   * through people:read with assignedToClass. A person who is not a teacher gets an empty list. Throws 403 without the option.
+   */
+  listMyStudents(actor: Actor): Promise<Omit<TeacherStudent, 'onSite'>[]>;
+  /**
+   * The roster of one of the teacher's classes: the enrolled campers, by name, with their age on the camp's local day. Names and
+   * ages only (RosterRow). Needs people:read with assignedToClass, so a class the teacher does not teach is refused (403). A person
+   * who is not a teacher gets an empty list.
+   */
+  listMyRoster(actor: Actor, classId: string): Promise<RosterRow[]>;
+  /**
    * Every waitlisted camper in the camp, by class and then in the order they joined, for the camp-wide holds screen. Needs
    * registration:read (the same people who can read registration). Read only.
    */
@@ -154,6 +170,8 @@ export interface ClassServiceDeps {
   repo: ClassRepository;
   /** The camp's IANA zone (orgs.timezone). Used for the camp's local day and for wording refusals. */
   timezoneOf: (actor: Pick<Actor, 'userId' | 'orgId'>) => Promise<string>;
+  /** The current instant, for the camp's local day (ages). Tests pass a fixed clock. */
+  clock?: Clock;
 }
 
 /**
@@ -166,17 +184,29 @@ async function requireWithinSession(
   sessionId: string,
   times: { startsAt: string; endsAt: string },
   timeZone: string,
-): Promise<void> {
+): Promise<SessionAges> {
   const session = await repo.getSession(actor.userId, actor.orgId, sessionId);
   if (!session) {
     throw new SessionNotFoundError();
   }
   if (session.startsOn === null || session.endsOn === null) {
-    return;
+    return session;
   }
   const days = { startsOn: session.startsOn, endsOn: session.endsOn };
   if (!classWithinSession(times, days, timeZone)) {
     throw new ClassOutsideSessionError(days.startsOn, days.endsOn);
+  }
+
+  return session;
+}
+
+type SessionAges = { ageMin: number | null; ageMax: number | null };
+
+/** Refuses a class whose ages reach outside its session's ages (see classAgesOutsideSession). */
+function assertClassAgesFitSession(ageRange: { minAge: number; maxAge: number }, session: SessionAges): void {
+  const message = classAgesOutsideSession(ageRange, session);
+  if (message !== null) {
+    throw new RecurrenceRefusedError('class_ages_outside_session', message);
   }
 }
 
@@ -206,17 +236,17 @@ async function requireNameFree(
 }
 
 /** The sessions that hold at least one of the teacher's classes. */
-async function sessionIdsOf(repo: ClassRepository, actor: Actor, scope: TeacherScope): Promise<Set<string>> {
+async function sessionIdsOf(repo: ClassRepository, actor: Actor, scope: InstructorScope): Promise<Set<string>> {
   const found = await Promise.all([...scope.classIds].map(id => repo.getClass(actor.userId, actor.orgId, id)));
 
   return new Set(found.flatMap(c => (c ? [c.sessionId] : [])));
 }
 
-export function createClassService({ repo, timezoneOf }: ClassServiceDeps): ClassService {
+export function createClassService({ repo, timezoneOf, clock = systemClock }: ClassServiceDeps): ClassService {
   return {
     async listSessions(actor) {
       // A teacher sees only the sessions that hold one of its classes.
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
       const sessions = await repo.listSessions(actor.userId, actor.orgId);
       if (scope === null) {
@@ -228,7 +258,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async listMyClasses(actor) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       if (scope === null) {
         return ok([]);
       }
@@ -236,7 +266,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
       return attempt(
         async () => {
           const found = await Promise.all([...scope.classIds].map(id => repo.getClass(actor.userId, actor.orgId, id)));
-          // The teaching rule (@buxa/domain): a cancelled day is not a class on a teacher's plan (migration 0064).
+          // The teaching rule (@buxa/domain): a cancelled day is not a class on a teacher's plan.
           const classes = teachingDays(found.flatMap(c => (c ? [c] : [])));
           const sessionIds = [...new Set(classes.map(c => c.sessionId))];
           const sessions = await Promise.all(sessionIds.map(id => repo.getSession(actor.userId, actor.orgId, id)));
@@ -272,7 +302,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async getSession(actor, sessionId) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       const assignedToClass = scope === null ? undefined : (await sessionIdsOf(repo, actor, scope)).has(sessionId);
       assertAllowed(actor, 'events:read', { assignedToClass });
 
@@ -391,6 +421,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
         if (!session) {
           throw new SessionNotFoundError();
         }
+        assertClassAgesFitSession(input.ageRange, session);
         // The days come from planSeries: each chosen weekday between Starts and Ends, at Starts' and Ends' clock times.
         const plan = planSeries(
           { weekdays: input.weekdays, startsLocal: input.startsAt, endsLocal: input.endsAt },
@@ -433,7 +464,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async listSeries(actor, sessionId) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -457,7 +488,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async getSeries(actor, seriesId) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -480,7 +511,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async listSeriesOccurrences(actor, seriesId) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -494,7 +525,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async updateSeries(actor, seriesId, input) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       const detailsOnly = !can(actor, 'classes:manage');
       if (detailsOnly) {
         // A teacher may change the name of a series it teaches, and nothing else (as for a class: see updateClass).
@@ -516,6 +547,12 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
           const locked = seriesFieldsOutsideDetails(detailsOfSeries(existing), detailsOfInput(input));
           if (locked.length > 0) {
             throw new TeacherFieldRefusedError(locked);
+          }
+        }
+        if (!detailsOnly) {
+          const session = await repo.getSession(actor.userId, actor.orgId, existing.sessionId);
+          if (session) {
+            assertClassAgesFitSession(input.ageRange, session);
           }
         }
         // The schedule is null when the weekdays and times are as saved (a teacher's edit never changes them).
@@ -607,7 +644,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async listClasses(actor, sessionId) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', { assignedToClass: scope === null ? undefined : true });
 
       return attempt(
@@ -621,7 +658,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async getClass(actor, classId) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'events:read', {
         assignedToClass: scope === null ? undefined : scope.classIds.has(classId),
       });
@@ -644,7 +681,8 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
       const timeZone = await timezoneOf(actor);
 
       return attempt(async () => {
-        await requireWithinSession(repo, actor, sessionId, input, timeZone);
+        const session = await requireWithinSession(repo, actor, sessionId, input, timeZone);
+        assertClassAgesFitSession(input.ageRange, session);
         const others = otherPlaces(await repo.listCampClassSpans(actor.userId, actor.orgId), null);
         assertNoLocationClash(
           { name: input.name, location: input.location },
@@ -658,7 +696,7 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
     },
 
     async updateClass(actor, classId, input) {
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       const detailsOnly = !can(actor, 'classes:manage');
       if (detailsOnly) {
         assertAllowed(actor, 'events:update_details', {
@@ -708,12 +746,77 @@ export function createClassService({ repo, timezoneOf }: ClassServiceDeps): Clas
 
     async listEnrolments(actor, classId) {
       // Viewers see who is enrolled, by name. Contact details are not part of an enrolment at all.
-      const scope = await teacherScopeOf(repo, actor);
+      const scope = await instructorScopeOf(repo, actor);
       assertAllowed(actor, 'people:read', {
         assignedToClass: scope === null ? undefined : scope.classIds.has(classId),
       });
 
       return attempt(() => repo.listEnrolments(actor.userId, actor.orgId, classId), await timezoneOf(actor));
+    },
+
+    async listMyRoster(actor, classId) {
+      const scope = await instructorScopeOf(repo, actor);
+      if (scope === null) {
+        return [];
+      }
+      assertAllowed(actor, 'people:read', { assignedToClass: scope.classIds.has(classId) });
+
+      const timeZone = await timezoneOf(actor);
+      const today = campToday(clock, timeZone);
+      const enrolled = (await repo.listEnrolments(actor.userId, actor.orgId, classId)).filter(
+        e => e.status === 'enrolled',
+      );
+      const births = new Map(
+        (
+          await repo.camperBirthDatesIn(
+            actor.userId,
+            actor.orgId,
+            enrolled.map(e => e.camperId),
+          )
+        ).map(b => [b.camperId, b.dateOfBirth]),
+      );
+
+      return enrolled
+        .map(e => {
+          const born = births.get(e.camperId) ?? null;
+
+          return { camperId: e.camperId, name: e.camperName, age: born ? ageOn(born, today) : null };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name) || a.camperId.localeCompare(b.camperId));
+    },
+
+    async listMyStudents(actor) {
+      const scope = await instructorScopeOf(repo, actor);
+      if (scope === null) {
+        return [];
+      }
+      // The check-in option is what gives a teacher the Students page at all (attendance:record, in its own classes only).
+      assertAllowed(actor, 'attendance:record', { assignedToClass: true });
+      const perClass = await Promise.all(
+        [...scope.classIds].map(classId => {
+          assertAllowed(actor, 'people:read', { orgId: actor.orgId, assignedToClass: scope.classIds.has(classId) });
+
+          return repo.listEnrolments(actor.userId, actor.orgId, classId);
+        }),
+      );
+
+      // A class is a series of meetings, and listing the enrolments of any one meeting returns the whole series' enrolments. The
+      // teacher's scope holds every meeting, so the same enrolment comes back once per meeting: keep one row per camper and class.
+      const students = new Map<string, Omit<TeacherStudent, 'onSite'>>();
+      for (const e of perClass.flat()) {
+        if (e.status === 'enrolled') {
+          students.set(`${e.classId}:${e.camperId}`, {
+            camperId: e.camperId,
+            camperName: e.camperName,
+            classId: e.classId,
+            className: e.className,
+          });
+        }
+      }
+
+      return [...students.values()].sort(
+        (a, b) => a.className.localeCompare(b.className) || a.camperName.localeCompare(b.camperName),
+      );
     },
 
     async listCampWaitlists(actor) {

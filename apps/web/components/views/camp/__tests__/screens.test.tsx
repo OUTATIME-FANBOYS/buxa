@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Membership } from '@buxa/contracts';
 import type { Role } from '@buxa/domain';
 import { settle } from '@buxa/domain';
+import { navViewerOf } from '@buxa/shared';
 
 const notFound = vi.hoisted(() =>
   vi.fn(() => {
@@ -27,8 +28,24 @@ const orgs = vi.hoisted(() => ({
   listMembers: vi.fn(() =>
     settle(() => ({
       members: [
-        { id: 'u1', name: 'Maya Chen', email: 'maya@example.com', role: 'owner' },
-        { id: 'u2', name: 'Sam Lee', email: 'sam@example.com', role: 'viewer' },
+        {
+          id: 'u1',
+          name: 'Maya Chen',
+          email: 'maya@example.com',
+          role: 'owner',
+          instructor: false,
+          personRoles: [] as string[],
+          personId: null,
+        },
+        {
+          id: 'u2',
+          name: 'Sam Lee',
+          email: 'sam@example.com',
+          role: 'viewer',
+          instructor: false,
+          personRoles: [] as string[],
+          personId: null,
+        },
       ],
     })),
   ),
@@ -49,8 +66,8 @@ vi.mock('@buxa/server/shared/session/index', () => ({
     role: camp.role,
   }),
 }));
-vi.mock('@buxa/server/composers/admin/camp/selectCampAction', () => ({ selectCampAction: async () => {} }));
-vi.mock('@buxa/server/composers/shared/auth/signOut', () => ({ signOut: async () => {} }));
+vi.mock('@buxa/server/composers/camp/selectCampAction', () => ({ selectCampAction: async () => {} }));
+vi.mock('@buxa/server/composers/auth/signOut', () => ({ signOut: async () => {} }));
 vi.mock('@/components/components/camp/NewCampForm', () => ({
   NewCampForm: ({ first }: { first: boolean }) => `NEW-CAMP-${first ? 'FIRST' : 'EXTRA'}`,
 }));
@@ -74,9 +91,33 @@ beforeEach(() => {
 const withTeacher = () =>
   settle(() => ({
     members: [
-      { id: 'u1', name: 'Maya Chen', email: 'maya@example.com', role: 'owner' },
-      { id: 'u2', name: 'Sam Lee', email: 'sam@example.com', role: 'viewer' },
-      { id: 'u3', name: 'Ana Ruiz', email: 'ana@example.com', role: 'viewer', instructor: true },
+      {
+        id: 'u1',
+        name: 'Maya Chen',
+        email: 'maya@example.com',
+        role: 'owner',
+        instructor: false,
+        personRoles: [],
+        personId: null,
+      },
+      {
+        id: 'u2',
+        name: 'Sam Lee',
+        email: 'sam@example.com',
+        role: 'viewer',
+        instructor: false,
+        personRoles: [],
+        personId: null,
+      },
+      {
+        id: 'u3',
+        name: 'Ana Ruiz',
+        email: 'ana@example.com',
+        role: 'viewer',
+        instructor: true,
+        personRoles: ['instructor'],
+        personId: null,
+      },
     ],
   }));
 
@@ -85,7 +126,7 @@ describe('Members: the check-in switch', () => {
     as('admin');
     orgs.listMembers.mockReturnValueOnce(withTeacher());
     const html = renderToStaticMarkup(await Members());
-    expect(html.match(/Check in and out, for/g)).toHaveLength(1);
+    expect(html.match(/Check-in and check-out, for/g)).toHaveLength(1);
     expect(html).toContain('Ana');
   });
 
@@ -93,29 +134,27 @@ describe('Members: the check-in switch', () => {
     as('owner');
     orgs.listMembers.mockReturnValueOnce(withTeacher());
     const html = renderToStaticMarkup(await Members());
-    expect(html.match(/Check in and out, for/g)).toHaveLength(1);
+    expect(html.match(/Check-in and check-out, for/g)).toHaveLength(1);
   });
 
-  it('staff and viewers see no switch, even on a teacher', async () => {
+  it('staff and viewers get no Team access page at all, so no switch either', async () => {
     for (const role of ['staff', 'viewer'] as const) {
       as(role);
-      orgs.listMembers.mockReturnValueOnce(withTeacher());
-      const html = renderToStaticMarkup(await Members());
-      expect(html, role).not.toContain('Check in and out, for');
-      expect(html, role).not.toContain('type="checkbox"');
+      // Team access is admins and owners only (docs/ROLES.md): the page is not found for anyone else.
+      await expect(Members()).rejects.toThrow();
+      expect(notFound).toHaveBeenCalled();
     }
   });
 });
 
 describe('Members', () => {
-  it('lists the members with their roles', async () => {
-    as('viewer');
+  it('lists the members with their roles for an admin', async () => {
+    as('admin');
     const html = renderToStaticMarkup(await Members());
-    // A viewer's actor carries its teaching flag (withMemberOptions), so an instructor flag of false is part of the shape.
-    expect(orgs.listMembers).toHaveBeenCalledWith({ userId: 'u1', orgId: 'o1', role: 'viewer', instructor: false });
+    expect(orgs.listMembers).toHaveBeenCalledWith(expect.objectContaining({ orgId: 'o1', role: 'admin' }));
     expect(html).toContain('Maya Chen');
     expect(html).toContain('2 people have access');
-    expect(html).toContain('Owner');
+    expect(html).toContain('Organizer');
   });
 });
 
@@ -134,7 +173,13 @@ describe('CampFrame', () => {
   const camp: Membership = { orgId: 'o1', role: 'owner', name: 'Sunrise', slug: 'sunrise' };
 
   it('shows the page inside the frame when there is a camp', () => {
-    const frame = CampFrame({ user, camps: [camp], current: camp, children: 'THE-PAGE' });
+    const frame = CampFrame({
+      user,
+      camps: [camp],
+      current: camp,
+      navViewer: navViewerOf({ role: 'owner' }),
+      children: 'THE-PAGE',
+    });
     expect(labels(frame.props.nav)).toEqual([
       'Home',
       'Sessions',
@@ -146,9 +191,9 @@ describe('CampFrame', () => {
       'Projects',
       'Boards',
       'Calendar',
+      'Stats',
       'People',
       'Team access',
-      'Reports',
     ]);
     expect(Children.toArray(frame.props.children)[0]).toBe('THE-PAGE');
   });

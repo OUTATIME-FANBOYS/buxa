@@ -6,7 +6,7 @@ import type { NewProjectSummary, ProjectSummaryRepository, StoredProjectSummary 
 
 /*
  * Postgres adapter for project summaries. Each call runs in withOrg, so row-level security limits it to the projects the person can
- * see (migration 0026, which is the board's own visibility).
+ * see (the board's own visibility).
  *
  * PRIVACY: readInput is the only read the summary agent makes. Its SELECTs name the title, column name, due day, finished flag and
  * activity line fields and nothing else: no description, comment, subtask, mention, registration or child detail. The fields are the
@@ -26,6 +26,7 @@ interface TaskInputRow {
   column_name: string;
   due_on: string | null;
   done: boolean;
+  column_since: string;
 }
 interface MoveInputRow {
   moved_on: string;
@@ -85,12 +86,20 @@ async function readInputRows(db: PoolClient, projectId: string): Promise<Summary
       `SELECT t.title,
               c.name AS column_name,
               to_char(t.due_on, 'YYYY-MM-DD') AS due_on,
-              (t.completed_at IS NOT NULL OR c.kind = 'done') AS done
+              (t.completed_at IS NOT NULL OR c.kind = 'done') AS done,
+              COALESCE(
+                (SELECT to_char((a.at AT TIME ZONE $2)::date, 'YYYY-MM-DD')
+                   FROM board_activity a
+                  WHERE a.board_id = t.board_id AND a.task_id = t.id AND a.verb = 'moved' AND a.column_id = t.column_id
+                  ORDER BY a.at DESC
+                  LIMIT 1),
+                to_char((t.created_at AT TIME ZONE $2)::date, 'YYYY-MM-DD')
+              ) AS column_since
          FROM tasks t
          JOIN board_columns c ON c.org_id = t.org_id AND c.id = t.column_id
         WHERE t.board_id = $1 AND t.archived = false AND t.deleted_at IS NULL
         ORDER BY t.position, t.id`,
-      [projectId],
+      [projectId, project.timezone],
     )
   ).rows;
 
@@ -114,7 +123,13 @@ async function readInputRows(db: PoolClient, projectId: string): Promise<Summary
     projectName: project.name,
     today: project.today,
     columns: columns.map(c => ({ name: c.name })),
-    tasks: tasks.map(t => ({ title: t.title, columnName: t.column_name, dueOn: t.due_on, done: t.done })),
+    tasks: tasks.map(t => ({
+      title: t.title,
+      columnName: t.column_name,
+      dueOn: t.due_on,
+      done: t.done,
+      columnSince: t.column_since,
+    })),
     moves: moves.map(m => ({
       movedOn: m.moved_on,
       taskTitle: m.task_title ?? 'Removed task',

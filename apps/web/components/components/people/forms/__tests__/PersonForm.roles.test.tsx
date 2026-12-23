@@ -9,10 +9,10 @@ import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { ConfirmDialog } from '@/components/components';
 import { LEE, PERSON, formHelpers } from './personFormFixtures';
 
-vi.mock('@buxa/server/composers/admin/people/createPersonAction', () => ({
+vi.mock('@buxa/server/composers/people/createPersonAction', () => ({
   createPersonAction: () => settle(() => idle),
 }));
-vi.mock('@buxa/server/composers/admin/people/updatePersonAction', () => ({
+vi.mock('@buxa/server/composers/people/updatePersonAction', () => ({
   updatePersonAction: () => settle(() => idle),
 }));
 
@@ -198,13 +198,30 @@ describe('PersonForm: one email field, and the roles that cannot be combined', (
     expect(h.role('instructor')?.disabled).toBe(false);
   });
 
-  it('Parent or guardian + Instructor: Organizer, Camper and Admin staff are disabled (no three-role set)', () => {
+  it('Parent or guardian + Instructor: Organizer, Camper and Admin are disabled (no three-role set)', () => {
     renderAdd();
     click('guardian');
     click('instructor');
     expect(h.role('organizer')?.disabled).toBe(true);
     expect(h.role('camper')?.disabled).toBe(true);
     expect(h.role('admin_staff')?.disabled).toBe(true);
+  });
+
+  it('Parent or guardian pairs with Admin, not with Organizer', () => {
+    renderAdd();
+    click('guardian');
+    expect(h.role('admin_staff')?.disabled).toBe(false);
+    expect(h.role('organizer')?.disabled).toBe(true);
+  });
+
+  it('an info tip next to Roles explains the priority, highest first, in the order of the role table', () => {
+    renderAdd();
+    const tip = host.querySelector('[role="tooltip"]');
+    expect(tip?.textContent).toBe(
+      'Priority, highest first: Organizer, Admin, Instructor, Participant, Parent or guardian, Camper. A person with more than one role is shown as the highest one.',
+    );
+    const button = host.querySelector('button[aria-label="How role priority works"]');
+    expect(button?.getAttribute('aria-describedby')).toBe(tip?.id);
   });
 
   it('a saved set that is not allowed (legacy) shows the notice and blocks the save until it is fixed', () => {

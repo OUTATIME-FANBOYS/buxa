@@ -16,7 +16,7 @@ import {
 import type { ActiveHold, PlaceHoldRequest, SeatHold } from './SeatHoldRepository';
 
 /*
- * Seat holds, written inside the caller's transaction (withOrg). Capacity itself is enforced by the trigger in migration 0025,
+ * Seat holds, written inside the caller's transaction (withOrg). Capacity itself is enforced by the trigger,
  * under the session lock; this file takes the same lock first, frees expired holds, and then writes.
  */
 
@@ -112,7 +112,7 @@ export async function placeHoldInTransaction(db: Db, actor: Actor, request: Plac
   if (acceptance !== null && acceptance.status !== 'live') {
     throw new SessionNotLiveError(acceptance.status);
   }
-  // A flagged class (its dates are outside its session's) takes no hold until its dates are fixed (migration 0059).
+  // A flagged class (its dates are outside its session's) takes no hold until its dates are fixed.
   if (acceptance !== null && classDatesRefusal(acceptance.datesOutsideSession) !== null) {
     throw new ClassDatesFlaggedError();
   }

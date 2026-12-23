@@ -4,9 +4,11 @@ import {
   ArchiveRestore,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Bell,
   Bookmark,
   Bot,
+  Sparkles,
   Calendar,
   Check,
   ChevronDown,
@@ -77,6 +79,10 @@ import {
   MapPin,
   type LucideIcon,
 } from 'lucide-react';
+import type { ComponentProps, ComponentType } from 'react';
+import { AskBuxaIcon } from './AskBuxaIcon';
+
+type GlyphProps = ComponentProps<LucideIcon>;
 
 /**
  * The icon name set. Call sites use <Icon name="..."/> with one of these keys;
@@ -84,7 +90,7 @@ import {
  * arrow, a triangle or a dash, so PriorityIcon (below) draws them on the same 24-unit grid.
  * The brand mark (BrandMark) is not in this set.
  */
-export const ICONS: Record<string, LucideIcon> = {
+export const ICONS: Record<string, ComponentType<GlyphProps>> = {
   plus: Plus,
   search: Search,
   dashboard: LayoutDashboard,
@@ -94,6 +100,7 @@ export const ICONS: Record<string, LucideIcon> = {
   camp: Tent,
   calendar: Calendar,
   users: Users,
+  sparkles: Sparkles,
   chart: ChartColumn,
   settings: SlidersHorizontal,
   bell: Bell,
@@ -130,6 +137,7 @@ export const ICONS: Record<string, LucideIcon> = {
   download: Download,
   bookmark: Bookmark,
   arrowRight: ArrowRight,
+  arrowUp: ArrowUp,
   arrowLeft: ArrowLeft,
   user: User,
   at: AtSign,
@@ -160,6 +168,7 @@ export const ICONS: Record<string, LucideIcon> = {
   'calendar-days': CalendarDays,
   hourglass: Hourglass,
   'map-pin': MapPin,
+  'ask-buxa': AskBuxaIcon,
 };
 
 /** The status glyphs: lucide where one fits, and a dashed clock for "in progress", which lucide does not have. */

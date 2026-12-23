@@ -9,7 +9,9 @@ describe('ROUTES', () => {
 
   it('puts every work page and camp operations page under /camp', () => {
     // The guardian area is outside /camp on purpose: a family has no camp membership (see the parent portal plan).
+    // The Ask Buxa page is at /assistant, as its spec asks. It still needs a session and a camp.
     const outsideCamp = (p: string) =>
+      p === ROUTES.askBuxa ||
       p === ROUTES.home ||
       p === ROUTES.signIn ||
       p === ROUTES.account ||
@@ -38,7 +40,7 @@ describe('ROUTES', () => {
       ROUTES.projects,
       ROUTES.boards,
       ROUTES.calendar,
-      ROUTES.reports,
+      ROUTES.stats,
       ROUTES.settings,
     ]).toEqual([
       '/camp',
@@ -46,7 +48,7 @@ describe('ROUTES', () => {
       '/camp/projects',
       '/camp/boards',
       '/camp/calendar',
-      '/camp/reports',
+      '/camp/stats',
       '/camp/settings',
     ]);
   });

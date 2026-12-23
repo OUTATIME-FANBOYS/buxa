@@ -3,7 +3,7 @@ import { ROUTES } from '@buxa/shared/config/routes';
 import type { NotificationKind } from './rules';
 
 /** What a notification says and where it leads. The link is a camp route (the notifications table only accepts /camp/ links). */
-export interface CampNotice {
+interface CampNotice {
   kind: NotificationKind;
   title: string;
   link: string;
