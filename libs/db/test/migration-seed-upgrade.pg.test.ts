@@ -119,10 +119,12 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
   it('refuses a database that recorded the baseline and stopped before the v0.6.0 schema', async () => {
     const short = `buxa_short_${tag}`;
     const root = new pg.Pool(poolConfigFor(requireDatabaseUrl()));
+    root.on('error', () => {});
     await root.query(`CREATE DATABASE "${short}"`);
     const parsed = new URL(requireDatabaseUrl());
     parsed.pathname = `/${short}`;
     const pool = new pg.Pool(poolConfigFor(parsed.toString()));
+    pool.on('error', () => {});
     try {
       await pool.query('CREATE TABLE schema_migrations (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())');
       await pool.query(`INSERT INTO schema_migrations(name) VALUES ('0001_baseline.sql')`);
