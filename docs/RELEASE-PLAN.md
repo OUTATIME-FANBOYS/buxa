@@ -1,6 +1,6 @@
 # Release plan: MVP, 1.0 and after
 
-Status: **proposal for owner decision.** Date: 2026-12-06. Covers what is left in phases 5 to 8 and in `docs/postrelease/01-scheduling.md`, and sorts each item into a release. The phase specs are unchanged; once this is agreed, they and `docs/ROADMAP.md` get updated to match.
+Status: **proposal for owner decision.** Date: 2026-12-06; the "Where we are" table was updated on 2026-12-23. The rest is as proposed. Covers what is left in phases 5 to 8 and in `docs/postrelease/01-scheduling.md`, and sorts each item into a release. The phase specs are unchanged; once this is agreed, they and `docs/ROADMAP.md` get updated to match.
 
 ## 1. Definitions
 
@@ -12,17 +12,17 @@ The rule that decides most calls: **real children's data goes live only when the
 
 ## 2. Where we are
 
-| Area                                                                      | State                                                                                                         |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Phase 0 (foundation), phase 1 (people, memberships, check-in, attendance) | Built. Owner acceptance pending (phone timing, install, walkthrough).                                         |
-| Phase 2 (sessions, classes)                                               | Built, with open items.                                                                                       |
-| Phase 3 (registration)                                                    | In progress: forms and sign-up built; pricing, confirmation and series open.                                  |
-| Phase 4 (seats, rosters)                                                  | Built in parts; its exit tests have not been run on the latest work.                                          |
-| Phase 5 (staff board)                                                     | Tasks in the database, project sharing, owners see every project, camp switch fixed. Open items in section 4. |
-| Phase 6 (portals and AI assistant demo)                                   | Parent and instructor portals built; AI assistant demo in progress (#623). Waivers and reminders moved to 7.  |
-| Phase 7 (plans, licences, and phase 6 carry-over)                         | Spec only. Takes waivers, reminders and team-access items from 6. No licence file in the repository.          |
-| Phase 8 (payments, go-live)                                               | Spec only.                                                                                                    |
-| Post-release (scheduling)                                                 | Spec only.                                                                                                    |
+| Area                                                                      | State                                                                                                                |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Phase 0 (foundation), phase 1 (people, memberships, check-in, attendance) | Built. Owner acceptance pending (phone timing, install, walkthrough).                                                |
+| Phase 2 (sessions, classes)                                               | Built, with open items.                                                                                              |
+| Phase 3 (registration)                                                    | Built: forms, documents, sign-ups, holds, waitlist, confirmation, price shown. No payments.                          |
+| Phase 4 (seats, rosters)                                                  | Built in parts; its exit tests have not been run on the latest work.                                                 |
+| Phase 5 (staff board)                                                     | Built: tasks in the database, project sharing, owners see every project.                                             |
+| Phase 6 (portals and AI assistant demo)                                   | Released in v0.6.0: family and teacher portals (both off by default) and Ask Buxa. Waivers and reminders moved to 7. |
+| Phase 7 (plans, licences, and phase 6 carry-over)                         | Spec only. Takes waivers, reminders and team-access items from 6. No licence file in the repository.                 |
+| Phase 8 (payments, go-live)                                               | Spec only.                                                                                                           |
+| Post-release (scheduling)                                                 | Spec only.                                                                                                           |
 
 ## 3. What must be true before 1.0
 

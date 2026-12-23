@@ -1,6 +1,6 @@
 # Sample data
 
-Buxa has two sets of sample data, and both are about **Camp Birchwood**, a fictional summer camp. Neither is real data. Never seed real people, real families or real accounts into either one.
+Buxa has two seeds, for a fictional summer camp such as **Camp Birchwood**: the camp data and the staff boards. Neither is real data. Never seed real people, real families or real accounts with either one.
 
 ## What each seed creates
 
@@ -28,14 +28,7 @@ It creates no tasks and no tickets. It creates no registrations, seat holds, or 
 
 The seed prints which email it used and where it came from. It never prints a password, and there are none to print.
 
-**Browser demo (the staff board)**, stored in the browser only:
-
-- the workspace `Camp Birchwood` with five staff-operations projects: Summer 2027 Registration, Facilities & Safety Prep, Staff Hiring & Training, Parent Communications, and Activities & Programme
-- 55 tasks in those projects, with subtasks, comments and due dates
-- five fictional staff users and a triage agent, with a little agent history
-
-The board acts as the account you are signed in with. The browser seed's staff are fictional people in the board's data only; signing in never adds or changes them.
-The browser seed lives in `layers/shared/src/kanban/seed/`. It is the only source of browser demo data.
+**Staff boards (`npm run seed:boards`)**, in the database: mock projects and tasks in an existing camp, written through the same service the screens use. Pass `--camp=<slug>` when there is more than one camp. `npm run seed:boards:reset` deletes only the rows this seed created. It reads `DATABASE_URL` and `MIGRATION_DATABASE_URL`, and refuses a database that is not on this machine unless you pass `--allow-non-development`.
 
 ## Sample persona accounts (later)
 
@@ -62,14 +55,8 @@ Both commands refuse any database that is not on localhost (`localhost`, `127.0.
 
 The flag `--reset` on `seed:mock` does the same as `seed:reset`.
 
-## Resetting the browser demo
-
-Open **Settings**, then **Your data**, and choose **Reset demo data**. After a confirmation, the browser's saved data is replaced with the Camp Birchwood sample from the browser seed. This changes only this browser's storage. It does not touch the database, and it does not remove anything you have not reset.
-
-To keep a copy of your browser data first, use **Export JSON** on the same page.
-
 ## Rules for sample data
 
 - Names, emails and addresses are invented. Emails use the reserved `example.com` domain.
-- The database seed and the browser demo each have one source. Do not copy their data into other files.
+- Each seed has one source. Do not copy their data into other files.
 - Do not seed real people, real accounts or real payment or health details, and do not use real credentials.

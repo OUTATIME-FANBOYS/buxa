@@ -1,6 +1,6 @@
 # Agents: the camp assistant and agent screens
 
-Status: draft for owner review. Builds on the "AI assistant" section of `docs/phases/05-staff-board.md`, which stays the source of its rules. Tracked by #507 (screens) and the assistant issue to be opened.
+Status (2026-12-23): the camp assistant is built as **Ask Buxa** (phase 6), with proposals a person applies. `docs/assistant-privacy.md` and `docs/HLD.md` section 4.6 describe what was built; where they differ from this spec, they and the code are right. Not built: the agent screens, customer memories and "Connect your own AI". The text below is the original draft for owner review. Builds on the "AI assistant" section of `docs/phases/05-staff-board.md`, which stays the source of its rules. Tracked by #507 (screens) and the assistant issue to be opened.
 
 ## What we are building
 

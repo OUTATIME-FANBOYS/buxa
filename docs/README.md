@@ -20,7 +20,7 @@ Where to look, and where a new document goes.
 - [auth.md](auth.md): sign-in
 - [ROLES.md](ROLES.md): roles and permissions
 - [security.md](security.md): security and data protection
-- [assistant-privacy.md](assistant-privacy.md): keeping children's data out of the assistant
+- [assistant-privacy.md](assistant-privacy.md): Ask Buxa, and keeping children's data out of it
 
 ## Running it
 
