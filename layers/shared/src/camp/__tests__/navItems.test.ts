@@ -27,7 +27,7 @@ describe('the sidebar groups', () => {
 
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
-      ['Home', 'Home'],
+      ['Home', 'Home', 'Ask Buxa'],
       ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
       ['People', 'Team access'],
@@ -90,7 +90,7 @@ describe('navFor', () => {
     // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
     // Stats needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
-      const expected = CAMP_NAV.filter(item => shownTo(role, item)).map(item => item.href);
+      const expected = CAMP_NAV.filter(item => !item.assistant && shownTo(role, item)).map(item => item.href);
       expect(hrefs(role)).toEqual(expected);
     }
     expect(hrefs('staff')).not.toContain(ROUTES.stats);
@@ -98,7 +98,9 @@ describe('navFor', () => {
     expect(hrefs('owner')).toContain(ROUTES.stats);
     const attendance: string[] = [ROUTES.checkIn, ROUTES.onSite, ROUTES.attendance, ROUTES.registration];
     expect(hrefs('viewer')).toEqual(
-      CAMP_NAV.filter(item => shownTo('viewer', item) && !attendance.includes(item.href)).map(item => item.href),
+      CAMP_NAV.filter(item => !item.assistant && shownTo('viewer', item) && !attendance.includes(item.href)).map(
+        item => item.href,
+      ),
     );
   });
 
@@ -198,5 +200,17 @@ describe('the first item and the groups, per viewer', () => {
   it('guardian only: the first item is the guardian home (My children), and the groups are the guardian ones', () => {
     expect(PARENT_NAV_GROUPS[0]?.items[0]).toMatchObject({ href: ROUTES.parent, label: 'My children' });
     expect(groupLabels(PARENT_NAV_GROUPS)).toEqual(['', 'Family']);
+  });
+});
+
+describe('the Ask Buxa entry', () => {
+  it('is its own row after Home, and only for a person who has the assistant switched on', () => {
+    const items = (assistant: boolean) => navFor(navViewerOf({ role: 'admin' }, false, assistant));
+
+    expect(items(false).map(item => item.label)).not.toContain('Ask Buxa');
+    expect(items(true).slice(0, 2)).toMatchObject([{ label: 'Home' }, { label: 'Ask Buxa', icon: 'ask-buxa' }]);
+    expect(items(true)[1]?.under).toBeUndefined();
+    const teacher = navFor(navViewerOf({ role: 'viewer', instructor: true }, false, true));
+    expect(teacher.find(item => item.label === 'Ask Buxa')?.under).toBeUndefined();
   });
 });

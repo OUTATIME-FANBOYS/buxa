@@ -110,6 +110,11 @@ describe.skipIf(!url)('registration documents on a fresh database', () => {
       '0037_member_role_rules.sql',
       '0038_ended_memberships.sql',
       '0039_guardian_own_contact_read.sql',
+      '0040_assistant_plans.sql',
+      '0041_assistant_chats.sql',
+      '0042_assistant_retention.sql',
+      '0043_assistant_runs.sql',
+      '0044_assistant_switches.sql',
     ]);
   });
 

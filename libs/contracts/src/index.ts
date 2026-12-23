@@ -212,3 +212,4 @@ export const SetMemberExpiryInputSchema = z.discriminatedUnion('intent', [
   z.object({ userId: z.string().uuid('Choose a person.'), intent: z.literal('clear') }),
 ]);
 export type SetMemberExpiryInput = z.infer<typeof SetMemberExpiryInputSchema>;
+export * from './assistant';

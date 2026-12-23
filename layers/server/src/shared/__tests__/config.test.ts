@@ -14,6 +14,7 @@ describe('server config', () => {
       logLevel: 'info',
       devOutboxEnabled: false,
       assistantChildData: false,
+      assistantFakeModel: false,
       remindersEnabled: false,
       parentPortal: false,
     });

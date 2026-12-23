@@ -30,6 +30,8 @@ export interface NavItem {
   instructorPortalOnly?: true;
   /** The sidebars that show this item. Absent: the camp sidebar only. */
   portals?: readonly Portal[];
+  /** Shown only while the assistant is switched on for this person. */
+  assistant?: true;
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
 }
@@ -49,6 +51,8 @@ export interface NavViewer {
   /** BUXA_INSTRUCTOR_PORTAL is on. Only the instructor sidebar's teacher home depends on it. */
   instructorPortal: boolean;
   actions: readonly Action[];
+  /** The assistant is switched on for this person. */
+  assistant?: boolean;
 }
 
 const DEFAULT_PORTALS: readonly Portal[] = ['camp'];
@@ -75,6 +79,8 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         portals: ['instructor'],
         instructorPortalOnly: true,
       },
+      // Its own row, directly after Home, in either sidebar.
+      { href: ROUTES.askBuxa, label: 'Ask Buxa', icon: 'ask-buxa', portals: ['camp', 'instructor'], assistant: true },
     ],
   },
   {
@@ -147,6 +153,7 @@ export const NAV_REQUIRED_ACTIONS: readonly Action[] = [
 export const navViewerOf = (
   actor: Pick<Actor, 'role' | 'instructor' | 'options'> | null,
   instructorPortal = false,
+  assistant = false,
 ): NavViewer | null =>
   actor === null
     ? null
@@ -154,6 +161,7 @@ export const navViewerOf = (
         portal: actor.role === 'viewer' && actor.instructor === true ? 'instructor' : 'camp',
         instructorPortal,
         actions: NAV_REQUIRED_ACTIONS.filter(action => holdsAction(actor, action)),
+        ...(assistant ? { assistant: true } : {}),
       };
 
 /** The action an item needs in a given sidebar, or `undefined` when it needs none there. */
@@ -169,6 +177,7 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
     return (
       (item.portals ?? DEFAULT_PORTALS).includes(portal) &&
       (!item.instructorPortalOnly || viewer?.instructorPortal === true) &&
+      (!item.assistant || viewer?.assistant === true) &&
       (gate === undefined || viewer?.actions.includes(gate) === true)
     );
   });

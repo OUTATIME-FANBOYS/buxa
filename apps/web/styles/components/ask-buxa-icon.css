@@ -1,0 +1,144 @@
+/*
+ * The Ask Buxa mark (atoms/Icon/AskBuxaIcon). Still at rest. While anything on the page carries data-assistant-busy, every copy of
+ * the mark moves, so the one in the top bar shows work going on with the panel closed.
+ */
+/* The glow and the particles spill a little past the box. */
+.ask-buxa-icon {
+  overflow: visible;
+}
+
+.ask-buxa-ai {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.ask-buxa-spark,
+.ask-buxa-aura,
+.ask-buxa-particle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ask-buxa-orbit {
+  transform-origin: 16px 6.5px;
+}
+
+.ask-buxa-particle {
+  opacity: 0;
+}
+
+body:has([data-assistant-busy]) {
+  .ask-buxa-ai {
+    opacity: 1;
+  }
+
+  .ask-buxa-tent {
+    stroke-dasharray: 42 6;
+    animation: ask-buxa-shimmer 2.1s ease-in-out infinite;
+  }
+
+  .ask-buxa-spark {
+    animation: ask-buxa-twinkle 1.2s ease-in-out infinite;
+  }
+
+  .ask-buxa-spark--2 {
+    animation-delay: 0.4s;
+  }
+
+  .ask-buxa-spark--3 {
+    animation-delay: 0.8s;
+  }
+
+  .ask-buxa-aura {
+    animation: ask-buxa-aura 1.8s ease-in-out infinite;
+  }
+
+  .ask-buxa-orbit {
+    animation:
+      ask-buxa-dash 2s linear infinite,
+      ask-buxa-tilt 2.6s ease-in-out infinite;
+  }
+
+  .ask-buxa-particle {
+    animation: ask-buxa-rise 1.6s ease-out infinite;
+  }
+
+  .ask-buxa-particle--2 {
+    animation-delay: 0.4s;
+  }
+
+  .ask-buxa-particle--3 {
+    animation-delay: 0.8s;
+  }
+
+  .ask-buxa-particle--4 {
+    animation-delay: 1.2s;
+  }
+}
+
+@keyframes ask-buxa-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15) rotate(12deg);
+  }
+}
+
+@keyframes ask-buxa-shimmer {
+  50% {
+    stroke-dashoffset: -18;
+  }
+}
+
+@keyframes ask-buxa-aura {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes ask-buxa-dash {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes ask-buxa-tilt {
+  0%,
+  100% {
+    transform: rotate(-11deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes ask-buxa-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(1.5px) scale(0.6);
+  }
+  35% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3.2px) scale(0.5);
+  }
+}
+
+/* No movement: the extra layers still appear, so a busy mark can be told from a resting one. */
+@media (prefers-reduced-motion: reduce) {
+  body:has([data-assistant-busy]) .ask-buxa-icon * {
+    animation: none;
+  }
+}
