@@ -27,15 +27,15 @@
   opacity: 0;
 }
 
-/* A short greeting when the pointer or keyboard lands on a link or button that carries the mark: the spark turns once and
- * the tent gives a small hop. It comes before the busy rules, so work in progress keeps its own motion. */
+/* Hovering or focusing a link or button that carries the mark plays one cycle of its working motion: the dash runs round the
+ * tent and the spark twinkles. It comes before the busy rules, so work in progress keeps looping. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(a, button):is(:hover, :focus-visible) .ask-buxa-spark--1 {
-    animation: ask-buxa-hello 0.7s var(--ease-out);
+  :is(a, button):is(:hover, :focus-visible) .ask-buxa-tent {
+    animation: ask-buxa-shimmer-once 1.2s ease-in-out;
   }
 
-  :is(a, button):is(:hover, :focus-visible) .ask-buxa-tent {
-    animation: ask-buxa-hop 0.5s var(--ease-out);
+  :is(a, button):is(:hover, :focus-visible) .ask-buxa-spark--1 {
+    animation: ask-buxa-twinkle-once 1.2s ease-in-out;
   }
 }
 
@@ -88,18 +88,29 @@ body:has([data-assistant-busy]) {
   }
 }
 
-@keyframes ask-buxa-hello {
-  50% {
-    transform: scale(1.45) rotate(90deg);
+/* The single cycle starts and ends on the resting mark, so nothing jumps when it finishes. */
+@keyframes ask-buxa-shimmer-once {
+  from {
+    stroke-dasharray: 42 6;
+    stroke-dashoffset: 0;
   }
-  100% {
-    transform: scale(1) rotate(180deg);
+  50% {
+    stroke-dasharray: 42 6;
+    stroke-dashoffset: -18;
+  }
+  to {
+    stroke-dasharray: 42 6;
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes ask-buxa-hop {
-  45% {
-    transform: translateY(-1.5px);
+@keyframes ask-buxa-twinkle-once {
+  25% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  65% {
+    transform: scale(1.15) rotate(12deg);
   }
 }
 

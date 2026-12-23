@@ -32,6 +32,10 @@
   align-content: start;
   overflow-y: auto;
   min-height: 0;
+  /* A thin scrollbar with room beside it, so it never sits on top of a message. */
+  padding-right: var(--s3);
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
 .assistant-messages[hidden] {
   display: none;
@@ -529,15 +533,13 @@
   }
 }
 
-/* The message bar keeps clear of the window's edge. The shadow hides messages scrolling through the gap below it. */
-.assistant-page .assistant-composer {
-  bottom: var(--s4);
-  box-shadow: 0 var(--s4) 0 var(--bg);
-}
+/* The message bar keeps clear of the window's edge. On the page and in the panel the messages scroll in their own area above
+ * it, so it needs no sticky offset and nothing behind it. */
+.assistant-page .assistant-composer,
 .assistant-panel .assistant-composer {
-  bottom: var(--s4);
+  position: static;
+  flex: none;
   margin-bottom: var(--s4);
-  box-shadow: 0 var(--s4) 0 var(--surface);
 }
 
 .assistant-ask > :first-child {
