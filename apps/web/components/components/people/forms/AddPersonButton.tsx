@@ -15,7 +15,16 @@ const FORM_ID = 'new-person-form';
  * the close button or Cancel, and focus returns to this button. `initialOpen` opens it from the address (?add=person), and
  * `householdId` (from a family's page) joins the new person to that household. The household list loads when the dialog opens.
  */
-export function AddPersonButton({ initialOpen = false, householdId }: { initialOpen?: boolean; householdId?: string }) {
+export function AddPersonButton({
+  initialOpen = false,
+  householdId,
+  reveal = false,
+}: {
+  initialOpen?: boolean;
+  householdId?: string;
+  /** Starts as an icon and opens to its label on hover. For the page header; elsewhere the label stays. */
+  reveal?: boolean;
+}) {
   // A teacher stays in the pop-up after saving, to show the invite link; the form then cannot be saved a second time.
   const [stayed, setStayed] = useState(false);
   const { toast } = useUi();
@@ -30,7 +39,17 @@ export function AddPersonButton({ initialOpen = false, householdId }: { initialO
 
   return (
     <DialogActionButton
-      trigger={{ variant: 'primary', icon: 'user-plus', children: 'Add person' }}
+      trigger={{
+        variant: 'primary',
+        icon: 'user-plus',
+        ...(reveal
+          ? {
+              className: 'button-reveal',
+              'aria-label': 'Add person',
+              children: <span className="button-reveal__label">Add person</span>,
+            }
+          : { children: 'Add person' }),
+      }}
       shell="form"
       title="Add person"
       formId={FORM_ID}

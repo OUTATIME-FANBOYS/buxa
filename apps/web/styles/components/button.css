@@ -201,6 +201,11 @@
   padding-inline: 8px;
   gap: 0;
 }
+/* A full-height button: inset so that it is a circle when closed. */
+.button.button-reveal:not(.button--sm, .button--header) {
+  min-width: var(--control-h);
+  padding-inline: calc((var(--control-h) - 18px) / 2);
+}
 /* A header-height button is 36px: a wider inset keeps it a circle when closed. */
 .button.button-reveal.button--header {
   min-width: 36px;

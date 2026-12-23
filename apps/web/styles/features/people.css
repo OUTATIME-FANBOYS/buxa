@@ -356,3 +356,112 @@ form.person-form {
     --control-h: var(--control-touch);
   }
 }
+
+/* The Households tab: the expanding search and the filter tabs share the compact control height (44px on touch), then a
+ * card per family. */
+.household-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
+  --search-h: var(--control-compact);
+}
+.household-tools .segmented button {
+  min-height: calc(var(--search-h) - 4px);
+}
+@media (pointer: coarse) {
+  .household-tools {
+    --search-h: var(--control-touch);
+  }
+}
+.household-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--s4);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.household-card {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+.household-card:hover {
+  background: var(--surface-2);
+}
+.household-card--restricted {
+  border-color: color-mix(in srgb, var(--crit-ink) 45%, transparent);
+}
+.household-card h2 {
+  margin: 0;
+  font-size: var(--fs-l, 18px);
+}
+.household-card p {
+  margin: 0;
+}
+.household-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.household-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  align-items: center;
+}
+/* The name's link covers the card, so the whole card opens the household. */
+.household-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+.household-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.household-card__children,
+.household-card__adults {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+}
+.household-card__children ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.household-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3) var(--s1) var(--s1);
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.household-card__adults {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.household-card__adults ul {
+  display: grid;
+  gap: var(--s2);
+  width: 100%;
+}
+.household-card__adults li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.household-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
