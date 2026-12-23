@@ -220,6 +220,21 @@ describe('the camp switches', () => {
     expect((await due())['Book the bus']).toBe('2027-06-28');
   });
 
+  it('opens on the subject of the page the panel is beside', async () => {
+    const w = world();
+    await turnOn(w);
+    const admin = w.actorFor('admin');
+
+    const projects = await w.assistant.start(admin, '24h', { area: 'projects' });
+    const sessions = await w.assistant.start(admin, '24h', { area: 'sessions' });
+
+    expect(projects?.cards).toEqual([]);
+    expect(projects?.placeholder).toBe('Ask about your projects');
+    expect(projects?.chips.map(chip => chip.label)).toEqual(['Due and overdue', 'Open tasks', 'Add a task']);
+    expect(sessions?.chips.map(chip => chip.label)).toContain('New session');
+    expect(sessions?.chips.map(chip => chip.label)).not.toContain('Open tasks');
+  });
+
   it('takes a whole area away, the start screen and a new session included', async () => {
     const { w, admin } = await seeded();
     await w.assistant.setSwitches(admin, { 'projects.read': false, 'sessions.create': false });

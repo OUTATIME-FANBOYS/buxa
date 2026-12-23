@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import type { AssistantOutcome, ChatEntry } from '@buxa/server/assistant';
 import { Button, Icon, TextField } from '@/components/atoms';
-import { Tag } from '@/components/elements';
+import { Pill, Tag } from '@/components/elements';
 import {
   askAssistantAction,
   assistantCapabilitiesAction,
@@ -18,7 +18,7 @@ import { Orb } from './Orb';
 import { StartScreen } from './StartScreen';
 import { ChangeCard, ChangeRun } from './ChangeCard';
 import { claim, update, useConversation, type Message } from './conversationStore';
-import { pageContextOf } from './pageContext';
+import { pageContextOf, startPageOf } from './pageContext';
 import { CreatedCard, PlanCard } from './PlanCard';
 
 type Capabilities = NonNullable<Awaited<ReturnType<typeof assistantCapabilitiesAction>>>;
@@ -56,24 +56,39 @@ async function reopen(owner: string, chatId: string) {
 }
 
 /** The conversation itself, shown in the side panel and on the full page. `owner` is the person and camp. */
-export function Conversation({ owner, title, actions }: { owner: string; title: ReactNode; actions?: ReactNode }) {
+export function Conversation({
+  owner,
+  title,
+  actions,
+  panel = false,
+}: {
+  owner: string;
+  title: ReactNode;
+  actions?: ReactNode;
+  /** The side panel sits beside the camp's own header, so it leaves out the camp and role. */
+  panel?: boolean;
+}) {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [start, setStart] = useState<Awaited<ReturnType<typeof assistantStartAction>>>(null);
   const [text, setText] = useState('');
   // The list of earlier chats, while it is shown.
   const [chats, setChats] = useState<Chats | null>(null);
   const { chatId, messages, busy, replaced } = useConversation(owner);
-  const viewing = pageContextOf(usePathname() ?? '');
+  const pathname = usePathname() ?? '';
+  const viewing = pageContextOf(pathname);
 
   useEffect(() => {
     void assistantCapabilitiesAction().then(setCapabilities);
-    void assistantStartAction().then(setStart, () => setStart(null));
     // A draft may have been decided on another screen, so a saved chat is read again.
     const current = claim(owner);
     if (current.chatId && !current.busy) {
       void reopen(owner, current.chatId);
     }
   }, [owner]);
+
+  useEffect(() => {
+    void assistantStartAction(startPageOf(pathname) ?? undefined).then(setStart, () => setStart(null));
+  }, [pathname]);
 
   function newChat() {
     setChats(null);
@@ -125,8 +140,16 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
       <header className="assistant-head">
         <Orb />
         {title}
-        {viewing ? <Tag tone="neutral">{viewing.label}</Tag> : start && <Tag tone="neutral">{start.campName}</Tag>}
-        {start && <Tag tone="accent">{start.role}</Tag>}
+        {viewing ? (
+          <Tag tone="neutral">{viewing.label}</Tag>
+        ) : (
+          !panel && start && <Pill tone="brand">{start.campName}</Pill>
+        )}
+        {!panel && start && (
+          <Pill tone={`role-${start.roleKey}`} dot={false}>
+            {start.role}
+          </Pill>
+        )}
         <span className="assistant-head-actions">
           <Button type="button" size="sm" variant="glass" onClick={newChat} disabled={busy}>
             <Icon name="plus" size={16} />
@@ -215,18 +238,13 @@ export function Conversation({ owner, title, actions }: { owner: string; title: 
           void send(text);
         }}
       >
-        <div className="assistant-note">
-          <span>{start?.note ?? 'Acts with your permissions. Changes need your confirmation.'}</span>
-          <span>Every action is recorded</span>
-        </div>
+        <p className="assistant-note">{start?.note ?? 'Ask Buxa uses AI. You confirm any changes.'}</p>
         <div className="assistant-box">
           <div className="assistant-ask">
             <TextField
               label="Message"
               hideLabel
-              placeholder={
-                viewing?.boardId ? 'Ask about this board' : (start?.placeholder ?? 'Ask, or say what to change')
-              }
+              placeholder={start?.placeholder ?? 'Ask, or say what to change'}
               value={text}
               onChange={setText}
               isDisabled={!ready}

@@ -1,3 +1,4 @@
+import type { StartPage } from '@buxa/server/assistant';
 import { ROUTES } from '@buxa/shared/config/routes';
 
 const ID = '([0-9a-fA-F-]{36})';
@@ -22,4 +23,20 @@ export function pageContextOf(pathname: string): { sessionId?: string; boardId?:
   const boardId = under(ROUTES.boards).exec(pathname)?.[1] ?? under(ROUTES.projects).exec(pathname)?.[1];
 
   return boardId ? { boardId, label: 'This board' } : null;
+}
+
+/** Which kind of page the panel is beside, so it can open on that subject. Null where there is no panel. */
+export function startPageOf(pathname: string): StartPage | null {
+  if (!offersPanel(pathname)) {
+    return null;
+  }
+  const context = pageContextOf(pathname);
+  if (context?.boardId) {
+    return { area: 'board', boardId: context.boardId };
+  }
+  if (context?.sessionId) {
+    return { area: 'session' };
+  }
+
+  return { area: pathname.startsWith(ROUTES.sessions) ? 'sessions' : 'projects' };
 }

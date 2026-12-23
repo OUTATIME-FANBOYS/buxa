@@ -79,7 +79,7 @@
   list-style: disc;
 }
 .assistant-reply .assistant-read {
-  color: var(--muted);
+  color: var(--text-2);
   font-size: 0.85em;
 }
 .assistant-card {
@@ -325,19 +325,26 @@
 }
 
 .assistant-note {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  justify-content: space-between;
+  margin: 0;
   padding-inline: var(--s3);
-  color: var(--muted);
+  color: var(--text-2);
   font-size: 0.8rem;
+}
+
+/* A slim message bar with a mouse; touch screens keep 44px. The field and the send button both read --control-h. */
+.assistant-composer {
+  --control-h: var(--control-slim);
+}
+@media (pointer: coarse) {
+  .assistant-composer {
+    --control-h: var(--control-touch);
+  }
 }
 
 .assistant-box {
   display: grid;
-  gap: var(--s3);
-  padding: var(--s3);
+  gap: var(--s2);
+  padding: var(--s1);
   border: 1px solid transparent;
   border-radius: var(--r-3);
   background: var(--bg);
@@ -358,6 +365,28 @@
   display: flex;
   gap: var(--s2);
   align-items: center;
+}
+
+.assistant-ask .button--icon-only {
+  width: 26px;
+  height: 26px;
+}
+@media (pointer: coarse) {
+  .assistant-ask .button--icon-only {
+    width: var(--control-touch);
+    height: var(--control-touch);
+  }
+}
+
+/* The message bar keeps clear of the window's edge. The shadow hides messages scrolling through the gap below it. */
+.assistant-page .assistant-composer {
+  bottom: var(--s4);
+  box-shadow: 0 var(--s4) 0 var(--bg);
+}
+.assistant-panel .assistant-composer {
+  bottom: var(--s4);
+  margin-bottom: var(--s4);
+  box-shadow: 0 var(--s4) 0 var(--surface);
 }
 
 .assistant-ask > :first-child {
@@ -493,7 +522,7 @@
 
 .assistant-fan h4 {
   margin: 0 0 var(--s2);
-  color: var(--muted);
+  color: var(--text-2);
   font-size: 0.8rem;
   text-transform: uppercase;
 }

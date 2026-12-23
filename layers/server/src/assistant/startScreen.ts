@@ -28,6 +28,8 @@ export interface StartCard {
 export interface StartScreen {
   greeting: string;
   role: string;
+  /** Which role colour the header tag takes. A teacher takes the staff colour, as instructors do elsewhere. */
+  roleKey: 'owner' | 'admin' | 'staff' | 'viewer';
   bubble: string | null;
   cards: StartCard[];
   chips: Array<{ label: string; icon: StartIcon; prompt: string }>;
@@ -66,11 +68,75 @@ async function nextClassToday(ctx: ToolContext): Promise<string | null> {
     : null;
 }
 
+/** The page the panel was opened from. It chooses what is offered; every count still comes from the person's own tools. */
+export interface StartPage {
+  area: 'projects' | 'board' | 'sessions' | 'session';
+  boardId?: string;
+}
+
+/** Suggestions about the page in front of the person, in place of the camp-wide cards. */
+async function pageScreen(ctx: ToolContext, page: StartPage, may: (tool: ToolName) => boolean, canPlan: boolean) {
+  const chips: StartScreen['chips'] = [];
+  const chip = (when: boolean, label: string, icon: StartIcon, prompt: string) => {
+    if (when) {
+      chips.push({ label, icon, prompt });
+    }
+  };
+  let bubble: string | null = null;
+  let placeholder: string;
+
+  if (page.area === 'projects' || page.area === 'board') {
+    const onBoard = page.area === 'board';
+    const due = may('tasks.due')
+      ? (await dueTasks(ctx)).filter(task => !onBoard || task.boardId === page.boardId).length
+      : 0;
+    if (due > 0) {
+      bubble = `${many(due, 'task is', 'tasks are')} overdue or due soon ${onBoard ? 'on this board' : 'across your projects'}.`;
+    }
+    const where = onBoard ? 'on this board' : 'across the projects';
+    chip(onBoard && may('tasks.list'), 'Summarise this board', 'list', 'Summarise this board');
+    chip(may('tasks.due'), 'Due and overdue', 'bell', `Which tasks are overdue or due soon ${where}?`);
+    chip(may('tasks.list'), 'Open tasks', 'tasks', `List the open tasks ${where}`);
+    chip(may('tasks.create'), 'Add a task', 'check', onBoard ? 'Add a task to this board' : 'Add a task');
+    placeholder = onBoard ? 'Ask about this board' : 'Ask about your projects';
+  } else {
+    const one = page.area === 'session';
+    const gaps = !one && may('staffing.gaps') ? (await classesWithoutInstructor(ctx)).length : 0;
+    if (gaps > 0) {
+      bubble = `${many(gaps, 'class has', 'classes have')} no instructor.`;
+    }
+    chip(!one && canPlan, 'New session', 'calendar', 'Create a session with classes');
+    chip(
+      may('classes.list'),
+      one ? 'Summarise this session' : 'This week',
+      'list',
+      one ? 'Summarise this session and its classes' : 'Summarise what is on this week',
+    );
+    chip(
+      may('staffing.gaps'),
+      'Missing instructors',
+      'user',
+      one ? 'Which classes in this session have no instructor?' : 'Which classes have no instructor?',
+    );
+    chip(one && may('classes.edit'), 'Edit classes', 'calendar', 'Change the classes in this session');
+    chip(
+      may('placement.summary'),
+      'Placement',
+      'check',
+      one ? 'Who still needs placing in this session?' : 'Where are campers still unplaced?',
+    );
+    placeholder = one ? 'Ask about this session' : 'Ask about your sessions';
+  }
+
+  return { bubble, chips: chips.slice(0, 4), placeholder };
+}
+
 export async function startScreen(
   ctx: ToolContext,
   wired: Wired,
   switches: Switches,
   canPlan: boolean,
+  page?: StartPage,
 ): Promise<StartScreen> {
   const may = (tool: ToolName) => toolAllowed(tool, ctx.actor, wired, switches);
   const teacher = isInstructorView(ctx.actor);
@@ -199,15 +265,14 @@ export async function startScreen(
   const { timeZone } = await ctx.campClock();
   const roleName = { owner: 'Owner', admin: 'Admin', staff: 'Staff', viewer: 'Viewer' }[ctx.actor.role];
 
-  return {
+  const screen: StartScreen = {
     greeting: greetingAt(ctx.now(), timeZone),
     role: `${teacher ? 'Teacher' : roleName}${canChange ? '' : ' · read only'}`,
+    roleKey: teacher ? 'staff' : ctx.actor.role,
     bubble,
     cards: cards.slice(0, 3),
     chips: chips.slice(0, 5),
-    note: canChange
-      ? 'Acts with your permissions. Changes need your confirmation.'
-      : 'Answers use only what you can already see.',
+    note: canChange ? 'Ask Buxa uses AI. You confirm any changes.' : 'Ask Buxa uses AI. It only sees what you can.',
     placeholder: `Ask about ${
       listed([
         ...(teacher ? ['your classes'] : may('sessions.list') ? ['sessions'] : []),
@@ -217,4 +282,6 @@ export async function startScreen(
       ]) || 'your camp'
     }`,
   };
+
+  return page ? { ...screen, cards: [], ...(await pageScreen(ctx, page, may, canPlan)) } : screen;
 }
