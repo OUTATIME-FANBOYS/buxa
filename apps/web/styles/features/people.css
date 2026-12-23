@@ -349,6 +349,7 @@ form.person-form {
 /* The People search row (search, role and Search) is the check-in search's compact height: 36px, and 44px on a touch screen. */
 .people-search {
   --control-h: var(--control-compact);
+  --search-h: var(--control-h);
 }
 @media (pointer: coarse) {
   .people-search {

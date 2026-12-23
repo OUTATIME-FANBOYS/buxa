@@ -1,23 +1,28 @@
-import Form from 'next/form';
 import { CAMP_ROLES, CAMP_ROLE_LABELS } from '@buxa/domain';
 import { ROUTES } from '@/config/routes';
 import type { ListParams } from '@buxa/shared';
-import { SearchField, Select, Button } from '@/components/atoms';
+import { SearchField, Select } from '@/components/atoms';
+import { LiveSearchForm } from './LiveSearchForm';
 
-/**
- * A GET form (`?q=` and `?role=`, so the search is bookmarkable and works without JavaScript). next/form navigates on the
- * client, so a search does not reload the whole page.
- */
+/** Name and role (`?q=` and `?role=`). The list updates as they change. */
 export function PeopleSearch({ params }: { params: ListParams }) {
   return (
-    <Form
-      role="search"
+    <LiveSearchForm
       action={ROUTES.people}
-      className="form-row people-search buxa:flex buxa:flex-wrap buxa:gap-[var(--s3)] buxa:items-end buxa:[&>.field]:flex-[1_1_180px] buxa:[&>.field]:min-w-0 buxa:[&>.button]:flex-none buxa:[&>a.button]:flex-none"
+      className="form-row people-search buxa:flex buxa:flex-wrap buxa:gap-[var(--s3)] buxa:items-center buxa:[&>.field]:flex-[0_1_220px] buxa:[&>.field]:min-w-0"
     >
-      <SearchField label="Search by name" name="q" defaultValue={params.q} maxLength={80} autoComplete="off" />
+      <SearchField
+        className="search-local search-expand"
+        aria-label="Search by name"
+        placeholder="Search by name"
+        name="q"
+        defaultValue={params.q}
+        maxLength={80}
+        autoComplete="off"
+      />
       <Select
         label="Role"
+        hideLabel
         name="role"
         defaultValue={params.role ?? ''}
         options={[
@@ -25,9 +30,6 @@ export function PeopleSearch({ params }: { params: ListParams }) {
           ...CAMP_ROLES.map(role => ({ value: role, label: CAMP_ROLE_LABELS[role] })),
         ]}
       />
-      <Button type="submit" icon="search">
-        Search
-      </Button>
-    </Form>
+    </LiveSearchForm>
   );
 }
