@@ -314,9 +314,8 @@
   flex-wrap: wrap;
   gap: var(--s3);
   align-items: center;
-}
-.assistant-log-tools .search-field {
-  flex: 1 1 16rem;
+  justify-content: space-between;
+  --search-h: var(--control-h);
 }
 .assistant-log-tools input,
 .assistant-log-tools > button {

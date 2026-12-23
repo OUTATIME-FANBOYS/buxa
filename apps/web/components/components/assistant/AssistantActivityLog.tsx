@@ -27,6 +27,7 @@ export function AssistantActivityLog({ rows }: { rows: ActivityView[] }) {
     <section className="panel assistant-log" aria-label="Activity">
       <div className="assistant-log-tools">
         <SearchField
+          className="search-local search-expand"
           aria-label="Search activity"
           placeholder="Search by person, action, area or result"
           value={query}
