@@ -27,6 +27,18 @@
   opacity: 0;
 }
 
+/* A short greeting when the pointer or keyboard lands on a link or button that carries the mark: the spark turns once and
+ * the tent gives a small hop. It comes before the busy rules, so work in progress keeps its own motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button):is(:hover, :focus-visible) .ask-buxa-spark--1 {
+    animation: ask-buxa-hello 0.7s var(--ease-out);
+  }
+
+  :is(a, button):is(:hover, :focus-visible) .ask-buxa-tent {
+    animation: ask-buxa-hop 0.5s var(--ease-out);
+  }
+}
+
 body:has([data-assistant-busy]) {
   .ask-buxa-ai {
     opacity: 1;
@@ -73,6 +85,21 @@ body:has([data-assistant-busy]) {
 
   .ask-buxa-particle--4 {
     animation-delay: 1.2s;
+  }
+}
+
+@keyframes ask-buxa-hello {
+  50% {
+    transform: scale(1.45) rotate(90deg);
+  }
+  100% {
+    transform: scale(1) rotate(180deg);
+  }
+}
+
+@keyframes ask-buxa-hop {
+  45% {
+    transform: translateY(-1.5px);
   }
 }
 
