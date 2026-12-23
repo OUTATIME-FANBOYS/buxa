@@ -169,6 +169,7 @@
   --fs-n: 1.75rem;
   --control-h: 44px; /* default height for inputs, selects and buttons */
   --control-compact: 36px; /* denser controls on a mouse or keyboard device (the Add person form); coarse pointers keep 44px */
+  --control-slim: 32px; /* settings pages, with a mouse */
   --control-touch: 44px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
