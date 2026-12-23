@@ -17,6 +17,8 @@ flowchart LR
   migrate["Migrations<br/>(production and develop builds)"] -->|owner role| db
 ```
 
+[![Buxa system overview, preview](architecture/system-overview.png)](architecture/system-overview.html)
+
 Buxa does not store passwords. It does not yet call any payment provider. Email delivery for invites and family check-in codes is not configured.
 
 ## 2. Principles
@@ -103,6 +105,17 @@ One login, one home per portal: camp, teacher (`/camp/portal`) and family (`/par
 | Audit                  | `audit_log`                                                                                                             | Append-only from the app's point of view.                                                                            |
 
 The schema is `libs/db/migrations/0001_baseline.sql` plus any later numbered files. The table list above is a summary, not the full schema.
+
+Every table and column is drawn in six diagrams, one per area:
+
+| Area                             | Diagram                                         | Preview                                       |
+| -------------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| Camps and people                 | [HTML](architecture/database-people.html)       | [PNG](architecture/database-people.png)       |
+| Memberships and attendance       | [HTML](architecture/database-attendance.html)   | [PNG](architecture/database-attendance.png)   |
+| Sessions, classes and placement  | [HTML](architecture/database-sessions.html)     | [PNG](architecture/database-sessions.png)     |
+| Registration, seats and waivers  | [HTML](architecture/database-registration.html) | [PNG](architecture/database-registration.png) |
+| Staff board                      | [HTML](architecture/database-board.html)        | [PNG](architecture/database-board.png)        |
+| Assistant, messages and platform | [HTML](architecture/database-platform.html)     | [PNG](architecture/database-platform.png)     |
 
 ## 6. Key flows
 
