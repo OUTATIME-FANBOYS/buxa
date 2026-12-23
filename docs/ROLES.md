@@ -256,7 +256,7 @@ For comparison, what the code does today:
 
 - Access: `owner`, `admin`, `staff`, `viewer`. Teaching is a `viewer` with the instructor flag and two options.
 - Person roles: `admin_staff`, `organizer`, `instructor`, `participant`, `guardian`, `camper`.
-- Sidebar gating uses permissions and several special flags (`teachingOnly`, `hiddenWhenTeaching`, `projectAccess`, `checkInAccess`, `teacherCheckIn`). The flags are the part this proposal removes.
+- Sidebar gating uses a portal (camp or instructor) and the actions each item requires (`layers/shared/src/camp/navItems.ts`). The family area has its own sidebar and uses a guardian link, not a role.
 
 ## Decisions
 

@@ -1,6 +1,6 @@
 # Parent portal
 
-Status: draft for owner review. The release plan puts the parent portal in 1.x, after 1.0, and the roadmap lists it under phase 6. This spec is the access design that must be proven before any real parent signs in. Depends on the person and login split (ADR 0003, point 2, and #475).
+Status (2026-12-23): **built in phase 6, behind `PARENT_PORTAL` (off by default).** Built: the guardian link table and accept page (`/parent/link/<token>`), row-level security through `guardian_can_see_person`, and the `/parent` home, child page (with emergency contact and badge), schedule, attendance and own contact details. **Not built:** any screen or service that creates a guardian link, guardian edits to a child's details, membership purchases and registration status for parents beyond what the child page shows, and the security review. The text below is the original access design. This spec is the access design that must be proven before any real parent signs in. Depends on the person and login split (ADR 0003, point 2, and #475).
 
 ## What a parent sees
 

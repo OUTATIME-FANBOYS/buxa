@@ -67,13 +67,14 @@ The teaching view is not in this table. A viewer whose person holds the instruct
 
 The full category table, with what is built and what is planned, is in `docs/phases/03-registration.md`.
 
-**Built:** the class assignments and the per-person options (migrations `0027` and `0030`), invites by email for viewer access with the instructor role (migration `0038`, as changed by `0069`), the retirement of the teacher access level into viewer access plus the instructor role (migration `0069`), changing a member's role on Manage access (migration `0039`, owner-only changes to owners), deleting a person (owner only, migration `0040`), and renaming, archiving, unarchiving and deleting a camp in Settings. Rename and archive are for admins and the owner; delete is for the owner only, from the Danger zone.
+**Built:** the portal switch and the offer to change access when roles change, the class assignments and the per-person options (migrations `0027` and `0030`), invites by email for viewer access with the instructor role (migration `0038`, as changed by `0069`), the retirement of the teacher access level into viewer access plus the instructor role (migration `0069`), changing a member's role on Manage access (migration `0039`, owner-only changes to owners), deleting a person (owner only, migration `0040`), and renaming, archiving, unarchiving and deleting a camp in Settings. Rename and archive are for admins and the owner; delete is for the owner only, from the Danger zone.
 
 An invite is sent from Add person with the Instructor role. The invited person opens the link, signs in with the same email, and joins with viewer access and the instructor role. Invites for the other roles show "Invites for this role are coming soon." Sign-up confirmation is not working end to end yet, so that sign-in step is blocked for a new account (see "Known limits").
 
 **Planned, not built:**
 
 - **Transfer ownership, the audit-log screen, and exporting or erasing a camp's data** (`org:transfer_ownership`, `audit:read`, `data:export`, `data:erase`). Erase is owner-only and no code for it exists yet. Phase 0 requires that deleting an organisation still works while audit rows stay append-only.
+- **Family sign-in links.** The family portal accepts a guardian link, but no screen or service creates one. A guardian holds no camp access level; the portal reads through row-level security (`docs/specs/parent-portal.md`).
 - **Invitations for other roles, and removing a member.** Only instructor invites exist. `members:remove` has no screen or service yet.
 - **Team access expiry** (a time limit on a person's access to a camp) is built, migration `0043`: an expired membership is refused on the server, as a non-member. See `docs/security.md` and `docs/phases/03-registration.md`. (The valid, expired and not-yet-started status of a person's season membership is built; see `docs/phases/01-members-checkin.md`.)
 

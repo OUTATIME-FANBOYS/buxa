@@ -10,8 +10,8 @@ Client code never reaches the server package. Any module marked `'use client'`, 
 
 ## Folders
 
-- `app/`: routes. `(app)/camp/` holds the signed-in pages, grouped as `(admin)`, `(operations)` and `(work)`. `sign-in/`, `health/`, `ready/` and `maintenance/` are public. `v1/` holds the route handlers (`me`, `members`, `org`, `orgs`). `layout.tsx` is the root layout, which sets the per-request nonce.
-- `actions/`: `'use server'` wrappers (`attendance.ts`, `auth.ts`, `camp.ts`, `classes.ts`, `people.ts`) that client components call. Each one forwards to a composer in `@buxa/server`.
+- `app/`: routes. `(app)/camp/` holds the signed-in camp pages, grouped as `(admin)`, `(operations)` and `(work)`; `(app)/assistant/` is the Ask Buxa page. `parent/` is the family portal (behind `PARENT_PORTAL`). `(app)/sign-in/`, `health/`, `ready/`, `maintenance/`, `camps/` (public session pages), `gate/` (family check-in) and `invite/` need no camp session. `v1/` holds the REST handlers (`me`, `members`, `org`, `orgs`), and `api/` the cron and assistant-run routes. `layout.tsx` is the root layout.
+- `actions/`: `'use server'` wrappers (for example `attendance.ts`, `people.ts`, `kanban.ts`, `assistant.ts`) that client components call. Each one forwards to a composer in `@buxa/server`.
 - `components/views/`: server components (no `'use client'`). Each one loads data through `@buxa/server` composers and renders a screen, for example `CheckInScreen.tsx`.
 - `components/components/`: UI components, mostly client code. `components/elements/` holds small reusable pieces.
 - `config/`: brand, environment, routes, security headers and the content security policy, and theme.
