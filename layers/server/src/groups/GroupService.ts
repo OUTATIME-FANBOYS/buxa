@@ -59,7 +59,17 @@ interface GroupServiceDeps {
  * a 403, so a viewer cannot place anyone) and returns an outcome for the expected cases. Reads need people:read; every change needs
  * classes:manage; a ratio override needs attendance:override (admins and owners).
  */
+/** What a summary of placement needs: the session's groups and how many campers still have no place. */
+export interface PlacementSummary {
+  groups: Group[];
+  unplaced: number;
+  /** Unplaced campers whose age fits no group. All of them for a role that may not place, as the placement page shows it. */
+  needOverride: number;
+}
+
 export interface GroupService {
+  /** Counts only: no camper is loaded. Needs people:read. */
+  placementSummary(actor: Actor, sessionId: string): Promise<GroupOutcome<PlacementSummary>>;
   listGroups(actor: Actor, sessionId: string): Promise<GroupOutcome<Group[]>>;
   listRooms(actor: Actor, sessionId: string): Promise<GroupOutcome<Room[]>>;
   listAssignments(actor: Actor, sessionId: string): Promise<GroupOutcome<Assignment[]>>;
@@ -113,6 +123,24 @@ export function createGroupService({ repo }: GroupServiceDeps): GroupService {
   }
 
   return {
+    async placementSummary(actor, sessionId) {
+      assertAllowed(actor, 'people:read');
+
+      return attempt(async () => {
+        const groups = await repo.listGroups(actor.userId, actor.orgId, sessionId);
+        const { startsOn, birthDates } = await repo.unplacedByBirthDate(actor, sessionId);
+        const mayPlace = can(actor, 'classes:manage') && startsOn !== null;
+        const fitsNone = (dateOfBirth: string | null): boolean =>
+          !mayPlace || !groups.some(g => ageFits(g.ageRange, dateOfBirth, startsOn));
+
+        return {
+          groups,
+          unplaced: birthDates.reduce((sum, b) => sum + b.campers, 0),
+          needOverride: birthDates.reduce((sum, b) => sum + (fitsNone(b.dateOfBirth) ? b.campers : 0), 0),
+        };
+      });
+    },
+
     async listGroups(actor, sessionId) {
       assertAllowed(actor, 'people:read');
 

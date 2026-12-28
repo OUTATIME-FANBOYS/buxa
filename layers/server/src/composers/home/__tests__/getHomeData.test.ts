@@ -30,18 +30,30 @@ const h = vi.hoisted(() => ({
   user: 'u-1',
 }));
 
+/** The counts the service gives for a session's groups and campers, as the tests describe them. */
+function summaryOf(data: null | Record<string, unknown>) {
+  if (!data) {
+    return { ok: false, failure: { message: 'forbidden' } };
+  }
+  const { groups, assignments, campers } = data as {
+    groups: unknown[];
+    assignments: { personId: string; role: string }[];
+    campers: { id: string; fittingGroupIds: string[] }[];
+  };
+  const placed = new Set(assignments.filter(a => a.role === 'camper').map(a => a.personId));
+  const unplaced = campers.filter(c => !placed.has(c.id));
+  const needOverride = unplaced.filter(c => c.fittingGroupIds.length === 0).length;
+
+  return { ok: true, value: { groups, unplaced: unplaced.length, needOverride } };
+}
+
 vi.mock('../landingPath', () => ({ landingContext: () => Promise.resolve(h.ctx) }));
-vi.mock('../../groups/loadGroupsPage', () => ({
-  loadSessionGroups: (_actor: unknown, sessionId: string) =>
-    Promise.resolve(
-      h.groupsOk && h.groups ? { ok: true, value: { ...h.groups, sessionId } } : { ok: false, reason: 'forbidden' },
-    ),
-}));
 vi.mock('../../camp/campHome', () => ({ campHomeFor: h.campHome }));
 vi.mock('../../../shared/runtime', () => ({
   getRuntime: () => ({
     pool: {},
     services: {
+      groups: { placementSummary: () => Promise.resolve(summaryOf(h.groupsOk ? h.groups : null)) },
       orgs: {
         getCamp: () => Promise.resolve({ id: 'o1', name: 'Lake Camp', timezone: 'America/Los_Angeles' }),
       },

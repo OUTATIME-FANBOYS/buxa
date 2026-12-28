@@ -90,6 +90,16 @@ export interface GroupRepository {
    * Read from the record itself, so it does not depend on what the viewer may see. Throws SessionNotFoundError.
    */
   placementDates(actor: Actor, sessionId: string, personIds: readonly string[]): Promise<PlacementDates>;
+  /**
+   * The campers (not archived) with no active camper placement in this session, counted by date of birth, so a caller can apply the
+   * age rule without loading anyone. Throws SessionNotFoundError.
+   */
+  unplacedByBirthDate(actor: Actor, sessionId: string): Promise<UnplacedByBirthDate>;
+}
+
+export interface UnplacedByBirthDate {
+  startsOn: LocalDate | null;
+  birthDates: { dateOfBirth: LocalDate | null; campers: number }[];
 }
 
 /** The session's first camp day (null while it is undated) and each person's date of birth (null when unknown). */
