@@ -17,7 +17,7 @@ const services = vi.hoisted(() => ({
     listRooms: vi.fn(),
     listAssignments: vi.fn(),
     assign: vi.fn(),
-    groupsFittingAges: vi.fn(() => Promise.resolve({ ok: true, value: [] })),
+    groupsFittingEach: vi.fn(() => Promise.resolve({ ok: true, value: new Map() })),
   },
   people: { list: vi.fn() },
 }));

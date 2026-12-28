@@ -82,6 +82,12 @@ export interface GroupService {
   previewPlacements(actor: Actor, input: PlacementPreviewInput): Promise<GroupOutcome<PlacementPreview>>;
   /** The ids of the groups whose age range fits every camper in `camperIds` on the session's first day. Needs classes:manage. */
   groupsFittingAges(actor: Actor, sessionId: string, camperIds: readonly string[]): Promise<GroupOutcome<string[]>>;
+  /** Each camper's own fitting groups, by camper id, with one read of the ages and groups however many campers there are. */
+  groupsFittingEach(
+    actor: Actor,
+    sessionId: string,
+    camperIds: readonly string[],
+  ): Promise<GroupOutcome<Map<string, string[]>>>;
 }
 
 export interface PlacementPreviewInput {
@@ -92,6 +98,20 @@ export interface PlacementPreviewInput {
 }
 
 export function createGroupService({ repo }: GroupServiceDeps): GroupService {
+  /** The session's groups and whether a camper's age fits one, from one read of each. */
+  async function ageFitting(actor: Actor, sessionId: string, camperIds: readonly string[]) {
+    const { startsOn, dates } = await repo.placementDates(actor, sessionId, camperIds);
+    if (startsOn === null) {
+      throw new SessionUndatedError();
+    }
+    const groups = await repo.listGroups(actor.userId, actor.orgId, sessionId);
+    const born = new Map(dates.map(d => [d.personId, d.dateOfBirth] as const));
+    const fits = (group: (typeof groups)[number], camperId: string): boolean =>
+      ageFits(group.ageRange, born.get(camperId) ?? null, startsOn);
+
+    return { groups, fits };
+  }
+
   return {
     async listGroups(actor, sessionId) {
       assertAllowed(actor, 'people:read');
@@ -194,22 +214,19 @@ export function createGroupService({ repo }: GroupServiceDeps): GroupService {
       assertAllowed(actor, 'classes:manage');
 
       return attempt(async () => {
-        const dates = await repo.placementDates(actor, sessionId, camperIds);
-        const startsOn = dates.startsOn;
-        if (startsOn === null) {
-          throw new SessionUndatedError();
-        }
-        const groups = await repo.listGroups(actor.userId, actor.orgId, sessionId);
+        const { groups, fits } = await ageFitting(actor, sessionId, camperIds);
 
-        return groups
-          .filter(g =>
-            camperIds.every(id => {
-              const dateOfBirth = dates.dates.find(d => d.personId === id)?.dateOfBirth ?? null;
+        return groups.filter(g => camperIds.every(id => fits(g, id))).map(g => g.id);
+      });
+    },
 
-              return ageFits(g.ageRange, dateOfBirth, startsOn);
-            }),
-          )
-          .map(g => g.id);
+    async groupsFittingEach(actor, sessionId, camperIds) {
+      assertAllowed(actor, 'classes:manage');
+
+      return attempt(async () => {
+        const { groups, fits } = await ageFitting(actor, sessionId, camperIds);
+
+        return new Map(camperIds.map(id => [id, groups.filter(g => fits(g, id)).map(g => g.id)] as const));
       });
     },
   };
