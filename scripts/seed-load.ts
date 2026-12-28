@@ -79,7 +79,11 @@ async function seed(db: pg.Client, owner: string): Promise<void> {
     `CREATE TEMP TABLE lp ON COMMIT DROP AS
      SELECT i, gen_random_uuid() AS id, gen_random_uuid() AS user_id,
             ($2::text[])[1 + i % cardinality($2::text[])] AS given,
-            ($3::text[])[1 + (i / 7) % cardinality($3::text[])] AS family,
+            -- A different name for everyone: once each first name has had each surname, surnames become double-barrelled.
+            ($3::text[])[1 + (i / cardinality($2::text[])) % cardinality($3::text[])]
+              || CASE WHEN i >= cardinality($2::text[]) * cardinality($3::text[])
+                      THEN '-' || ($3::text[])[1 + (i / cardinality($2::text[]) + i / (cardinality($2::text[]) * cardinality($3::text[]))) % cardinality($3::text[])]
+                      ELSE '' END AS family,
             CASE WHEN i <= $4 THEN (current_date - interval '5 years' - (i % 3300) * interval '1 day')::date
                  ELSE (current_date - interval '22 years' - (i % 13000) * interval '1 day')::date END AS born
        FROM generate_series(1, $1) AS i`,
