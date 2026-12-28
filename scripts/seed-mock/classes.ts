@@ -305,7 +305,7 @@ async function totalsOf(pool: pg.Pool, orgId: string): Promise<ClassCounts> {
   );
   const teachers = await pool.query<{ n: number }>(
     `SELECT count(*)::int AS n FROM org_members m JOIN users u ON u.id = m.user_id
-      WHERE m.org_id = $1 AND m.role = 'teacher' AND u.email = $2`,
+      WHERE m.org_id = $1 AND m.role = 'viewer' AND u.email = $2`,
     [orgId, TEACHER_PLAN.email],
   );
   // A class's teachers are its instructors whose person is linked to the teacher's login (migration 0051).
@@ -411,7 +411,7 @@ export async function seedClasses(
     created++;
   }
 
-  // The teacher: an account with the teacher role, assigned to the class marked hasTeacher.
+  // The teacher: an account with viewer access and the instructor role, assigned to the class marked hasTeacher.
   const teacher = await repos.users.upsertFromIdentity({
     authId: fictionalAuthId(TEACHER_PLAN.email),
     email: TEACHER_PLAN.email,
@@ -422,7 +422,7 @@ export async function seedClasses(
     [orgId, teacher.id],
   );
   if (!membership.rows[0]) {
-    await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'teacher')`, [orgId, teacher.id]);
+    await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'viewer')`, [orgId, teacher.id]);
     created++;
   }
   // The teacher's roster person, linked to its login, is the class's instructor (the one source for a class's teachers).
@@ -446,6 +446,10 @@ export async function seedClasses(
     ).rows[0].id;
     created++;
   }
+  await pool.query(
+    `INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'instructor') ON CONFLICT DO NOTHING`,
+    [orgId, teacherPersonId],
+  );
   for (const plan of CLASS_PLAN.filter(c => c.hasTeacher)) {
     const classId = classIds.get(plan.name);
     if (!classId) {
