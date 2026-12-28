@@ -17,9 +17,10 @@ export async function toEntries(
   const personIds = records.flatMap(r =>
     r.collectedByPersonId === null ? [r.personId] : [r.personId, r.collectedByPersonId],
   );
+  const staffIds = records.flatMap(r => [r.checkedInBy, r.checkedOutBy].filter(id => id !== null));
   const [named, staff] = await Promise.all([
     deps.people.getMany(actor.userId, actor.orgId, [...new Set(personIds)]),
-    deps.orgs.listMembers(actor.userId, actor.orgId),
+    deps.orgs.memberNames(actor.userId, actor.orgId, [...new Set(staffIds)]),
   ]);
   const personNames = new Map(named.map(p => [p.id, displayName(p)] as const));
   const staffNames = new Map(staff.map(m => [m.id, m.name] as const));

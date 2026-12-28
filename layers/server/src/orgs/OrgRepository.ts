@@ -43,6 +43,8 @@ export interface OrgRepository {
   /** Sets the camp's seat hold length (null for the default) and records the audit entry, atomically. The caller has checked org:update. */
   setHoldMinutes(actor: Actor, minutes: number | null): Promise<void>;
   listMembers(userId: string, orgId: string): Promise<Member[]>;
+  /** The names of these members of the camp, without reading everyone else. An id that is no member is left out. */
+  memberNames(userId: string, orgId: string, memberIds: readonly string[]): Promise<{ id: string; name: string }[]>;
   /** Sets a member's role and records the audit entry, atomically. The caller has checked members:change_role. */
   changeMemberRole(actor: Actor, userId: string, role: Role): Promise<void>;
   /** Sets (an ISO instant) or clears (null) a member's team access expiry, and records the audit entry, atomically. */

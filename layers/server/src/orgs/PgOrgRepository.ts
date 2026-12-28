@@ -1,3 +1,4 @@
+import { isUuid } from '@buxa/domain';
 import type { Pool } from 'pg';
 import type { CreatedOrg, Member, NewOrgInput, Org, OrgPatchInput, OrgSummary } from '@buxa/contracts';
 import { errorMessage, isUniqueViolation, withOrg } from '@buxa/db';
@@ -142,6 +143,22 @@ export class PgOrgRepository implements OrgRepository {
         ? badRequest('Enter between 5 and 60 minutes, or leave it empty for the default.')
         : error;
     }
+  }
+
+  memberNames(userId: string, orgId: string, memberIds: readonly string[]): Promise<{ id: string; name: string }[]> {
+    const ids = memberIds.filter(isUuid);
+    if (ids.length === 0) {
+      return Promise.resolve([]);
+    }
+
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ id: string; name: string }>(
+        `SELECT u.id, u.name FROM org_members m JOIN users u ON u.id = m.user_id WHERE m.user_id = ANY($1::uuid[])`,
+        [ids],
+      );
+
+      return rows;
+    });
   }
 
   listMembers(userId: string, orgId: string): Promise<Member[]> {
