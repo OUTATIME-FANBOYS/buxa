@@ -54,7 +54,7 @@ Every delete action is admin only. An organizer can archive or edit, but cannot 
 
 ## Combined portals and scope
 
-A person has **one access level** plus **any number of family links** (guardian of one or more campers, camper). Their portals are the union of these, so a parent can also be an organizer, instructor or participant, and a camper can also be a participant.
+A person has **one access level** plus **any number of family links** (guardian of one or more campers, camper). Their portals are the union of these, so a parent can also be an organizer, instructor or participant, and a camper can also be a participant. The Parent role and the household guardian mark go together: adding the role marks the person a guardian (unless "not a guardian" is chosen), and removing it ends the custody and pick-up.
 
 ### Scopes
 

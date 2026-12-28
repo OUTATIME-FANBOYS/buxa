@@ -365,6 +365,27 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
     }
   }
 
+  /**
+   * The households this person is a guardian in, each checked first: ending their custody must not leave campers there with no
+   * guardian, and clearing pick-up needs its own permission.
+   */
+  async function custodyOf(actor: Actor, personId: string): Promise<{ householdId: string; relationship: string }[]> {
+    const households = await people.householdsOf(actor.userId, actor.orgId, personId);
+    const custody: { householdId: string; relationship: string }[] = [];
+    for (const household of households) {
+      const member = household.members.find(m => m.personId === personId);
+      if (member?.isGuardian) {
+        if (member.canPickup) {
+          assertAllowed(actor, 'people:authorise_pickup');
+        }
+        await assertCanLeave(actor, household, personId);
+        custody.push({ householdId: household.id, relationship: member.relationship });
+      }
+    }
+
+    return custody;
+  }
+
   const service: PeopleService = {
     async list(actor, query?: PersonListQuery): Promise<PersonSummary[]> {
       const scope = await instructorScopeOf(classes, actor);
@@ -471,13 +492,22 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
         throw badRequest(CHOOSE_ROLE);
       }
       assertBirthAndPhone(patch.dateOfBirth, patch.phone);
-      if (!(await people.get(actor.userId, orgId, id))) {
+      const before = await people.get(actor.userId, orgId, id);
+      if (!before) {
         throw notFound('Person not found');
       }
       if (patch.roles?.includes('camper') && !(await hasGuardianHousehold(actor, id))) {
         throw badRequest(CAMPER_NEEDS_GUARDIAN);
       }
+      // Custody follows the Parent role: removing the role ends it. Checked before anything is written.
+      const losesRole = patch.roles !== undefined && isGuardianRole(before.roles) && !isGuardianRole(patch.roles);
+      const custody = losesRole ? await custodyOf(actor, id) : [];
       const record = await guard(() => people.update(actor, id, toPatchRecord(patch)));
+      for (const { householdId, relationship } of custody) {
+        await guard(() =>
+          people.link(actor, { householdId, personId: id, relationship, isGuardian: false, canPickup: false }),
+        );
+      }
 
       return personView(actor, record, await todayFor(actor));
     },
@@ -602,10 +632,15 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
         // Still in the same household: the relationship and the responsibility can change. A blank relationship keeps the current one.
         const member = current.members.find(m => m.personId === personId);
         const relationship = input.relationship?.trim() || member?.relationship || '';
+        // The mark follows the Parent role: gaining it makes them a guardian and losing it ends that. A posted responsibility wins.
+        const gained = !isGuardianRole(record.roles) && isGuardianRole(finalRoles);
         const flags =
-          input.responsibility !== undefined
-            ? flagsFor(finalRoles, input.responsibility)
-            : { isGuardian: member?.isGuardian ?? isGuardianRole(finalRoles), canPickup: member?.canPickup ?? false };
+          input.responsibility !== undefined || gained || !isGuardianRole(finalRoles)
+            ? flagsFor(finalRoles, input.responsibility ?? 'guardian')
+            : { isGuardian: member?.isGuardian ?? true, canPickup: member?.canPickup ?? false };
+        if (member?.isGuardian && !flags.isGuardian) {
+          await assertCanLeave(actor, current, personId);
+        }
         const unchanged =
           relationship === member?.relationship &&
           flags.isGuardian === (member?.isGuardian ?? false) &&
