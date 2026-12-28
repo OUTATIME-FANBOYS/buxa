@@ -2,7 +2,7 @@
  * A large mock camp for load testing: about 10,000 people with their households, logins, sessions, classes, enrolments,
  * instructors, attendance and project boards. Every name and address is made up, and it only runs against a local database.
  *
- *   npm run seed:load -- --owner <your login email or user id>
+ *   npm run seed:load -- --owner <your login email or user id>    (replaces the camp if it is already there)
  *   npm run seed:load -- --reset            removes the camp and its mock logins
  *
  * It writes SQL directly as the database owner, so row-level security is not exercised here; the database's own checks and
@@ -336,9 +336,9 @@ async function main(): Promise<void> {
   await db.connect();
   try {
     await db.query('BEGIN');
-    if (resetOnly) {
-      await reset(db);
-    } else {
+    // A second run replaces the camp, in the same transaction, so a failed seed leaves the old one in place.
+    await reset(db);
+    if (!resetOnly) {
       await seed(db, owner);
     }
     await db.query('COMMIT');
