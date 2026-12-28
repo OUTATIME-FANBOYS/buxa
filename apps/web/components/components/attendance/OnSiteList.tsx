@@ -44,6 +44,7 @@ export function OnSiteList({
         controls={
           <div className="onsite-search">
             <SearchField
+              className="search-local search-expand"
               aria-label="Search people on site"
               placeholder="Search by name"
               value={query}
