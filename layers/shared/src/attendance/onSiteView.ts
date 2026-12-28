@@ -13,16 +13,28 @@ export type OnSiteEntryInput = Omit<OnSiteEntry, 'isMinor'> & { isMinor: boolean
 export interface OnSiteRowView {
   personId: string;
   name: string;
+  /** The check-in time, with the day in front when it was before today. */
   arrivedAt: string;
+  /** The session and class, or null for a camp-day visit. */
+  place: string | null;
   isMinor: boolean | null;
   pickupOptions: PickupOption[];
 }
 
+const shortDay = (instant: string, timeZone: string): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).format(
+    new Date(instant),
+  );
+
 export function toOnSiteRow(row: OnSiteEntryInput, timeZone: string, clockFormat: ClockFormat): OnSiteRowView {
+  const time = formatCampTime(row.entry.checkedInAt, timeZone, clockFormat);
+  const place = [row.entry.sessionName, row.entry.className].filter(Boolean).join(' · ');
+
   return {
     personId: row.person.id,
     name: displayName(row.person),
-    arrivedAt: formatCampTime(row.entry.checkedInAt, timeZone, clockFormat),
+    arrivedAt: row.earlierDay ? `${shortDay(row.entry.checkedInAt, timeZone)}, ${time}` : time,
+    place: place || null,
     isMinor: row.isMinor,
     pickupOptions: row.pickupOptions,
   };

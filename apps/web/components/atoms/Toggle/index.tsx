@@ -6,6 +6,7 @@
  */
 export function Toggle({
   label,
+  name,
   showLabel = false,
   isSelected,
   onChange,
@@ -13,6 +14,8 @@ export function Toggle({
   className,
 }: {
   label: string;
+  /** Sends the switch with its form under this name when it is on. */
+  name?: string;
   showLabel?: boolean;
   isSelected: boolean;
   onChange: (isSelected: boolean) => void;
@@ -24,6 +27,7 @@ export function Toggle({
       <span className={showLabel ? 'toggle__label' : 'sr-only'}>{label}</span>
       <input
         type="checkbox"
+        name={name}
         role="switch"
         className="toggle__input"
         checked={isSelected}

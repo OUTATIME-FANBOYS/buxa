@@ -16,6 +16,7 @@ const services = vi.hoisted(() => ({
   orgs: { getCamp: vi.fn() },
   attendance: {
     onSite: vi.fn(),
+    onSitePage: vi.fn(),
     log: vi.fn(),
     checkIn: vi.fn(),
     checkOut: vi.fn(),
@@ -96,6 +97,7 @@ const onSiteEntry = (person: PersonSummary, checkedInAt: string, isMinor: boolea
   person,
   isMinor,
   pickupOptions: [{ personId: sam.id, name: 'Sam Lee', relationship: 'Parent' }],
+  earlierDay: false,
 });
 
 beforeEach(() => {
@@ -169,13 +171,28 @@ describe('CheckInScreen', () => {
   });
 });
 
+const onSitePage = (entries: OnSiteEntry[]) => ({
+  entries,
+  total: entries.length,
+  matching: entries.length,
+  page: 1,
+  pageCount: 1,
+  from: entries.length === 0 ? 0 : 1,
+  to: entries.length,
+  who: { all: entries.length, campers: 1, staff: 0 },
+  places: [],
+  earlierCount: 0,
+});
+
 describe('OnSiteScreen', () => {
   it('lists who is on site with camp-local arrival times, marks minors and counts them', async () => {
-    services.attendance.onSite.mockResolvedValue([
-      onSiteEntry(ada, '2026-11-13T20:30:00Z', true), // 02:00 in Kolkata on the 14th
-      onSiteEntry(sam, '2026-11-13T08:12:00Z', false), // 13:42
-    ]);
-    const html = renderToStaticMarkup(await OnSiteScreen());
+    services.attendance.onSitePage.mockResolvedValue(
+      onSitePage([
+        onSiteEntry(ada, '2026-11-13T20:30:00Z', true), // 02:00 in Kolkata on the 14th
+        onSiteEntry(sam, '2026-11-13T08:12:00Z', false), // 13:42
+      ]),
+    );
+    const html = renderToStaticMarkup(await OnSiteScreen({ searchParams: {} }));
     expect(html).toContain('2 people on site now');
     expect(html).toContain('Ada Lovelace');
     expect(html).toContain('Checked in: 02:00');
@@ -186,20 +203,20 @@ describe('OnSiteScreen', () => {
   });
 
   it('shows an empty state when nobody is on site', async () => {
-    services.attendance.onSite.mockResolvedValue([]);
-    const html = renderToStaticMarkup(await OnSiteScreen());
+    services.attendance.onSitePage.mockResolvedValue(onSitePage([]));
+    const html = renderToStaticMarkup(await OnSiteScreen({ searchParams: {} }));
     expect(html).toContain('No one is on site');
     expect(html).toContain('0 people on site now');
   });
 
   it('shows a viewer a cannot-see state, not the list (no names, no check-out)', async () => {
     session.role = 'viewer';
-    services.attendance.onSite.mockResolvedValue([onSiteEntry(ada, '2026-11-13T08:12:00Z', true)]);
-    const html = renderToStaticMarkup(await OnSiteScreen());
+    services.attendance.onSitePage.mockResolvedValue(onSitePage([onSiteEntry(ada, '2026-11-13T08:12:00Z', true)]));
+    const html = renderToStaticMarkup(await OnSiteScreen({ searchParams: {} }));
     expect(html).toContain('You cannot see who is on site');
     expect(html).not.toContain('Ada Lovelace');
     expect(html).not.toContain('>Check out<');
-    expect(services.attendance.onSite).not.toHaveBeenCalled();
+    expect(services.attendance.onSitePage).not.toHaveBeenCalled();
   });
 });
 

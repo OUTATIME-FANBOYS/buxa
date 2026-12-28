@@ -48,6 +48,7 @@ export function ScanCheckOut({ card, since, timeZone, clockFormat, canOverride, 
     personId,
     name,
     arrivedAt: formatCampTime(since, timeZone, clockFormat),
+    place: null,
     isMinor: card.checkOut?.isMinor ?? null,
     pickupOptions: card.checkOut?.pickupOptions ?? [],
   };

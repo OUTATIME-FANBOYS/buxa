@@ -19,3 +19,4 @@ export * from './PersonHeader';
 export * from './RolePills';
 export * from './badge';
 export * from './invites';
+export * from './LiveSearchForm';

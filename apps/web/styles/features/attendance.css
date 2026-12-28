@@ -192,6 +192,16 @@
 .onsite-wrap {
   margin-top: var(--s4);
 }
+.onsite-wrap .pagination {
+  margin-top: var(--s4);
+}
+.onsite-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
 @media (pointer: coarse) {
   .onsite-search {
     --search-h: var(--control-touch);

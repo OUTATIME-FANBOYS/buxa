@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ATTENDANCE_FIELDS, type AttendanceFilter } from '@buxa/contracts';
+import type { OnSiteQuery } from '@buxa/shared';
 import { createCamp, thrown, type Camp } from './support';
 
 const NOT_FOUND_ID = '00000000-0000-4000-8000-000000000000';
@@ -255,6 +256,39 @@ describe('AttendanceService on-site, log, history and export', () => {
       pickupOptions: [{ personId: ids.ana, name: 'Ana Lee', relationship: 'Mother' }],
     });
     expect(onSite[1].person).toMatchObject({ onSite: true, status: 'valid' });
+  });
+
+  it('narrows and orders one page of the on-site list, counting each choice', async () => {
+    const { camp, staff, ids } = await build();
+    await camp.attendance.checkIn(staff, { personId: ids.ben, method: 'qr' });
+    camp.at('2027-07-11T10:30:00Z');
+    await camp.attendance.checkIn(staff, { personId: ids.kim, method: 'qr' });
+    const everyone = { name: '', who: 'all', place: null, order: 'oldest', earlierOnly: false, page: 1 } as const;
+    const names = async (query: Partial<OnSiteQuery>) =>
+      (await camp.attendance.onSitePage(staff, { ...everyone, ...query })).entries.map(e => e.person.givenName);
+
+    expect(await names({})).toEqual(['Ben', 'Kim']);
+    expect(await names({ order: 'newest' })).toEqual(['Kim', 'Ben']);
+    expect(await names({ name: 'KIM' })).toEqual(['Kim']);
+    expect(await names({ who: 'campers' })).toEqual(['Kim']);
+    expect(await names({ earlierOnly: true })).toEqual(['Ben']);
+    expect(await names({ place: NOT_FOUND_ID })).toEqual([]);
+
+    // A page past the end shows the last one, and the totals cover everyone whatever is filtered.
+    expect(await camp.attendance.onSitePage(staff, { ...everyone, name: 'kim', page: 9 })).toMatchObject({
+      total: 2,
+      matching: 1,
+      page: 1,
+      earlierCount: 1,
+      who: { all: 1, campers: 1, staff: 0 },
+    });
+  });
+
+  it('refuses a viewer a page of the on-site list (403)', async () => {
+    const { camp, viewer } = await build();
+    const query = { name: '', who: 'all', place: null, order: 'oldest', earlierOnly: false, page: 1 } as const;
+
+    expect((await thrown(() => camp.attendance.onSitePage(viewer, query))).statusCode).toBe(403);
   });
 
   it('looks up households once for the whole on-site list, not once per child', async () => {

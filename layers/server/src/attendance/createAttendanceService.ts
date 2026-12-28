@@ -20,7 +20,18 @@ import {
   type Actor,
   type LocalDate,
 } from '@buxa/domain';
-import { CAMP_TIME_ZONE_HEADER, csvFieldValue, encodeCsv, orderFields, sessionsOpenOn } from '@buxa/shared';
+import {
+  CAMP_TIME_ZONE_HEADER,
+  csvFieldValue,
+  encodeCsv,
+  ON_SITE_PAGE_SIZE,
+  orderFields,
+  pageOf,
+  sessionsOpenOn,
+  type OnSitePage,
+  type OnSiteQuery,
+} from '@buxa/shared';
+import { filterOnSite, placesOf } from './onSiteFilter';
 import { assertAllowed } from '../shared/auth/authorize';
 import { badRequest, notFound } from '../shared/http/errors';
 import { withReadScope } from '../shared/readScope';
@@ -33,7 +44,7 @@ import {
 } from './AttendanceRepository';
 import { assignedTo, instructorScopeOf, type InstructorScope } from '../classes/instructorScope';
 import { localDaysWindow } from '../shared/campDay';
-import { campZone, onSiteByPerson, toSummary } from '../shared/views';
+import { campZone, toSummary } from '../shared/views';
 import { toEntries, authorisedCollectors, pickupOptionsFor, pickupOptionsForMany } from './visits';
 import { closeCamperVisitsEverywhere } from './autoCheckOut';
 import type {
@@ -117,26 +128,39 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
   const inScope = (scope: InstructorScope | null, records: CheckInRecord[]): CheckInRecord[] =>
     scope === null ? records : records.filter(r => scope.camperIds.has(r.personId) && teachesVisit(scope.teaching, r));
 
-  /** Everyone on site, oldest arrival first. */
-  async function onSiteEntries(actor: Actor): Promise<OnSiteEntry[]> {
+  /** The open visits the actor may see, oldest arrival first. */
+  async function openVisits(actor: Actor): Promise<CheckInRecord[]> {
     const scope = await instructorScopeOf(classes, actor);
     assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
-    const orgId = actor.orgId;
-    const records = inScope(scope, await attendance.onSite(actor.userId, orgId));
+
+    return inScope(scope, await attendance.onSite(actor.userId, actor.orgId));
+  }
+
+  const todayAt = async (actor: Actor): Promise<LocalDate> => toLocalDate(clock(), await campZone(orgs, actor));
+
+  const peopleOf = async (actor: Actor, records: readonly CheckInRecord[]) => {
+    const ids = [...new Set(records.map(r => r.personId))];
+
+    return new Map((await people.getMany(actor.userId, actor.orgId, ids)).map(p => [p.id, p] as const));
+  };
+
+  /** These visits as the On site list shows them, in the order given. */
+  async function describeVisits(
+    actor: Actor,
+    records: CheckInRecord[],
+    byId: Awaited<ReturnType<typeof peopleOf>>,
+  ): Promise<OnSiteEntry[]> {
     if (records.length === 0) {
       return [];
     }
-
-    const timeZone = await campZone(orgs, actor);
-    const today = toLocalDate(clock(), timeZone);
+    const orgId = actor.orgId;
+    const zone = await campZone(orgs, actor);
+    const today = toLocalDate(clock(), zone);
     const ids = [...new Set(records.map(r => r.personId))];
-    const [persons, groups, entries, onSite] = await Promise.all([
-      people.getMany(actor.userId, orgId, ids),
+    const [groups, entries] = await Promise.all([
       memberships.forPeople(actor.userId, orgId, ids),
       entriesOf(actor, records),
-      onSiteByPerson(attendance, actor),
     ]);
-    const byId = new Map(persons.map(p => [p.id, p] as const));
 
     // Minor status is contact-level (people:read_contact): viewers get null, which the screen reads as unknown.
     const seeContact = can(actor, 'people:read_contact');
@@ -155,22 +179,61 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       if (!person) {
         continue;
       }
-      const minor = seeContact ? isMinor(person, today) : null;
       result.push({
         entry: entries[index],
         person: toSummary(
           person,
           groups.filter(m => m.personId === person.id),
-          onSite.has(person.id),
+          // Each of these is an open visit, so there is nothing to look up.
+          true,
           today,
           true,
         ),
-        isMinor: minor,
+        isMinor: seeContact ? isMinor(person, today) : null,
         pickupOptions: pickups.get(person.id) ?? [],
+        earlierDay: toLocalDate(new Date(record.checkedInAt), zone) < today,
       });
     }
 
     return result;
+  }
+
+  /** Everyone on site, oldest arrival first. */
+  async function onSiteEntries(actor: Actor): Promise<OnSiteEntry[]> {
+    const records = await openVisits(actor);
+
+    return describeVisits(actor, records, await peopleOf(actor, records));
+  }
+
+  /** One page of the list. Everyone is read to filter; only the page shown gets contacts, statuses and staff names. */
+  async function onSitePageOf(actor: Actor, query: OnSiteQuery): Promise<OnSitePage> {
+    const records = await openVisits(actor);
+    const [byId, zone, today] = await Promise.all([peopleOf(actor, records), campZone(orgs, actor), todayAt(actor)]);
+    const candidates = records.flatMap(record => {
+      const person = byId.get(record.personId);
+      const earlierDay = toLocalDate(new Date(record.checkedInAt), zone) < today;
+
+      return person ? [{ record, person, earlierDay }] : [];
+    });
+    const { matching, who } = filterOnSite(candidates, query);
+    const view = pageOf(matching, query.page, ON_SITE_PAGE_SIZE);
+
+    return {
+      entries: await describeVisits(
+        actor,
+        view.items.map(c => c.record),
+        byId,
+      ),
+      total: candidates.length,
+      matching: matching.length,
+      page: view.page,
+      pageCount: view.pageCount,
+      from: view.from,
+      to: view.to,
+      who,
+      places: placesOf(candidates.map(c => c.record)),
+      earlierCount: candidates.filter(c => c.earlierDay).length,
+    };
   }
 
   return {
@@ -398,6 +461,10 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
     // One load: the open visits are read once, for the list and for each person's on-site flag.
     onSite(actor) {
       return withReadScope(() => onSiteEntries(actor));
+    },
+
+    onSitePage(actor, query) {
+      return withReadScope(() => onSitePageOf(actor, query));
     },
 
     async log(actor, filter) {

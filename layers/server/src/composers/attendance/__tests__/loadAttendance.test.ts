@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Actor } from '@buxa/domain';
-import { loadLogEntries, loadOnSiteEntries, loadPeopleOptions, loadVisitHistory } from '../loadAttendance';
+import { loadLogEntries, loadOnSitePage, loadPeopleOptions, loadVisitHistory } from '../loadAttendance';
 import { settle } from '@buxa/domain';
 
 const svc = vi.hoisted(() => ({
   attendance: {
-    onSite: vi.fn(() => settle(() => ['on'])),
+    onSitePage: vi.fn(() => settle(() => 'page')),
     log: vi.fn(() => settle(() => ['log'])),
     history: vi.fn(() => settle(() => ['visits'])),
   },
@@ -18,8 +18,9 @@ const ACTOR = { userId: 'u-1' } as unknown as Actor;
 describe('attendance loaders', () => {
   beforeEach(() => vi.clearAllMocks());
   it('ask the attendance service for who is on site', async () => {
-    expect(await loadOnSiteEntries(ACTOR)).toEqual(['on']);
-    expect(svc.attendance.onSite).toHaveBeenCalledWith(ACTOR);
+    const query = { page: 2 } as never;
+    expect(await loadOnSitePage(ACTOR, query)).toBe('page');
+    expect(svc.attendance.onSitePage).toHaveBeenCalledWith(ACTOR, query);
   });
   it('ask the attendance service for the log with the filter', async () => {
     const filter = { from: '2027-07-01', to: '2027-07-03' } as never;
