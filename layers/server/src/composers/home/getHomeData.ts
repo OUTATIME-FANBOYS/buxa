@@ -36,6 +36,7 @@ import type {
 } from '@buxa/shared/home/homeData';
 import { boardPath, groupsPath, placementPath, sessionPath } from '@buxa/shared/config/routes';
 import { campHomeFor } from '../camp/campHome';
+import { withReadScope } from '../../shared/readScope';
 import type { PlacementSummary } from '../../groups/GroupService';
 import { landingContext } from './landingPath';
 import { ageOn, campDayOf, classesOnCampDays, nextClassAfter } from './campSchedule';
@@ -59,7 +60,11 @@ const WEEK_DAYS = 7;
  *
  * Returns null when the person has no camp to show a camp home for (the camp setup flow answers that case).
  */
-export async function getHomeData(session: SignedInSession): Promise<HomeData | null> {
+export function getHomeData(session: SignedInSession): Promise<HomeData | null> {
+  return withReadScope(() => homeData(session));
+}
+
+async function homeData(session: SignedInSession): Promise<HomeData | null> {
   const context = await landingContext(session);
   const kind: HomeKind = homeKindFor(context.facts, context.access);
   const firstName = session.user.firstName;

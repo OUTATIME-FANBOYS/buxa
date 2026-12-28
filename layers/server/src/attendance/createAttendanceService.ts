@@ -23,6 +23,7 @@ import {
 import { CAMP_TIME_ZONE_HEADER, csvFieldValue, encodeCsv, orderFields, sessionsOpenOn } from '@buxa/shared';
 import { assertAllowed } from '../shared/auth/authorize';
 import { badRequest, notFound } from '../shared/http/errors';
+import { withReadScope } from '../shared/readScope';
 import {
   isAlreadyCheckedIn,
   isNotOnSite,
@@ -115,6 +116,62 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
    */
   const inScope = (scope: InstructorScope | null, records: CheckInRecord[]): CheckInRecord[] =>
     scope === null ? records : records.filter(r => scope.camperIds.has(r.personId) && teachesVisit(scope.teaching, r));
+
+  /** Everyone on site, oldest arrival first. */
+  async function onSiteEntries(actor: Actor): Promise<OnSiteEntry[]> {
+    const scope = await instructorScopeOf(classes, actor);
+    assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
+    const orgId = actor.orgId;
+    const records = inScope(scope, await attendance.onSite(actor.userId, orgId));
+    if (records.length === 0) {
+      return [];
+    }
+
+    const timeZone = await campZone(orgs, actor);
+    const today = toLocalDate(clock(), timeZone);
+    const ids = [...new Set(records.map(r => r.personId))];
+    const [persons, groups, entries, onSite] = await Promise.all([
+      people.getMany(actor.userId, orgId, ids),
+      memberships.forPeople(actor.userId, orgId, ids),
+      entriesOf(actor, records),
+      onSiteByPerson(attendance, actor),
+    ]);
+    const byId = new Map(persons.map(p => [p.id, p] as const));
+
+    // Minor status is contact-level (people:read_contact): viewers get null, which the screen reads as unknown.
+    const seeContact = can(actor, 'people:read_contact');
+    // Only a child has pick-up options. They are looked up for all of them at once, not one child at a time.
+    const minors = seeContact
+      ? records.flatMap(r => {
+          const person = byId.get(r.personId);
+
+          return person && isMinor(person, today) === true ? [person.id] : [];
+        })
+      : [];
+    const pickups = await pickupOptionsForMany(people, actor, minors);
+    const result: OnSiteEntry[] = [];
+    for (const [index, record] of records.entries()) {
+      const person = byId.get(record.personId);
+      if (!person) {
+        continue;
+      }
+      const minor = seeContact ? isMinor(person, today) : null;
+      result.push({
+        entry: entries[index],
+        person: toSummary(
+          person,
+          groups.filter(m => m.personId === person.id),
+          onSite.has(person.id),
+          today,
+          true,
+        ),
+        isMinor: minor,
+        pickupOptions: pickups.get(person.id) ?? [],
+      });
+    }
+
+    return result;
+  }
 
   return {
     async checkInSessions(actor) {
@@ -338,59 +395,9 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       };
     },
 
-    async onSite(actor): Promise<OnSiteEntry[]> {
-      const scope = await instructorScopeOf(classes, actor);
-      assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
-      const orgId = actor.orgId;
-      const records = inScope(scope, await attendance.onSite(actor.userId, orgId));
-      if (records.length === 0) {
-        return [];
-      }
-
-      const timeZone = await campZone(orgs, actor);
-      const today = toLocalDate(clock(), timeZone);
-      const ids = [...new Set(records.map(r => r.personId))];
-      const [persons, groups, entries, onSite] = await Promise.all([
-        people.getMany(actor.userId, orgId, ids),
-        memberships.forPeople(actor.userId, orgId, ids),
-        entriesOf(actor, records),
-        onSiteByPerson(attendance, actor),
-      ]);
-      const byId = new Map(persons.map(p => [p.id, p] as const));
-
-      // Minor status is contact-level (people:read_contact): viewers get null, which the screen reads as unknown.
-      const seeContact = can(actor, 'people:read_contact');
-      // Only a child has pick-up options. They are looked up for all of them at once, not one child at a time.
-      const minors = seeContact
-        ? records.flatMap(r => {
-            const person = byId.get(r.personId);
-
-            return person && isMinor(person, today) === true ? [person.id] : [];
-          })
-        : [];
-      const pickups = await pickupOptionsForMany(people, actor, minors);
-      const result: OnSiteEntry[] = [];
-      for (const [index, record] of records.entries()) {
-        const person = byId.get(record.personId);
-        if (!person) {
-          continue;
-        }
-        const minor = seeContact ? isMinor(person, today) : null;
-        result.push({
-          entry: entries[index],
-          person: toSummary(
-            person,
-            groups.filter(m => m.personId === person.id),
-            onSite.has(person.id),
-            today,
-            true,
-          ),
-          isMinor: minor,
-          pickupOptions: pickups.get(person.id) ?? [],
-        });
-      }
-
-      return result;
+    // One load: the open visits are read once, for the list and for each person's on-site flag.
+    onSite(actor) {
+      return withReadScope(() => onSiteEntries(actor));
     },
 
     async log(actor, filter) {
