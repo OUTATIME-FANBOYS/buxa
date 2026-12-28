@@ -15,8 +15,8 @@ const h = vi.hoisted(() => ({
   classesBySession: new Map<string, unknown[]>(),
   groupsOk: true,
   groups: null as null | Record<string, unknown>,
-  onSite: [] as { person: { roles: string[] } }[],
-  people: [] as { roles: string[]; archived: boolean }[],
+  staffOnSite: 0,
+  staff: 0,
   /** The camps and children each login guards: the mock scopes every guardian read to the login, as row-level security does. */
   guardedCamps: new Map<string, { orgId: string; name: string; timezone: string }[]>(),
   childrenByUser: new Map<string, { id: string; givenName: string; familyName: string; dateOfBirth: string }[]>(),
@@ -49,8 +49,8 @@ vi.mock('../../../shared/runtime', () => ({
         listBoards: () => Promise.resolve(h.kanbanBoards),
         listTasks: () => Promise.resolve(h.kanbanTasks),
       },
-      attendance: { onSite: () => Promise.resolve(h.onSite) },
-      people: { list: () => Promise.resolve(h.people) },
+      attendance: { onSiteCounts: () => Promise.resolve({ total: 0, staff: h.staffOnSite, minors: 0 }) },
+      people: { headcount: () => Promise.resolve({ people: 0, staff: h.staff, membership: null }) },
       classes: {
         listSessions: () => Promise.resolve(h.sessionsOk ? { ok: true, value: h.sessions } : { ok: false }),
         listClasses: (_actor: unknown, sessionId: string) =>
@@ -141,8 +141,8 @@ beforeEach(() => {
   h.sessions = [SESSION];
   h.groupsOk = true;
   h.groups = null;
-  h.onSite = [];
-  h.people = [];
+  h.staffOnSite = 0;
+  h.staff = 0;
   h.classesBySession = new Map([
     [
       's1',
@@ -647,16 +647,12 @@ describe('getHomeData admin needs attention, session health and tasks', () => {
     ]);
   });
 
-  it('staff on site counts staff roles only, against the staff the camp has', async () => {
+  it('staff on site is the staff on site against the staff the camp has', async () => {
     h.ctx = adminCtx();
-    h.onSite = [{ person: { roles: ['instructor'] } }, { person: { roles: ['camper'] } }];
-    h.people = [
-      { roles: ['organizer'], archived: false },
-      { roles: ['camper'], archived: false },
-      { roles: ['admin_staff'], archived: true },
-    ];
+    h.staffOnSite = 1;
+    h.staff = 3;
     const data = await getHomeData(session);
-    expect((data as { staffOnSite: unknown }).staffOnSite).toEqual({ onSite: 1, total: 1 });
+    expect((data as { staffOnSite: unknown }).staffOnSite).toEqual({ onSite: 1, total: 3 });
   });
 
   it('a staff member who cannot read sessions gets no classes, session health or class rows, but keeps their tasks', async () => {

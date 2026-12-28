@@ -105,7 +105,17 @@ export const isHouseholdNotFound = (e: unknown): e is HouseholdNotFoundError =>
  * (Postgres through withOrg and row-level security). An id from another organisation behaves as if it does not exist.
  * Contract tests in `server/people/__tests__/peopleRepository.contract.ts` run against every adapter.
  */
+/** Camp totals over people who are not archived. `membership` counts each person once, by the status personAccess gives. */
+export interface Headcount {
+  people: number;
+  /** People holding any of the roles asked for. */
+  staff: number;
+  membership: { valid: number; notStarted: number; expired: number; none: number };
+}
+
 export interface PeopleRepository {
+  /** Counts in one read, without loading the people. `today` is the camp's day. */
+  headcount(userId: string, orgId: string, today: LocalDate, staffRoles: readonly CampRole[]): Promise<Headcount>;
   /** Audits `person.create`, and `household.create` / `household.update` when it joins a household (same transaction). */
   create(actor: Actor, input: NewPersonRecord, household?: PersonHouseholdLink): Promise<PersonRecord>;
   /** Audits `person.update`. Throws PersonNotFoundError. */

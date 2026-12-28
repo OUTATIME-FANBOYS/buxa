@@ -52,8 +52,6 @@ const ATTENTION_ROWS = 5;
 const UPCOMING_ROWS = 5;
 /** Days on the "this week" lists. */
 const WEEK_DAYS = 7;
-/** Staff roles, as the groups page counts them (libs/domain/src/groups/refusals.ts STAFF_ROLES). */
-const STAFF_ROLES: readonly string[] = ['instructor', 'organizer', 'admin_staff'];
 
 /**
  * The data for the signed-in person's home screen. The kind is chosen by homeKindFor (which reads landingFor): the same rule that
@@ -598,11 +596,7 @@ async function staffOnSiteFor(actor: Actor): Promise<StaffOnSite | null> {
     return null;
   }
   const { attendance, people } = getRuntime().services;
-  const [entries, list] = await Promise.all([attendance.onSite(actor), people.list(actor)]);
-  const isStaff = (roles: readonly string[]) => roles.some(role => STAFF_ROLES.includes(role));
+  const [onSite, headcount] = await Promise.all([attendance.onSiteCounts(actor), people.headcount(actor)]);
 
-  return {
-    onSite: entries.filter(entry => isStaff(entry.person.roles)).length,
-    total: list.filter(person => !person.archived && isStaff(person.roles)).length,
-  };
+  return { onSite: onSite.staff, total: headcount.staff };
 }

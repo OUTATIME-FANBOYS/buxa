@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_SEARCH_RESULTS } from '@buxa/domain';
-import { isHouseholdNotFound, isPersonNotFound } from '../PeopleRepository';
+import { isHouseholdNotFound, isPersonNotFound, type NewPersonRecord } from '../PeopleRepository';
 import {
   expectRejection,
   ISO_INSTANT,
@@ -429,6 +429,48 @@ export function peopleRepositoryContract(factory: RepositoryFactory): void {
         );
         await expectRejection(fx.repos.people.unlink(fx.otherActor, household.id, person.id), isHouseholdNotFound);
         expect((await fx.repos.people.get(fx.actor.userId, fx.actor.orgId, person.id))?.givenName).toBe('Ada');
+      });
+    });
+
+    describe('headcount', () => {
+      const TODAY = '2027-07-01';
+      const count = () => fx.repos.people.headcount(fx.actor.userId, fx.actor.orgId, TODAY, ['instructor']);
+      const person = async (roles: NewPersonRecord['roles'] = ['participant']) =>
+        (await fx.repos.people.create(fx.actor, samplePerson({ roles }))).id;
+      const member = (personId: string, startsOn: string, endsOn: string) =>
+        fx.repos.memberships.add(fx.actor, { personId, plan: 'Season', startsOn, endsOn });
+
+      it('counts each person once, by the status personAccess would give', async () => {
+        const current = await person(['instructor']);
+        await member(current, '2027-06-01', '2027-08-01');
+        await member(current, '2026-06-01', '2026-08-01');
+        const coming = await person();
+        await member(coming, '2027-08-01', '2027-09-01');
+        await member(coming, '2026-06-01', '2026-08-01');
+        const ended = await person();
+        await member(ended, '2026-06-01', '2026-08-01');
+        const revoked = await person();
+        const cancelled = await member(revoked, '2027-06-01', '2027-08-01');
+        await fx.repos.memberships.revoke(fx.actor, cancelled.id, 'left', '2027-06-02T00:00:00.000Z');
+        await person();
+        const archived = await person(['instructor']);
+        await fx.repos.people.archive(fx.actor, archived, '2027-06-01T10:00:00.000Z');
+
+        expect(await count()).toEqual({
+          people: 5,
+          staff: 1,
+          membership: { valid: 1, notStarted: 1, expired: 1, none: 2 },
+        });
+      });
+
+      it("is all zeros for an empty camp, and never counts another organisation's people", async () => {
+        await fx.repos.people.create(fx.otherActor, samplePerson());
+
+        expect(await count()).toEqual({
+          people: 0,
+          staff: 0,
+          membership: { valid: 0, notStarted: 0, expired: 0, none: 0 },
+        });
       });
     });
   });

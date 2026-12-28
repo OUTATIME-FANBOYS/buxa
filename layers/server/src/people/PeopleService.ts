@@ -1,3 +1,4 @@
+import type { Headcount } from './PeopleRepository';
 import type {
   EmergencyContactInput,
   Household,
@@ -28,7 +29,12 @@ import type { Clock } from '../shared/clock';
  * Rules the implementation must enforce: a camper needs `householdId` of a household that has a guardian; roles are never empty;
  * the household link refuses `canPickup` without `isGuardian`.
  */
+/** Camp totals as this actor may see them. `membership` is null for a role that may not see membership status. */
+export type CampHeadcount = Omit<Headcount, 'membership'> & { membership: Headcount['membership'] | null };
+
 export interface PeopleService {
+  /** What `list` would count, without loading the people. Needs people:read. */
+  headcount(actor: Actor): Promise<CampHeadcount>;
   /** Ordered list; with `query`, a name search capped at MAX_SEARCH_RESULTS. Needs people:read. */
   list(actor: Actor, query?: PersonListQuery): Promise<PersonSummary[]>;
   /**

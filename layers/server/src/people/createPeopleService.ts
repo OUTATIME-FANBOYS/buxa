@@ -1,3 +1,5 @@
+import { STAFF_ROLES } from '@buxa/domain';
+import type { CampHeadcount } from './PeopleService';
 import { PersonPhoneSchema, RequiredDateOfBirthSchema } from '@buxa/contracts';
 import type {
   EmergencyContact,
@@ -387,6 +389,32 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
   }
 
   const service: PeopleService = {
+    async headcount(actor): Promise<CampHeadcount> {
+      const scope = await instructorScopeOf(classes, actor);
+      assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });
+      const counts = await people.headcount(actor.userId, actor.orgId, await todayFor(actor), STAFF_ROLES);
+      if (scope === null) {
+        return { ...counts, membership: seesCustody(actor) ? counts.membership : null };
+      }
+      // A teacher counts only its own campers: few enough to read.
+      const own = (await people.getMany(actor.userId, actor.orgId, [...scope.camperIds])).filter(
+        p => p.archivedAt === null,
+      );
+      const listed = await summarise(actor, own);
+      const membership = { valid: 0, notStarted: 0, expired: 0, none: 0 };
+      for (const { status } of listed) {
+        membership[
+          status === 'not_started' ? 'notStarted' : status === 'valid' || status === 'expired' ? status : 'none'
+        ] += 1;
+      }
+
+      return {
+        people: listed.length,
+        staff: own.filter(p => p.roles.some(role => (STAFF_ROLES as readonly string[]).includes(role))).length,
+        membership: seesCustody(actor) ? membership : null,
+      };
+    },
+
     async list(actor, query?: PersonListQuery): Promise<PersonSummary[]> {
       const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });

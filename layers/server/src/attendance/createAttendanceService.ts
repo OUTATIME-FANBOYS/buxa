@@ -1,3 +1,5 @@
+import { STAFF_ROLES } from '@buxa/domain';
+import type { OnSiteTotals, VisitorDays } from './AttendanceService';
 import {
   ATTENDANCE_FIELD_LABELS,
   type AttendanceEntry,
@@ -276,6 +278,64 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       const [entry] = await entriesOf(actor, [outcome.after]);
 
       return { ok: true, entry };
+    },
+
+    async onSiteCounts(actor): Promise<OnSiteTotals> {
+      const scope = await instructorScopeOf(classes, actor);
+      assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
+      const seeContact = can(actor, 'people:read_contact');
+      const today = toLocalDate(clock(), await campZone(orgs, actor));
+      if (scope === null) {
+        const counts = await attendance.onSiteCounts(actor.userId, actor.orgId, today, STAFF_ROLES);
+
+        return { ...counts, minors: seeContact ? counts.minors : null };
+      }
+      // A teacher counts only its own campers' visits: few enough to read.
+      const records = inScope(scope, await attendance.onSite(actor.userId, actor.orgId));
+      const persons = await people.getMany(actor.userId, actor.orgId, [...new Set(records.map(r => r.personId))]);
+
+      return {
+        total: persons.length,
+        staff: persons.filter(p => p.roles.some(role => (STAFF_ROLES as readonly string[]).includes(role))).length,
+        minors: seeContact ? persons.filter(p => isMinor(p, today)).length : null,
+      };
+    },
+
+    async visitorDays(actor, window): Promise<VisitorDays> {
+      const scope = await instructorScopeOf(classes, actor);
+      assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
+      const seeContact = can(actor, 'people:read_contact');
+      const timeZone = await campZone(orgs, actor);
+      const today = toLocalDate(clock(), timeZone);
+      if (scope === null) {
+        const rows = await attendance.visitorsByDay(actor.userId, actor.orgId, {
+          ...localDaysWindow(window.from, window.to, timeZone),
+          timeZone,
+          today,
+        });
+
+        return { days: rows.map(row => ({ ...row, minors: seeContact ? row.minors : null })), complete: true };
+      }
+      const records = await recordsFor(actor, window, timeZone);
+      const visits = inScope(scope, records);
+      const persons = await people.getMany(actor.userId, actor.orgId, [...new Set(visits.map(r => r.personId))]);
+      const minorIds = new Set(persons.filter(p => isMinor(p, today)).map(p => p.id));
+      const byDay = new Map<LocalDate, Set<string>>();
+      for (const visit of visits) {
+        const day = toLocalDate(new Date(visit.checkedInAt), timeZone);
+        byDay.set(day, (byDay.get(day) ?? new Set<string>()).add(visit.personId));
+      }
+
+      return {
+        days: [...byDay.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([date, ids]) => ({
+            date,
+            count: ids.size,
+            minors: seeContact ? [...ids].filter(id => minorIds.has(id)).length : null,
+          })),
+        complete: records.length < MAX_LOG_ROWS,
+      };
     },
 
     async onSite(actor): Promise<OnSiteEntry[]> {

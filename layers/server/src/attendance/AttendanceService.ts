@@ -1,3 +1,4 @@
+import type { LocalDate } from '@buxa/domain';
 import type {
   AttendanceEntry,
   AttendanceField,
@@ -30,6 +31,19 @@ export type { CheckInResult, CheckInSessionOption, CheckOutResult, CorrectVisitR
 import type { CamperCheckOutSweep } from './autoCheckOut';
 export type { CamperCheckOutSweep };
 
+/** The people on site now. `minors` is null for a role that may not see the minor flag. */
+export interface OnSiteTotals {
+  total: number;
+  staff: number;
+  minors: number | null;
+}
+
+/** Days with visitors, oldest first. `complete` is false when a read hit its row limit, so older days may be short. */
+export interface VisitorDays {
+  days: { date: LocalDate; count: number; minors: number | null }[];
+  complete: boolean;
+}
+
 /**
  * Check-in and check-out, applying decideCheckIn and decideCheckOut from @buxa/domain. "Today" is the camp's local day
  * (orgs.timezone). Names are resolved for display; staff appear by name. Check-in needs attendance:record, an override also
@@ -48,6 +62,10 @@ export interface AttendanceService {
    * attendance:override (owner and admin); staff are refused with a 403. The rules are decideVisitCorrection in @buxa/domain.
    */
   correctVisit(actor: Actor, input: CorrectVisitInput): Promise<CorrectVisitResult>;
+  /** What `onSite` would count, without loading the entries. */
+  onSiteCounts(actor: Actor): Promise<OnSiteTotals>;
+  /** Visitors per camp-local day from `from` to `to` inclusive, without loading the log. */
+  visitorDays(actor: Actor, window: { from: LocalDate; to: LocalDate }): Promise<VisitorDays>;
   /** Everyone on site now, oldest arrival first. */
   onSite(actor: Actor): Promise<OnSiteEntry[]>;
   /** The log for camp-local days `from` to `to` inclusive, newest first. */
