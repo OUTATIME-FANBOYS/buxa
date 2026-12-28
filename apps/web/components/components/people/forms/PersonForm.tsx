@@ -20,7 +20,8 @@ import { isFamilyRole } from './roleGroups';
  */
 const responsibilityOf = (person: EditablePerson | null): GuardianResponsibility => {
   const member = person?.households[0]?.members.find(m => m.personId === person.id);
-  if (member?.isGuardian === false) {
+  // Only a parent's stored "not a guardian" is a choice. Without the role yet, the mark is just off, so adding Parent makes them one.
+  if (member?.isGuardian === false && person?.roles.includes('guardian')) {
     return 'not_guardian';
   }
 
