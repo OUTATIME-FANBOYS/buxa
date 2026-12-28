@@ -183,8 +183,8 @@ export async function applyAutoPlacementAction(
 }
 
 /**
- * For each camper, the groups their age fits, asked one camper at a time. Null when the session has no start date (the service
- * refuses) or a read fails, so the caller can say why nothing was suggested.
+ * For each camper, the groups their age fits. Null when the session has no start date (the service refuses), so the caller can say
+ * why nothing was suggested.
  */
 async function fittingGroupsPerCamper(
   actor: Actor,
@@ -192,14 +192,14 @@ async function fittingGroupsPerCamper(
   sessionId: string,
   campers: readonly PlannedCamper[],
 ): Promise<Map<string, string[]> | null> {
-  const result = new Map<string, string[]>();
-  for (const camper of campers) {
-    const fitting = await services.groupsFittingAges(actor, sessionId, [camper.personId]);
-    if (!fitting.ok) {
-      return null;
-    }
-    result.set(camper.personId, fitting.value);
+  if (campers.length === 0) {
+    return new Map();
   }
+  const fitting = await services.groupsFittingEach(
+    actor,
+    sessionId,
+    campers.map(c => c.personId),
+  );
 
-  return result;
+  return fitting.ok ? fitting.value : null;
 }

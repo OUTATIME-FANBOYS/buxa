@@ -390,6 +390,20 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve();
   }
 
+  memberNames(_userId: string, orgId: string, memberIds: readonly string[]): Promise<{ id: string; name: string }[]> {
+    const wanted = new Set(memberIds);
+
+    return Promise.resolve(
+      this.members
+        .filter(m => m.orgId === orgId && wanted.has(m.userId))
+        .flatMap(m => {
+          const user = this.users.get(m.userId);
+
+          return user ? [{ id: user.id, name: user.name }] : [];
+        }),
+    );
+  }
+
   listMembers(_userId: string, orgId: string): Promise<Member[]> {
     const rows: Member[] = [];
     for (const m of this.members) {

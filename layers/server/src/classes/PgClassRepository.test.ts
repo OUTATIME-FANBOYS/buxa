@@ -17,11 +17,11 @@ describe('PgClassRepository', () => {
     expect(await repo.listSessions(actor.userId, actor.orgId)).toEqual([]);
     const sqls = seen.map(s => s.sql);
     expect(sqls[0]).toBe('BEGIN');
-    expect(sqls).toContain('SET LOCAL ROLE buxa_app');
-    expect(seen.filter(s => s.sql.startsWith('SELECT set_config')).map(s => s.params)).toEqual([
-      [actor.userId],
-      [actor.orgId],
-    ]);
+    // The first statement of the transaction, before any read: the restricted role, this person and this camp, all for it only.
+    expect(seen[1]).toEqual({
+      sql: "SELECT set_config('role', 'buxa_app', true), set_config('app.user_id', $1, true), set_config('app.org_id', $2, true)",
+      params: [actor.userId, actor.orgId],
+    });
     expect(sqls.at(-1)).toBe('COMMIT');
   });
 

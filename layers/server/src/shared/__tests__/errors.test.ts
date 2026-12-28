@@ -43,6 +43,7 @@ describe('the camp service', () => {
     setTimeZone: () => Promise.reject(new Error('unused')),
     setHoldMinutes: () => Promise.reject(new Error('unused')),
     listMembers: () => Promise.resolve([]),
+    memberNames: () => Promise.resolve([]),
     changeMemberRole: () => Promise.reject(new Error('unused')),
     setMemberExpiry: () => Promise.reject(new Error('unused')),
     archive: () => Promise.reject(new Error('unused')),

@@ -4,7 +4,7 @@ import { settle, type Role } from '@buxa/domain';
 // Auto-place end to end, without a database. Suggesting only reads and dry-runs: it never writes. Applying writes each kept row
 // through the same assign service as the place dialog, so a row the server refuses is named and not placed.
 const services = vi.hoisted(() => ({
-  groups: { groupsFittingAges: vi.fn(), previewPlacements: vi.fn(), assign: vi.fn() },
+  groups: { groupsFittingEach: vi.fn(), previewPlacements: vi.fn(), assign: vi.fn() },
   people: { list: vi.fn() },
 }));
 const session = vi.hoisted<{ role: Role | null }>(() => ({ role: 'staff' }));
@@ -55,7 +55,9 @@ beforeEach(() => {
       { id: ROOM_TWO, name: 'Yard', capacity: 20, campers: 0 },
     ],
   };
-  services.groups.groupsFittingAges.mockResolvedValue({ ok: true, value: [ALPHA, BETA] });
+  services.groups.groupsFittingEach.mockImplementation((_actor: unknown, _session: string, ids: string[]) =>
+    Promise.resolve({ ok: true, value: new Map(ids.map(id => [id, [ALPHA, BETA]])) }),
+  );
   services.groups.previewPlacements.mockImplementation(
     (_actor: unknown, input: { placements: { personId: string }[] }) =>
       Promise.resolve({
@@ -114,7 +116,7 @@ describe('suggestAutoPlacementAction', () => {
   });
 
   it('marks a camper not ready, with the reason, when no group fits their age', async () => {
-    services.groups.groupsFittingAges.mockResolvedValue({ ok: true, value: [] });
+    services.groups.groupsFittingEach.mockResolvedValue({ ok: true, value: new Map() });
 
     const result = await suggestAutoPlacementAction(SESSION_ID, [ADA]);
 

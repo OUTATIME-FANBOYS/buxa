@@ -1,3 +1,4 @@
+import type { UnplacedByBirthDate } from './GroupRepository';
 import type { Assignment, Group, Room } from '@buxa/contracts';
 import type { AgeRange } from '@buxa/domain';
 import type { Db } from '../people/pgRows';
@@ -201,5 +202,27 @@ export async function placementDateRows(
   return {
     startsOn: session[0]?.starts_on ?? null,
     dates: rows.map(r => ({ personId: r.id, dateOfBirth: r.date_of_birth })),
+  };
+}
+
+export async function unplacedByBirthDateRows(db: Db, sessionId: string): Promise<UnplacedByBirthDate> {
+  await requireSessionRow(db, sessionId);
+  const { rows: session } = await db.query<{ starts_on: string | null }>(
+    `SELECT to_char(starts_on, 'YYYY-MM-DD') AS starts_on FROM sessions WHERE id = $1`,
+    [sessionId],
+  );
+  const { rows } = await db.query<{ date_of_birth: string | null; campers: number }>(
+    `SELECT to_char(p.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, count(*)::int AS campers
+       FROM people p
+       JOIN person_roles r ON r.person_id = p.id AND r.role = 'camper'
+       LEFT JOIN assignments a ON a.person_id = p.id AND a.session_id = $1 AND a.active AND a.role = 'camper'
+      WHERE p.archived_at IS NULL AND a.id IS NULL
+      GROUP BY p.date_of_birth`,
+    [sessionId],
+  );
+
+  return {
+    startsOn: session[0]?.starts_on ?? null,
+    birthDates: rows.map(r => ({ dateOfBirth: r.date_of_birth, campers: r.campers })),
   };
 }

@@ -1,3 +1,4 @@
+import type { CampRole, LocalDate } from '@buxa/domain';
 import type { Actor } from '@buxa/domain';
 import type { CheckInMethod } from '@buxa/contracts';
 import type { LogRoleFilter } from '@buxa/domain';
@@ -120,7 +121,34 @@ export const isNotOnSite = (e: unknown): e is NotOnSiteError =>
 /** Most rows one query returns; a log longer than this is exported in date slices. */
 export const MAX_LOG_ROWS = 5000;
 
+/** One camp-local day's visitors, each person once. `minors` is how many of them are minors today. */
+export interface DayVisitors {
+  date: LocalDate;
+  count: number;
+  minors: number;
+}
+
+export interface VisitorWindow {
+  /** Instants, both inclusive, as AttendanceQuery takes them. */
+  from: string;
+  to: string;
+  timeZone: string;
+  /** The camp's day, which decides who is a minor. */
+  today: LocalDate;
+}
+
+/** The people on site now. */
+export interface OnSiteCounts {
+  total: number;
+  minors: number;
+  /** People on site holding any of the roles asked for. */
+  staff: number;
+}
+
 export interface AttendanceRepository {
+  /** Visitors per camp-local day, counted in one read with no row limit. Days with nobody are left out. */
+  visitorsByDay(userId: string, orgId: string, window: VisitorWindow): Promise<DayVisitors[]>;
+  onSiteCounts(userId: string, orgId: string, today: LocalDate, staffRoles: readonly CampRole[]): Promise<OnSiteCounts>;
   /** The person's open visit, or null. */
   openFor(userId: string, orgId: string, personId: string): Promise<CheckInRecord | null>;
   /** Everyone on site now, oldest arrival first. With `personIds`, only those people (an empty list gives none). */

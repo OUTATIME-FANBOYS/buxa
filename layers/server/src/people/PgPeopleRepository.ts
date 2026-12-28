@@ -1,3 +1,6 @@
+import { headcountRow } from './PgHeadcount';
+import type { CampRole, LocalDate } from '@buxa/domain';
+import type { Headcount } from './PeopleRepository';
 import type { Pool } from 'pg';
 import { errorMessage, withOrg } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
@@ -20,6 +23,7 @@ import {
   deleteMember,
   getHousehold,
   householdsOf,
+  householdsWith,
   insertHousehold,
   listHouseholds,
   requireHousehold,
@@ -172,6 +176,10 @@ export class PgPeopleRepository implements PeopleRepository {
     return withOrg(this.pool, userId, orgId, db => householdsOf(db, personId));
   }
 
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]> {
+    return withOrg(this.pool, userId, orgId, db => householdsWith(db, personIds));
+  }
+
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       await requirePerson(db, link.personId);
@@ -205,6 +213,10 @@ export class PgPeopleRepository implements PeopleRepository {
 
       return requireHousehold(db, householdId);
     });
+  }
+
+  headcount(userId: string, orgId: string, today: LocalDate, staffRoles: readonly CampRole[]): Promise<Headcount> {
+    return withOrg(this.pool, userId, orgId, db => headcountRow(db, today, staffRoles));
   }
 }
 

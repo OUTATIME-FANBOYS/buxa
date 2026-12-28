@@ -1,3 +1,5 @@
+import { isMinor, toLocalDate, type CampRole, type LocalDate } from '@buxa/domain';
+import type { DayVisitors, OnSiteCounts, VisitorWindow } from './AttendanceRepository';
 import type { Actor } from '@buxa/domain';
 import { PersonNotFoundError } from '../people/PeopleRepository';
 import { compareText, instant, newId, type InMemoryDatabase, type StoredCheckIn } from '../people/InMemoryDatabase';
@@ -66,6 +68,53 @@ export class InMemoryAttendanceRepository implements AttendanceRepository {
         .sort((a, b) => compareText(a.checkedInAt, b.checkedInAt) || compareText(a.id, b.id))
         .map(toRecord);
     });
+  }
+
+  visitorsByDay(userId: string, orgId: string, window: VisitorWindow): Promise<DayVisitors[]> {
+    return settle(() => {
+      const byDay = new Map<string, Set<string>>();
+      for (const v of this.db.checkIns.values()) {
+        const at = v.checkedInAt;
+        if (v.orgId !== orgId || at < instant(window.from) || at > instant(window.to)) {
+          continue;
+        }
+        const day = toLocalDate(new Date(at), window.timeZone);
+        byDay.set(day, (byDay.get(day) ?? new Set<string>()).add(v.personId));
+      }
+
+      return [...byDay.entries()]
+        .sort(([a], [b]) => compareText(a, b))
+        .map(([date, ids]) => ({
+          date,
+          count: ids.size,
+          minors: [...ids].filter(id => this.minor(id, window.today)).length,
+        }));
+    });
+  }
+
+  onSiteCounts(
+    userId: string,
+    orgId: string,
+    today: LocalDate,
+    staffRoles: readonly CampRole[],
+  ): Promise<OnSiteCounts> {
+    return settle(() => {
+      const ids = [...this.db.checkIns.values()]
+        .filter(v => v.orgId === orgId && v.checkedOutAt === null)
+        .map(v => v.personId);
+
+      return {
+        total: ids.length,
+        minors: ids.filter(id => this.minor(id, today)).length,
+        staff: ids.filter(id => this.db.people.get(id)?.roles.some(role => staffRoles.includes(role))).length,
+      };
+    });
+  }
+
+  private minor(personId: string, today: LocalDate): boolean {
+    const person = this.db.people.get(personId);
+
+    return person !== undefined && isMinor(person, today);
   }
 
   checkIn(actor: Actor, input: NewCheckIn): Promise<CheckInRecord> {

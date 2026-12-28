@@ -1,3 +1,4 @@
+import type { UnplacedByBirthDate } from './GroupRepository';
 import { randomUUID } from 'node:crypto';
 import {
   STAFF_ROLES,
@@ -52,6 +53,7 @@ export interface InMemoryPerson {
   name: string;
   dateOfBirth: string | null;
   roles: string[];
+  archived?: boolean;
 }
 
 /** One audit entry, as the in-memory store keeps it for tests to read. */
@@ -323,6 +325,33 @@ export class InMemoryGroupRepository implements GroupRepository {
       const reads: PreviewRead[] = requests.map(request => this.read(actor.orgId, request));
 
       return decidePlacements(reads, rule);
+    });
+  }
+
+  unplacedByBirthDate(actor: Actor, sessionId: string): Promise<UnplacedByBirthDate> {
+    return settle(() => {
+      const session = this.requireSession(actor.orgId, sessionId);
+      const placed = new Set(
+        [...this.assignments.values()]
+          .filter(a => a.sessionId === sessionId && a.active && a.role === 'camper')
+          .map(a => a.personId),
+      );
+      const counts = new Map<string | null, number>();
+      for (const person of this.people.values()) {
+        if (
+          person.orgId === actor.orgId &&
+          !person.archived &&
+          person.roles.includes('camper') &&
+          !placed.has(person.id)
+        ) {
+          counts.set(person.dateOfBirth, (counts.get(person.dateOfBirth) ?? 0) + 1);
+        }
+      }
+
+      return {
+        startsOn: session.startsOn,
+        birthDates: [...counts].map(([dateOfBirth, campers]) => ({ dateOfBirth, campers })),
+      };
     });
   }
 

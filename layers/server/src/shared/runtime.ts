@@ -23,6 +23,7 @@ import { createOrgService, type OrgService } from '../orgs/orgs';
 import { createPeopleService } from '../people/createPeopleService';
 import { createRegistrationService, type RegistrationService } from '../registration/RegistrationService';
 import { systemClock } from './clock';
+import { shareReads } from './readScope';
 import { type AttendanceService } from '../attendance/AttendanceService';
 import { type CredentialService } from '../credentials/CredentialService';
 import { type MembershipService } from '../memberships/MembershipService';
@@ -101,7 +102,7 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
   const config = loadConfig(options.env ?? process.env);
   const log = createLogger(config.logLevel, options.logSink);
   const pool = new pg.Pool(poolConfigFor(config.databaseUrl, { max: config.dbPoolMax, connectionTimeoutMillis: 5000 }));
-  const repositories = options.repositories ?? createPgRepositories(pool);
+  const repositories = shareReads(options.repositories ?? createPgRepositories(pool));
   const rateLimiter = options.rateLimiter ?? createPgRateLimiter(pool);
   const base = config.supabaseUrl?.replace(/\/+$/, '');
 

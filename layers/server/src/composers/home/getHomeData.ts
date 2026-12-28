@@ -36,11 +36,11 @@ import type {
 } from '@buxa/shared/home/homeData';
 import { boardPath, groupsPath, placementPath, sessionPath } from '@buxa/shared/config/routes';
 import { campHomeFor } from '../camp/campHome';
-import { loadSessionGroups, type SessionGroupsData } from '../groups/loadGroupsPage';
+import { withReadScope } from '../../shared/readScope';
+import type { PlacementSummary } from '../../groups/GroupService';
 import { landingContext } from './landingPath';
 import { ageOn, campDayOf, classesOnCampDays, nextClassAfter } from './campSchedule';
 import { summarizeTasks, visibleTasksFor } from './visibleTasks';
-import type { Loaded } from '../common/loaded';
 
 /** Rows on the admin tasks card. */
 const ADMIN_TASK_ROWS = 5;
@@ -52,8 +52,6 @@ const ATTENTION_ROWS = 5;
 const UPCOMING_ROWS = 5;
 /** Days on the "this week" lists. */
 const WEEK_DAYS = 7;
-/** Staff roles, as the groups page counts them (libs/domain/src/groups/refusals.ts STAFF_ROLES). */
-const STAFF_ROLES: readonly string[] = ['instructor', 'organizer', 'admin_staff'];
 
 /**
  * The data for the signed-in person's home screen. The kind is chosen by homeKindFor (which reads landingFor): the same rule that
@@ -62,7 +60,11 @@ const STAFF_ROLES: readonly string[] = ['instructor', 'organizer', 'admin_staff'
  *
  * Returns null when the person has no camp to show a camp home for (the camp setup flow answers that case).
  */
-export async function getHomeData(session: SignedInSession): Promise<HomeData | null> {
+export function getHomeData(session: SignedInSession): Promise<HomeData | null> {
+  return withReadScope(() => homeData(session));
+}
+
+async function homeData(session: SignedInSession): Promise<HomeData | null> {
   const context = await landingContext(session);
   const kind: HomeKind = homeKindFor(context.facts, context.access);
   const firstName = session.user.firstName;
@@ -102,7 +104,7 @@ async function adminHome(actor: Actor, firstName: string, camp: HomeCamp): Promi
   const facts = await campHomeFor(actor, firstName);
   const sessions = await liveSessions(actor, camp.today);
   const classes = sessions === null ? null : await classesBySession(actor, sessions);
-  const groups = sessions === null ? new Map<string, SessionGroupsData>() : await groupsBySession(actor, sessions);
+  const groups = sessions === null ? new Map<string, PlacementSummary>() : await placementBySession(actor, sessions);
   const tasks = await visibleTasksOf(actor, camp.today);
   const now = Date.now();
   const allClasses = classes === null ? [] : [...classes.values()].flat();
@@ -382,21 +384,14 @@ async function classesBySession(actor: Actor, sessions: readonly Session[]): Pro
   return new Map(entries);
 }
 
-/** Each live session's groups, placements and campers, from the placement page's own loader. A session the viewer may not read is absent. */
-async function groupsBySession(actor: Actor, sessions: readonly Session[]): Promise<Map<string, SessionGroupsData>> {
-  const loaded: [string, Loaded<SessionGroupsData>][] = await Promise.all(
-    sessions.map(
-      async session => [session.id, await loadSessionGroups(actor, session.id, { fittingGroups: true })] as const,
-    ),
+/** Each live session's groups and unplaced counts. A session the viewer may not read is absent. */
+async function placementBySession(actor: Actor, sessions: readonly Session[]): Promise<Map<string, PlacementSummary>> {
+  const { groups } = getRuntime().services;
+  const loaded = await Promise.all(
+    sessions.map(async session => [session.id, await groups.placementSummary(actor, session.id)] as const),
   );
-  const byId = new Map<string, SessionGroupsData>();
-  for (const [id, outcome] of loaded) {
-    if (outcome.ok) {
-      byId.set(id, outcome.value);
-    }
-  }
 
-  return byId;
+  return new Map(loaded.flatMap(([id, outcome]) => (outcome.ok ? [[id, outcome.value] as const] : [])));
 }
 
 /**
@@ -420,7 +415,7 @@ function seriesTotals(classes: readonly Class[]): { places: number; filled: numb
 function attentionFor(
   sessions: readonly Session[] | null,
   classes: Map<string, Class[]> | null,
-  groups: Map<string, SessionGroupsData>,
+  groups: Map<string, PlacementSummary>,
   tasks: VisibleTasks | null,
   today: LocalDate,
 ): NeedsAttention | null {
@@ -477,7 +472,7 @@ function uniqueSeries(classes: readonly Class[]): Class[] {
 }
 
 /** A group needs staff for its full capacity: ceil(capacity / ratio) at full capacity, less the staff it has. */
-function staffingItems(session: Session, placed: SessionGroupsData): AttentionItem[] {
+function staffingItems(session: Session, placed: PlacementSummary): AttentionItem[] {
   return placed.groups.flatMap(group => {
     if (group.ratioCampers === null || group.ratioCampers <= 0) {
       return [];
@@ -502,16 +497,14 @@ function staffingItems(session: Session, placed: SessionGroupsData): AttentionIt
 }
 
 /** Campers not placed in a group of this session. Only a session with groups can place anyone, so it has no row without them. */
-function placementItems(session: Session, placed: SessionGroupsData): AttentionItem[] {
+function placementItems(session: Session, placed: PlacementSummary): AttentionItem[] {
   if (placed.groups.length === 0) {
     return [];
   }
-  const unplaced = unplacedCampers(placed);
-  if (unplaced.length === 0) {
+  if (placed.unplaced === 0) {
     return [];
   }
-  const needOverride = unplaced.filter(camper => camper.fittingGroupIds.length === 0).length;
-  const count = unplaced.length;
+  const { unplaced: count, needOverride } = placed;
 
   return [
     {
@@ -563,7 +556,7 @@ function daysBetween(from: LocalDate, to: LocalDate): number {
 function sessionHealthFor(
   sessions: readonly Session[] | null,
   classes: Map<string, Class[]> | null,
-  groups: Map<string, SessionGroupsData>,
+  groups: Map<string, PlacementSummary>,
 ): SessionHealth[] {
   if (!sessions || !classes) {
     return [];
@@ -580,16 +573,9 @@ function sessionHealthFor(
       places: totals.places,
       filled: totals.filled,
       waitlisted: totals.waitlisted,
-      unplaced: placed ? unplacedCampers(placed).length : null,
+      unplaced: placed ? placed.unplaced : null,
     };
   });
-}
-
-/** The campers with no camper place in this session's groups (the same pool the placement page lists). */
-function unplacedCampers(placed: SessionGroupsData): SessionGroupsData['campers'] {
-  const placedIds = new Set(placed.assignments.filter(a => a.role === 'camper').map(a => a.personId));
-
-  return placed.campers.filter(camper => !placedIds.has(camper.id));
 }
 
 /** Staff on site and the staff the camp has. Null unless the viewer may read attendance and people. */
@@ -598,11 +584,7 @@ async function staffOnSiteFor(actor: Actor): Promise<StaffOnSite | null> {
     return null;
   }
   const { attendance, people } = getRuntime().services;
-  const [entries, list] = await Promise.all([attendance.onSite(actor), people.list(actor)]);
-  const isStaff = (roles: readonly string[]) => roles.some(role => STAFF_ROLES.includes(role));
+  const [onSite, headcount] = await Promise.all([attendance.onSiteCounts(actor), people.headcount(actor)]);
 
-  return {
-    onSite: entries.filter(entry => isStaff(entry.person.roles)).length,
-    total: list.filter(person => !person.archived && isStaff(person.roles)).length,
-  };
+  return { onSite: onSite.staff, total: headcount.staff };
 }

@@ -268,3 +268,16 @@ describe('teacher: the attendance rows are limited to the classes it teaches', (
     expect(await attendance.exportCsv(admin, EXPORT)).toContain(',');
   });
 });
+
+describe('teacher: the Home page totals count only its own campers', () => {
+  it('counts the same visitors the log shows, not the other class', async () => {
+    const { attendance, teacher, julyId, roboticsSeries, paintingSeries, kim, mo, visit } = await build();
+    await visit(kim, julyId, roboticsSeries, '2027-07-10T09:00:00Z');
+    await visit(mo, julyId, paintingSeries, '2027-07-10T13:00:00Z');
+
+    const visitors = await attendance.visitorDays(teacher, { from: '2027-07-01', to: '2027-07-31' });
+
+    expect(visitors.days.map(d => [d.date, d.count])).toEqual([['2027-07-10', 1]]);
+    expect(visitors.complete).toBe(true);
+  });
+});

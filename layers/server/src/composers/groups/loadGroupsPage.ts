@@ -72,28 +72,23 @@ export async function loadSessionGroups(
 
 /**
  * Each camper's fitting groups, by camper id. Only people who may place see them (the lookup needs classes:manage); anyone else
- * gets an empty map, and every camper reads as having no fitting group. A camper whose lookup fails gets none too.
+ * gets an empty map, and every camper reads as having no fitting group. So does a session whose lookup fails.
  */
 async function fittingGroupsFor(
   actor: Actor,
   sessionId: string,
   campers: readonly { id: string }[],
 ): Promise<Map<string, string[]>> {
-  const byCamper = new Map<string, string[]>();
-  if (!can(actor, 'classes:manage')) {
-    return byCamper;
+  if (campers.length === 0 || !can(actor, 'classes:manage')) {
+    return new Map();
   }
-  const services = getRuntime().services;
-  await Promise.all(
-    campers.map(async camper => {
-      const outcome = await services.groups.groupsFittingAges(actor, sessionId, [camper.id]);
-      if (outcome.ok) {
-        byCamper.set(camper.id, outcome.value);
-      }
-    }),
+  const outcome = await getRuntime().services.groups.groupsFittingEach(
+    actor,
+    sessionId,
+    campers.map(c => c.id),
   );
 
-  return byCamper;
+  return outcome.ok ? outcome.value : new Map();
 }
 
 /** The people who hold any of the given roles, once each. */

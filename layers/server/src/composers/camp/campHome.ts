@@ -1,12 +1,12 @@
-import { authorize, can, isMinor, toLocalDate } from '@buxa/domain';
+import { authorize, can, toLocalDate } from '@buxa/domain';
 import type { Actor, LocalDate } from '@buxa/domain';
-import type { Class, PersonSummary } from '@buxa/contracts';
-import type { OnSiteEntry } from '@buxa/shared/attendance/types';
+import type { Class } from '@buxa/contracts';
+import type { OnSiteTotals, VisitorDays } from '../../attendance/AttendanceService';
+import type { CampHeadcount } from '../../people/PeopleService';
 import { getRuntime } from '../../shared/runtime';
-import { MAX_LOG_ROWS } from '../../attendance/AttendanceRepository';
 import { campContext } from './campContext';
 
-import type { CampHome, CheckInsByDay, MembershipStatusCounts, UpcomingSession } from '@buxa/shared/camp/campHomeTypes';
+import type { CampHome, CheckInsByDay, UpcomingSession } from '@buxa/shared/camp/campHomeTypes';
 export type { CampHome, UpcomingSession };
 
 /** How many upcoming sessions the Home page lists. */
@@ -35,46 +35,40 @@ export async function campHomeFor(actor: Actor, firstName: string): Promise<Camp
   const canAttendance = authorize(actor, 'attendance:read').allow;
   const canEvents = authorize(actor, 'events:read').allow;
 
-  const people: Promise<PersonSummary[] | null> = authorize(actor, 'people:read').allow
-    ? services.people.list(actor)
+  // Totals only: the Home page shows no names here, so nothing is loaded to be counted.
+  const people: Promise<CampHeadcount | null> = authorize(actor, 'people:read').allow
+    ? services.people.headcount(actor)
     : Promise.resolve(null);
-  const onSite: Promise<OnSiteEntry[] | null> = canAttendance
-    ? services.attendance.onSite(actor)
+  const onSite: Promise<OnSiteTotals | null> = canAttendance
+    ? services.attendance.onSiteCounts(actor)
     : Promise.resolve(null);
-  // One read covers the whole chart window. Each visit is bucketed by the camp-local day it happened on.
-  const visits = canAttendance
-    ? services.attendance.log(actor, { from: daysBefore(today, CHART_DAYS - 1), to: today })
+  // One read covers the whole chart window.
+  const visitors: Promise<VisitorDays | null> = canAttendance
+    ? services.attendance.visitorDays(actor, { from: daysBefore(today, CHART_DAYS - 1), to: today })
     : Promise.resolve(null);
   const upcoming: Promise<UpcomingSession[] | null> = canEvents ? upcomingSessions(actor) : Promise.resolve(null);
 
-  const [list, onSiteEntries, visitEntries, sessions] = await Promise.all([people, onSite, visits, upcoming]);
+  const [headcount, onSiteTotals, visitorDays, sessions] = await Promise.all([people, onSite, visitors, upcoming]);
   // The minor flag is contact-level: only roles that may read contact details get the split. Everyone else gets the totals alone.
-  const minors =
-    visitEntries && can(actor, 'people:read_contact')
-      ? await minorsAmong(
-          actor,
-          visitEntries.map(v => v.personId),
-          today,
-        )
-      : null;
-  const checkInsByDay = visitEntries
-    ? checkInsPerDay(visitEntries, today, org.timezone, visitEntries.length < MAX_LOG_ROWS, minors)
-    : null;
-  const membershipStatus = membershipCounts(list);
+  const checkInsByDay = visitorDays ? checkInsPerDay(visitorDays, today, can(actor, 'people:read_contact')) : null;
+  // Null, not a false zero, for a viewer who cannot see status.
+  const membershipStatus = headcount?.membership ?? null;
 
   return {
     campId: org.id,
     name: org.name,
     firstName,
     canRename: can(actor, 'org:update'),
-    people: list ? list.length : null,
-    onSite: onSiteEntries ? onSiteEntries.length : null,
+    people: headcount ? headcount.people : null,
+    onSite: onSiteTotals ? onSiteTotals.total : null,
     checkedInToday: checkInsByDay ? checkInsByDay.days[checkInsByDay.days.length - 1].count : null,
-    // From the membership counts, so a viewer who cannot see status gets null, not a false zero.
     validMemberships: membershipStatus ? membershipStatus.valid : null,
     upcomingSessions: sessions,
     checkInsByDay,
-    onSiteByAge: onSiteEntries ? onSiteAgeGroups(onSiteEntries) : null,
+    onSiteByAge:
+      onSiteTotals && onSiteTotals.minors !== null
+        ? { adults: onSiteTotals.total - onSiteTotals.minors, minors: onSiteTotals.minors }
+        : null,
     membershipStatus,
   };
 }
@@ -86,72 +80,16 @@ export function daysBefore(day: LocalDate, n: number): LocalDate {
   return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10);
 }
 
-/** The ids among `personIds` who are students (minors) today. Reads the people directly, as the age split needs their dates of birth. */
-async function minorsAmong(actor: Actor, personIds: readonly string[], today: LocalDate): Promise<Set<string>> {
-  const records = await getRuntime().repositories.people.getMany(actor.userId, actor.orgId, [...new Set(personIds)]);
-
-  return new Set(records.filter(person => isMinor(person, today)).map(person => person.id));
-}
-
-/**
- * People checked in per camp-local day, for the CHART_DAYS days ending `today`, oldest first. A person who checked in twice on a
- * day counts once. `complete` is passed in: false when the read hit its row limit. `minorIds` is the students among the visitors,
- * or null when the viewer may not see the minor flag (then every day's `minors` is null).
- */
-export function checkInsPerDay(
-  visits: readonly { personId: string; checkedInAt: string }[],
-  today: LocalDate,
-  timeZone: string,
-  complete: boolean,
-  minorIds: ReadonlySet<string> | null,
-): CheckInsByDay {
-  const byDay = new Map<LocalDate, Set<string>>();
-  for (const visit of visits) {
-    const day = toLocalDate(new Date(visit.checkedInAt), timeZone);
-    const people = byDay.get(day) ?? new Set<string>();
-    people.add(visit.personId);
-    byDay.set(day, people);
-  }
+/** One entry for each of the CHART_DAYS days ending `today`, oldest first: the days with nobody are filled with zero. */
+export function checkInsPerDay(visitors: VisitorDays, today: LocalDate, showMinors: boolean): CheckInsByDay {
+  const byDate = new Map(visitors.days.map(day => [day.date, day] as const));
   const days = Array.from({ length: CHART_DAYS }, (_, i) => {
     const date = daysBefore(today, CHART_DAYS - 1 - i);
-    const people = byDay.get(date) ?? new Set<string>();
-    const minors = minorIds === null ? null : [...people].filter(id => minorIds.has(id)).length;
 
-    return { date, count: people.size, minors };
+    return byDate.get(date) ?? { date, count: 0, minors: showMinors ? 0 : null };
   });
 
-  return { days, complete };
-}
-
-/** Adults and minors on site. Null when the minor flag is hidden from this viewer (it is null on every entry then). */
-export function onSiteAgeGroups(entries: readonly OnSiteEntry[]): { adults: number; minors: number } | null {
-  if (entries.some(entry => entry.isMinor === null)) {
-    return null;
-  }
-  const minors = entries.filter(entry => entry.isMinor === true).length;
-
-  return { adults: entries.length - minors, minors };
-}
-
-/** Membership status across the camp list. Null when the list hides status from this viewer. `revoked` counts as none. */
-export function membershipCounts(list: readonly PersonSummary[] | null): MembershipStatusCounts | null {
-  if (!list || list.some(person => person.status === null)) {
-    return null;
-  }
-  const counts: MembershipStatusCounts = { valid: 0, notStarted: 0, expired: 0, none: 0 };
-  for (const person of list) {
-    if (person.status === 'valid') {
-      counts.valid += 1;
-    } else if (person.status === 'not_started') {
-      counts.notStarted += 1;
-    } else if (person.status === 'expired') {
-      counts.expired += 1;
-    } else {
-      counts.none += 1;
-    }
-  }
-
-  return counts;
+  return { days, complete: visitors.complete };
 }
 
 /** The next classes of every session, soonest first. Needs events:read (checked by the caller). */

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ATTENDANCE_FIELDS, type AttendanceFilter } from '@buxa/contracts';
 import { createCamp, thrown, type Camp } from './support';
 
@@ -257,6 +257,17 @@ describe('AttendanceService on-site, log, history and export', () => {
     expect(onSite[1].person).toMatchObject({ onSite: true, status: 'valid' });
   });
 
+  it('looks up households once for the whole on-site list, not once per child', async () => {
+    const { camp, staff, ids } = await build();
+    await camp.attendance.checkIn(staff, { personId: ids.kim, method: 'qr' });
+    const many = vi.spyOn(camp.repos.people, 'householdsWith');
+    const one = vi.spyOn(camp.repos.people, 'householdsOf');
+
+    await camp.attendance.onSite(staff);
+    expect(many).toHaveBeenCalledTimes(1);
+    expect(one).not.toHaveBeenCalled();
+  });
+
   it('returns the log newest first, filtered by camp-local day and person', async () => {
     const { camp, staff, ids } = await build();
     await camp.attendance.checkIn(staff, { personId: ids.ben, method: 'qr' });
@@ -371,5 +382,26 @@ describe('AttendanceService on-site, log, history and export', () => {
   it('refuses an export with no columns', async () => {
     const { camp, admin } = await build();
     expect((await thrown(() => camp.attendance.exportCsv(admin, { ...EXPORT, fields: [] }))).statusCode).toBe(400);
+  });
+});
+
+describe('totals for the Home page', () => {
+  it.each(['admin', 'staff', 'viewer'] as const)('match the lists they replace, for %s', async role => {
+    const f = await build();
+    const { camp } = f;
+    await camp.attendance.checkIn(camp.actor('admin'), { personId: f.ids.kim, method: 'manual' });
+    await camp.attendance.checkIn(camp.actor('admin'), { personId: f.ids.ben, method: 'manual' });
+    const actor = camp.actor(role);
+
+    const [list, headcount] = await Promise.all([camp.people.list(actor), camp.people.headcount(actor)]);
+    expect(headcount.people).toBe(list.length);
+    expect(headcount.membership).toEqual(role === 'viewer' ? null : { valid: 4, notStarted: 0, expired: 0, none: 1 });
+    if (role === 'viewer') {
+      return;
+    }
+    const counts = await camp.attendance.onSiteCounts(actor);
+    expect(counts).toEqual({ total: 2, staff: 0, minors: 1 });
+    const visitors = await camp.attendance.visitorDays(actor, FILTER);
+    expect(visitors).toEqual({ days: [{ date: '2027-07-10', count: 2, minors: 1 }], complete: true });
   });
 });
