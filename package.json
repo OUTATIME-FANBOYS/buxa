@@ -19,6 +19,7 @@
     "db:migrate": "tsx --env-file-if-exists=apps/web/.env.local libs/db/src/cli.ts",
     "seed:mock": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts",
     "measure:checkin": "tsx scripts/measure-checkin.ts",
+    "load:test": "vitest run --config vitest.load.config.ts --disableConsoleIntercept",
     "seed:boards": "tsx --env-file-if-exists=apps/web/.env.local scripts/seed-boards.ts",
     "seed:boards:reset": "tsx --env-file-if-exists=apps/web/.env.local scripts/seed-boards.ts --reset",
     "seed:reset": "tsx --conditions=react-server --env-file-if-exists=apps/web/.env.local scripts/seed-mock.ts --reset",
