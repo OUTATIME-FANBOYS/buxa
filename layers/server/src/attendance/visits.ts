@@ -43,19 +43,23 @@ export async function toEntries(
 }
 
 /**
- * Who may collect a child: a guardian with can_pickup in one of the child's households, keyed by person id, with the relationship
- * the link records. The child is never their own collector.
+ * Who may collect each child: a guardian with can_pickup in one of the child's households, keyed by person id, with the relationship
+ * the link records. A child is never their own collector. One household lookup however many children.
  */
-export async function authorisedCollectors(
+async function collectorsOfMany(
   people: PeopleRepository,
   actor: Pick<Actor, 'userId' | 'orgId'>,
-  childId: string,
-): Promise<Map<string, string>> {
-  const found = new Map<string, string>();
-  for (const household of await people.householdsOf(actor.userId, actor.orgId, childId)) {
-    for (const member of household.members) {
-      if (member.isGuardian && member.canPickup && member.personId !== childId && !found.has(member.personId)) {
-        found.set(member.personId, member.relationship);
+  childIds: readonly string[],
+): Promise<Map<string, Map<string, string>>> {
+  const found = new Map(childIds.map(id => [id, new Map<string, string>()] as const));
+  for (const household of await people.householdsWith(actor.userId, actor.orgId, childIds)) {
+    const guardians = household.members.filter(m => m.isGuardian && m.canPickup);
+    for (const child of household.members) {
+      const collectors = found.get(child.personId);
+      for (const guardian of guardians) {
+        if (collectors && guardian.personId !== child.personId && !collectors.has(guardian.personId)) {
+          collectors.set(guardian.personId, guardian.relationship);
+        }
       }
     }
   }
@@ -63,16 +67,44 @@ export async function authorisedCollectors(
   return found;
 }
 
-/** The people a child can be collected by, named and sorted by name. */
+export async function authorisedCollectors(
+  people: PeopleRepository,
+  actor: Pick<Actor, 'userId' | 'orgId'>,
+  childId: string,
+): Promise<Map<string, string>> {
+  return (await collectorsOfMany(people, actor, [childId])).get(childId) ?? new Map<string, string>();
+}
+
+/** The people each child can be collected by, named and sorted by name, keyed by the child. */
+export async function pickupOptionsForMany(
+  people: PeopleRepository,
+  actor: Pick<Actor, 'userId' | 'orgId'>,
+  childIds: readonly string[],
+): Promise<Map<string, PickupOption[]>> {
+  const collectors = await collectorsOfMany(people, actor, childIds);
+  const guardianIds = new Set([...collectors.values()].flatMap(c => [...c.keys()]));
+  const named = await people.getMany(actor.userId, actor.orgId, [...guardianIds]);
+  const names = new Map(named.map(p => [p.id, displayName(p)] as const));
+
+  return new Map(
+    [...collectors].map(([childId, links]) => [
+      childId,
+      [...links]
+        .flatMap(([personId, relationship]) => {
+          const name = names.get(personId);
+
+          return name === undefined ? [] : [{ personId, name, relationship }];
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    ]),
+  );
+}
+
+/** The people one child can be collected by. */
 export async function pickupOptionsFor(
   people: PeopleRepository,
   actor: Pick<Actor, 'userId' | 'orgId'>,
   childId: string,
 ): Promise<PickupOption[]> {
-  const collectors = await authorisedCollectors(people, actor, childId);
-  const named = await people.getMany(actor.userId, actor.orgId, [...collectors.keys()]);
-
-  return named
-    .map(p => ({ personId: p.id, name: displayName(p), relationship: collectors.get(p.id) ?? '' }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return (await pickupOptionsForMany(people, actor, [childId])).get(childId) ?? [];
 }

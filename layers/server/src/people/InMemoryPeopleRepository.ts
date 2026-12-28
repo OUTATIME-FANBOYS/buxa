@@ -244,6 +244,12 @@ export class InMemoryPeopleRepository implements PeopleRepository {
     });
   }
 
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]> {
+    return settle(() => {
+      return this.households.householdsWith(orgId, personIds);
+    });
+  }
+
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord> {
     return settle(() => {
       return this.households.link(actor, link);

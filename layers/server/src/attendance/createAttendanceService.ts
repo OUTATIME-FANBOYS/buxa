@@ -31,7 +31,7 @@ import {
 import { assignedTo, instructorScopeOf, type InstructorScope } from '../classes/instructorScope';
 import { localDaysWindow } from '../shared/campDay';
 import { campZone, onSiteByPerson, toSummary } from '../shared/views';
-import { toEntries, authorisedCollectors, pickupOptionsFor } from './visits';
+import { toEntries, authorisedCollectors, pickupOptionsFor, pickupOptionsForMany } from './visits';
 import { closeCamperVisitsEverywhere } from './autoCheckOut';
 import type {
   AttendanceService,
@@ -300,6 +300,15 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
 
       // Minor status is contact-level (people:read_contact): viewers get null, which the screen reads as unknown.
       const seeContact = can(actor, 'people:read_contact');
+      // Only a child has pick-up options. They are looked up for all of them at once, not one child at a time.
+      const minors = seeContact
+        ? records.flatMap(r => {
+            const person = byId.get(r.personId);
+
+            return person && isMinor(person, today) === true ? [person.id] : [];
+          })
+        : [];
+      const pickups = await pickupOptionsForMany(people, actor, minors);
       const result: OnSiteEntry[] = [];
       for (const [index, record] of records.entries()) {
         const person = byId.get(record.personId);
@@ -317,7 +326,7 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
             true,
           ),
           isMinor: minor,
-          pickupOptions: seeContact && minor === true ? await pickupOptionsFor(people, actor, person.id) : [],
+          pickupOptions: pickups.get(person.id) ?? [],
         });
       }
 

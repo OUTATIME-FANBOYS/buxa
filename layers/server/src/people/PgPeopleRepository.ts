@@ -20,6 +20,7 @@ import {
   deleteMember,
   getHousehold,
   householdsOf,
+  householdsWith,
   insertHousehold,
   listHouseholds,
   requireHousehold,
@@ -170,6 +171,10 @@ export class PgPeopleRepository implements PeopleRepository {
 
   householdsOf(userId: string, orgId: string, personId: string): Promise<HouseholdRecord[]> {
     return withOrg(this.pool, userId, orgId, db => householdsOf(db, personId));
+  }
+
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]> {
+    return withOrg(this.pool, userId, orgId, db => householdsWith(db, personIds));
   }
 
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord> {

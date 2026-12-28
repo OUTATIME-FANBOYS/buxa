@@ -144,6 +144,8 @@ export interface PeopleRepository {
   listHouseholds(userId: string, orgId: string): Promise<HouseholdRecord[]>;
   /** Every household the person belongs to. */
   householdsOf(userId: string, orgId: string, personId: string): Promise<HouseholdRecord[]>;
+  /** Every household any of these people belongs to, ordered by name then id. One query however many people. */
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]>;
   /** Adds or replaces the link. Audits `household.update`. Throws PersonNotFoundError or HouseholdNotFoundError. */
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord>;
   /** Audits `household.update`. */

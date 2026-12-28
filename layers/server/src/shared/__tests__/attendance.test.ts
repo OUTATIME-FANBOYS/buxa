@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ATTENDANCE_FIELDS, type AttendanceFilter } from '@buxa/contracts';
 import { createCamp, thrown, type Camp } from './support';
 
@@ -255,6 +255,17 @@ describe('AttendanceService on-site, log, history and export', () => {
       pickupOptions: [{ personId: ids.ana, name: 'Ana Lee', relationship: 'Mother' }],
     });
     expect(onSite[1].person).toMatchObject({ onSite: true, status: 'valid' });
+  });
+
+  it('looks up households once for the whole on-site list, not once per child', async () => {
+    const { camp, staff, ids } = await build();
+    await camp.attendance.checkIn(staff, { personId: ids.kim, method: 'qr' });
+    const many = vi.spyOn(camp.repos.people, 'householdsWith');
+    const one = vi.spyOn(camp.repos.people, 'householdsOf');
+
+    await camp.attendance.onSite(staff);
+    expect(many).toHaveBeenCalledTimes(1);
+    expect(one).not.toHaveBeenCalled();
   });
 
   it('returns the log newest first, filtered by camp-local day and person', async () => {
