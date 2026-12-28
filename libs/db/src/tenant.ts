@@ -110,9 +110,11 @@ export async function withOrg<T>(
   }
 
   return transaction(pool, async db => {
-    await db.query('SET LOCAL ROLE buxa_app');
-    await db.query("SELECT set_config('app.user_id', $1, true)", [userId ?? '']);
-    await db.query("SELECT set_config('app.org_id', $1, true)", [orgId ?? '']);
+    // One round trip for all three. set_config('role', …, true) is SET LOCAL ROLE: it ends with the transaction.
+    await db.query(
+      "SELECT set_config('role', 'buxa_app', true), set_config('app.user_id', $1, true), set_config('app.org_id', $2, true)",
+      [userId ?? '', orgId ?? ''],
+    );
 
     return work(db);
   });
