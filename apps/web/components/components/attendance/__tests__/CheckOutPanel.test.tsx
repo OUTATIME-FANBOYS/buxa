@@ -9,6 +9,7 @@ const row = (overrides: Partial<OnSiteRowView>): OnSiteRowView => ({
   name: 'Ada Lovelace',
   arrivedAt: '02:00',
   isMinor: true,
+  place: null,
   pickupOptions: [],
   ...overrides,
 });

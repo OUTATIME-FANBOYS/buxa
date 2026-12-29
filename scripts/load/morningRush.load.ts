@@ -8,6 +8,7 @@
  *
  * Check-ins are written to the load camp (each is checked out again). LOAD_WRITES=off makes it read only.
  */
+import { parseOnSiteQuery } from '../../layers/shared/src/attendance/onSiteQuery';
 import pg from 'pg';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { assertLocalDatabase } from '../seed-mock/guard';
@@ -119,7 +120,7 @@ describe('morning rush', () => {
 
     const actions: Record<Action, (user: number, turn: number) => Promise<unknown>> = {
       Home: () => getHomeData(session),
-      'On site': () => attendance.onSite(actor),
+      'On site': () => attendance.onSitePage(actor, parseOnSiteQuery({})),
       'Search people': (user, turn) => people.list(actor, { query: SEARCHES[(user + turn) % SEARCHES.length] }),
       'Check in and out': async user => {
         const personId = adults[user % adults.length];

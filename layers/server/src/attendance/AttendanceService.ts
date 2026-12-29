@@ -1,3 +1,4 @@
+import type { OnSitePage, OnSiteQuery } from '@buxa/shared';
 import type { LocalDate } from '@buxa/domain';
 import type {
   AttendanceEntry,
@@ -68,6 +69,8 @@ export interface AttendanceService {
   visitorDays(actor: Actor, window: { from: LocalDate; to: LocalDate }): Promise<VisitorDays>;
   /** Everyone on site now, oldest arrival first. */
   onSite(actor: Actor): Promise<OnSiteEntry[]>;
+  /** One page of `onSite`, narrowed and ordered by the query. */
+  onSitePage(actor: Actor, query: OnSiteQuery): Promise<OnSitePage>;
   /** The log for camp-local days `from` to `to` inclusive, newest first. */
   log(actor: Actor, filter: AttendanceFilter): Promise<AttendanceEntry[]>;
   /** The choices the log's filter offers: sessions, classes (under their session) and staff. Needs attendance:read. */

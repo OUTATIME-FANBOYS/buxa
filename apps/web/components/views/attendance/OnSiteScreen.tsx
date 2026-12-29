@@ -2,13 +2,13 @@ import { notFound } from 'next/navigation';
 import { authorize } from '@buxa/domain';
 import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
-import { loadOnSiteEntries } from '@buxa/server/composers/index.server';
+import { loadOnSitePage } from '@buxa/server/composers/index.server';
 import { OnSiteList } from '@/components/components/attendance';
 import { campActor, campClock } from '@buxa/server/composers/index.server';
-import { onSiteSummary, toOnSiteRow } from '@buxa/shared';
+import { onSiteSummary, parseOnSiteQuery, toOnSiteRow } from '@buxa/shared';
 
 /** Everyone on site now, oldest arrival first, with check-out for staff. */
-export async function OnSiteScreen() {
+export async function OnSiteScreen({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const actor = await campActor();
   if (!actor) {
     notFound();
@@ -21,15 +21,19 @@ export async function OnSiteScreen() {
       </div>
     );
   }
-  const [entries, { viewerZone, clockFormat }] = await Promise.all([loadOnSiteEntries(actor), campClock(actor)]);
+  const query = parseOnSiteQuery(searchParams);
+  const [{ entries, ...list }, { viewerZone, clockFormat }] = await Promise.all([
+    loadOnSitePage(actor, query),
+    campClock(actor),
+  ]);
   const rows = entries.map(entry => toOnSiteRow(entry, viewerZone, clockFormat));
   const canRecord = authorize(actor, 'attendance:record').allow;
   const canOverride = authorize(actor, 'attendance:override').allow;
 
-  if (rows.length === 0) {
+  if (list.total === 0) {
     return (
       <div className="page">
-        <PageHeader title="On site" subtitle={onSiteSummary(rows.length)} />
+        <PageHeader title="On site" subtitle={onSiteSummary(0)} />
         <Empty icon="clock" title="No one is on site" body="People appear here when they are checked in." />
       </div>
     );
@@ -39,8 +43,9 @@ export async function OnSiteScreen() {
     <div className="page">
       <OnSiteList
         title="On site"
-        subtitle={onSiteSummary(rows.length)}
-        rows={rows}
+        subtitle={onSiteSummary(list.total)}
+        query={query}
+        list={{ ...list, rows }}
         canRecord={canRecord}
         canOverride={canOverride}
       />

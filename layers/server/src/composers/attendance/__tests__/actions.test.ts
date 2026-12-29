@@ -202,7 +202,7 @@ describe('scanCodeAction', () => {
   it('answers the person with their arrival time when they are on site', async () => {
     mocks.services.credentials.scan.mockResolvedValue({ kind: 'person', person: { ...ada, onSite: true } });
     mocks.services.attendance.onSite.mockResolvedValue([
-      { entry, person: ada, isMinor: true, pickupOptions: [] } satisfies OnSiteEntry,
+      { entry, person: ada, isMinor: true, pickupOptions: [], earlierDay: false } satisfies OnSiteEntry,
     ]);
     expect(await scanCodeAction({ raw: 'bx1.token' })).toEqual({
       kind: 'ok',

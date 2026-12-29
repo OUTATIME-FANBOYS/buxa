@@ -38,6 +38,37 @@ export interface OnSiteEntry {
   person: PersonSummary;
   isMinor: boolean | null;
   pickupOptions: PickupOption[];
+  /** Checked in before today (the camp's day), so probably never checked out. */
+  earlierDay: boolean;
+}
+
+/** How the On site list is narrowed and ordered. It lives in the page's address. */
+export interface OnSiteQuery {
+  name: string;
+  who: 'all' | 'campers' | 'staff';
+  /** A session or class id, or null for all of them. */
+  place: string | null;
+  order: 'oldest' | 'newest';
+  earlierOnly: boolean;
+  page: number;
+}
+
+/** One page of the people on site who match a query. */
+export interface OnSitePage {
+  entries: OnSiteEntry[];
+  /** Everyone on site the actor may see, whatever the filters. */
+  total: number;
+  matching: number;
+  page: number;
+  pageCount: number;
+  from: number;
+  to: number;
+  /** How many each "who" choice would show with the other filters as they are. */
+  who: Record<OnSiteQuery['who'], number>;
+  /** The sessions and classes of the people on site, by name. */
+  places: { id: string; name: string }[];
+  /** How many of everyone on site checked in before today. */
+  earlierCount: number;
 }
 
 /** The outcome of reading a code. `unknown` is the single neutral answer for unreadable, unknown and revoked codes alike. */
