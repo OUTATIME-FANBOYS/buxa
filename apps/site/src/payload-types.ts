@@ -340,15 +340,40 @@ export interface Landing {
       label?: string | null;
       href?: string | null;
     };
+    /**
+     * Replaces the drawn pick-up screen.
+     */
     image?: (number | null) | Media;
+    /**
+     * Shown under the pick-up screen or the image.
+     */
+    visualCaption?: string | null;
   };
   features?:
     | {
         title: string;
         description: string;
+        points?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * A short note on availability. Leave empty if everyone can use it.
+         */
+        status?: string | null;
+        /**
+         * A drawing with made-up data, shown beside the text.
+         */
+        visual?: ('checkin' | 'groups' | 'tasks' | 'assistant' | 'parent') | null;
         id?: string | null;
       }[]
     | null;
+  /**
+   * Shown under each feature drawing.
+   */
+  illustrationNote?: string | null;
   callToAction?: {
     heading?: string | null;
     body?: string | null;
@@ -421,14 +446,24 @@ export interface LandingSelect<T extends boolean = true> {
               href?: T;
             };
         image?: T;
+        visualCaption?: T;
       };
   features?:
     | T
     | {
         title?: T;
         description?: T;
+        points?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        status?: T;
+        visual?: T;
         id?: T;
       };
+  illustrationNote?: T;
   callToAction?:
     | T
     | {
