@@ -74,7 +74,7 @@ Waivers, reminders, the rest of team access (remove a member, volunteer check-in
 
 ## Phase 7 carry-over from phase 6
 
-Built on the backend but not wired, or not started: waivers (versioned, signed, immutable) with a guardian signing screen and a staff publish-and-see-who-signed screen; reminders with a staff preview and schedule; removing a member from the camp; volunteer check-in access; the instructor access window; the ended-access message for people already signed in; the staff permission and Organizer-assignment decisions; the security review of the parent and instructor portals; and the clean-up of unwired server features. Board epics: #610 (team access), #611 (waivers and reminders), #612 (server architecture), #593 (exit tests, partly done).
+Built on the backend but not wired, or not started: waivers (versioned, signed, immutable) with a guardian signing screen and a staff publish-and-see-who-signed screen; reminders with a staff preview and schedule; removing a member from the camp; volunteer check-in access; the instructor access window; the ended-access message for people already signed in; the staff permission and Organizer-assignment decisions; and the security review of the parent and instructor portals. Board epics: #610 (team access), #611 (waivers and reminders), #612 (server architecture), #593 (exit tests, partly done).
 
 ## Phase 7: camp subdomains and custom domains
 
