@@ -183,11 +183,9 @@
   outline-offset: 4px;
   border-radius: var(--r-3);
 }
-/* The search is pill-shaped and sits in the page header's controls (page-head-row.css sets its 320px width). The cards sit 16px below the header. */
-.onsite-search {
-  display: flex;
-  justify-content: flex-end;
-  --search-h: var(--control-slim);
+/* The filter row is the board's (kanban/filters.css): a search that opens from its glyph, then chips. */
+.onsite-filters {
+  margin-top: var(--s3);
 }
 .onsite-wrap {
   margin-top: var(--s4);
@@ -195,17 +193,9 @@
 .onsite-wrap .pagination {
   margin-top: var(--s4);
 }
-.onsite-filters {
-  margin-top: var(--s3);
-  /* The toggle's row is as tall as the chips beside it. */
-  --control-h: var(--control-slim);
-}
 @media (pointer: coarse) {
-  .onsite-search {
-    --search-h: var(--control-touch);
-  }
   .onsite-filters {
-    --control-h: var(--control-touch);
+    --search-h: var(--control-touch);
   }
   .onsite-filters .chip {
     min-height: var(--control-touch);

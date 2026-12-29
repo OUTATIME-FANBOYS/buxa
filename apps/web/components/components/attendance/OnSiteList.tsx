@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onSiteHref, type OnSiteQuery, type OnSiteRowView, type OnSitePage } from '@buxa/shared';
-import { Button, HiddenField, SearchField, Toggle } from '@/components/atoms';
+import { Button, Checkbox, HiddenField, SearchField } from '@/components/atoms';
 import { PageHeaderRow } from '@/components/components';
 import { LiveSearchForm } from '@/components/components/people';
 import { FilterMenu } from './FilterMenu';
@@ -41,29 +41,22 @@ export function OnSiteList({
 
   return (
     <div className="onsite-page">
-      <LiveSearchForm action={ROUTES.onSite} className="onsite-controls">
-        <PageHeaderRow
-          title={title}
-          subtitle={subtitle}
-          controls={
-            <div className="onsite-search">
-              <SearchField
-                className="search-local search-expand"
-                aria-label="Search people on site"
-                placeholder="Search by name"
-                name="q"
-                defaultValue={query.name}
-              />
-            </div>
-          }
-        />
-        {/* The search rewrites the address from this form, so it carries the filters chosen outside it. */}
-        {query.who !== 'all' && <HiddenField name="who" value={query.who} />}
-        {query.place && <HiddenField name="place" value={query.place} />}
-        {query.order !== 'oldest' && <HiddenField name="order" value={query.order} />}
-        {query.earlierOnly && <HiddenField name="earlier" value="on" />}
-      </LiveSearchForm>
-      <div className="filters onsite-filters" role="group" aria-label="Filters and order">
+      <PageHeaderRow title={title} subtitle={subtitle} />
+      <div className="filters onsite-filters" role="group" aria-label="Search, filters and order">
+        <LiveSearchForm action={ROUTES.onSite} className="onsite-search">
+          <SearchField
+            className="search-local search-expand"
+            aria-label="Search people on site"
+            placeholder="Search by name"
+            name="q"
+            defaultValue={query.name}
+          />
+          {/* The search rewrites the address from this form, so it carries the filters chosen outside it. */}
+          {query.who !== 'all' && <HiddenField name="who" value={query.who} />}
+          {query.place && <HiddenField name="place" value={query.place} />}
+          {query.order !== 'oldest' && <HiddenField name="order" value={query.order} />}
+          {query.earlierOnly && <HiddenField name="earlier" value="on" />}
+        </LiveSearchForm>
         <FilterMenu
           label="Who"
           value={query.who}
@@ -96,16 +89,16 @@ export function OnSiteList({
           onChange={value => filterBy({ order: value })}
         />
         {(list.earlierCount > 0 || query.earlierOnly) && (
-          <Toggle
-            label={`Here since before today (${list.earlierCount})`}
-            showLabel
-            name="earlier"
+          <Checkbox
+            className="chip chip-check"
             isSelected={earlierOnly}
             onChange={value => {
               setEarlierOnly(value);
               filterBy({ earlierOnly: value });
             }}
-          />
+          >
+            {`Here since before today (${list.earlierCount})`}
+          </Checkbox>
         )}
       </div>
 
