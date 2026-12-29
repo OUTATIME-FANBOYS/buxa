@@ -1,6 +1,6 @@
 'use server';
 
-import { MAX_SEARCH_RESULTS } from '@buxa/domain';
+import { isVolunteerView, MAX_SEARCH_RESULTS } from '@buxa/domain';
 import { getRuntime } from '../../shared/runtime';
 import { cardsFor, type PersonCard } from '@buxa/shared';
 import { SearchInputSchema } from '@buxa/shared';
@@ -14,7 +14,9 @@ export async function searchPeopleAction(input: unknown): Promise<ActionOutcome<
       return [];
     }
     const { services } = getRuntime();
-    const people = await services.people.list(actor, { query: data.query });
+    const people = isVolunteerView(actor)
+      ? await services.people.findForCheckIn(actor, data.query)
+      : await services.people.list(actor, { query: data.query });
 
     return cardsFor(people.slice(0, MAX_SEARCH_RESULTS), await services.attendance.onSite(actor));
   });

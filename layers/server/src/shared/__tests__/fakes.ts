@@ -168,6 +168,11 @@ export class InMemoryStore implements UserRepository, OrgRepository {
   isInstructorIn(_viewerId: string, orgId: string, memberId: string): Promise<boolean> {
     return Promise.resolve(this.instructors.has(`${orgId}:${memberId}`));
   }
+  /** Volunteers, as `${orgId}:${userId}` (a test seed for buxa_volunteer_kind). */
+  readonly volunteers = new Map<string, 'check_in' | 'no_check_in'>();
+  volunteerKindOf(userId: string, orgId: string): Promise<'check_in' | 'no_check_in' | null> {
+    return Promise.resolve(this.volunteers.get(`${orgId}:${userId}`) ?? null);
+  }
   /** Options that are on, as `${orgId}:${userId}:${option}`. */
   readonly memberOptions = new Set<string>();
   memberOptionsOf(_viewerId: string, orgId: string, userId: string): Promise<MemberOption[]> {

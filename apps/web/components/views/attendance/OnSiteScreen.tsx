@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { authorize } from '@buxa/domain';
+import { authorize, onSiteAction } from '@buxa/domain';
 import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
 import { loadOnSitePage } from '@buxa/server/composers/index.server';
@@ -13,7 +13,7 @@ export async function OnSiteScreen({ searchParams }: { searchParams: Record<stri
   if (!actor) {
     notFound();
   }
-  if (!authorize(actor, 'attendance:read').allow) {
+  if (!authorize(actor, onSiteAction(actor)).allow) {
     return (
       <div className="page">
         <PageHeader title="On site" />

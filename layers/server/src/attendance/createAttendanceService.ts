@@ -14,6 +14,8 @@ import {
   decideCheckOut,
   decideVisitCorrection,
   isMinor,
+  isVolunteerView,
+  onSiteAction,
   personAccess,
   teachesVisit,
   toLocalDate,
@@ -113,10 +115,22 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
 
   /**
    * Visits as the screens show them. Who collected a child is a guardian's name, so it is withheld from anyone without
-   * people:read_contact (staff and above see it; a teacher does not).
+   * people:read_contact (staff and above see it; a teacher and a volunteer do not).
    */
   async function entriesOf(actor: Actor, records: CheckInRecord[]): Promise<AttendanceEntry[]> {
     const entries = await toEntries(deps, actor, records);
+    // A volunteer gets the visit's times and session only: no staff names, notes, reasons, class or collector.
+    if (isVolunteerView(actor)) {
+      return entries.map(e => ({
+        ...e,
+        checkedInByName: null,
+        checkedOutByName: null,
+        collectedByName: null,
+        overrideReason: null,
+        note: null,
+        className: null,
+      }));
+    }
 
     return can(actor, 'people:read_contact') ? entries : entries.map(e => ({ ...e, collectedByName: null }));
   }
@@ -128,12 +142,16 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
   const inScope = (scope: InstructorScope | null, records: CheckInRecord[]): CheckInRecord[] =>
     scope === null ? records : records.filter(r => scope.camperIds.has(r.personId) && teachesVisit(scope.teaching, r));
 
-  /** The open visits the actor may see, oldest arrival first. */
+  /** Whether check-out may offer guardian names: contact readers, and a volunteer, who cannot check a child out without them. */
+  const seesPickups = (actor: Actor): boolean => can(actor, 'people:read_contact') || isVolunteerView(actor);
+
+  /** The open visits the actor may see, oldest arrival first. A volunteer's carry no class, so none is shown or filtered by. */
   async function openVisits(actor: Actor): Promise<CheckInRecord[]> {
     const scope = await instructorScopeOf(classes, actor);
-    assertAllowed(actor, 'attendance:read', { assignedToClass: scope === null ? undefined : true });
+    assertAllowed(actor, onSiteAction(actor), { assignedToClass: scope === null ? undefined : true });
+    const visits = inScope(scope, await attendance.onSite(actor.userId, actor.orgId));
 
-    return inScope(scope, await attendance.onSite(actor.userId, actor.orgId));
+    return isVolunteerView(actor) ? visits.map(v => ({ ...v, classId: null, className: null })) : visits;
   }
 
   const todayAt = async (actor: Actor): Promise<LocalDate> => toLocalDate(clock(), await campZone(orgs, actor));
@@ -162,8 +180,8 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       entriesOf(actor, records),
     ]);
 
-    // Minor status is contact-level (people:read_contact): viewers get null, which the screen reads as unknown.
-    const seeContact = can(actor, 'people:read_contact');
+    // Minor status and pick-up names are for check-out: without them the screen reads minor status as unknown.
+    const seeContact = seesPickups(actor);
     // Only a child has pick-up options. They are looked up for all of them at once, not one child at a time.
     const minors = seeContact
       ? records.flatMap(r => {
@@ -179,16 +197,17 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
       if (!person) {
         continue;
       }
+      const summary = toSummary(
+        person,
+        groups.filter(m => m.personId === person.id),
+        // Each of these is an open visit, so there is nothing to look up.
+        true,
+        today,
+        true,
+      );
       result.push({
         entry: entries[index],
-        person: toSummary(
-          person,
-          groups.filter(m => m.personId === person.id),
-          // Each of these is an open visit, so there is nothing to look up.
-          true,
-          today,
-          true,
-        ),
+        person: isVolunteerView(actor) ? { ...summary, roles: [] } : summary,
         isMinor: seeContact ? isMinor(person, today) : null,
         pickupOptions: pickups.get(person.id) ?? [],
         earlierDay: toLocalDate(new Date(record.checkedInAt), zone) < today,
@@ -348,10 +367,8 @@ export function createAttendanceService(deps: AttendanceServiceDeps): Attendance
         if (decision.reason === 'override_needs_reason') {
           return { ok: false, reason: 'override_needs_reason' };
         }
-        // The guardians a child can be collected by are guardian names: only people:read_contact sees them.
-        const guardians = can(actor, 'people:read_contact')
-          ? await pickupOptionsFor(people, actor, input.personId)
-          : [];
+        // The guardians a child can be collected by are guardian names: see seesPickups.
+        const guardians = seesPickups(actor) ? await pickupOptionsFor(people, actor, input.personId) : [];
 
         return { ok: false, reason: decision.reason, canOverride: decision.canOverride, guardians };
       }

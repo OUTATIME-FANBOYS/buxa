@@ -146,6 +146,12 @@ const INSTRUCTOR_VIEW: Action[] = [
   'attendance:read',
 ];
 
+/**
+ * The volunteer view (a viewer whose person holds the participant role, #608). It sees no people, session, board or other records.
+ * The only work it may hold is check-in and check-out, and only for an adult (docs/ROLES.md, Minors and volunteers).
+ */
+const VOLUNTEER_VIEW: Action[] = ['org:read', 'members:leave'];
+
 /** What each organization access level may attempt. Rules below can still deny an action the role has. */
 export const GRANTS: Record<Role, ReadonlySet<Action>> = {
   viewer: new Set(VIEWER),
@@ -202,6 +208,11 @@ export interface Actor {
   role: Role;
   /** True when this user's person holds the instructor role. With viewer access that gives the instructor view (see `isInstructorView`). */
   instructor?: boolean;
+  /**
+   * Set when this user's person holds the participant role. With viewer access and no instructor role that gives the volunteer view
+   * (see `isVolunteerView`). `no_check_in`: under 18 or archived, so no check-in or check-out.
+   */
+  volunteer?: 'check_in' | 'no_check_in';
   /** True for an archived camp. Such a camp is read-only: only reads and the owner's delete are allowed. */
   archived?: boolean;
   /** Options turned on for this person in this camp. Only the instructor view's options count (see `MEMBER_OPTIONS`). */
@@ -215,16 +226,37 @@ export interface Actor {
 export const isInstructorView = (actor: Pick<Actor, 'role' | 'instructor'>): boolean =>
   actor.role === 'viewer' && actor.instructor === true;
 
-/** The grants an actor holds: the instructor view's list for an instructor viewer, otherwise the access level's own list. */
+/** The volunteer view: a viewer whose person is a volunteer and not an instructor. Staff and admin volunteers keep their grants. */
+export const isVolunteerView = (actor: Pick<Actor, 'role' | 'instructor' | 'volunteer'>): boolean =>
+  actor.role === 'viewer' && actor.instructor !== true && actor.volunteer !== undefined;
+
+/** What reading who is on site needs: attendance:read, or for a volunteer attendance:record, which reads nothing else. */
+export const onSiteAction = (actor: Pick<Actor, 'role' | 'instructor' | 'volunteer'>): Action =>
+  isVolunteerView(actor) ? 'attendance:record' : 'attendance:read';
+
+/** The grants an actor holds: a restricted view's list for an instructor or volunteer viewer, otherwise the access level's own list. */
 const INSTRUCTOR_VIEW_GRANTS: ReadonlySet<Action> = new Set(INSTRUCTOR_VIEW);
-export const grantsOf = (actor: Pick<Actor, 'role' | 'instructor'>): ReadonlySet<Action> =>
-  isInstructorView(actor) ? INSTRUCTOR_VIEW_GRANTS : GRANTS[actor.role];
+const VOLUNTEER_GRANTS: ReadonlySet<Action> = new Set(VOLUNTEER_VIEW);
+const CHECK_IN_GRANTS: ReadonlySet<Action> = new Set([...VOLUNTEER_VIEW, 'attendance:record']);
+export const grantsOf = (actor: Pick<Actor, 'role' | 'instructor' | 'volunteer'>): ReadonlySet<Action> => {
+  if (isInstructorView(actor)) {
+    return INSTRUCTOR_VIEW_GRANTS;
+  }
+  if (isVolunteerView(actor)) {
+    return actor.volunteer === 'check_in' ? CHECK_IN_GRANTS : VOLUNTEER_GRANTS;
+  }
+
+  return GRANTS[actor.role];
+};
 
 /**
  * Whether the actor holds an action at all: through the role's grants, or in the instructor view through an option. It ignores the
  * archive, the class scope and the per-request rules, so it answers "should this be shown?". The server still checks each request.
  */
-export const holdsAction = (actor: Pick<Actor, 'role' | 'instructor' | 'options'>, action: Action): boolean =>
+export const holdsAction = (
+  actor: Pick<Actor, 'role' | 'instructor' | 'options' | 'volunteer'>,
+  action: Action,
+): boolean =>
   grantsOf(actor).has(action) ||
   (isInstructorView(actor) && (actor.options ?? []).some(option => OPTION_ACTION[option] === action));
 
@@ -379,7 +411,7 @@ export const can = (actor: Actor, action: Action, res?: Resource): boolean => au
  * Archive does not matter here: starting a new camp writes nothing to the current one.
  */
 export const canCreateCamp = (
-  who: { camp: Pick<Actor, 'role' | 'instructor'> | null } | null,
+  who: { camp: Pick<Actor, 'role' | 'instructor' | 'volunteer'> | null } | null,
   hasAnyCamp: boolean,
 ): boolean => {
   if (who === null) {

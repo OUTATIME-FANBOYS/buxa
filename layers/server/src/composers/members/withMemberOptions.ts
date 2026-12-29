@@ -2,7 +2,7 @@ import { authorize, isInstructorView, type Actor } from '@buxa/domain';
 import { getRuntime } from '../../shared/runtime';
 
 /**
- * The actor with its teaching flag and options attached. Only a viewer can be in the instructor view, so any other access level is
+ * The actor with its teaching flag and options, or its volunteer view, attached. Only a viewer can be in the instructor view, so any other access level is
  * returned unchanged and costs no read. authorize() reads both from the actor; this is the one place they are loaded for a request.
  */
 export async function withMemberOptions(actor: Actor): Promise<Actor>;
@@ -15,7 +15,9 @@ export async function withMemberOptions(actor: Actor | null): Promise<Actor | nu
   const instructor = await users.isInstructorIn(actor.userId, actor.orgId, actor.userId);
   const withTeaching = { ...actor, instructor };
   if (!isInstructorView(withTeaching)) {
-    return withTeaching;
+    const volunteer = await users.volunteerKindOf(actor.userId, actor.orgId);
+
+    return volunteer ? { ...withTeaching, volunteer } : withTeaching;
   }
   const options = await users.memberOptionsOf(actor.userId, actor.orgId, actor.userId);
 

@@ -42,6 +42,7 @@ vi.mock('@buxa/server/shared/runtime', () => ({
       users: {
         isInstructorIn: () => Promise.resolve(session.role === 'teacher'),
         memberOptionsOf: () => Promise.resolve([]),
+        volunteerKindOf: () => Promise.resolve(null),
       },
     },
   }),

@@ -48,7 +48,8 @@ export interface VisitorDays {
 /**
  * Check-in and check-out, applying decideCheckIn and decideCheckOut from @buxa/domain. "Today" is the camp's local day
  * (orgs.timezone). Names are resolved for display; staff appear by name. Check-in needs attendance:record, an override also
- * attendance:override; reading needs attendance:read; the export needs attendance:export.
+ * attendance:override; reading needs attendance:read (a volunteer reads only who is on site, with attendance:record); the export needs
+ * attendance:export.
  */
 export interface AttendanceService {
   /**

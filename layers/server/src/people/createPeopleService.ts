@@ -432,6 +432,28 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       return summarise(actor, records);
     },
 
+    async findForCheckIn(actor, query) {
+      assertAllowed(actor, 'attendance:record');
+      const found = await people.search(actor.userId, actor.orgId, query.trim(), MAX_SEARCH_RESULTS);
+      const ids = found.map(p => p.id);
+      const [ms, onSite, today] = await Promise.all([
+        memberships.forPeople(actor.userId, actor.orgId, ids),
+        onSiteByPerson(attendance, actor, ids),
+        todayFor(actor),
+      ]);
+
+      return found.map(p => ({
+        ...toSummary(
+          p,
+          ms.filter(m => m.personId === p.id),
+          onSite.has(p.id),
+          today,
+          true,
+        ),
+        roles: [],
+      }));
+    },
+
     async listPage(actor, query = {}): Promise<PersonPage> {
       const scope = await instructorScopeOf(classes, actor);
       assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });

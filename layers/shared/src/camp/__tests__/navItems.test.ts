@@ -214,3 +214,16 @@ describe('the Ask Buxa entry', () => {
     expect(teacher.find(item => item.label === 'Ask Buxa')?.under).toBeUndefined();
   });
 });
+
+describe('the volunteer sidebar (#608)', () => {
+  const hrefs = (volunteer: 'check_in' | 'no_check_in') =>
+    navFor(navViewerOf({ role: 'viewer', volunteer })).map(item => item.href);
+
+  it('is Home, Check-in and On site', () => {
+    expect(hrefs('check_in')).toEqual([ROUTES.camp, ROUTES.checkIn, ROUTES.onSite]);
+  });
+
+  it('is Home alone for a volunteer who may not check in', () => {
+    expect(hrefs('no_check_in')).toEqual([ROUTES.camp]);
+  });
+});

@@ -95,6 +95,8 @@ export interface MemberRole {
   role: Role;
   /** True when the person holds the instructor role. With viewer access that is the instructor view, which gets no people rights. */
   instructor?: boolean;
+  /** True when the person holds the participant role. With viewer access that is the volunteer view, which gets none of these. */
+  volunteer?: boolean;
 }
 
 /**
@@ -112,7 +114,17 @@ export function recipientsFor(
     .filter(member => member.userId !== actorUserId)
     .filter(
       member =>
-        can({ userId: member.userId, orgId, role: member.role, instructor: member.instructor }, rule.permission) ||
+        can(
+          {
+            userId: member.userId,
+            orgId,
+            role: member.role,
+            instructor: member.instructor,
+            // No rule is about check-in, so whether this volunteer may check in does not matter here.
+            volunteer: member.volunteer ? 'no_check_in' : undefined,
+          },
+          rule.permission,
+        ) ||
         (rule.assignedTeachers && assignedTeacherIds.has(member.userId)),
     )
     .map(member => member.userId);

@@ -38,6 +38,11 @@ export interface PeopleService {
   /** Ordered list; with `query`, a name search capped at MAX_SEARCH_RESULTS. Needs people:read. */
   list(actor: Actor, query?: PersonListQuery): Promise<PersonSummary[]>;
   /**
+   * The check-in screen's name search for someone who records attendance but may not read people (a volunteer). Name, status and
+   * on-site flag only; an empty query finds nobody. Needs attendance:record.
+   */
+  findForCheckIn(actor: Actor, query: string): Promise<PersonSummary[]>;
+  /**
    * One page of the people list, with the same visibility as `list`. The search and role apply before the count and the page, and
    * the total is the number of matches across all pages. Page size defaults to 25 and is capped at 100. Needs people:read.
    */
