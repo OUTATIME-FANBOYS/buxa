@@ -368,23 +368,51 @@ export interface Pricing {
   id: number;
   heading: string;
   intro?: string | null;
+  badge?: string | null;
+  savingNote?: string | null;
   tiers?:
     | {
         name: string;
-        price: string;
-        period?: string | null;
         description?: string | null;
+        yearlyPrice: number;
+        monthlyPrice: number;
+        campers: number;
+        staffLogins: number;
+        assistantQuestions: number;
+        featuresLead?: string | null;
         features?:
           | {
               text: string;
               id?: string | null;
             }[]
           | null;
+        notIncluded?: string | null;
         highlighted?: boolean | null;
         cta?: {
           label?: string | null;
           href?: string | null;
         };
+        id?: string | null;
+      }[]
+    | null;
+  limitsNote?: string | null;
+  largerCamps?: {
+    text?: string | null;
+    contact?: {
+      label?: string | null;
+      href?: string | null;
+    };
+  };
+  comparison?:
+    | {
+        feature: string;
+        fromPlan: number;
+        id?: string | null;
+      }[]
+    | null;
+  planned?:
+    | {
+        text: string;
         id?: string | null;
       }[]
     | null;
@@ -452,19 +480,26 @@ export interface LandingSelect<T extends boolean = true> {
 export interface PricingSelect<T extends boolean = true> {
   heading?: T;
   intro?: T;
+  badge?: T;
+  savingNote?: T;
   tiers?:
     | T
     | {
         name?: T;
-        price?: T;
-        period?: T;
         description?: T;
+        yearlyPrice?: T;
+        monthlyPrice?: T;
+        campers?: T;
+        staffLogins?: T;
+        assistantQuestions?: T;
+        featuresLead?: T;
         features?:
           | T
           | {
               text?: T;
               id?: T;
             };
+        notIncluded?: T;
         highlighted?: T;
         cta?:
           | T
@@ -472,6 +507,31 @@ export interface PricingSelect<T extends boolean = true> {
               label?: T;
               href?: T;
             };
+        id?: T;
+      };
+  limitsNote?: T;
+  largerCamps?:
+    | T
+    | {
+        text?: T;
+        contact?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+      };
+  comparison?:
+    | T
+    | {
+        feature?: T;
+        fromPlan?: T;
+        id?: T;
+      };
+  planned?:
+    | T
+    | {
+        text?: T;
         id?: T;
       };
   faq?:
