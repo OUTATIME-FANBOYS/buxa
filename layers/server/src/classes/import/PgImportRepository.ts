@@ -6,7 +6,9 @@ import { recordAudit } from '../../shared/audit/recordAudit';
 import { systemClock, type Clock } from '../../shared/clock';
 import { toIso, type Db } from '../../people/pgRows';
 import { getSession } from '../PgClassQueries';
-import { ClassNotFoundError, SessionNotFoundError } from '../errors';
+import { ClassNotFoundError, isClashRefusal, SessionNotFoundError } from '../errors';
+import { translateClassWriteError } from '../pgClassErrors';
+import { conflict } from '../../shared/http/errors';
 import type { ImportRepository, ImportUpload } from './ImportRepository';
 
 interface PgImportOptions {
@@ -23,6 +25,7 @@ interface CampSessionRow {
   capacity: number;
   seats_taken: number;
   external_key: string | null;
+  instructor_ids: string[];
 }
 
 /**
@@ -47,7 +50,9 @@ export class PgImportRepository implements ImportRepository {
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<CampSessionRow>(
         `SELECT s.id, s.session_id, c.name AS class_name, s.starts_at, s.ends_at, s.location, s.capacity, s.external_key,
-                (SELECT count(*)::int FROM enrolments e WHERE e.class_meeting_id = s.id AND e.status = 'enrolled') AS seats_taken
+                (SELECT count(*)::int FROM enrolments e WHERE e.class_meeting_id = s.id AND e.status = 'enrolled') AS seats_taken,
+                ARRAY(SELECT si.person_id FROM session_instructors si
+                       WHERE si.class_meeting_id = s.id AND s.status = 'active') AS instructor_ids
            FROM class_meetings s JOIN sessions c ON c.id = s.session_id
           ORDER BY s.starts_at, s.id`,
       );
@@ -62,6 +67,7 @@ export class PgImportRepository implements ImportRepository {
         capacity: r.capacity,
         seatsTaken: r.seats_taken,
         externalKey: r.external_key,
+        instructorIds: r.instructor_ids,
       }));
     });
   }
@@ -90,6 +96,10 @@ export class PgImportRepository implements ImportRepository {
           at: this.now().toISOString(),
         },
       });
+    }).catch((error: unknown) => {
+      // A clash found by the database (the preview's data went stale) is told to the person, not reported as a failure.
+      const translated = translateClassWriteError(error);
+      throw isClashRefusal(translated) ? conflict(translated.message) : translated;
     });
   }
 }
