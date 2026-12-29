@@ -423,7 +423,8 @@ export async function updateTaskRow(
   if (target.board_id !== task.board_id) {
     throw new ColumnNotFoundError();
   }
-  await assertCampMember(db, actor, patch.assigneeId);
+  // An unchanged assignee is not a new assignment: a finished task keeps someone who has since been removed.
+  await assertCampMember(db, actor, patch.assigneeId === task.assignee_id ? undefined : patch.assigneeId);
   const start = patch.start !== undefined ? patch.start : task.start;
   const due = patch.due !== undefined ? patch.due : task.due;
   if (!datesInOrder(start, due)) {
@@ -699,10 +700,10 @@ async function assertCampMember(db: PoolClient, actor: Actor, userId: string | n
   if (!userId) {
     return;
   }
-  const { rowCount } = await db.query(`SELECT 1 FROM org_members WHERE org_id = $1 AND user_id = $2`, [
-    actor.orgId,
-    userId,
-  ]);
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM org_members WHERE org_id = $1 AND user_id = $2 AND removed_at IS NULL`,
+    [actor.orgId, userId],
+  );
   if (rowCount !== 1) {
     throw new KanbanValidationError('Choose a member of this camp.');
   }

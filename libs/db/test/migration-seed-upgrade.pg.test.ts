@@ -117,6 +117,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0002_notification_delete.sql',
       '0003_no_teacher_access.sql',
       '0004_guardian_link_rules.sql',
+      '0005_member_removal.sql',
     ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });

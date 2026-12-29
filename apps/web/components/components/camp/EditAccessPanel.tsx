@@ -9,6 +9,7 @@ import { Button, DatePicker, Icon } from '@/components/atoms';
 import { Avatar } from '@/components/elements';
 import { Dialog } from '@/components/components/shared';
 import { RoleControl, dayFromToday, useMemberExpiry } from './AccessControls';
+import { RemoveMemberSection } from './RemoveMemberSection';
 import { TeacherOptionToggle } from './TeacherOptionToggle';
 
 /** One teacher option a reader may switch for this person (check-in and check-out, or project boards), and whether it is on. */
@@ -179,7 +180,7 @@ export function EditAccessBody({
   );
 }
 
-/** The edit popup over Team access. Changes save as they are made, so the one footer button is Done. */
+/** The edit popup over Team access. Changes save as they are made, so the one footer button is Done. Removing is at the end. */
 export function EditAccessPanel({
   member,
   options,
@@ -201,7 +202,10 @@ export function EditAccessPanel({
         </Button>
       }
     >
-      <EditAccessBody member={member} options={options} startWithDatePicker={startWithDatePicker} />
+      <div className="buxa:grid buxa:gap-[var(--s5)]">
+        <EditAccessBody member={member} options={options} startWithDatePicker={startWithDatePicker} />
+        <RemoveMemberSection member={member} />
+      </div>
     </Dialog>
   );
 }

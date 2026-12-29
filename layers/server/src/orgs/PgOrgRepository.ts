@@ -43,7 +43,7 @@ export class PgOrgRepository implements OrgRepository {
   get(userId: string, orgId: string): Promise<Org> {
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<OrgRow>(
-        `SELECT id, name, slug, timezone, hold_minutes, created_at, (SELECT count(*)::int FROM org_members) AS member_count FROM orgs`,
+        `SELECT id, name, slug, timezone, hold_minutes, created_at, (SELECT count(*)::int FROM org_members WHERE removed_at IS NULL) AS member_count FROM orgs`,
       );
       if (!rows[0]) {
         throw new OrgNotFoundError();
@@ -196,6 +196,7 @@ export class PgOrgRepository implements OrgRepository {
              SELECT COALESCE(linked.person_id, (SELECT p.id FROM people p WHERE p.org_id = m.org_id AND p.user_id = m.user_id
                                                    AND p.archived_at IS NULL LIMIT 1)) AS person_id
            ) fam
+          WHERE m.removed_at IS NULL
           ORDER BY u.name`,
       );
 
@@ -222,6 +223,17 @@ export class PgOrgRepository implements OrgRepository {
     try {
       await withOrg(this.pool, actor.userId, actor.orgId, db =>
         db.query('SELECT buxa_set_member_expiry($1, $2, $3)', [actor.orgId, userId, expiresAt]),
+      );
+    } catch (error) {
+      throw mapCampFunctionError(error);
+    }
+  }
+
+  /** buxa_remove_member checks the actor, the rank and last-owner rules, revokes access and writes the audit row. */
+  async removeMember(actor: Actor, userId: string): Promise<void> {
+    try {
+      await withOrg(this.pool, actor.userId, actor.orgId, db =>
+        db.query('SELECT buxa_remove_member($1, $2)', [actor.orgId, userId]),
       );
     } catch (error) {
       throw mapCampFunctionError(error);

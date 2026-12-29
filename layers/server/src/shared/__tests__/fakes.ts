@@ -374,6 +374,18 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve();
   }
 
+  /** The in-memory camp has no history that points at a membership, so the row is simply dropped. */
+  removeMember(actor: Actor, userId: string): Promise<void> {
+    const at = this.members.findIndex(m => m.orgId === actor.orgId && m.userId === userId);
+    if (at < 0) {
+      return Promise.reject(new OrgNotFoundError());
+    }
+    const [{ role }] = this.members.splice(at, 1);
+    this.database.record(actor, 'member.remove', 'member', userId, { role });
+
+    return Promise.resolve();
+  }
+
   /** The same rule as the database: the owner rule and the self rule are checked by the service, as for a role. */
   setMemberExpiry(actor: Actor, userId: string, expiresAt: string | null): Promise<void> {
     const member = this.members.find(m => m.orgId === actor.orgId && m.userId === userId);

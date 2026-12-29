@@ -214,4 +214,8 @@ export const SetMemberExpiryInputSchema = z.discriminatedUnion('intent', [
   z.object({ userId: z.string().uuid('Choose a person.'), intent: z.literal('clear') }),
 ]);
 export type SetMemberExpiryInput = z.infer<typeof SetMemberExpiryInputSchema>;
+
+/** Team access: take one person out of the camp. */
+export const RemoveMemberInputSchema = z.object({ userId: z.string().uuid('Choose a person.') });
+export type RemoveMemberInput = z.infer<typeof RemoveMemberInputSchema>;
 export * from './assistant';
