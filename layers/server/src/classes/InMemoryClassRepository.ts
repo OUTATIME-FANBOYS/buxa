@@ -13,6 +13,7 @@ import {
   planSessionDates,
   seatsLeft,
   sessionNameKey,
+  toLocalDate,
   type DiscountType,
 } from '@buxa/domain';
 import type {
@@ -530,6 +531,7 @@ export class InMemoryClassRepository implements ClassRepository {
         weekdays: [...input.weekdays],
         seriesStartsAt: input.seriesStartsAt,
         seriesEndsAt: input.seriesEndsAt,
+        instructorWindows: input.instructorWindows,
       };
       this.series.set(seriesId, stored);
       for (const day of input.occurrences) {
@@ -595,7 +597,10 @@ export class InMemoryClassRepository implements ClassRepository {
         throw new ClassHasEnrolmentsError();
       }
       const instructorIds = [...new Set(input.instructorIds)];
-      Object.assign(row, input, { instructorIds });
+      Object.assign(row, input, {
+        instructorIds,
+        instructorWindows: input.instructorWindows ?? row.instructorWindows,
+      });
       for (const day of days) {
         Object.assign(day, input, { instructorIds });
       }
@@ -983,7 +988,13 @@ export class InMemoryClassRepository implements ClassRepository {
     }
     // As in Postgres: a class is the teacher's when one of its instructors is the person linked to the teacher's login.
     const ids = [...this.classes.values()]
-      .filter(c => c.orgId === orgId && c.instructorIds.some(personId => this.loginOf.get(personId) === teacherId))
+      .filter(
+        c =>
+          c.orgId === orgId &&
+          c.instructorIds.some(
+            personId => this.loginOf.get(personId) === teacherId && this.assignmentOpen(c.seriesId, personId),
+          ),
+      )
       .map(c => c.id);
 
     return Promise.resolve(ids);
@@ -1106,6 +1117,14 @@ export class InMemoryClassRepository implements ClassRepository {
   }
 
   /** As in Postgres: every instructor must be a person in this camp. */
+  /** As buxa_assignment_open: whether the person's access dates on the series include the camp's today. */
+  private assignmentOpen(seriesId: string, personId: string): boolean {
+    const window = this.series.get(seriesId)?.instructorWindows?.find(w => w.personId === personId);
+    const today = toLocalDate(this.now(), this.timeZone);
+
+    return !window || ((window.startsOn ?? today) <= today && today <= (window.endsOn ?? today));
+  }
+
   private requireInstructorsInCamp(orgId: string, instructorIds: readonly string[]): void {
     if (instructorIds.some(id => !this.camperIn(orgId, id))) {
       throw new InstructorNotFoundError();

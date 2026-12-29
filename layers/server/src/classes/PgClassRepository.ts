@@ -394,14 +394,16 @@ export class PgClassRepository implements ClassRepository {
         return [];
       }
       // An instructor's classes are the classes its linked person (people.user_id) is an instructor of. The joins
-      // check the instructor view (viewer access and the instructor person role), so anyone else has no classes here.
+      // check the instructor view (viewer access and the instructor person role), so anyone else has no classes here. A class
+      // whose access dates do not include the camp's today is left out (buxa_assignment_open).
       const { rows } = await db.query<{ class_meeting_id: string }>(
         `SELECT si.class_meeting_id
            FROM people p
            JOIN org_members m ON m.org_id = p.org_id AND m.user_id = p.user_id AND m.role = 'viewer'
            JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id AND r.role = 'instructor'
            JOIN session_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
-          WHERE p.user_id = $1`,
+           JOIN class_meetings cm ON cm.org_id = si.org_id AND cm.id = si.class_meeting_id
+          WHERE p.user_id = $1 AND buxa_assignment_open(p.org_id, cm.class_id, p.id)`,
         [teacherId],
       );
 

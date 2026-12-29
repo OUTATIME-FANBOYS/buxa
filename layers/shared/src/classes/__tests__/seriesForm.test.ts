@@ -121,3 +121,34 @@ describe('seriesNameForm: a teacher edits the name of a series, and the rest is 
     }
   });
 });
+
+describe('seriesForm: instructor access dates', () => {
+  const ID = '33333333-3333-4333-8333-333333333333';
+  const posted = (from: string, until: string) =>
+    seriesForm(
+      form({
+        ...base,
+        weekdays: MONDAY_TO_FRIDAY,
+        instructorIds: ID,
+        [`accessFrom:${ID}`]: from,
+        [`accessUntil:${ID}`]: until,
+      }),
+    );
+
+  it('reads each chosen teacher’s dates, blank as no limit', () => {
+    const parsed = posted('2027-07-05', '');
+
+    expect(parsed.ok && parsed.data.instructorWindows).toEqual([
+      { personId: ID, startsOn: '2027-07-05', endsOn: null },
+    ]);
+  });
+
+  it('refuses an end before the start', () => {
+    const parsed = posted('2027-07-10', '2027-07-05');
+
+    expect(parsed.ok).toBe(false);
+    expect(!parsed.ok && parsed.state.status === 'error' && parsed.state.fieldErrors?.instructorWindows).toBe(
+      'Access must end on or after the day it starts.',
+    );
+  });
+});

@@ -166,20 +166,12 @@ Grants never override the rules above: the age restrictions, expired assignments
 
 ## Instructor access window
 
-An instructor's access is limited at three levels. Each one is checked on every request. The effective access is the **intersection** of all of them.
+An instructor's access is limited by dates. Each limit is checked on every request, and the effective access is the **intersection** of them.
 
-1. **Person assignment:** a start date and an end date for the instructor's overall authorization. Outside these dates, nothing is granted.
-2. **Class assignment:** which classes the instructor may access, with optional working days for each class. An instructor can teach different classes on different days.
-3. **Working days (optional, per class assignment):** the days of the week for that class.
+1. **Person assignment:** the instructor's overall authorization. This is Team access "access ends".
+2. **Class assignment:** which classes the instructor may access, with an optional start date and end date for each. The camp's local day decides, and a missing date means no limit on that side.
 
-For example:
-
-| Assignment | Dates             | Days              |
-| ---------- | ----------------- | ----------------- |
-| Art        | June 1 to June 30 | Monday            |
-| Music      | June 5 to June 25 | Wednesday, Friday |
-
-An instructor can see Art on Mondays from June 1 to June 30, and Music on Wednesdays and Fridays from June 5 to June 25.
+Outside its dates a class drops from the instructor's classes, and its roster and children are hidden. A class's working days are information only: they do not limit access.
 
 An expired assignment stops granting access, but its records are kept. Nothing is deleted.
 

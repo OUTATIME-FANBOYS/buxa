@@ -1,5 +1,5 @@
 import { isUuid } from '@buxa/domain';
-import type { Class, Series } from '@buxa/contracts';
+import type { Class, InstructorWindow, Series } from '@buxa/contracts';
 import { type Db } from '../people/pgRows';
 import { CLASS_COLUMNS, CLASS_FROM, toAgeRange, toClass, type ClassRow } from './PgClassQueries';
 
@@ -30,6 +30,7 @@ interface SeriesRow {
   seats_taken: number;
   waitlisted: number;
   instructors: { id: string; name: string }[];
+  instructor_windows: InstructorWindow[];
 }
 
 const SERIES_SELECT = `
@@ -48,7 +49,10 @@ const SERIES_SELECT = `
          COALESCE((SELECT json_agg(json_build_object('id', i.id::text, 'name', trim(i.given_name || ' ' || i.family_name))
                                     ORDER BY i.given_name, i.family_name, i.id)
                      FROM session_instructors si JOIN people i ON i.id = si.person_id
-                    WHERE si.class_meeting_id = first_day.id), '[]'::json) AS instructors
+                    WHERE si.class_meeting_id = first_day.id), '[]'::json) AS instructors,
+         COALESCE((SELECT json_agg(json_build_object('personId', w.person_id::text, 'startsOn', w.starts_on, 'endsOn', w.ends_on)
+                                    ORDER BY w.person_id)
+                     FROM class_instructor_windows w WHERE w.class_id = cs.id), '[]'::json) AS instructor_windows
     FROM classes cs
     JOIN sessions p ON p.id = cs.session_id AND p.org_id = cs.org_id
     JOIN orgs o ON o.id = cs.org_id
@@ -83,6 +87,7 @@ function toSeries(row: SeriesRow): Series {
     anchorClassId: row.anchor_id,
     instructorIds: row.instructors.map(i => i.id),
     instructors: row.instructors.map(i => ({ id: i.id, name: i.name })),
+    ...(row.instructor_windows.length > 0 && { instructorWindows: row.instructor_windows }),
     seatsTaken: row.seats_taken,
     waitlisted: row.waitlisted,
   };

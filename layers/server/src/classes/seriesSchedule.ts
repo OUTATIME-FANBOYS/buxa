@@ -24,6 +24,7 @@ export function fieldsOf(input: NewSeriesInput): SeriesFields {
     capacity: input.capacity,
     location: input.location,
     instructorIds: input.instructorIds,
+    instructorWindows: input.instructorWindows,
   };
 }
 

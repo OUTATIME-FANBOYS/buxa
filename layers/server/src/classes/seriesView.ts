@@ -67,9 +67,19 @@ export function seriesView(
     anchorClassId: active?.id ?? '',
     instructorIds: [...source.instructorIds],
     instructors: source.instructorIds.map(id => ({ id, name: places.instructorName(id) })),
+    ...windowsOf(source),
     seatsTaken: first ? places.seatsTaken(first.id) : 0,
     waitlisted: first ? places.waitlisted(first.id) : 0,
   };
+}
+
+/** As the Postgres read: only instructors on the series who have a date, and nothing when none do. */
+function windowsOf(source: SeriesSource): Pick<Series, 'instructorWindows'> {
+  const windows = (source.instructorWindows ?? []).filter(
+    w => source.instructorIds.includes(w.personId) && (w.startsOn !== null || w.endsOn !== null),
+  );
+
+  return windows.length > 0 ? { instructorWindows: windows } : {};
 }
 
 function parts(iso: string, timeZone: string): Record<string, string> {

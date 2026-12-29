@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { migrate } from '@buxa/db';
+import { migrate, withOrg } from '@buxa/db';
 import { PgClassRepository } from './PgClassRepository';
 import { instructorScopeOf } from './instructorScope';
 
@@ -107,5 +107,32 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
     expect(await repo.assignedClassIds(teacherB, orgA, teacherB)).toEqual([]);
     expect(await repo.camperIdsIn(teacherA, orgB, [sessionA])).toEqual([]);
     expect(await repo.getClass(teacherA, orgB, sessionA)).toBeNull();
+  });
+
+  it('hides a class, its roster and its children outside the access dates, in the app and in the database', async () => {
+    const teacher = { userId: teacherA, orgId: orgA, role: 'viewer' as const, instructor: true };
+    const visible = () =>
+      withOrg(pool, teacherA, orgA, async db => ({
+        children: (await db.query('SELECT 1 FROM people WHERE id = $1', [personA])).rowCount,
+        roster: (await db.query('SELECT 1 FROM enrolments WHERE person_id = $1', [personA])).rowCount,
+        self: (await db.query('SELECT 1 FROM people WHERE user_id = $1', [teacherA])).rowCount,
+      }));
+    const dates = (endsOn: string) =>
+      pool.query(
+        `INSERT INTO class_instructor_windows (org_id, class_id, person_id, ends_on)
+         SELECT si.org_id, cm.class_id, si.person_id, $2::date
+           FROM session_instructors si JOIN class_meetings cm ON cm.id = si.class_meeting_id
+          WHERE si.class_meeting_id = $1
+         ON CONFLICT (class_id, person_id) DO UPDATE SET ends_on = EXCLUDED.ends_on`,
+        [sessionA, endsOn],
+      );
+
+    await dates('2999-01-01');
+    expect((await instructorScopeOf(repo, teacher))?.classIds.size).toBe(1);
+    expect(await visible()).toEqual({ children: 1, roster: 1, self: 1 });
+
+    await dates('2000-01-01');
+    expect((await instructorScopeOf(repo, teacher))?.classIds.size).toBe(0);
+    expect(await visible()).toEqual({ children: 0, roster: 0, self: 1 });
   });
 });

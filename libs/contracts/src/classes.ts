@@ -354,6 +354,18 @@ const LocalDateTimeSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Use a real start and end date and time.');
 
+/** One instructor's own dates on a class. A null date means no limit on that side. */
+export const InstructorWindowSchema = z
+  .object({
+    personId: z.string().uuid(),
+    startsOn: LocalDateSchema.nullable(),
+    endsOn: LocalDateSchema.nullable(),
+  })
+  .refine(w => w.startsOn === null || w.endsOn === null || w.startsOn <= w.endsOn, {
+    message: 'Access must end on or after the day it starts.',
+  });
+export type InstructorWindow = z.infer<typeof InstructorWindowSchema>;
+
 /**
  * A class series, as the New class form sends it: the class's own fields, the weekdays ticked, and the Starts and Ends date-times in
  * camp time. The series runs between them, on the chosen weekdays only, and each day is an occurrence (planSeries in @buxa/domain).
@@ -364,6 +376,8 @@ export const NewSeriesInputSchema = z.object({
   capacity: CampSizeSchema,
   location: z.string().trim().min(1, 'Location missing.').max(200),
   instructorIds: z.array(z.string().uuid()).max(MAX_CLASS_INSTRUCTORS).default([]),
+  /** The instructors' access dates. Left out, the saved dates are kept. */
+  instructorWindows: z.array(InstructorWindowSchema).max(MAX_CLASS_INSTRUCTORS).optional(),
   weekdays: SeriesWeekdaysSchema,
   startsAt: LocalDateTimeSchema,
   endsAt: LocalDateTimeSchema,
@@ -404,6 +418,8 @@ export const SeriesSchema = z.object({
   anchorClassId: z.string(),
   instructorIds: z.array(z.string()),
   instructors: z.array(ClassInstructorSchema).max(MAX_CLASS_INSTRUCTORS),
+  /** The instructors who have access dates. Left out when none do. */
+  instructorWindows: z.array(InstructorWindowSchema).optional(),
   seatsTaken: z.number().int(),
   waitlisted: z.number().int(),
 });
