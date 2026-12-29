@@ -187,7 +187,7 @@
 .onsite-search {
   display: flex;
   justify-content: flex-end;
-  --search-h: var(--control-compact);
+  --search-h: var(--control-slim);
 }
 .onsite-wrap {
   margin-top: var(--s4);
@@ -196,15 +196,19 @@
   margin-top: var(--s4);
 }
 .onsite-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3);
   margin-top: var(--s3);
+  /* The toggle's row is as tall as the chips beside it. */
+  --control-h: var(--control-slim);
 }
 @media (pointer: coarse) {
   .onsite-search {
     --search-h: var(--control-touch);
+  }
+  .onsite-filters {
+    --control-h: var(--control-touch);
+  }
+  .onsite-filters .chip {
+    min-height: var(--control-touch);
   }
 }
 .onsite-list {
@@ -390,22 +394,26 @@
   display: none;
 }
 
+/* The staff check-in fields and buttons are the board's filter height with a mouse, and touch-sized on a touch screen. */
+.checkin-input,
+.desk-family {
+  --control-h: var(--control-slim);
+}
+@media (pointer: coarse) {
+  .checkin-input,
+  .desk-family {
+    --control-h: var(--control-touch);
+  }
+}
 /*
  * One grid for the scan button, the name search and its results. The search's own box is dropped (display: contents), so the field sits
  * beside the button, and the results and their status line span the whole row below both, at the same width.
  */
 .checkin-controls {
-  /* The same control height as the On site search: compact with a mouse, touch-sized on a touch screen. */
-  --control-h: var(--control-compact);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--s3) var(--s4);
-}
-@media (pointer: coarse) {
-  .checkin-controls {
-    --control-h: var(--control-touch);
-  }
 }
 .checkin-controls .btn-camera {
   height: var(--control-h);

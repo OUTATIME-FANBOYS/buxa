@@ -49,9 +49,12 @@ describe('OnSiteList', () => {
 
     expect(html).toContain('aria-label="Search people on site"');
     expect(html).toContain('value="owen"');
-    expect(html).toContain('Everyone (120)');
-    expect(html).toMatch(/<option value="staff" selected="">Staff \(10\)/);
-    expect(html).toMatch(/<option value="s-1" selected="">Week 1/);
+    expect(html).toContain('aria-label="Who: Staff (10)"');
+    expect(html).toContain('aria-label="Session or class: Week 1"');
+    expect(html).toContain('aria-label="Order: Earliest arrival first"');
+    // The search form carries them, so typing a name keeps the filters.
+    expect(html).toContain('name="who" value="staff"');
+    expect(html).toContain('name="place" value="s-1"');
     expect(html).toContain('Here since before today (4)');
   });
 
