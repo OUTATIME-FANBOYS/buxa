@@ -31,6 +31,7 @@ check "docs only" "install lint unit" docs/auth.md README.md
 check "server code changed" "install typecheck lint unit database build" layers/server/src/config.ts
 check "web integration test" "install typecheck lint database" apps/web/__tests__/integration/example.test.ts
 check "unknown root file" "install typecheck lint unit database build workflow" docker-compose.yml
+check "only apps/site" "install lint" apps/site/package.json apps/site/src/payload.config.ts
 check "no changed files" ""
 
 # With --all (diff unavailable) every chunk runs

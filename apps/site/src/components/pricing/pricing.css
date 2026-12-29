@@ -1,0 +1,259 @@
+.pricing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s7);
+}
+.pricing h1,
+.pricing h2,
+.pricing p {
+  margin: 0;
+}
+.pricing h2 {
+  font-size: var(--fs-h);
+}
+.pricing-quiet {
+  color: var(--text-2);
+  font-size: var(--fs-b);
+}
+.pricing-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pricing-header {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+}
+.pricing h1 {
+  font-size: var(--fs-n);
+}
+.pricing-badge {
+  padding: var(--s1) var(--s3);
+  border-radius: var(--r-1);
+  background: var(--accent-soft);
+  font-size: var(--fs-b);
+  font-weight: 600;
+}
+.pricing-intro {
+  max-width: 40rem;
+  color: var(--text-2);
+}
+
+/* Billing switch */
+.pricing-plans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+.pricing-billing {
+  display: flex;
+  gap: var(--s1);
+  margin: 0;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+.pricing-billing input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pricing-billing label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding-inline: var(--s5);
+  border-radius: var(--r-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pricing-billing input:checked + label {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.pricing-billing input:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pricing-when-monthly,
+.pricing:has(#billing-monthly:checked) .pricing-when-yearly {
+  display: none;
+}
+.pricing:has(#billing-monthly:checked) .pricing-when-monthly {
+  display: block;
+}
+
+/* Plans. Each card shares the list's rows, so prices, limits and buttons line up across the three. */
+.pricing-tiers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pricing-tier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+.pricing-tier-highlighted {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    var(--shadow);
+}
+@media (min-width: 52rem) {
+  .pricing-tiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 0;
+  }
+  /* The five parts of a card: name, price, limits, button, features. */
+  .pricing-tier {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: var(--s5);
+  }
+}
+.pricing-tier > div:first-child {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+}
+.pricing-amount {
+  color: var(--text-2);
+}
+.pricing-amount strong {
+  color: var(--text);
+  font-size: var(--fs-n);
+  letter-spacing: -0.024em;
+  font-variant-numeric: tabular-nums;
+}
+.pricing-limits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+  margin: 0;
+  padding-block: var(--s4);
+  border-block: 1px solid var(--line);
+}
+.pricing-limits div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.pricing-limits dt {
+  color: var(--text-2);
+  font-size: var(--fs-b);
+}
+.pricing-limits dd {
+  margin: 0;
+  font-size: var(--fs-h);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.pricing-action .button {
+  width: 100%;
+}
+.pricing-features {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  font-size: var(--fs-b);
+}
+.pricing-features > p:first-child {
+  font-weight: 600;
+}
+.pricing-features ul {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding-left: var(--s4);
+  list-style: disc;
+}
+.pricing-notes {
+  display: grid;
+  gap: var(--s2);
+  max-width: 44rem;
+  color: var(--text-2);
+  font-size: var(--fs-b);
+}
+
+/* Comparison */
+.pricing-table {
+  width: 100%;
+  margin-top: var(--s4);
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  font-size: var(--fs-b);
+  font-variant-numeric: tabular-nums;
+}
+.pricing-table th,
+.pricing-table td {
+  padding: var(--s3) var(--s2);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.pricing-table tbody th {
+  width: 40%;
+  padding-left: var(--s4);
+  font-weight: 400;
+  text-align: left;
+}
+.pricing-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.pricing-tick {
+  color: var(--accent);
+  vertical-align: middle;
+}
+
+/* Planned and questions */
+.pricing-planned {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-b);
+}
+.pricing-planned li {
+  padding: var(--s1) var(--s3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-1);
+}
+.pricing-questions {
+  max-width: 44rem;
+}
+.pricing h2 + .pricing-faq {
+  margin-top: var(--s3);
+}
+.pricing-faq {
+  border-bottom: 1px solid var(--line);
+}
+.pricing-faq summary {
+  padding-block: var(--s3);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pricing-faq p {
+  padding-bottom: var(--s4);
+  color: var(--text-2);
+}

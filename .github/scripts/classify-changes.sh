@@ -6,11 +6,13 @@ set -euo pipefail
 
 all=false
 if [ "${1:-}" = "--all" ]; then all=true; fi
-web=false web_integration=false server=false db=false db_test=false docs=false ci=false
+web=false web_integration=false server=false db=false db_test=false docs=false ci=false site=false
 
 while IFS= read -r file; do
   case "$file" in
     "") ;;
+    # The marketing site is a separate app: the root checks only cover its formatting. This comes before the package.json rule.
+    apps/site/*) site=true ;;
     # Package-level and shared tooling: every chunk runs.
     package.json | package-lock.json | */package.json | *tsconfig*.json | vitest.config.ts | eslint.config.mjs | test/*)
       all=true ;;
@@ -38,7 +40,7 @@ flag() {
 }
 
 run_typecheck=$(flag "$all" "$web" "$web_integration" "$server" "$db_test")
-run_lint=$(flag "$all" "$web" "$web_integration" "$server" "$db_test" "$docs")
+run_lint=$(flag "$all" "$web" "$web_integration" "$server" "$db_test" "$docs" "$site")
 run_unit=$(flag "$all" "$web" "$server" "$docs")
 run_database=$(flag "$all" "$db" "$db_test" "$server" "$web_integration")
 run_build=$(flag "$all" "$web" "$server")
@@ -52,6 +54,7 @@ server=$server
 db=$db
 db_test=$db_test
 docs=$docs
+site=$site
 ci=$ci
 all=$all
 run_install=$run_install
