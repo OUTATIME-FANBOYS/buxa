@@ -1,8 +1,8 @@
-import { isUuid } from '@buxa/domain';
 import type { Pool } from 'pg';
 import type { CreatedOrg, Member, NewOrgInput, Org, OrgPatchInput, OrgSummary } from '@buxa/contracts';
 import { errorMessage, isUniqueViolation, withOrg } from '@buxa/db';
-import type { Actor, Role } from '@buxa/domain';
+import { familyGaps, isUuid, type Actor, type Role } from '@buxa/domain';
+import { guardedChildSql, guardianMarkSql } from '../guardian/familyRuleSql';
 import { recordAudit } from '../shared/audit/recordAudit';
 import { nullableIso } from '../people/pgRows';
 import { badRequest, conflict, forbidden } from '../shared/http/errors';
@@ -172,14 +172,31 @@ export class PgOrgRepository implements OrgRepository {
         instructor: boolean;
         person_roles: string[];
         person_id: string | null;
+        family_sign_in: boolean;
+        family_guardian_mark: boolean;
+        family_child: boolean;
       }>(
         `SELECT u.id, u.name, u.email, m.role, m.expires_at,
                 EXISTS (SELECT 1 FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
                          WHERE p.org_id = m.org_id AND p.user_id = m.user_id AND r.role = 'instructor') AS instructor,
                 COALESCE((SELECT array_agg(r.role::text ORDER BY r.role::text) FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
                            WHERE p.org_id = m.org_id AND p.user_id = m.user_id), '{}') AS person_roles,
-                (SELECT p.id FROM people p WHERE p.org_id = m.org_id AND p.user_id = m.user_id LIMIT 1) AS person_id
-           FROM org_members m JOIN users u ON u.id = m.user_id ORDER BY u.name`,
+                (SELECT p.id FROM people p WHERE p.org_id = m.org_id AND p.user_id = m.user_id LIMIT 1) AS person_id,
+                linked.person_id IS NOT NULL AS family_sign_in,
+                ${guardianMarkSql('fam.person_id')} AS family_guardian_mark,
+                ${guardedChildSql('fam.person_id')} AS family_child
+           FROM org_members m JOIN users u ON u.id = m.user_id
+           LEFT JOIN LATERAL (
+             SELECT gl.person_id FROM guardian_logins gl
+               JOIN people me ON me.org_id = gl.org_id AND me.id = gl.person_id AND me.archived_at IS NULL
+              WHERE gl.org_id = m.org_id AND gl.user_id = m.user_id
+           ) linked ON true
+           -- With no family sign-in yet, the household is read from the member's own person, to say what else is missing.
+           CROSS JOIN LATERAL (
+             SELECT COALESCE(linked.person_id, (SELECT p.id FROM people p WHERE p.org_id = m.org_id AND p.user_id = m.user_id
+                                                   AND p.archived_at IS NULL LIMIT 1)) AS person_id
+           ) fam
+          ORDER BY u.name`,
       );
 
       return rows.map(r => ({
@@ -190,6 +207,11 @@ export class PgOrgRepository implements OrgRepository {
         instructor: r.instructor,
         personRoles: r.person_roles,
         personId: r.person_id,
+        familyMissing: familyGaps({
+          signIn: r.family_sign_in,
+          guardianMark: r.family_guardian_mark,
+          child: r.family_child,
+        }),
         expiresAt: nullableIso(r.expires_at),
       }));
     });

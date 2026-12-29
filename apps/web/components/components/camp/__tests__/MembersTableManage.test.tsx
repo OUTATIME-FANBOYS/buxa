@@ -14,6 +14,7 @@ const members = [
     role: 'owner',
     personRoles: [],
     personId: null,
+    familyMissing: [],
     expiresAt: null,
   },
   {
@@ -23,6 +24,7 @@ const members = [
     role: 'viewer',
     personRoles: [],
     personId: null,
+    familyMissing: [],
     expiresAt: null,
   },
 ] as unknown as Member[];

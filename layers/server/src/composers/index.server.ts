@@ -30,6 +30,7 @@ export * from './common/failures';
 export * from './people/issueBadgeAction';
 export * from './people/linkHouseholdAction';
 export * from './people/loadHousehold';
+export * from './guardian/loadFamilyLink';
 export * from './people/loadPerson';
 export * from './people/loadPersonPage';
 export * from './people/revokeBadgeAction';
