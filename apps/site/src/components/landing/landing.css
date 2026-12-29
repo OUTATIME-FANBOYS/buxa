@@ -1,0 +1,32 @@
+.landing {
+  display: grid;
+  gap: var(--s7);
+}
+.landing-hero h1 {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  margin: 0;
+}
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing-features li,
+.landing-cta {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  padding: var(--s5);
+}
+.landing-features h2 {
+  font-size: var(--fs-h);
+  margin-top: 0;
+}

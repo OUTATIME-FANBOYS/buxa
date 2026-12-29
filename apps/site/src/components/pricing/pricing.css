@@ -1,0 +1,33 @@
+.pricing {
+  display: grid;
+  gap: var(--s7);
+}
+.pricing-tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pricing-tier {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  padding: var(--s5);
+}
+.pricing-tier-highlighted {
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow);
+}
+.pricing-price {
+  font-size: var(--fs-n);
+}
+.pricing-faq {
+  border-bottom: 1px solid var(--line);
+  padding-block: var(--s3);
+}
+.pricing-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}

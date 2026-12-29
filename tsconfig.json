@@ -34,5 +34,5 @@
     "vitest.config.ts",
     "vitest.load.config.ts"
   ],
-  "exclude": ["node_modules", "apps/web"]
+  "exclude": ["node_modules", "apps/web", "apps/site"]
 }

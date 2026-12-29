@@ -39,6 +39,8 @@ export default tseslint.config(
       '**/coverage/**',
       '.claude/**',
       'apps/web/public/**',
+      // The marketing site is a separate app with its own dependencies, which the root install does not have.
+      'apps/site/**',
       'apps/web/next-env.d.ts',
       'next-env.d.ts',
     ],
