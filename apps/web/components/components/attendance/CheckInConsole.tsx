@@ -65,6 +65,7 @@ export function CheckInConsole({ timeZone, clockFormat, canOverride, sessions }:
       {sessions.length > 0 && (
         <Select
           label="Session"
+          hideLabel
           className="checkin-session"
           options={sessions.map(s => ({ value: s.id, label: s.name }))}
           value={sessionId}
