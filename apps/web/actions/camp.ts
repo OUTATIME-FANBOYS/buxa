@@ -4,6 +4,7 @@ import { createCampAction as createCampActionImpl } from '@buxa/server/composers
 import { renameCampAction as renameCampActionImpl } from '@buxa/server/composers/camp/renameCampAction';
 import { changeMemberRoleAction as changeMemberRoleActionImpl } from '@buxa/server/composers/camp/changeMemberRoleAction';
 import { setMemberExpiryAction as setMemberExpiryActionImpl } from '@buxa/server/composers/camp/setMemberExpiryAction';
+import { removeMemberAction as removeMemberActionImpl } from '@buxa/server/composers/camp/removeMemberAction';
 import { setHoldLengthAction as setHoldLengthActionImpl } from '@buxa/server/composers/camp/setHoldLengthAction';
 import { setTimeZoneAction as setTimeZoneActionImpl } from '@buxa/server/composers/camp/setTimeZoneAction';
 import { archiveCamp as archiveCampImpl } from '@buxa/server/composers/camp/archiveCamp';
@@ -36,6 +37,10 @@ export async function changeMemberRoleAction(...args: Parameters<typeof changeMe
 
 export async function setMemberExpiryAction(...args: Parameters<typeof setMemberExpiryActionImpl>) {
   return setMemberExpiryActionImpl(...args);
+}
+
+export async function removeMemberAction(...args: Parameters<typeof removeMemberActionImpl>) {
+  return removeMemberActionImpl(...args);
 }
 
 export async function setHoldLengthAction(...args: Parameters<typeof setHoldLengthActionImpl>) {

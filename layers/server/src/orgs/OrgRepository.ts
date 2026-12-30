@@ -47,6 +47,8 @@ export interface OrgRepository {
   memberNames(userId: string, orgId: string, memberIds: readonly string[]): Promise<{ id: string; name: string }[]>;
   /** Sets a member's role and records the audit entry, atomically. The caller has checked members:change_role. */
   changeMemberRole(actor: Actor, userId: string, role: Role): Promise<void>;
+  /** Takes the person out of the camp. The row stays (history points at it) but grants nothing. Audited as member.remove. */
+  removeMember(actor: Actor, userId: string): Promise<void>;
   /** Sets (an ISO instant) or clears (null) a member's team access expiry, and records the audit entry, atomically. */
   setMemberExpiry(actor: Actor, userId: string, expiresAt: string | null): Promise<void>;
   /** Sets the camp's archive time and records the audit entry, atomically. Refuses a camp that is already archived. */

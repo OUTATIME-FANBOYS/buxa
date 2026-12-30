@@ -194,7 +194,12 @@ export type SetProjectAccessInput = z.infer<typeof SetProjectAccessInputSchema>;
  * A camp person as the staff board names them: an assignee, a comment's author, a project member. Names only. Email, phone and every
  * other detail stay in the person record, and a child (a camper) is never listed here: only camp members are.
  */
-export const CampPersonSchema = z.object({ id: z.string(), name: z.string() });
+export const CampPersonSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Set for someone removed from the camp: named in history, never offered in a picker. */
+  removed: z.boolean().optional(),
+});
 export type CampPerson = z.infer<typeof CampPersonSchema>;
 
 /** Adds one camp person to a project. */

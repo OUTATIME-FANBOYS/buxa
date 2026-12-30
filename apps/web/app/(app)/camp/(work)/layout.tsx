@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { campGateTarget } from '@buxa/domain';
-import { AccountMenu } from '@/components/components/camp';
+import { AccessEnded, AccountMenu } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
 import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
@@ -9,6 +9,7 @@ import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
 import { pathFor, selectedCampFacts } from '@buxa/server/composers/home/landingPath';
+import { endedAccessMessage } from '@buxa/server/shared/auth/endedAccess';
 import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
@@ -23,6 +24,10 @@ import { loadNotifications } from '@buxa/server/composers/notifications/loadNoti
  */
 export default async function WorkLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
+  const ended = await endedAccessMessage(session);
+  if (ended !== null) {
+    return <AccessEnded user={session.user} message={ended} />;
+  }
   const camp = await getCurrentCamp(session);
   const actor = camp ? await withMemberOptions(toActor(session, camp)) : null;
   const navViewer = navViewerOf(actor, instructorPortalOn(), await assistantOn(actor));

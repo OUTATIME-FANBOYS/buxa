@@ -132,14 +132,15 @@ export async function readTask(db: PoolClient, taskId: string): Promise<Task> {
 
 /** Every camp member by name, for the pickers. Org membership is read under row-level security, so only this camp's people appear. */
 export async function readCampPeople(db: PoolClient): Promise<CampPerson[]> {
-  const { rows } = await db.query<{ id: string; name: string }>(
-    `SELECT om.user_id AS id, u.name
+  const { rows } = await db.query<{ id: string; name: string; removed: boolean }>(
+    `SELECT om.user_id AS id, u.name, om.removed_at IS NOT NULL AS removed
        FROM org_members om
        JOIN users u ON u.id = om.user_id
       ORDER BY u.name, om.user_id`,
   );
 
-  return rows;
+  // Removed people stay, so old comments and finished tasks keep their names; pickers leave them out.
+  return rows.map(({ id, name, removed }) => (removed ? { id, name, removed } : { id, name }));
 }
 
 /** The newest activity lines of a board. */

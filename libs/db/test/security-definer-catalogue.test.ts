@@ -16,6 +16,7 @@ const TARGET_ARGUMENTS: Record<string, string[]> = {
   buxa_set_member_option: ['p_user_id'],
   buxa_change_member_role: ['p_user_id'],
   buxa_set_member_expiry: ['p_user_id'],
+  buxa_remove_member: ['p_user_id'],
 };
 
 /**

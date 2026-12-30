@@ -46,6 +46,7 @@ describe('the camp service', () => {
     memberNames: () => Promise.resolve([]),
     changeMemberRole: () => Promise.reject(new Error('unused')),
     setMemberExpiry: () => Promise.reject(new Error('unused')),
+    removeMember: () => Promise.reject(new Error('unused')),
     archive: () => Promise.reject(new Error('unused')),
     unarchive: () => Promise.reject(new Error('unused')),
     deleteCamp: () => Promise.reject(new Error('unused')),
