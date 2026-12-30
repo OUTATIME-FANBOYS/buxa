@@ -385,11 +385,15 @@
 }
 
 /* The staff check-in fields and buttons are the board's filter height with a mouse, and touch-sized on a touch screen. */
+.checkin,
+.checkin-link,
 .checkin-input,
 .desk-family {
   --control-h: var(--control-slim);
 }
 @media (pointer: coarse) {
+  .checkin,
+  .checkin-link,
   .checkin-input,
   .desk-family {
     --control-h: var(--control-touch);
@@ -636,7 +640,14 @@
 }
 .kiosk-card-actions .button,
 .kiosk-card-create {
-  min-height: 44px;
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+.kiosk-card .kiosk-card-menu {
+  width: var(--control-h);
+  height: var(--control-h);
+  min-width: var(--control-h);
+  min-height: var(--control-h);
 }
 .kiosk-help {
   display: grid;
@@ -689,7 +700,8 @@
   gap: var(--s3);
 }
 .checkin-session select {
-  min-height: 44px;
+  height: var(--control-h);
+  min-height: var(--control-h);
   border-radius: 999px;
 }
 .checkin .checkin-controls {
@@ -704,8 +716,8 @@
 }
 .checkin .checkin-controls .btn-camera,
 .checkin .checkin-search .search-field__input {
-  height: 56px;
-  min-height: 56px;
+  height: var(--control-h);
+  min-height: var(--control-h);
 }
 .checkin .name-results {
   gap: var(--s3);
@@ -772,7 +784,8 @@
   height: 22px;
 }
 .checkin .result-action .button {
-  min-height: 56px;
+  height: var(--control-h);
+  min-height: var(--control-h);
 }
 .result-hint {
   text-align: center;
