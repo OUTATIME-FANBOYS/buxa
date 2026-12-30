@@ -1,4 +1,4 @@
-import { classAgesOutsideSession, planSeries } from '@buxa/domain';
+import { classAgesOutsideSession, findClash, formatClash, planSeries } from '@buxa/domain';
 import {
   NewSeriesInputSchema,
   NewSessionInputSchema,
@@ -12,8 +12,8 @@ import { assertNoLocationClash, type ExistingPlace } from '../classes/locationCl
 
 /**
  * The checks on a plan, without touching storage. The rules are the ones the New session and New class forms use: the same schemas,
- * planSeries, the location clash rule and the session age rule. Instructor availability is a warning only, as the forms do not
- * refuse it.
+ * planSeries, the location clash rule, the instructor clash rule and the session age rule. A class with no instructor is a warning
+ * only.
  */
 
 export interface Instructor {
@@ -175,17 +175,14 @@ export function checkPlan(plan: PlanInput, context: PlanContext): PlanResult {
     }
 
     if (instructor) {
-      const busy = planned.find(
-        other =>
-          other.instructorIds.includes(instructor.id) &&
-          occurrences.some(o => o.startsAt < other.endsAt && other.startsAt < o.endsAt),
-      );
+      const taught = planned.filter(other => other.instructorIds.includes(instructor.id));
+      const busy = occurrences.map(o => findClash(o, taught)).find(clash => clash !== null);
       checks.push(
         busy
           ? {
               kind: 'instructor',
-              status: 'warning',
-              message: `${label}: ${instructor.name} also teaches ${busy.className} at that time.`,
+              status: 'blocker',
+              message: `${label}: ${instructor.name} also teaches ${busy.className} (${formatClash(busy, context.timeZone)}).`,
               classIndex,
             }
           : { kind: 'instructor', status: 'ok', message: `${label}: ${instructor.name} is free.`, classIndex },

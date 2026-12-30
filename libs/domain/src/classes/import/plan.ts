@@ -1,6 +1,6 @@
 import { isClassAge, isValidAgeRange, MAX_CLASS_AGE, MIN_CLASS_AGE, type AgeRange } from '../ageRange';
 import { capacityCovers } from '../capacity';
-import { isValidSpan } from '../interval';
+import { findClash, isValidSpan } from '../interval';
 import { findLocationClash } from '../location';
 import { formatClash } from '../refusals';
 import { parseCampLocal } from './campTime';
@@ -38,6 +38,8 @@ export interface ExistingSession {
   capacity: number;
   seatsTaken: number;
   externalKey: string | null;
+  /** Who teaches it. Empty for a cancelled day, which takes no time. */
+  instructorIds: readonly string[];
 }
 
 export interface PlanInput {
@@ -239,6 +241,7 @@ interface Accepted {
   location: string;
   startsAt: string;
   endsAt: string;
+  instructorIds: readonly string[];
 }
 
 export function planImport({ rows, classes, sessions, timeZone }: PlanInput): ImportPlan {
@@ -320,6 +323,23 @@ export function planImport({ rows, classes, sessions, timeZone }: PlanInput): Im
         );
       }
 
+      // An import names no new instructors, so only a session that moves can double-book the ones it has.
+      const moves =
+        target &&
+        (Date.parse(target.startsAt) !== Date.parse(startsAt) || Date.parse(target.endsAt) !== Date.parse(endsAt));
+      if (moves) {
+        const shared = [...others, ...accepted].filter(o =>
+          o.instructorIds.some(i => target.instructorIds.includes(i)),
+        );
+        const busy = findClash(placed, shared);
+        if (busy) {
+          return problem(
+            'starts_at',
+            `Its instructor also teaches ${busy.className}, ${formatClash(busy, timeZone)}. Choose other times.`,
+          );
+        }
+      }
+
       return null;
     })();
 
@@ -344,7 +364,15 @@ export function planImport({ rows, classes, sessions, timeZone }: PlanInput): Im
       instructorNames,
       ratio,
     });
-    accepted.push({ rowNumber: row.rowNumber, classId: cls.id, className: cls.name, location, startsAt, endsAt });
+    accepted.push({
+      rowNumber: row.rowNumber,
+      classId: cls.id,
+      className: cls.name,
+      location,
+      startsAt,
+      endsAt,
+      instructorIds: target?.instructorIds ?? [],
+    });
     if (target) {
       claimed.add(target.id);
     }

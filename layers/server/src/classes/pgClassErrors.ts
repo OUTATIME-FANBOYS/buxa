@@ -34,6 +34,9 @@ export const CAPACITY_CONSTRAINT = 'enrolments_capacity';
  */
 const CAPACITY_FLOOR_CONSTRAINTS = ['class_series_capacity_floor', 'sessions_capacity_floor'] as const;
 
+/** Raised by the instructor overlap triggers. Its message already names the other class and its times. */
+const INSTRUCTOR_CONSTRAINT = 'instructor_overlap';
+
 /** True for a Postgres error with this SQLSTATE and, when given, this constraint name. Anything else (including non-errors) is false. */
 function isPgError(error: unknown, code: string, constraint: string | null): boolean {
   if (typeof error !== 'object' || error === null) {
@@ -63,6 +66,9 @@ export function translateClassWriteError(error: unknown): unknown {
   }
   if (isPgError(error, EXCLUSION_VIOLATION, LOCATION_CONSTRAINT)) {
     return new RecurrenceRefusedError('class_clash', LOCATION_RACE_MESSAGE);
+  }
+  if (isPgError(error, EXCLUSION_VIOLATION, INSTRUCTOR_CONSTRAINT) && error instanceof Error) {
+    return new RecurrenceRefusedError('class_clash', error.message);
   }
 
   return error;

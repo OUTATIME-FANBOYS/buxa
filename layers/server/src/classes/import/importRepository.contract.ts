@@ -67,6 +67,7 @@ export function importRepositoryContract(factory: () => Promise<ImportFixture>):
           location: 'Lab 2',
           capacity: 10,
           seatsTaken: 0,
+          instructorIds: [],
           externalKey: 'ROB-1',
         }),
       ]);

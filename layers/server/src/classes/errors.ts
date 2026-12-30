@@ -282,6 +282,10 @@ export class RecurrenceRefusedError extends Error {
   }
 }
 
+/** True for the refusal of a clash (place or instructor). */
+export const isClashRefusal = (e: unknown): e is RecurrenceRefusedError =>
+  e instanceof Error && 'kind' in e && e.kind === 'recurrence-refused' && 'reason' in e && e.reason === 'class_clash';
+
 type ClassErrorKind =
   | 'already-enrolled'
   | 'occurrence-refused'
