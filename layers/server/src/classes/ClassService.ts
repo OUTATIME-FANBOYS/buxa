@@ -730,7 +730,11 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
           others,
           timeZone,
         );
-        await requireWithinSession(repo, actor, existing.sessionId, input, timeZone);
+        const session = await requireWithinSession(repo, actor, existing.sessionId, input, timeZone);
+        // A teacher cannot change the ages (refused above), so an older mismatch does not stop their other edits.
+        if (!detailsOnly) {
+          assertClassAgesFitSession(input.ageRange, session);
+        }
 
         return repo.updateClass(actor, classId, toRecord(input));
       }, timeZone);

@@ -439,7 +439,12 @@ describe('class series: ages against the session', () => {
     expect(!refused.ok && refused.failure.message).toContain('session ages (4 to 8)');
 
     const made = await service.addClass(as('admin'), created.value.id, cls({ minAge: 4, maxAge: 8 }));
-    expect(made.ok).toBe(true);
+    if (!made.ok) {
+      throw new Error(made.failure.message);
+    }
+
+    const edited = await service.updateClass(as('admin'), made.value.id, cls({ minAge: 4, maxAge: 9 }));
+    expect(!edited.ok && edited.failure.reason).toBe('class_ages_outside_session');
   });
 });
 
