@@ -25,7 +25,7 @@ import {
 } from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
 import { assignedTo, instructorScopeOf } from '../classes/instructorScope';
-import { badRequest, conflict, notFound } from '../shared/http/errors';
+import { badRequest, conflict, forbidden, notFound } from '../shared/http/errors';
 import type { MembershipRecord } from '../memberships/MembershipRepository';
 import type {
   EmergencyContactRecord,
@@ -288,6 +288,23 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
   }
 
   /** Whether the person is in some household that has a guardian other than themselves. */
+  /** Only admins and owners change the roles of someone who can sign in (#604); anyone who may edit can save them unchanged. */
+  async function assertMayChangeRoles(
+    actor: Actor,
+    person: PersonRecord,
+    roles: readonly CampRole[] | undefined,
+  ): Promise<void> {
+    const unchanged =
+      roles === undefined ||
+      (roles.every(role => person.roles.includes(role)) && person.roles.every(role => roles.includes(role)));
+    if (unchanged || can(actor, 'people:change_login_roles')) {
+      return;
+    }
+    if (await people.hasLogin(actor.userId, actor.orgId, person.id)) {
+      throw forbidden('Only an admin or the owner can change the roles of a person who can sign in.');
+    }
+  }
+
   async function hasGuardianHousehold(actor: Pick<Actor, 'userId' | 'orgId'>, personId: string): Promise<boolean> {
     const households = await people.householdsOf(actor.userId, actor.orgId, personId);
 
@@ -550,6 +567,7 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
         throw badRequest(CAMPER_NEEDS_GUARDIAN);
       }
       // Custody follows the Parent role: removing the role ends it. Checked before anything is written.
+      await assertMayChangeRoles(actor, before, patch.roles);
       const losesRole = patch.roles !== undefined && isGuardianRole(before.roles) && !isGuardianRole(patch.roles);
       const custody = losesRole ? await custodyOf(actor, id) : [];
       const record = await guard(() => people.update(actor, id, toPatchRecord(patch)));
@@ -566,6 +584,13 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       if (household === undefined) {
         return service.update(actor, id, patch);
       }
+      assertAllowed(actor, 'people:update');
+      const record = await people.get(actor.userId, actor.orgId, id);
+      if (!record) {
+        throw notFound('Person not found');
+      }
+      // Refused before the household moves.
+      await assertMayChangeRoles(actor, record, patch.roles);
       // The household moves first, so a refused household change (a camper's guardian rule, 400 or 409) saves nothing.
       const before = (await people.householdsOf(actor.userId, actor.orgId, id))[0];
       await service.setHousehold(actor, id, household, patch.roles);

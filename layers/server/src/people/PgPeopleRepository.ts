@@ -126,6 +126,14 @@ export class PgPeopleRepository implements PeopleRepository {
     return withOrg(this.pool, userId, orgId, db => getPerson(db, id));
   }
 
+  hasLogin(userId: string, orgId: string, id: string): Promise<boolean> {
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ login: boolean }>('SELECT buxa_person_has_login($1, $2) AS login', [orgId, id]);
+
+      return rows[0]?.login === true;
+    });
+  }
+
   byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]> {
     return withOrg(this.pool, userId, orgId, db => peopleByEmail(db, email));
   }

@@ -53,6 +53,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:update',
       'people:delete',
       'people:authorise_pickup',
+      'people:change_login_roles',
       'memberships:manage',
       'credentials:manage',
       'messages:post',
@@ -65,6 +66,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:update',
       'people:delete',
       'people:authorise_pickup',
+      'people:change_login_roles',
       'memberships:manage',
       'credentials:manage',
       'messages:post',
@@ -119,7 +121,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
   },
   Team: {
     viewer: ['members:leave'],
-    staff: ['members:leave', 'members:invite'],
+    staff: ['members:leave'],
     admin: [
       'members:read',
       'members:leave',

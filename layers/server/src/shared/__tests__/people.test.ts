@@ -60,6 +60,29 @@ describe('PeopleService permissions', () => {
     expect((await thrown(() => camp.people.archive(camp.actor('staff'), ana.id))).statusCode).toBe(403);
   });
 
+  it('lets only admins and owners change the roles of someone who can sign in (#604)', async () => {
+    const camp = await createCamp();
+    const staff = camp.actor('staff');
+    const ana = await camp.people.create(staff, adult('Ana', 'Lee'));
+    // Without a login, staff change roles.
+    await camp.people.update(staff, ana.id, { roles: ['instructor'] });
+    camp.store.database.people.get(ana.id)!.hasLogin = true;
+
+    const refused = await thrown(() => camp.people.update(staff, ana.id, { roles: ['participant'] }));
+    expect(refused.statusCode).toBe(403);
+    const withHousehold = await thrown(() =>
+      camp.people.updateWithHousehold(staff, ana.id, { roles: ['guardian'] }, { newHouseholdName: 'Lee family' }),
+    );
+    expect(withHousehold.statusCode).toBe(403);
+    expect(await camp.people.listHouseholds(staff)).toEqual([]);
+
+    // Staff still edit details, sending the roles unchanged.
+    const edited = await camp.people.update(staff, ana.id, { givenName: 'Anna', roles: ['instructor'] });
+    expect(edited.givenName).toBe('Anna');
+    const changed = await camp.people.update(camp.actor('admin'), ana.id, { roles: ['participant'] });
+    expect(changed.roles).toEqual(['participant']);
+  });
+
   it('lets a viewer read the list, a person and households', async () => {
     const camp = await withFixtures(await createCamp());
     expect((await camp.people.list(camp.actor('viewer'))).length).toBeGreaterThan(0);

@@ -172,6 +172,10 @@ export class InMemoryPeopleRepository implements PeopleRepository {
     });
   }
 
+  hasLogin(_userId: string, orgId: string, id: string): Promise<boolean> {
+    return Promise.resolve(this.db.inOrg(this.db.people, orgId, id)?.hasLogin === true);
+  }
+
   byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]> {
     return settle(() => {
       const wanted = email.toLowerCase();

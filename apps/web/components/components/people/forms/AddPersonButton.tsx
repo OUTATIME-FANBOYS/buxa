@@ -19,11 +19,13 @@ export function AddPersonButton({
   initialOpen = false,
   householdId,
   reveal = false,
+  canInvite = false,
 }: {
   initialOpen?: boolean;
   householdId?: string;
   /** Starts as an icon and opens to its label on hover. For the page header; elsewhere the label stays. */
   reveal?: boolean;
+  canInvite?: boolean;
 }) {
   // A teacher stays in the pop-up after saving, to show the invite link; the form then cannot be saved a second time.
   const [stayed, setStayed] = useState(false);
@@ -64,6 +66,7 @@ export function AddPersonButton({
       {api => (
         <NewPersonForm
           householdId={householdId}
+          canInvite={canInvite}
           onPendingChange={api.setPending}
           onSaved={(message, stay) => {
             // An added person closes the pop-up and toasts the server's message. A teacher keeps it open for the invite link.
@@ -83,10 +86,12 @@ export function AddPersonButton({
 /** The add form. Its household list loads now, while the pop-up is open. */
 function NewPersonForm({
   householdId,
+  canInvite,
   onPendingChange,
   onSaved,
 }: {
   householdId?: string;
+  canInvite: boolean;
   onPendingChange: (pending: boolean) => void;
   onSaved: (message: string, stay: boolean) => void;
 }) {
@@ -104,6 +109,7 @@ function NewPersonForm({
   return (
     <PersonForm
       mode="create"
+      canInvite={canInvite}
       variant="dialog"
       formId={FORM_ID}
       household={joining ? { id: joining.id, name: joining.name } : null}

@@ -37,6 +37,8 @@ export const ACTIONS = [
   'people:read_child_details',
   'people:create',
   'people:update',
+  // Change the person roles of someone who can sign in (#604): it can widen what that login sees.
+  'people:change_login_roles',
   'people:delete',
   'people:authorise_pickup',
   'memberships:manage',
@@ -94,8 +96,6 @@ const STAFF: Action[] = [
   'registration:read',
   'registration:submit',
   'registration:confirm',
-  // Staff may invite people to the camp. An invite is always for viewer access plus the instructor role (see docs/ROLES.md).
-  'members:invite',
 ];
 const ADMIN: Action[] = [
   ...STAFF,
@@ -109,6 +109,7 @@ const ADMIN: Action[] = [
   'data:export',
   'members:read_contact',
   'members:invite',
+  'people:change_login_roles',
   'members:change_role',
   'members:remove',
   'members:rename',

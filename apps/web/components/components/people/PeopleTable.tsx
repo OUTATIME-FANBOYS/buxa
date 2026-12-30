@@ -28,11 +28,13 @@ export function PeopleTable({
   staffView,
   canEdit = false,
   canDelete = false,
+  canInvite = false,
 }: {
   people: readonly PersonSummary[];
   staffView: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  canInvite?: boolean;
 }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [targets, setTargets] = useState<readonly PersonRef[] | null>(null);
@@ -137,6 +139,7 @@ export function PeopleTable({
                       {canEdit && (
                         <EditPersonButton
                           personId={person.id}
+                          canInvite={canInvite}
                           iconOnly
                           accessibleName={`Edit ${person.givenName} ${person.familyName}`}
                         />

@@ -28,6 +28,7 @@ export function EditPersonButton({
   iconOnly = false,
   accessibleName,
   initiallyOpen = false,
+  canInvite = false,
 }: {
   personId: string;
   label?: string;
@@ -37,6 +38,7 @@ export function EditPersonButton({
   iconOnly?: boolean;
   accessibleName?: string;
   initiallyOpen?: boolean;
+  canInvite?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -152,7 +154,13 @@ export function EditPersonButton({
           className="person-dialog"
         >
           {loaded.status === 'ready' && (
-            <EditPersonForm formId={formId} person={loaded.person} onPendingChange={setPending} onSaved={saved} />
+            <EditPersonForm
+              formId={formId}
+              person={loaded.person}
+              canInvite={canInvite}
+              onPendingChange={setPending}
+              onSaved={saved}
+            />
           )}
           {loaded.status === 'missing' && (
             <p className="muted">This person could not be opened. Refresh the list and try again.</p>
@@ -168,11 +176,13 @@ export function EditPersonButton({
 function EditPersonForm({
   formId,
   person,
+  canInvite,
   onPendingChange,
   onSaved,
 }: {
   formId: string;
   person: Person;
+  canInvite: boolean;
   onPendingChange: (pending: boolean) => void;
   onSaved: (message: string) => void | Promise<void>;
 }) {
@@ -190,6 +200,7 @@ function EditPersonForm({
       variant="dialog"
       formId={formId}
       person={person}
+      canInvite={canInvite}
       households={households.choices}
       onPendingChange={onPendingChange}
       onSaved={onSaved}

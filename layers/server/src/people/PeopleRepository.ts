@@ -127,6 +127,8 @@ export interface PeopleRepository {
   /** Deletes the person; the linked rows (memberships, enrolments, check-ins, badges, household links) go with it. Owner only. Audits `person.delete`. Throws PersonNotFoundError. */
   erase(actor: Actor, id: string): Promise<void>;
   get(userId: string, orgId: string, id: string): Promise<PersonRecord | null>;
+  /** Whether the person can sign in: a camp login or a family (guardian) login. */
+  hasLogin(userId: string, orgId: string, id: string): Promise<boolean>;
   /**
    * The camp's people whose email is this one (case-insensitive), archived people left out. A signed-in person finds their own
    * record this way: there is no link from a user to a person, so the email is the link (see the badge rules in CredentialService).

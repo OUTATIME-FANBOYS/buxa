@@ -75,8 +75,17 @@ export async function updatePerson(db: Db, orgId: string, id: string, patch: Per
     await db.query(`UPDATE people SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
   }
   if (patch.roles !== undefined) {
-    await db.query('DELETE FROM person_roles WHERE person_id = $1', [id]);
-    await insertRoles(db, orgId, id, patch.roles);
+    // Only the difference is written: the database refuses a role change on a person who can sign in (#604), and a save that
+    // leaves the roles alone must not count as one.
+    await db.query('DELETE FROM person_roles WHERE person_id = $1 AND role <> ALL($2::text[])', [id, patch.roles]);
+    const { rows } = await db.query<{ role: string }>('SELECT role FROM person_roles WHERE person_id = $1', [id]);
+    const held = new Set(rows.map(row => row.role));
+    await insertRoles(
+      db,
+      orgId,
+      id,
+      patch.roles.filter(role => !held.has(role)),
+    );
     changed.push('roles');
   }
 
