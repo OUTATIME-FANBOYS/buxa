@@ -1,4 +1,4 @@
-import { can, credentialPayload, parseCredentialPayload, type Actor } from '@buxa/domain';
+import { can, credentialPayload, parseCredentialPayload, type Actor, isVolunteerView } from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
 import { isBadgeKeyError, type SealedToken } from './badgeCipher';
 import { conflict, forbidden, HttpError, notFound } from '../shared/http/errors';
@@ -175,7 +175,9 @@ export function createCredentialService(deps: CredentialServiceDeps): Credential
         attendance.openFor(actor.userId, orgId, personId),
       ]);
 
-      return { kind: 'person', person: toSummary(person, ms, open !== null, today, true) };
+      const summary = toSummary(person, ms, open !== null, today, true);
+
+      return { kind: 'person', person: isVolunteerView(actor) ? { ...summary, roles: [] } : summary };
     },
   };
 }

@@ -20,12 +20,16 @@ export async function notifyForAudit(db: Pick<PoolClient, 'query'>, event: Notif
     return;
   }
   // Each member's instructor flag decides the instructor view, so a teacher gets only what the instructor view may see (docs/ROLES.md).
-  const members = await db.query<{ user_id: string; role: Role; instructor: boolean }>(
+  const members = await db.query<{ user_id: string; role: Role; instructor: boolean; volunteer: boolean }>(
     `SELECT om.user_id, om.role,
             EXISTS (
               SELECT 1 FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
                WHERE p.org_id = om.org_id AND p.user_id = om.user_id AND r.role = 'instructor'
-            ) AS instructor
+            ) AS instructor,
+            EXISTS (
+              SELECT 1 FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
+               WHERE p.org_id = om.org_id AND p.user_id = om.user_id AND r.role = 'participant'
+            ) AS volunteer
        FROM org_members om
       WHERE om.org_id = $1`,
     [event.orgId],
@@ -41,7 +45,12 @@ export async function notifyForAudit(db: Pick<PoolClient, 'query'>, event: Notif
     : null;
   const recipients = recipientsFor(
     rule,
-    members.rows.map(row => ({ userId: row.user_id, role: row.role, instructor: row.instructor })),
+    members.rows.map(row => ({
+      userId: row.user_id,
+      role: row.role,
+      instructor: row.instructor,
+      volunteer: row.volunteer,
+    })),
     event.actorUserId,
     new Set((teachers?.rows ?? []).map(row => row.user_id)),
     event.orgId,

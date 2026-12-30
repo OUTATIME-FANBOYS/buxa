@@ -20,6 +20,7 @@ const users = vi.hoisted(() => ({
   memberOptionsIn: vi.fn(() => Promise.resolve([])),
   isInstructorIn: vi.fn(() => Promise.resolve(false)),
   memberOptionsOf: vi.fn(() => Promise.resolve([])),
+  volunteerKindOf: vi.fn(() => Promise.resolve(null)),
 }));
 const orgs = vi.hoisted(() => ({
   getCamp: vi.fn(() =>

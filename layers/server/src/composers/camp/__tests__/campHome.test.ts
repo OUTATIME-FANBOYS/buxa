@@ -48,6 +48,7 @@ const repositories = vi.hoisted(() => ({
   users: {
     isInstructorIn: vi.fn((): Promise<boolean> => settle(() => false)),
     memberOptionsOf: vi.fn((): Promise<string[]> => settle(() => [])),
+    volunteerKindOf: vi.fn((): Promise<null> => settle(() => null)),
   },
 }));
 vi.mock('../../../shared/runtime', () => ({ getRuntime: () => ({ services, repositories }) }));
