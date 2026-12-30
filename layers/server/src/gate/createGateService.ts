@@ -83,7 +83,10 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       return null;
     }
 
-    return gate.campForLinkHash(linkHashOf(pepper, token));
+    return (
+      (await gate.campForLinkHash(linkHashOf(pepper, token))) ??
+      (await gate.sessionLinkForHash(hashGateSecret(pepper, 'kiosk-phone', token)))
+    );
   };
 
   /**
@@ -193,11 +196,18 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       }
       const device = await liveDeviceOf(camp, deviceToken);
       if (!device) {
-        return { kind: 'no-device', campName: camp.name };
+        return { kind: 'no-device', campName: camp.name, sessionName: camp.session?.name ?? null };
       }
-      const children = await gate.childrenForDevice(tokenHashOf(pepper, deviceToken ?? ''));
+      const booked = await gate.childrenForDevice(tokenHashOf(pepper, deviceToken ?? ''));
+      const children = camp.session ? booked.filter(child => child.sessionId === camp.session?.id) : booked;
 
-      return { kind: 'device', campName: camp.name, children, expiresAt: device.expiresAt };
+      return {
+        kind: 'device',
+        campName: camp.name,
+        sessionName: camp.session?.name ?? null,
+        children,
+        expiresAt: device.expiresAt,
+      };
     },
 
     async gateCheckIn({ token, deviceToken, personId, sessionId }) {
@@ -208,6 +218,9 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       const device = await liveDeviceOf(camp, deviceToken);
       if (!device) {
         return 'refused';
+      }
+      if (camp.session && camp.session.id !== sessionId) {
+        return 'not_booked';
       }
 
       return gate.checkInFromDevice(tokenHashOf(pepper, deviceToken ?? ''), { personId, sessionId, at: clock() });

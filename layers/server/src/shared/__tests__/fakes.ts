@@ -33,6 +33,7 @@ import {
 import { InMemoryPeopleRepository } from '../../people/InMemoryPeopleRepository';
 import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabase';
 import type { Repositories } from '../repositories';
+import type { KioskRepository } from '../../gate/KioskRepository';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
 import { InMemoryAssistantStore, InMemoryChatStore } from '../../assistant/InMemoryAssistantStore';
@@ -483,6 +484,8 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       memberInvites: new InMemoryMemberInviteRepository(new Map()),
       // These tests create no check-in links or households, so the gate finds nothing.
       gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
+      // Postgres only; no test of these fakes reaches the kiosk.
+      kiosk: unavailableKiosk,
       kanban: new InMemoryKanbanRepository(),
       assistant: {
         drafts: this.assistantStore,
@@ -535,6 +538,11 @@ const unavailableProjectSummaries: ProjectSummaryRepository = {
   store: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
   list: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
 };
+
+/** The kiosk runs in the database (migration 0012); it has no in-memory form. */
+const unavailableKiosk = new Proxy({} as KioskRepository, {
+  get: () => () => Promise.reject(new Error('The kiosk needs a database.')),
+});
 
 const unavailableSeatHolds: SeatHoldRepository = {
   placeHold: () => Promise.reject(new Error('Seat holds are only available on Postgres')),

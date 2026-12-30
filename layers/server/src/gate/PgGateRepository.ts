@@ -60,6 +60,30 @@ export class PgGateRepository implements GateRepository {
     });
   }
 
+  sessionLinkForHash(phoneHash: Buffer): Promise<GateCamp | null> {
+    return withOrg(this.pool, null, null, async db => {
+      const { rows } = await db.query<{
+        org_id: string;
+        camp_name: string;
+        camp_timezone: string;
+        session_id: string;
+        session_name: string;
+      }>(`SELECT org_id, camp_name, camp_timezone, session_id, session_name FROM buxa_kiosk_link_v1($1, 'phone')`, [
+        phoneHash,
+      ]);
+      const row = rows[0];
+
+      return row
+        ? {
+            orgId: row.org_id,
+            name: row.camp_name,
+            timezone: row.camp_timezone,
+            session: { id: row.session_id, name: row.session_name },
+          }
+        : null;
+    });
+  }
+
   campOf(scope: GateScope): Promise<GateCamp | null> {
     return withOrg(this.pool, scope.userId, scope.orgId, async db => {
       const { rows } = await db.query<{ id: string; name: string; timezone: string }>(

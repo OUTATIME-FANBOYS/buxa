@@ -26,7 +26,7 @@ import { campActor } from '../attendance/campActor';
  * The web app's actions (apps/web/actions/gate.ts) set the cookie; nothing here sends a token to the browser.
  */
 
-async function outcomeOf<R>(work: () => Promise<R>): Promise<ActionOutcome<R>> {
+export async function outcomeOf<R>(work: () => Promise<R>): Promise<ActionOutcome<R>> {
   try {
     return { kind: 'ok', value: await work() };
   } catch (error) {
@@ -41,7 +41,7 @@ async function outcomeOf<R>(work: () => Promise<R>): Promise<ActionOutcome<R>> {
   }
 }
 
-function parsed<I>(schema: ZodType<I>, input: unknown): { ok: true; value: I } | { ok: false; message: string } {
+export function parsed<I>(schema: ZodType<I>, input: unknown): { ok: true; value: I } | { ok: false; message: string } {
   const result = schema.safeParse(input);
 
   return result.success
@@ -95,7 +95,7 @@ export async function gateCheckInAction(
 }
 
 /** The desk's actions need a signed-in camp. Without one the answer is the same as any other refusal. */
-async function withCampActor<R>(work: (actor: Actor) => Promise<R>): Promise<ActionOutcome<R>> {
+export async function withCampActor<R>(work: (actor: Actor) => Promise<R>): Promise<ActionOutcome<R>> {
   const actor = await campActor();
   if (!actor) {
     return { kind: 'forbidden', message: 'Choose a camp first.' };

@@ -6,6 +6,7 @@ import { checkInAtGate, requestGateCode, verifyGateCode } from '@/actions/gate';
 import type { GateChildLine } from '@buxa/shared';
 import { FamilyCodeForm } from './FamilyCodeForm';
 import { GateChildLines, type ChildCheckResult } from './GateChildLines';
+import { KioskCodeButton } from './KioskCodeButton';
 
 /** What the phone's server page found: a phone that must verify, or one whose device is verified, with its children. */
 export type GatePhoneState = { kind: 'no-device' } | { kind: 'device'; children: GateChildLine[] };
@@ -22,7 +23,16 @@ const toCheckResult = (outcome: Awaited<ReturnType<typeof checkInAtGate>>): Chil
  * The gate on a phone: the email and code step while the phone has no device token, then the children booked today. A verified code
  * refreshes the page, so the server reads the new cookie and lists the children.
  */
-export function GateScreen({ token, state }: { token: string; state: GatePhoneState }) {
+export function GateScreen({
+  token,
+  state,
+  kiosk = false,
+}: {
+  token: string;
+  state: GatePhoneState;
+  /** Opened from a kiosk's QR code: the confirmed phone can also show a code for the kiosk. */
+  kiosk?: boolean;
+}) {
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
 
@@ -45,6 +55,7 @@ export function GateScreen({ token, state }: { token: string; state: GatePhoneSt
         checkIn={async child => toCheckResult(await checkInAtGate(token, child.personId, child.sessionId))}
         onDone={refresh}
       />
+      {kiosk && state.children.some(child => !child.onSite) ? <KioskCodeButton token={token} /> : null}
     </div>
   );
 }

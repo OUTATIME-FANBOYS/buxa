@@ -63,6 +63,18 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     'check-in gate (migration 0068): the booked children of the household of a live device, for today in camp time',
   buxa_gate_check_in_v1:
     "check-in gate (migration 0068): one child checked in by a live device for the child's own household, booked today; writes attendance.check_in in the same statement",
+  buxa_kiosk_link_live:
+    'kiosk (migration 0012): internal. Whether one link still works; not granted to the request role',
+  buxa_kiosk_link_v1: 'kiosk: a live link by the hash of one of its two tokens, returns the camp and session names',
+  buxa_kiosk_issue_code_v1:
+    'kiosk: a code only for a live device of the link camp with a child of its household booked today in the session',
+  buxa_kiosk_redeem_v1:
+    'kiosk: a live code of the tablet link becomes a two-minute grant; wrong entries are limited here',
+  buxa_kiosk_grant: 'kiosk: internal. The live grant of a redeemed code; not granted to the request role',
+  buxa_kiosk_children_v1: 'kiosk: first names and family initials of the granted household, in the link session, today',
+  buxa_kiosk_check_in_v1:
+    'kiosk: one booked child of the granted household checked in; writes attendance.check_in in the same statement',
+  buxa_kiosk_close_v1: 'kiosk: ends one grant, named by the tablet link and the grant hash',
 };
 
 const USER_OR_ACTOR_ARGUMENT = /(user|actor|owner)_?ids?$/i;

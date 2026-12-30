@@ -39,6 +39,8 @@ export interface MemoryGateWorld {
   members: Record<string, Role>;
   /** The camp's season end, if it has one. */
   seasonEnd?: Record<string, Date | null>;
+  /** Kiosk QR links: the hash of the token, and the camp and session it opens. */
+  sessionLinks?: Array<{ phoneHash: Buffer; orgId: string; session: { id: string; name: string } }>;
 }
 
 export interface MemoryCode {
@@ -128,6 +130,17 @@ export class InMemoryGateRepository implements GateRepository {
       const camp = this.world.camps.find(c => c.linkHash?.equals(linkHash) && !c.archived);
 
       return camp ? { orgId: camp.orgId, name: camp.name, timezone: camp.timezone } : null;
+    });
+  }
+
+  sessionLinkForHash(phoneHash: Buffer): Promise<GateCamp | null> {
+    return settle(() => {
+      const link = this.world.sessionLinks?.find(l => l.phoneHash.equals(phoneHash));
+      const camp = link ? this.campFor(link.orgId) : undefined;
+
+      return link && camp && !camp.archived
+        ? { orgId: camp.orgId, name: camp.name, timezone: camp.timezone, session: link.session }
+        : null;
     });
   }
 

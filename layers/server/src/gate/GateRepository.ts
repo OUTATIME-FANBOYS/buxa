@@ -11,6 +11,8 @@ export interface GateCamp {
   orgId: string;
   name: string;
   timezone: string;
+  /** Set when the link is a session's kiosk QR code: the phone flow then shows only that session. */
+  session?: { id: string; name: string };
 }
 
 export type CodePurpose = 'gate' | 'desk';
@@ -61,6 +63,8 @@ export interface SealedLink {
 export interface GateRepository {
   /** The camp for a link token hash, when the camp is not archived. */
   campForLinkHash(linkHash: Buffer): Promise<GateCamp | null>;
+  /** The camp and session for the hash of a kiosk QR token, while that kiosk link works. */
+  sessionLinkForHash(phoneHash: Buffer): Promise<GateCamp | null>;
   /** The camp the scope names, for the desk's message. */
   campOf(scope: GateScope): Promise<GateCamp | null>;
   /** The household of a guardian who gave this email on a registration in the camp, or null. */

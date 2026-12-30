@@ -154,6 +154,16 @@ A family without a sign-in checks its children in on a phone, using the camp's c
 5. **Security.** Codes and device tokens are never stored or logged in clear. Hashes are HMAC-SHA256 keyed with `GATE_PEPPER` (at least 32 characters, from the server environment; unset, the gate answers 503 and does not run). Rate limits (`apps/server/src/rateLimit/limiter.ts`, `gate.*` rules): code requests per client address (20 per 10 minutes) and per email (5 per hour, keyed by a hash); code entries per address (30 per 10 minutes) and per email (20 per 10 minutes). Each verification, device issue, revocation, link rotation and check-in writes its audit row in the same transaction. Tokens are camp-scoped in the database (`org_id`, forced row-level security) and hold no personal data. Detail is in `docs/security.md`, section 2.
 6. **Data (migration 0068).** `camp_gates` (the link: hash, sealed copy, rotation), `gate_verification_codes` (hash, household, purpose `gate` or `desk`, `expires_at`, `attempts`, `used_at`, `verified`, `device_issued`), and `device_tokens` (hash, household, camp, `issued_at`, `expires_at`, `revoked_at`). The verification codes have no grant and no policy for the request role: only the definer functions `buxa_gate_*_v1` and `buxa_booked_today` touch them. The device lookup, the children and the gate check-in are definers that prove the device first.
 
+### Tablet kiosk (migration 0012)
+
+On the check-in page's **Check-in link** tab, staff choose a session (already chosen when only one is live) and create its link. The link opens `/kiosk/<token>` on a tablet: a QR code on one side and a keypad on the other. The link stops working when the session ends, or when staff replace or revoke it.
+
+- **QR code:** opens the family flow above for that session only: confirm by email once, tick the children, check in.
+- **4-digit code:** on the same page, a confirmed phone taps "Show a code for the kiosk". The code lasts two minutes and works once. Typed on the tablet, it lists that family's children booked into the session (first name and family initial), and they can be checked in.
+- **Check-in only.** The kiosk has no check-out.
+
+The camp-wide link (`/gate/<token>`) is unchanged. The security rules are in `docs/security.md`, section 2.
+
 **Where the code lives.** Domain rules: `packages/domain/src/gate/rules.ts`. Server: `apps/server/src/gate/` (service, Postgres and in-memory repositories, sender, secrets). Composers: `apps/server/src/composers/gate/gateActions.ts`. Web: `apps/web/app/gate/[token]/page.tsx` (the gate), `apps/web/components/components/gate/` (the email and code steps, the child lines, the desk section, the link and devices panel), and the desk section on the check-in page. The pages were not checked in a browser in this change.
 
 **Email is not configured.** The repository has no email provider. Invites are listed in the dev outbox and never sent. The code sender (`apps/server/src/gate/codeSender.ts`) therefore sends nothing in production: it logs that no provider is configured, with no code and no address. In development it logs the message, code included, so a developer can check in. Until a provider is wired behind `CodeSender`, no family can receive a code in production, and the gate is unusable there.

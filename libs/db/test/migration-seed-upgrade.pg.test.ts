@@ -124,6 +124,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0009_meeting_participation.sql',
       '0010_staff_rights.sql',
       '0011_class_register.sql',
+      '0012_checkin_kiosk.sql',
     ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });
