@@ -465,47 +465,80 @@
   }
 }
 
-/* ---- Tablet check-in kiosk: two sides in landscape, stacked in portrait, read at arm's length. ---- */
+/* ---- Tablet check-in kiosk: two cards in landscape, stacked in portrait, read at arm's length. ---- */
 .kiosk {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
+  grid-template-rows: auto 1fr auto;
   gap: var(--s5);
   min-height: 100dvh;
-  padding: var(--s5);
+  padding: var(--s5) clamp(var(--s4), 4vw, var(--s8, 48px));
+  background: radial-gradient(60% 50% at 100% 0%, var(--accent-soft), transparent 70%);
 }
 .kiosk-header {
   grid-column: 1 / -1;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.kiosk-header h1 {
+  font-size: 1.75rem;
+}
+.kiosk-clock {
+  margin-left: auto;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .kiosk-side {
-  display: grid;
-  align-content: center;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: var(--s4);
   padding: var(--s5);
+  border-radius: 32px;
   text-align: center;
-  font-size: 1.125rem;
 }
+.kiosk-step {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--s4);
+  text-align: left;
+}
+.kiosk-step h2,
 .kiosk-heading {
-  justify-self: center;
-  font-size: var(--fs-h);
+  font-size: 1.5rem;
+}
+.kiosk-step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 700;
 }
 .kiosk-qr {
-  width: min(100%, 420px, 58dvh);
+  box-sizing: border-box;
+  width: min(100%, 420px, 50dvh);
   height: auto;
-  border-radius: var(--s3);
+  margin-block: auto;
+  padding: var(--s4);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 0 80px var(--accent-soft);
 }
 .kiosk-pad,
 .kiosk-family {
   display: grid;
-  gap: var(--s4);
-  width: min(100%, 420px);
-}
-.kiosk-pad {
-  text-align: center;
+  gap: var(--s3);
+  width: min(100%, 460px);
 }
 .kiosk-family {
+  margin-block: auto;
   text-align: left;
 }
 .kiosk-family li,
@@ -531,14 +564,19 @@
 .kiosk-digits {
   display: flex;
   justify-content: center;
-  gap: var(--s3);
+  gap: var(--s4);
 }
 .kiosk-digit {
-  width: 56px;
-  height: 64px;
-  border-bottom: 3px solid currentColor;
-  font-size: var(--fs-n);
-  line-height: 64px;
+  width: 76px;
+  height: 92px;
+  border: 2px solid var(--line-strong);
+  border-radius: 20px;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 88px;
+}
+.kiosk-digit--next {
+  border-color: var(--accent);
 }
 .kiosk-message {
   min-height: 1.5em;
@@ -550,18 +588,85 @@
 }
 .kiosk-keys .kiosk-key {
   width: 100%;
-  height: 72px;
+  height: clamp(56px, 9dvh, 84px);
+  border-radius: 24px;
   font-size: var(--fs-n);
 }
 .kiosk-keys .button--ghost {
-  font-size: 1.125rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.kiosk-footer {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.kiosk-done {
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  text-align: center;
+}
+.kiosk-done-mark {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--surface);
+}
+.kiosk-done h2 {
+  font-size: 2.75rem;
+}
+.kiosk-done ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kiosk-done li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s5) var(--s3) var(--s3);
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.kiosk-done-initial {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+}
+.kiosk-done .button {
+  min-width: 176px;
+  min-height: 60px;
 }
 @media (orientation: portrait) {
   .kiosk {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    align-content: start;
   }
   .kiosk-qr {
     width: min(100%, 320px);
+  }
+  .kiosk-done {
+    grid-row: auto;
+    min-height: 70dvh;
   }
 }
 .kiosk-phone {
