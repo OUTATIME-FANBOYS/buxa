@@ -91,17 +91,23 @@ describe.skipIf(!url)('one instructor cannot teach two classes at once (Postgres
     const ada = await teacher();
     await fx.repo.addClass(fx.actor, sessionId, taughtBy(ada, 17, 18));
     const second = await fx.repo.addClass(fx.actor, sessionId, { ...taughtBy(ada, 17, 18), instructorIds: [] });
-    // Old data: the link is written with triggers off, on this connection only.
+    // Old data: the link is written with its check off. The table's owner may do that (CI is not a superuser), and inside one
+    // transaction no other connection ever sees the trigger disabled.
     const client = await pool.connect();
     try {
-      await client.query('SET session_replication_role = replica');
+      await client.query('BEGIN');
+      await client.query('ALTER TABLE session_instructors DISABLE TRIGGER session_instructors_overlap');
       await client.query('INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)', [
         fx.orgA,
         second.id,
         ada,
       ]);
+      await client.query('ALTER TABLE session_instructors ENABLE TRIGGER session_instructors_overlap');
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
     } finally {
-      await client.query('RESET session_replication_role');
       client.release();
     }
     const same = { ...taughtBy(ada, 17, 18, 'Renamed'), location: second.location, capacity: 7 };
