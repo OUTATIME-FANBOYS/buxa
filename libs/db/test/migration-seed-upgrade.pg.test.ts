@@ -121,6 +121,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0006_instructor_double_booking.sql',
       '0007_instructor_access_window.sql',
       '0008_volunteer_check_in.sql',
+      '0009_meeting_participation.sql',
     ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });
@@ -529,10 +530,12 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
       [orgId, childA],
     );
     expect(seriesMeeting.rows).toHaveLength(1);
-    await pool.query(
-      `INSERT INTO meeting_participants (org_id, meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4)`,
-      [orgId, seriesMeeting.rows[0].id, childA, enrolment.rows[0].id],
+    // Already there: enrolling the child scheduled them in every day of the class.
+    const scheduled = await pool.query(
+      `SELECT 1 FROM meeting_participants WHERE org_id = $1 AND meeting_id = $2 AND person_id = $3`,
+      [orgId, seriesMeeting.rows[0].id, childA],
     );
+    expect(scheduled.rows).toHaveLength(1);
 
     await expect(
       pool.query(
@@ -583,6 +586,27 @@ describe.skipIf(!url)('class series and enrolment keys (migrations 0060 and 0061
         [orgId, laterOccurrence, childB],
       ),
     ).rejects.toMatchObject({ code: '23503' });
+  });
+
+  it('keeps only the attended days of a place that is cancelled', async () => {
+    if (!handle) {
+      return;
+    }
+    const pool = handle.pool;
+    const days = async () =>
+      (
+        await pool.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM meeting_participants WHERE org_id = $1 AND person_id = $2`,
+          [orgId, childA],
+        )
+      ).rows[0].n;
+    expect(await days()).toBeGreaterThan(1);
+    await pool.query(
+      `UPDATE enrolments SET status = 'cancelled', cancelled_at = now() WHERE org_id = $1 AND person_id = $2 AND class_id = $3`,
+      [orgId, childA, seriesId],
+    );
+    // The one day recorded above stays, as history. (childA also holds nothing else.)
+    expect(await days()).toBe(1);
   });
 });
 

@@ -4,11 +4,12 @@ import { BYTE_ORDER_MARK, csvHeaders, parseLogFilter, plainText as text } from '
 import { getRuntime } from '../../shared/runtime';
 import { isHttpError } from '../../shared/http/errors';
 import { createStaffReports, type ReportResult } from '../../reports/StaffReports';
+import { classAttendanceReport } from '../../reports/PgClassAttendance';
 import { campActor, campClock } from '../attendance/campActor';
 
 /**
- * The CSV download for a staff report. `report` names one of the three: enrolment, attendance or capacity. Attendance also takes the
- * log's date range (from, to: camp-local days). Permission is the report's: a viewer or an instructor is answered 403 by the service.
+ * The CSV download for a staff report. `report` names one: enrolment, attendance, capacity or class-attendance. Both attendance reports
+ * take the log's date range (from, to: camp-local days). Permission is the report's: a viewer or an instructor is answered 403 by the service.
  */
 export async function staffReportResponse(url: string): Promise<Response> {
   const actor = await campActor();
@@ -36,13 +37,17 @@ export async function staffReportResponse(url: string): Promise<Response> {
         result = await reports.capacityByClass(actor);
         fileName = 'staff-capacity-by-class.csv';
         break;
-      case 'attendance': {
+      case 'attendance':
+      case 'class-attendance': {
         const query = parseLogFilter(params, toLocalDate(new Date(), timeZone));
         if (!query.ok) {
           return text(query.message, 400);
         }
-        result = await reports.attendanceByDay(actor, query.filter);
-        fileName = `staff-attendance-by-day-${query.filter.from}-to-${query.filter.to}.csv`;
+        const byClass = params.report === 'class-attendance';
+        result = byClass
+          ? await classAttendanceReport(getRuntime().pool, actor, query.filter)
+          : await reports.attendanceByDay(actor, query.filter);
+        fileName = `staff-${byClass ? 'class-attendance' : 'attendance-by-day'}-${query.filter.from}-to-${query.filter.to}.csv`;
         break;
       }
       default:
