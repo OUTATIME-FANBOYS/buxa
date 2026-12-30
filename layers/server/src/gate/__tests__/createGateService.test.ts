@@ -19,6 +19,9 @@ const SESSION = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const MIA = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const LEO = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const ZOE = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+const OTHER_SESSION = '99999999-9999-4999-8999-999999999999';
+const QR_ART = gateToken();
+const QR_OTHER = gateToken();
 const START = new Date('2027-07-05T09:00:00Z');
 const MINUTE = 60_000;
 
@@ -96,6 +99,18 @@ function setup(options: { withPepper?: boolean } = {}): Harness {
     },
   };
   const repo = new InMemoryGateRepository(world, () => now);
+  world.sessionLinks = [
+    {
+      phoneHash: hashGateSecret(PEPPER, 'kiosk-phone', QR_ART),
+      orgId: ORG,
+      session: { id: SESSION, name: 'Art Camp' },
+    },
+    {
+      phoneHash: hashGateSecret(PEPPER, 'kiosk-phone', QR_OTHER),
+      orgId: ORG,
+      session: { id: OTHER_SESSION, name: 'Swim' },
+    },
+  ];
   const sender = createMemoryCodeSender();
   const service = createGateService({
     gate: repo,
@@ -265,7 +280,7 @@ describe('device tokens and the children shown', () => {
     const h = setup();
     const status = await h.service.gateStatus({ token: h.token, deviceToken: undefined });
 
-    expect(status).toEqual({ kind: 'no-device', campName: 'Camp Pine' });
+    expect(status).toEqual({ kind: 'no-device', campName: 'Camp Pine', sessionName: null });
   });
 
   it('shows the children of the verified household only, booked today', async () => {
@@ -393,5 +408,23 @@ describe('the camp link', () => {
     expect(await h.service.linkToken(admin)).toBe(fresh);
     const old = await h.service.campForLink(h.token);
     expect(old).toBeNull();
+  });
+});
+
+describe('a kiosk’s QR code opens the phone flow for one session', () => {
+  it('shows and checks in only that session’s children', async () => {
+    const h = setup();
+    const deviceToken = await verifiedDevice(h);
+
+    const art = await h.service.gateStatus({ token: QR_ART, deviceToken });
+    expect(art).toMatchObject({ kind: 'device', sessionName: 'Art Camp' });
+    expect(art.kind === 'device' && art.children).toHaveLength(2);
+
+    const swim = await h.service.gateStatus({ token: QR_OTHER, deviceToken });
+    expect(swim).toMatchObject({ kind: 'device', sessionName: 'Swim', children: [] });
+    expect(await h.service.gateCheckIn({ token: QR_OTHER, deviceToken, personId: MIA, sessionId: SESSION })).toBe(
+      'not_booked',
+    );
+    expect(await h.service.gateCheckIn({ token: QR_ART, deviceToken, personId: MIA, sessionId: SESSION })).toBe('ok');
   });
 });

@@ -32,6 +32,8 @@ import { createInviteService } from '../invites/createInviteService';
 import { type InviteService } from '../invites/InviteService';
 import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
+import { createKioskService } from '../gate/createKioskService';
+import type { KioskService } from '../gate/KioskService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
 import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
@@ -74,6 +76,8 @@ export interface Services {
   invites: InviteService;
   /** Check-in with a family's email: the gate, the desk and the camp's link (layers/server/src/gate). */
   gate: GateService;
+  /** The tablet check-in kiosk: a link per session and 4-digit codes. */
+  kiosk: KioskService;
   /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
   kanban: KanbanService;
   /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). No model until one is connected. */
@@ -230,6 +234,13 @@ export function createServices(
       pepper: gateDeps.pepper,
       cipher: badgeCipher,
       sender: gateDeps.sender,
+      limiter: gateDeps.limiter,
+      clock,
+    }),
+    kiosk: createKioskService({
+      kiosk: repositories.kiosk,
+      pepper: gateDeps.pepper,
+      cipher: badgeCipher,
       limiter: gateDeps.limiter,
       clock,
     }),

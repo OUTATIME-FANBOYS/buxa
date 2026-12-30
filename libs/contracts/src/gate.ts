@@ -46,3 +46,23 @@ export type DeskVerifyInput = z.infer<typeof DeskVerifySchema>;
 export const GATE_CODE_REQUEST_ANSWER = 'If that email is on file, a code is on its way.';
 /** The one answer to a wrong, expired, void or unknown code. */
 export const GATE_CODE_REFUSED = 'That code is not right, or it has expired. Ask for a new code.';
+
+/** A confirmed phone asks for a kiosk code, on the page the kiosk's QR code opens. */
+export const KioskIssueSchema = z.object({ token: GateTokenSchema });
+export type KioskIssueInput = z.infer<typeof KioskIssueSchema>;
+
+/** The tablet enters a code. */
+export const KioskRedeemSchema = z.object({
+  token: GateTokenSchema,
+  code: z.string({ error: 'Enter the 4-digit code.' }).regex(/^\d{4}$/, 'Enter the 4-digit code.'),
+});
+export type KioskRedeemInput = z.infer<typeof KioskRedeemSchema>;
+
+/** The tablet's requests after a code: the grant it was given, and for a check-in the child. */
+export const KioskGrantSchema = z.object({ token: GateTokenSchema, grant: GateTokenSchema });
+export const KioskCheckInSchema = KioskGrantSchema.extend({ personId: z.string().uuid() });
+export type KioskCheckInInput = z.infer<typeof KioskCheckInSchema>;
+
+/** One answer for a wrong, used or expired code. */
+export const KIOSK_CODE_REFUSED = 'That code did not work. Get a new code on your phone.';
+export const KIOSK_LOCKED = 'Too many wrong codes. Wait ten minutes, or ask a staff member.';

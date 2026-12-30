@@ -460,3 +460,136 @@
     min-height: var(--control-touch);
   }
 }
+
+/* ---- Tablet check-in kiosk: two sides in landscape, stacked in portrait, read at arm's length. ---- */
+.kiosk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--s5);
+  min-height: 100dvh;
+  padding: var(--s5);
+}
+.kiosk-header {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.kiosk-side {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  padding: var(--s5);
+  text-align: center;
+  font-size: 1.125rem;
+}
+.kiosk-heading {
+  justify-self: center;
+  font-size: var(--fs-h);
+}
+.kiosk-qr {
+  width: min(100%, 420px, 58dvh);
+  height: auto;
+  border-radius: var(--s3);
+}
+.kiosk-pad,
+.kiosk-family {
+  display: grid;
+  gap: var(--s4);
+  width: min(100%, 420px);
+}
+.kiosk-pad {
+  text-align: center;
+}
+.kiosk-family {
+  text-align: left;
+}
+.kiosk-family li,
+.kiosk-family li label,
+.kiosk-family li span {
+  font-size: 1.25rem;
+}
+.kiosk-family li label {
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+}
+.kiosk-family input[type='checkbox'] {
+  width: 28px;
+  height: 28px;
+}
+.kiosk-family li {
+  min-height: 56px;
+}
+.kiosk-family .button {
+  min-height: 56px;
+}
+.kiosk-digits {
+  display: flex;
+  justify-content: center;
+  gap: var(--s3);
+}
+.kiosk-digit {
+  width: 56px;
+  height: 64px;
+  border-bottom: 3px solid currentColor;
+  font-size: var(--fs-n);
+  line-height: 64px;
+}
+.kiosk-message {
+  min-height: 1.5em;
+}
+.kiosk-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.kiosk-keys .kiosk-key {
+  width: 100%;
+  height: 72px;
+  font-size: var(--fs-n);
+}
+.kiosk-keys .button--ghost {
+  font-size: 1.125rem;
+}
+@media (orientation: portrait) {
+  .kiosk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kiosk-qr {
+    width: min(100%, 320px);
+  }
+}
+.kiosk-phone {
+  display: grid;
+  gap: var(--s2);
+  text-align: center;
+}
+.kiosk-phone-code {
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.kiosk-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s3);
+}
+.kiosk-create .button,
+.kiosk-link .button {
+  min-height: 44px;
+}
+.kiosk-link {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+}
+.kiosk-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}

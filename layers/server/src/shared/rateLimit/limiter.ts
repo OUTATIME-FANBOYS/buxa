@@ -37,6 +37,12 @@ export const RATE_RULES = {
   gateVerifyByAddress: { name: 'gate.verify.address', limit: 30, windowSeconds: 600 },
   /** Code entries for one email, whether or not it is on file. */
   gateVerifyByEmail: { name: 'gate.verify.email', limit: 20, windowSeconds: 600 },
+  /** Kiosk codes asked for by one confirmed phone. */
+  kioskCodeByDevice: { name: 'kiosk.code.device', limit: 10, windowSeconds: 600 },
+  /** Every kiosk code entry from one address, right or wrong. Only bounds flooding: wrong entries have their own, tighter limits. */
+  kioskEntryByAddress: { name: 'kiosk.entry.address', limit: 60, windowSeconds: 600 },
+  /** Wrong kiosk codes from one address. Counted and enforced by buxa_kiosk_redeem_v1, which holds the same numbers. */
+  kioskWrongByAddress: { name: 'kiosk.wrong.address', limit: 10, windowSeconds: 600 },
   /** Questions to the assistant from one person. Each one may call a paid model. */
   assistantAskByUser: { name: 'assistant.ask.user', limit: 30, windowSeconds: 600 },
 } as const satisfies Record<string, RateRule>;

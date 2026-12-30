@@ -4,8 +4,19 @@ import { CHECK_IN_TABS, resolveCheckInTab, type CheckInTab } from '@buxa/shared'
 import { Empty } from '@/components/components';
 import { PageHeader } from '@/components/components';
 import { CheckInConsole, CheckInTabs } from '@/components/components/attendance';
-import { DeskFamilyCheckIn, PhonesVerifiedPanel, type DeviceLine } from '@/components/components/attendance/gate';
-import { campActor, campClock, loadCheckInSessions, loadDeskDevices } from '@buxa/server/composers/index.server';
+import {
+  DeskFamilyCheckIn,
+  KioskLinksPanel,
+  PhonesVerifiedPanel,
+  type DeviceLine,
+} from '@/components/components/attendance/gate';
+import {
+  campActor,
+  campClock,
+  loadCheckInSessions,
+  loadDeskDevices,
+  loadKioskAdmin,
+} from '@buxa/server/composers/index.server';
 import { checkInAccessOf, withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
@@ -47,6 +58,7 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
   const tabs: readonly CheckInTab[] = scanOnly ? ['scan'] : CHECK_IN_TABS;
   const tab: CheckInTab = scanOnly ? 'scan' : resolveCheckInTab(searchParams.tab);
   const devices = scanOnly ? null : await loadDeskDevices();
+  const kiosk = scanOnly ? null : await loadKioskAdmin();
   const deviceLines: DeviceLine[] =
     devices?.kind === 'ok'
       ? devices.value.map(d => ({
@@ -84,7 +96,19 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
             </section>
           </div>
           <div hidden={tab !== 'link'} className="checkin-family">
-            <p className="muted">The check-in link is not developed yet. It comes in a later phase.</p>
+            {kiosk?.kind === 'ok' ? (
+              <KioskLinksPanel
+                sessions={kiosk.value.sessions}
+                links={kiosk.value.links.map(({ linkId, sessionId, sessionName, token }) => ({
+                  linkId,
+                  sessionId,
+                  sessionName,
+                  token,
+                }))}
+              />
+            ) : (
+              <p className="muted">{kiosk?.message}</p>
+            )}
           </div>
         </>
       )}

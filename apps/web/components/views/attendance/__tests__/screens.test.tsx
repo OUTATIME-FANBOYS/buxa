@@ -26,6 +26,14 @@ const services = vi.hoisted(() => ({
   },
   people: { list: vi.fn() },
   credentials: { scan: vi.fn() },
+  kiosk: {
+    admin: vi.fn(() =>
+      Promise.resolve({
+        sessions: [{ id: 's1', name: 'Art Camp' }],
+        links: [] as { linkId: string; sessionId: string; sessionName: string; token: string; createdAt: Date }[],
+      }),
+    ),
+  },
   gate: {
     listDevices: vi.fn(() => Promise.resolve([])),
     linkToken: vi.fn(() => Promise.resolve(null)),
@@ -138,11 +146,12 @@ describe('CheckInScreen', () => {
     expect(html.indexOf('Scan or find')).toBeLessThan(html.indexOf('Email/Phone'));
   });
 
-  it('shows the check-in link tab as not developed yet', async () => {
+  it('offers a link for the one live session on the check-in link tab', async () => {
     session.role = 'admin';
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
     expect(html).toContain('Check-in link');
-    expect(html).toContain('The check-in link is not developed yet.');
+    expect(html).toContain('Create link');
+    expect(html).toMatch(/<option value="s1" selected="">Art Camp<\/option>/);
   });
 
   it('shows the verified phones under the family tab', async () => {

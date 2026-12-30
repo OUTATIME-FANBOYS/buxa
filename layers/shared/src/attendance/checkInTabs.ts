@@ -1,7 +1,7 @@
 /*
  * The tabs on the check-in page. The URL names the open one in `?tab=` (for example `?tab=family`), so refresh and back keep it.
- * Scan or find is first and the default: scanning a badge is the main way to check someone in. The check-in link is a placeholder
- * until its phase.
+ * Scan or find is first and the default: scanning a badge is the main way to check someone in. The check-in link tab makes the
+ * tablet kiosk links, one per session.
  */
 export const CHECK_IN_TABS = ['scan', 'family', 'link'] as const;
 export type CheckInTab = (typeof CHECK_IN_TABS)[number];
