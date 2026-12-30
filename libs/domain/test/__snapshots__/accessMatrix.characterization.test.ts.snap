@@ -33,6 +33,7 @@ owner | none | attendance:read | allow
 owner | none | attendance:record | allow
 owner | none | attendance:override | allow
 owner | none | attendance:export | allow
+owner | none | class_attendance:record | allow
 owner | none | events:read | allow
 owner | none | events:create | allow
 owner | none | events:update | allow
@@ -88,6 +89,7 @@ owner | own org, assigned | attendance:read | allow
 owner | own org, assigned | attendance:record | allow
 owner | own org, assigned | attendance:override | allow
 owner | own org, assigned | attendance:export | allow
+owner | own org, assigned | class_attendance:record | allow
 owner | own org, assigned | events:read | allow
 owner | own org, assigned | events:create | allow
 owner | own org, assigned | events:update | allow
@@ -143,6 +145,7 @@ owner | own org, not assigned | attendance:read | allow
 owner | own org, not assigned | attendance:record | allow
 owner | own org, not assigned | attendance:override | allow
 owner | own org, not assigned | attendance:export | allow
+owner | own org, not assigned | class_attendance:record | allow
 owner | own org, not assigned | events:read | allow
 owner | own org, not assigned | events:create | allow
 owner | own org, not assigned | events:update | allow
@@ -198,6 +201,7 @@ owner archived | none | attendance:read | allow
 owner archived | none | attendance:record | deny:archived_camp
 owner archived | none | attendance:override | deny:archived_camp
 owner archived | none | attendance:export | allow
+owner archived | none | class_attendance:record | deny:archived_camp
 owner archived | none | events:read | allow
 owner archived | none | events:create | deny:archived_camp
 owner archived | none | events:update | deny:archived_camp
@@ -253,6 +257,7 @@ owner archived | own org, assigned | attendance:read | allow
 owner archived | own org, assigned | attendance:record | deny:archived_camp
 owner archived | own org, assigned | attendance:override | deny:archived_camp
 owner archived | own org, assigned | attendance:export | allow
+owner archived | own org, assigned | class_attendance:record | deny:archived_camp
 owner archived | own org, assigned | events:read | allow
 owner archived | own org, assigned | events:create | deny:archived_camp
 owner archived | own org, assigned | events:update | deny:archived_camp
@@ -308,6 +313,7 @@ owner archived | own org, not assigned | attendance:read | allow
 owner archived | own org, not assigned | attendance:record | deny:archived_camp
 owner archived | own org, not assigned | attendance:override | deny:archived_camp
 owner archived | own org, not assigned | attendance:export | allow
+owner archived | own org, not assigned | class_attendance:record | deny:archived_camp
 owner archived | own org, not assigned | events:read | allow
 owner archived | own org, not assigned | events:create | deny:archived_camp
 owner archived | own org, not assigned | events:update | deny:archived_camp
@@ -363,6 +369,7 @@ owner instructor | none | attendance:read | allow
 owner instructor | none | attendance:record | allow
 owner instructor | none | attendance:override | allow
 owner instructor | none | attendance:export | allow
+owner instructor | none | class_attendance:record | allow
 owner instructor | none | events:read | allow
 owner instructor | none | events:create | allow
 owner instructor | none | events:update | allow
@@ -418,6 +425,7 @@ owner instructor | own org, assigned | attendance:read | allow
 owner instructor | own org, assigned | attendance:record | allow
 owner instructor | own org, assigned | attendance:override | allow
 owner instructor | own org, assigned | attendance:export | allow
+owner instructor | own org, assigned | class_attendance:record | allow
 owner instructor | own org, assigned | events:read | allow
 owner instructor | own org, assigned | events:create | allow
 owner instructor | own org, assigned | events:update | allow
@@ -473,6 +481,7 @@ owner instructor | own org, not assigned | attendance:read | allow
 owner instructor | own org, not assigned | attendance:record | allow
 owner instructor | own org, not assigned | attendance:override | allow
 owner instructor | own org, not assigned | attendance:export | allow
+owner instructor | own org, not assigned | class_attendance:record | allow
 owner instructor | own org, not assigned | events:read | allow
 owner instructor | own org, not assigned | events:create | allow
 owner instructor | own org, not assigned | events:update | allow
@@ -528,6 +537,7 @@ admin | none | attendance:read | allow
 admin | none | attendance:record | allow
 admin | none | attendance:override | allow
 admin | none | attendance:export | allow
+admin | none | class_attendance:record | allow
 admin | none | events:read | allow
 admin | none | events:create | allow
 admin | none | events:update | allow
@@ -583,6 +593,7 @@ admin | own org, assigned | attendance:read | allow
 admin | own org, assigned | attendance:record | allow
 admin | own org, assigned | attendance:override | allow
 admin | own org, assigned | attendance:export | allow
+admin | own org, assigned | class_attendance:record | allow
 admin | own org, assigned | events:read | allow
 admin | own org, assigned | events:create | allow
 admin | own org, assigned | events:update | allow
@@ -638,6 +649,7 @@ admin | own org, not assigned | attendance:read | allow
 admin | own org, not assigned | attendance:record | allow
 admin | own org, not assigned | attendance:override | allow
 admin | own org, not assigned | attendance:export | allow
+admin | own org, not assigned | class_attendance:record | allow
 admin | own org, not assigned | events:read | allow
 admin | own org, not assigned | events:create | allow
 admin | own org, not assigned | events:update | allow
@@ -693,6 +705,7 @@ admin archived | none | attendance:read | allow
 admin archived | none | attendance:record | deny:archived_camp
 admin archived | none | attendance:override | deny:archived_camp
 admin archived | none | attendance:export | allow
+admin archived | none | class_attendance:record | deny:archived_camp
 admin archived | none | events:read | allow
 admin archived | none | events:create | deny:archived_camp
 admin archived | none | events:update | deny:archived_camp
@@ -748,6 +761,7 @@ admin archived | own org, assigned | attendance:read | allow
 admin archived | own org, assigned | attendance:record | deny:archived_camp
 admin archived | own org, assigned | attendance:override | deny:archived_camp
 admin archived | own org, assigned | attendance:export | allow
+admin archived | own org, assigned | class_attendance:record | deny:archived_camp
 admin archived | own org, assigned | events:read | allow
 admin archived | own org, assigned | events:create | deny:archived_camp
 admin archived | own org, assigned | events:update | deny:archived_camp
@@ -803,6 +817,7 @@ admin archived | own org, not assigned | attendance:read | allow
 admin archived | own org, not assigned | attendance:record | deny:archived_camp
 admin archived | own org, not assigned | attendance:override | deny:archived_camp
 admin archived | own org, not assigned | attendance:export | allow
+admin archived | own org, not assigned | class_attendance:record | deny:archived_camp
 admin archived | own org, not assigned | events:read | allow
 admin archived | own org, not assigned | events:create | deny:archived_camp
 admin archived | own org, not assigned | events:update | deny:archived_camp
@@ -858,6 +873,7 @@ admin instructor | none | attendance:read | allow
 admin instructor | none | attendance:record | allow
 admin instructor | none | attendance:override | allow
 admin instructor | none | attendance:export | allow
+admin instructor | none | class_attendance:record | allow
 admin instructor | none | events:read | allow
 admin instructor | none | events:create | allow
 admin instructor | none | events:update | allow
@@ -913,6 +929,7 @@ admin instructor | own org, assigned | attendance:read | allow
 admin instructor | own org, assigned | attendance:record | allow
 admin instructor | own org, assigned | attendance:override | allow
 admin instructor | own org, assigned | attendance:export | allow
+admin instructor | own org, assigned | class_attendance:record | allow
 admin instructor | own org, assigned | events:read | allow
 admin instructor | own org, assigned | events:create | allow
 admin instructor | own org, assigned | events:update | allow
@@ -968,6 +985,7 @@ admin instructor | own org, not assigned | attendance:read | allow
 admin instructor | own org, not assigned | attendance:record | allow
 admin instructor | own org, not assigned | attendance:override | allow
 admin instructor | own org, not assigned | attendance:export | allow
+admin instructor | own org, not assigned | class_attendance:record | allow
 admin instructor | own org, not assigned | events:read | allow
 admin instructor | own org, not assigned | events:create | allow
 admin instructor | own org, not assigned | events:update | allow
@@ -1023,6 +1041,7 @@ staff | none | attendance:read | allow
 staff | none | attendance:record | allow
 staff | none | attendance:override | deny:role_not_allowed
 staff | none | attendance:export | deny:role_not_allowed
+staff | none | class_attendance:record | allow
 staff | none | events:read | allow
 staff | none | events:create | allow
 staff | none | events:update | allow
@@ -1078,6 +1097,7 @@ staff | own org, assigned | attendance:read | allow
 staff | own org, assigned | attendance:record | allow
 staff | own org, assigned | attendance:override | deny:role_not_allowed
 staff | own org, assigned | attendance:export | deny:role_not_allowed
+staff | own org, assigned | class_attendance:record | allow
 staff | own org, assigned | events:read | allow
 staff | own org, assigned | events:create | allow
 staff | own org, assigned | events:update | allow
@@ -1133,6 +1153,7 @@ staff | own org, not assigned | attendance:read | allow
 staff | own org, not assigned | attendance:record | allow
 staff | own org, not assigned | attendance:override | deny:role_not_allowed
 staff | own org, not assigned | attendance:export | deny:role_not_allowed
+staff | own org, not assigned | class_attendance:record | allow
 staff | own org, not assigned | events:read | allow
 staff | own org, not assigned | events:create | allow
 staff | own org, not assigned | events:update | allow
@@ -1188,6 +1209,7 @@ staff archived | none | attendance:read | allow
 staff archived | none | attendance:record | deny:archived_camp
 staff archived | none | attendance:override | deny:archived_camp
 staff archived | none | attendance:export | deny:role_not_allowed
+staff archived | none | class_attendance:record | deny:archived_camp
 staff archived | none | events:read | allow
 staff archived | none | events:create | deny:archived_camp
 staff archived | none | events:update | deny:archived_camp
@@ -1243,6 +1265,7 @@ staff archived | own org, assigned | attendance:read | allow
 staff archived | own org, assigned | attendance:record | deny:archived_camp
 staff archived | own org, assigned | attendance:override | deny:archived_camp
 staff archived | own org, assigned | attendance:export | deny:role_not_allowed
+staff archived | own org, assigned | class_attendance:record | deny:archived_camp
 staff archived | own org, assigned | events:read | allow
 staff archived | own org, assigned | events:create | deny:archived_camp
 staff archived | own org, assigned | events:update | deny:archived_camp
@@ -1298,6 +1321,7 @@ staff archived | own org, not assigned | attendance:read | allow
 staff archived | own org, not assigned | attendance:record | deny:archived_camp
 staff archived | own org, not assigned | attendance:override | deny:archived_camp
 staff archived | own org, not assigned | attendance:export | deny:role_not_allowed
+staff archived | own org, not assigned | class_attendance:record | deny:archived_camp
 staff archived | own org, not assigned | events:read | allow
 staff archived | own org, not assigned | events:create | deny:archived_camp
 staff archived | own org, not assigned | events:update | deny:archived_camp
@@ -1353,6 +1377,7 @@ staff instructor | none | attendance:read | allow
 staff instructor | none | attendance:record | allow
 staff instructor | none | attendance:override | deny:role_not_allowed
 staff instructor | none | attendance:export | deny:role_not_allowed
+staff instructor | none | class_attendance:record | allow
 staff instructor | none | events:read | allow
 staff instructor | none | events:create | allow
 staff instructor | none | events:update | allow
@@ -1408,6 +1433,7 @@ staff instructor | own org, assigned | attendance:read | allow
 staff instructor | own org, assigned | attendance:record | allow
 staff instructor | own org, assigned | attendance:override | deny:role_not_allowed
 staff instructor | own org, assigned | attendance:export | deny:role_not_allowed
+staff instructor | own org, assigned | class_attendance:record | allow
 staff instructor | own org, assigned | events:read | allow
 staff instructor | own org, assigned | events:create | allow
 staff instructor | own org, assigned | events:update | allow
@@ -1463,6 +1489,7 @@ staff instructor | own org, not assigned | attendance:read | allow
 staff instructor | own org, not assigned | attendance:record | allow
 staff instructor | own org, not assigned | attendance:override | deny:role_not_allowed
 staff instructor | own org, not assigned | attendance:export | deny:role_not_allowed
+staff instructor | own org, not assigned | class_attendance:record | allow
 staff instructor | own org, not assigned | events:read | allow
 staff instructor | own org, not assigned | events:create | allow
 staff instructor | own org, not assigned | events:update | allow
@@ -1518,6 +1545,7 @@ viewer | none | attendance:read | deny:role_not_allowed
 viewer | none | attendance:record | deny:role_not_allowed
 viewer | none | attendance:override | deny:role_not_allowed
 viewer | none | attendance:export | deny:role_not_allowed
+viewer | none | class_attendance:record | deny:role_not_allowed
 viewer | none | events:read | allow
 viewer | none | events:create | deny:role_not_allowed
 viewer | none | events:update | deny:role_not_allowed
@@ -1573,6 +1601,7 @@ viewer | own org, assigned | attendance:read | deny:role_not_allowed
 viewer | own org, assigned | attendance:record | deny:role_not_allowed
 viewer | own org, assigned | attendance:override | deny:role_not_allowed
 viewer | own org, assigned | attendance:export | deny:role_not_allowed
+viewer | own org, assigned | class_attendance:record | deny:role_not_allowed
 viewer | own org, assigned | events:read | allow
 viewer | own org, assigned | events:create | deny:role_not_allowed
 viewer | own org, assigned | events:update | deny:role_not_allowed
@@ -1628,6 +1657,7 @@ viewer | own org, not assigned | attendance:read | deny:role_not_allowed
 viewer | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer | own org, not assigned | class_attendance:record | deny:role_not_allowed
 viewer | own org, not assigned | events:read | allow
 viewer | own org, not assigned | events:create | deny:role_not_allowed
 viewer | own org, not assigned | events:update | deny:role_not_allowed
@@ -1683,6 +1713,7 @@ viewer archived | none | attendance:read | deny:role_not_allowed
 viewer archived | none | attendance:record | deny:archived_camp
 viewer archived | none | attendance:override | deny:archived_camp
 viewer archived | none | attendance:export | deny:role_not_allowed
+viewer archived | none | class_attendance:record | deny:archived_camp
 viewer archived | none | events:read | allow
 viewer archived | none | events:create | deny:archived_camp
 viewer archived | none | events:update | deny:archived_camp
@@ -1738,6 +1769,7 @@ viewer archived | own org, assigned | attendance:read | deny:role_not_allowed
 viewer archived | own org, assigned | attendance:record | deny:archived_camp
 viewer archived | own org, assigned | attendance:override | deny:archived_camp
 viewer archived | own org, assigned | attendance:export | deny:role_not_allowed
+viewer archived | own org, assigned | class_attendance:record | deny:archived_camp
 viewer archived | own org, assigned | events:read | allow
 viewer archived | own org, assigned | events:create | deny:archived_camp
 viewer archived | own org, assigned | events:update | deny:archived_camp
@@ -1793,6 +1825,7 @@ viewer archived | own org, not assigned | attendance:read | deny:role_not_allowe
 viewer archived | own org, not assigned | attendance:record | deny:archived_camp
 viewer archived | own org, not assigned | attendance:override | deny:archived_camp
 viewer archived | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer archived | own org, not assigned | class_attendance:record | deny:archived_camp
 viewer archived | own org, not assigned | events:read | allow
 viewer archived | own org, not assigned | events:create | deny:archived_camp
 viewer archived | own org, not assigned | events:update | deny:archived_camp
@@ -1848,6 +1881,7 @@ viewer instructor | none | attendance:read | deny:not_assigned
 viewer instructor | none | attendance:record | deny:role_not_allowed
 viewer instructor | none | attendance:override | deny:role_not_allowed
 viewer instructor | none | attendance:export | deny:role_not_allowed
+viewer instructor | none | class_attendance:record | deny:not_assigned
 viewer instructor | none | events:read | deny:not_assigned
 viewer instructor | none | events:create | deny:role_not_allowed
 viewer instructor | none | events:update | deny:role_not_allowed
@@ -1903,6 +1937,7 @@ viewer instructor | own org, assigned | attendance:read | allow
 viewer instructor | own org, assigned | attendance:record | deny:role_not_allowed
 viewer instructor | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor | own org, assigned | class_attendance:record | allow
 viewer instructor | own org, assigned | events:read | allow
 viewer instructor | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor | own org, assigned | events:update | deny:role_not_allowed
@@ -1958,6 +1993,7 @@ viewer instructor | own org, not assigned | attendance:read | deny:not_assigned
 viewer instructor | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer instructor | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor | own org, not assigned | events:read | deny:not_assigned
 viewer instructor | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor | own org, not assigned | events:update | deny:role_not_allowed
@@ -2013,6 +2049,7 @@ viewer instructor options=[] | none | attendance:read | deny:not_assigned
 viewer instructor options=[] | none | attendance:record | deny:role_not_allowed
 viewer instructor options=[] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[] | none | events:read | deny:not_assigned
 viewer instructor options=[] | none | events:create | deny:role_not_allowed
 viewer instructor options=[] | none | events:update | deny:role_not_allowed
@@ -2068,6 +2105,7 @@ viewer instructor options=[] | own org, assigned | attendance:read | allow
 viewer instructor options=[] | own org, assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[] | own org, assigned | events:read | allow
 viewer instructor options=[] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | events:update | deny:role_not_allowed
@@ -2123,6 +2161,7 @@ viewer instructor options=[] | own org, not assigned | attendance:read | deny:no
 viewer instructor options=[] | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | events:update | deny:role_not_allowed
@@ -2178,6 +2217,7 @@ viewer instructor options=[instructor.check_in_out] | none | attendance:read | d
 viewer instructor options=[instructor.check_in_out] | none | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | events:update | deny:role_not_allowed
@@ -2233,6 +2273,7 @@ viewer instructor options=[instructor.check_in_out] | own org, assigned | attend
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:record | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | events:read | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | events:update | deny:role_not_allowed
@@ -2288,6 +2329,7 @@ viewer instructor options=[instructor.check_in_out] | own org, not assigned | at
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | events:update | deny:role_not_allowed
@@ -2343,6 +2385,7 @@ viewer instructor options=[projects.read] | none | attendance:read | deny:not_as
 viewer instructor options=[projects.read] | none | attendance:record | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[projects.read] | none | events:read | deny:not_assigned
 viewer instructor options=[projects.read] | none | events:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | events:update | deny:role_not_allowed
@@ -2398,6 +2441,7 @@ viewer instructor options=[projects.read] | own org, assigned | attendance:read 
 viewer instructor options=[projects.read] | own org, assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[projects.read] | own org, assigned | events:read | allow
 viewer instructor options=[projects.read] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | events:update | deny:role_not_allowed
@@ -2453,6 +2497,7 @@ viewer instructor options=[projects.read] | own org, not assigned | attendance:r
 viewer instructor options=[projects.read] | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[projects.read] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[projects.read] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | events:update | deny:role_not_allowed
@@ -2508,6 +2553,7 @@ viewer instructor options=[instructor.check_in_out,projects.read] | none | atten
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | events:update | deny:role_not_allowed
@@ -2563,6 +2609,7 @@ viewer instructor options=[instructor.check_in_out,projects.read] | own org, ass
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:record | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | events:read | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | events:update | deny:role_not_allowed
@@ -2618,6 +2665,7 @@ viewer instructor options=[instructor.check_in_out,projects.read] | own org, not
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | events:update | deny:role_not_allowed

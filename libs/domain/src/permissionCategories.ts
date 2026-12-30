@@ -18,7 +18,13 @@ export type PermissionCategory = (typeof PERMISSION_CATEGORIES)[number];
 
 /** Every action sits in exactly one category. The type forces a key for each category; the test checks each action once. */
 export const CATEGORY_PERMISSIONS = {
-  Operations: ['attendance:read', 'attendance:record', 'attendance:override', 'attendance:export'],
+  Operations: [
+    'attendance:read',
+    'attendance:record',
+    'attendance:override',
+    'attendance:export',
+    'class_attendance:record',
+  ],
   People: [
     'people:read',
     'people:read_contact',
