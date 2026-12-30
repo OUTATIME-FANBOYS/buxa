@@ -17,6 +17,7 @@ import { createPgRepositories } from '../../shared/repositories';
 import { thrown } from '../../shared/__tests__/support';
 import { attendanceByDayCsv, capacityByClassCsv, enrolmentBySessionCsv } from '../reportCsv';
 import { createStaffReports, type StaffReports } from '../StaffReports';
+import { classAttendanceReport } from '../PgClassAttendance';
 
 /*
  * Phase 6 exit test: each report's totals match the database for a seeded test camp. The camp is written through the real Postgres
@@ -196,6 +197,31 @@ describe.skipIf(!url)('staff reports: totals match the database (Postgres)', () 
       placesLeft: 0,
     });
     expect(csv).toBe(capacityByClassCsv(rows));
+  });
+
+  it('class attendance: scheduled and recorded counts come from the participation and attendance tables', async () => {
+    const all: AttendanceFilter = { from: '2000-01-01', to: '2999-12-31' };
+    const before = (await classAttendanceReport(pool, staff, all)).rows;
+    // Art has nobody scheduled, so it has no line. Waitlisted and cancelled places are not scheduled.
+    expect(before.map(r => [r.className, r.scheduled, r.present, r.notRecorded])).toEqual([
+      ['Robotics', 2, 0, 2],
+      ['Painting', 1, 0, 1],
+    ]);
+
+    await pool.query(
+      `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status)
+       SELECT mp.org_id, mp.meeting_id, mp.person_id, 'present' FROM meeting_participants mp
+         JOIN class_meetings m ON m.id = mp.meeting_id WHERE mp.org_id = $1 AND m.name = 'Painting'`,
+      [fx.orgA],
+    );
+    const painting = (await classAttendanceReport(pool, staff, all)).rows.find(r => r.className === 'Painting');
+    expect(painting).toMatchObject({ scheduled: 1, present: 1, absent: 0, excused: 0, notRecorded: 0 });
+    for (const actor of [
+      { ...fx.actor, role: 'viewer' as const },
+      { ...fx.actor, role: 'viewer' as const, instructor: true },
+    ]) {
+      expect((await thrown(() => classAttendanceReport(pool, actor, all))).statusCode).toBe(403);
+    }
   });
 
   it('refuses a viewer and an instructor on all three reports', async () => {

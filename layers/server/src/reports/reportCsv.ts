@@ -1,5 +1,6 @@
 import { encodeCsv } from '@buxa/shared';
 import type { AttendanceByDayRow, CapacityByClassRow, EnrolmentBySessionRow } from './StaffReports';
+import type { ClassAttendanceRow } from './PgClassAttendance';
 
 /** The CSV for each staff report: a header row, then one row per report row. Escaping is the shared encodeCsv rule (RFC 4180). */
 
@@ -27,6 +28,24 @@ export function capacityByClassCsv(rows: readonly CapacityByClassRow[]): string 
       r.enrolled,
       r.waitlisted,
       r.placesLeft,
+    ]),
+  ]);
+}
+
+export function classAttendanceCsv(rows: readonly ClassAttendanceRow[]): string {
+  return encodeCsv([
+    ['Day', 'Session', 'Class', 'Starts', 'Ends', 'Scheduled', 'Present', 'Absent', 'Excused', 'Not recorded'],
+    ...rows.map(r => [
+      r.day,
+      r.sessionName,
+      r.className,
+      r.startsAt,
+      r.endsAt,
+      r.scheduled,
+      r.present,
+      r.absent,
+      r.excused,
+      r.notRecorded,
     ]),
   ]);
 }

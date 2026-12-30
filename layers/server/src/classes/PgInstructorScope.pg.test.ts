@@ -116,7 +116,15 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         children: (await db.query('SELECT 1 FROM people WHERE id = $1', [personA])).rowCount,
         roster: (await db.query('SELECT 1 FROM enrolments WHERE person_id = $1', [personA])).rowCount,
         self: (await db.query('SELECT 1 FROM people WHERE user_id = $1', [teacherA])).rowCount,
+        scheduled: (await db.query('SELECT 1 FROM meeting_participants WHERE person_id = $1', [personA])).rowCount,
       }));
+    const record = () =>
+      withOrg(pool, teacherA, orgA, db =>
+        db.query(
+          `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status) VALUES ($1, $2, $3, 'present')`,
+          [orgA, sessionA, personA],
+        ),
+      );
     const dates = (endsOn: string) =>
       pool.query(
         `INSERT INTO class_instructor_windows (org_id, class_id, person_id, ends_on)
@@ -129,10 +137,11 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
 
     await dates('2999-01-01');
     expect((await instructorScopeOf(repo, teacher))?.classIds.size).toBe(1);
-    expect(await visible()).toEqual({ children: 1, roster: 1, self: 1 });
+    expect(await visible()).toEqual({ children: 1, roster: 1, self: 1, scheduled: 1 });
 
     await dates('2000-01-01');
     expect((await instructorScopeOf(repo, teacher))?.classIds.size).toBe(0);
-    expect(await visible()).toEqual({ children: 0, roster: 0, self: 1 });
+    expect(await visible()).toEqual({ children: 0, roster: 0, self: 1, scheduled: 0 });
+    await expect(record()).rejects.toMatchObject({ code: '42501' });
   });
 });

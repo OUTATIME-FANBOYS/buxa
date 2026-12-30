@@ -5,7 +5,8 @@ import { migrate, withOrg } from '@buxa/db';
 import { childSchedule } from '../guardianPortal';
 
 /*
- * The guardian's schedule: the class meetings a child is enrolled in, read through row-level security as the restricted app role.
+ * The guardian's schedule: the class meetings a child is scheduled in (meeting_participants), read through row-level security as the
+ * restricted app role. Enrolling in a class schedules every day of it.
  * A guardian linked to the child's household sees them; a login with no guardian link sees none. Runs against the database in
  * DATABASE_URL, and is skipped without one.
  */
@@ -79,7 +80,8 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
           [session],
         )
       ).rows[0].id;
-      // Two meetings for the child, inserted out of order, and one meeting the child is not enrolled in.
+      // A meeting in each class the child is enrolled in, inserted out of order, then a second day of Pottery and a class the child
+      // is not enrolled in.
       laterMeeting = (
         await db.query<{ id: string }>(
           `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
@@ -94,12 +96,6 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
           [session, klass2],
         )
       ).rows[0].id;
-      // A third meeting nobody is enrolled in: it must not appear for the child.
-      await db.query(
-        `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
-         VALUES (current_org(), $1, $2, '2027-07-07T09:00:00Z', '2027-07-07T10:00:00Z', 'Studio 2', 10)`,
-        [session, klass],
-      );
       for (const [meeting, cls] of [
         [laterMeeting, klass],
         [earlierMeeting, klass2],
@@ -109,6 +105,18 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
           [meeting, cls, child],
         );
       }
+      // Added after the enrolment: the child is scheduled in it too.
+      await db.query(
+        `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+         VALUES (current_org(), $1, $2, '2027-07-07T09:00:00Z', '2027-07-07T10:00:00Z', 'Studio 2', 10)`,
+        [session, klass],
+      );
+      // A class nobody is enrolled in: it must not appear for the child.
+      await db.query(
+        `INSERT INTO class_meetings (org_id, session_id, name, starts_at, ends_at, location, capacity)
+         VALUES (current_org(), $1, 'Archery', '2027-07-08T09:00:00Z', '2027-07-08T10:00:00Z', 'Field', 10)`,
+        [session],
+      );
     });
 
     await pool.query(
@@ -121,10 +129,14 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
     await pool.end();
   });
 
-  it("shows the guardian the child's enrolled meetings, soonest first", async () => {
+  it("shows the guardian every day of the child's classes, soonest first", async () => {
     const schedule = await childSchedule(pool, guardianUser, camp, child);
 
-    expect(schedule.map(s => s.startsAt)).toEqual(['2027-07-05T09:00:00.000Z', '2027-07-06T09:00:00.000Z']);
+    expect(schedule.map(s => s.startsAt)).toEqual([
+      '2027-07-05T09:00:00.000Z',
+      '2027-07-06T09:00:00.000Z',
+      '2027-07-07T09:00:00.000Z',
+    ]);
     expect(schedule[0]).toMatchObject({ className: 'Painting', location: 'Studio 3', sessionName: 'Summer 2027' });
     expect(schedule[1]).toMatchObject({ className: 'Pottery', location: 'Studio 2', sessionName: 'Summer 2027' });
   });
@@ -133,5 +145,17 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
     const schedule = await childSchedule(pool, noLinkUser, camp, child);
 
     expect(schedule).toEqual([]);
+  });
+
+  it('drops the days of a place that is cancelled', async () => {
+    await pool.query(
+      `UPDATE enrolments SET status = 'cancelled', cancelled_at = now()
+        WHERE person_id = $1 AND class_meeting_id = $2`,
+      [child, earlierMeeting],
+    );
+
+    const schedule = await childSchedule(pool, guardianUser, camp, child);
+
+    expect(schedule.map(s => s.className)).toEqual(['Pottery', 'Pottery']);
   });
 });
