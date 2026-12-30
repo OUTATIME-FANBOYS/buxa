@@ -7,3 +7,4 @@ export * from './NewSession';
 export * from './templateDownload';
 export * from './MyClasses';
 export * from './MyStudents';
+export * from './ClassRegisterPage';

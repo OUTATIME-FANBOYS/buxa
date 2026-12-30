@@ -132,3 +132,19 @@ export const AttendanceFilterSchema = z
   })
   .refine(v => v.to >= v.from, { message: 'The end date cannot be before the start date.', path: ['to'] });
 export type AttendanceFilter = z.infer<typeof AttendanceFilterSchema>;
+
+/** The marks on a class register (meeting_attendance.status). */
+export const CLASS_MARKS = ['present', 'absent', 'excused'] as const;
+export type ClassMark = (typeof CLASS_MARKS)[number];
+
+/**
+ * One change to a class register: these campers get this mark. `onlyUnmarked` is "Mark all present": a camper who has a mark by
+ * the time the change is saved keeps it.
+ */
+export const MarkClassAttendanceInputSchema = z.object({
+  meetingId: z.string().uuid(),
+  personIds: z.array(z.string().uuid()).min(1).max(500),
+  status: z.enum(CLASS_MARKS),
+  onlyUnmarked: z.boolean().default(false),
+});
+export type MarkClassAttendanceInput = z.input<typeof MarkClassAttendanceInputSchema>;

@@ -17,3 +17,4 @@ export * from './StatusPill';
 export * from './OnSiteList';
 export * from './gate';
 export * from './scanner';
+export { ClassRegister } from './ClassRegister';

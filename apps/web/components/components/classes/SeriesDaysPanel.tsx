@@ -1,16 +1,16 @@
 import Link from 'next/link';
 import type { Class } from '@buxa/contracts';
-import { sessionPath } from '@/config/routes';
-import type { ClockFormat } from '@buxa/domain';
+import { classRegisterPath, sessionPath } from '@/config/routes';
+import { toLocalDate, type ClockFormat } from '@buxa/domain';
 import { Pill } from '@/components/elements';
-import { Icon } from '@/components/atoms';
+import { Button, Icon } from '@/components/atoms';
 import { RestoreDayButton } from './forms';
 import { ServerActionButton } from '@/components/components/shared';
 import { dayCounts, formatDayLabel, formatTimeRange } from './sessionMetrics';
 
 /**
  * The days of one class, under its table in an attached card. Each day shows its date and times; a cancelled day carries a
- * `danger` tag and its reason. Staff cancel a running day on hover or keyboard focus, and restore a cancelled one; everyone else reads
+ * `danger` tag and its reason. Staff open the register of a day that has come, cancel a running day on hover or keyboard focus, and restore a cancelled one; everyone else reads
  * the list. The × closes the card by returning to the session without `?days=`.
  */
 export function SeriesDaysPanel({
@@ -29,6 +29,7 @@ export function SeriesDaysPanel({
   canManage: boolean;
 }) {
   const { running, cancelled } = dayCounts(days);
+  const today = toLocalDate(new Date(), timeZone);
 
   return (
     <section id="days" aria-labelledby="days-heading" className="days-panel">
@@ -83,6 +84,16 @@ export function SeriesDaysPanel({
                     ) : null}
                   </td>
                   <td className="day-action-cell">
+                    {canManage && !isCancelled && toLocalDate(new Date(day.startsAt), timeZone) <= today && (
+                      <Button
+                        variant="glass"
+                        size="sm"
+                        href={classRegisterPath(day.id)}
+                        aria-label={`Register for ${dayLabel}`}
+                      >
+                        Register
+                      </Button>
+                    )}
                     {canManage &&
                       (isCancelled ? (
                         <RestoreDayButton

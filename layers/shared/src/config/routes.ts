@@ -28,6 +28,8 @@ export const ROUTES = {
   sessions: '/camp/sessions',
   // A teacher's own classes, grouped by session. Read only; teachers only (anyone else gets not found).
   myClasses: '/camp/my-classes',
+  // The register for one class day (see classRegisterPath).
+  classRegister: '/camp/class-register',
   // A teacher's students: the campers enrolled in its classes, with whether each is on site. Needs the check-in option; teachers only.
   students: '/camp/students',
   // The instructor portal (behind BUXA_INSTRUCTOR_PORTAL, off by default; see config/features.ts): a teacher's sessions and each
@@ -70,6 +72,10 @@ export const personPath = (id: string): string => `${ROUTES.people}/${encodeURIC
 
 /** One class's roster in the instructor portal: names and ages. */
 export const portalRosterPath = (classId: string): string => `${ROUTES.portal}/classes/${encodeURIComponent(classId)}`;
+
+/** The attendance register for one class day. */
+export const classRegisterPath = (meetingId: string): string =>
+  `${ROUTES.classRegister}/${encodeURIComponent(meetingId)}`;
 
 /** One session: its classes and their enrolments. */
 export const sessionPath = (sessionId: string): string => `${ROUTES.sessions}/${encodeURIComponent(sessionId)}`;

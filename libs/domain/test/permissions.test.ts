@@ -52,6 +52,7 @@ const MATRIX: Record<Action, string> = {
   'attendance:record': '.YYY',
   'attendance:override': '..YY',
   'attendance:export': '..YY',
+  'class_attendance:record': '.YYY',
   'events:read': 'YYYY',
   'events:create': '.YYY',
   'events:update': '.YYY',
@@ -110,7 +111,13 @@ const teaching = (options?: Actor['options']): Actor => ({
 });
 
 describe('instructor view: assigned classes only', () => {
-  const scoped: Action[] = ['events:read', 'events:update_details', 'people:read', 'attendance:read'];
+  const scoped: Action[] = [
+    'events:read',
+    'events:update_details',
+    'people:read',
+    'attendance:read',
+    'class_attendance:record',
+  ];
 
   it('is refused the scoped actions unless the class is one it is assigned to', () => {
     for (const a of scoped) {
@@ -177,6 +184,15 @@ describe('instructor view: assigned classes only', () => {
       allow: false,
       reason: 'other_org',
     });
+  });
+});
+
+describe('the class register', () => {
+  it('is refused to a volunteer, with or without check-in, and in an archived camp', () => {
+    for (const volunteer of ['check_in', 'no_check_in'] as const) {
+      expect(can({ ...as('viewer'), volunteer }, 'class_attendance:record', { assignedToClass: true })).toBe(false);
+    }
+    expect(can({ ...as('owner'), archived: true }, 'class_attendance:record')).toBe(false);
   });
 });
 

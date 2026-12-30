@@ -47,6 +47,8 @@ export const ACTIONS = [
   'attendance:record',
   'attendance:override',
   'attendance:export',
+  // The class register (#501). An instructor's grant covers only its own classes, on the class day.
+  'class_attendance:record',
   'events:read',
   'events:create',
   'events:update',
@@ -84,6 +86,7 @@ const STAFF: Action[] = [
   'people:update',
   'attendance:read',
   'attendance:record',
+  'class_attendance:record',
   'classes:manage',
   'events:create',
   'events:update',
@@ -145,6 +148,7 @@ const INSTRUCTOR_VIEW: Action[] = [
   'events:update_details',
   'people:read',
   'attendance:read',
+  'class_attendance:record',
 ];
 
 /**
@@ -173,6 +177,7 @@ const ASSIGNED_CLASSES_ONLY: ReadonlySet<Action> = new Set([
   'people:read',
   'attendance:read',
   'attendance:record',
+  'class_attendance:record',
 ]);
 
 /**

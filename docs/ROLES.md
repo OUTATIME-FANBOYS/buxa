@@ -149,6 +149,7 @@ What each level holds by default. Grants can add to `participant` and `instructo
 | Camper records: view                  |  all  |    all    | own campers, safe fields | no          |
 | Check-in and check-out                |  all  |    all    | own campers, in window   | grant       |
 | Class roster                          |  all  |    all    | own classes, in window   | grant       |
+| Class attendance: mark                |  all  |    all    | own classes, on the day  | no          |
 | Tasks and projects                    |  yes  |    yes    | no                       | grant       |
 | Reports                               |  yes  |    yes    | no                       | no          |
 | Own schedule and own classes          |  yes  |    yes    | yes                      | grant       |

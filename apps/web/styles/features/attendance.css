@@ -429,3 +429,34 @@
   height: var(--control-h);
   border-radius: 999px;
 }
+/* The class register: one camper a row, name on the left and the three marks on the right; the marks drop below on a phone. */
+.class-register {
+  display: grid;
+  gap: var(--s4);
+}
+.class-register-head,
+.class-register-list li,
+.class-register-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.class-register-name {
+  justify-content: flex-start;
+}
+.class-register-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.class-register-list li {
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--line);
+}
+@media (pointer: coarse) {
+  .class-register .segmented button {
+    min-height: var(--control-touch);
+  }
+}
