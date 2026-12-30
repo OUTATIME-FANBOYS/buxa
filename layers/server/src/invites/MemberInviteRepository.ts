@@ -67,7 +67,7 @@ export interface MemberInviteRepository {
    * `member.invite_resend`. Null when the invite is not a pending one in this camp.
    */
   resend(actor: Actor, inviteId: string, tokenHash: Buffer): Promise<InviteRecord | null>;
-  /** The camp's pending invites, newest first. Staff, admins and owners only (row-level security). */
+  /** The camp's pending invites, newest first. Admins and owners only (row-level security). */
   listPending(actor: Actor): Promise<InviteRecord[]>;
   /** The invite a token names, for the accept page. Null for an unknown, expired or used token. */
   lookup(person: SignedInPerson, tokenHash: Buffer): Promise<InviteLookup | null>;

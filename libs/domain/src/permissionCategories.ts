@@ -27,6 +27,7 @@ export const CATEGORY_PERMISSIONS = {
     'people:update',
     'people:delete',
     'people:authorise_pickup',
+    'people:change_login_roles',
     'memberships:manage',
     'credentials:manage',
     // Camp messages to a role or a class (migration 0035). Admins and owners only.

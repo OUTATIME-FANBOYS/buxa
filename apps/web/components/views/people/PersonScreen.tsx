@@ -60,7 +60,13 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
         actions={
           <>
             {canUpdate && (
-              <EditPersonButton personId={person.id} label="Edit details" variant="primary" initiallyOpen={editOpen} />
+              <EditPersonButton
+                personId={person.id}
+                label="Edit details"
+                variant="primary"
+                initiallyOpen={editOpen}
+                canInvite={can(actor, 'members:invite', { orgId: actor.orgId, newRole: 'viewer' })}
+              />
             )}
             {canArchive && !person.archived && (
               <ArchivePersonButton personId={person.id} personName={`${person.givenName} ${person.familyName}`} />

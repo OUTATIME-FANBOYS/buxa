@@ -44,6 +44,12 @@ An existing staff member does not automatically become an organizer. Each person
 
 An admin or organizer can see classes, rosters and check-in without being an instructor. They do not need the `instructor` level to do so. The instructor rules (assigned classes only, access window, safe fields) apply only to the `instructor` level.
 
+### Inviting people and sign-in access
+
+Only admins and owners (`admin` and `owner` today) invite people to the camp. Staff do not.
+
+Only admins and owners change the person roles of someone who can sign in (a camp login or a family login). A role such as instructor or participant limits what that login sees, so removing it widens access. Staff still add people, edit their details, and change the roles of people with no login. The server and the database both refuse.
+
 ### Deletes
 
 Every delete action is admin only. An organizer can archive or edit, but cannot delete sensitive data (people, camper records, payments, the audit log).

@@ -70,7 +70,7 @@ export interface Services {
   seatHolds: SeatHoldService;
   calendar: CalendarService;
   publicSessions: PublicSessionService;
-  /** Teacher invites: a staff member invites a teacher by email, and the teacher joins with the link. */
+  /** Teacher invites: an admin or owner invites a teacher by email, and the teacher joins with the link. */
   invites: InviteService;
   /** Check-in with a family's email: the gate, the desk and the camp's link (layers/server/src/gate). */
   gate: GateService;

@@ -27,6 +27,8 @@ export interface StoredPerson {
   emergencyContact: { name: string; phone: string; relationship: string | null } | null;
   archivedAt: string | null;
   createdAt: string;
+  /** Stands in for people.user_id or a guardian_logins row. Tests set it; this adapter has no logins. */
+  hasLogin?: boolean;
 }
 
 export interface StoredHouseholdMember {
