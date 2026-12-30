@@ -4,7 +4,7 @@ import { isInstructorView } from '@buxa/domain';
 import { formatCampDateTime, formatCampTime } from '@buxa/shared';
 import { ROUTES, sessionPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
-import { ClassRegister } from '@/components/components/attendance/ClassRegister';
+import { ClassRegister } from '@/components/components/attendance';
 import { campClock, currentActor } from '@buxa/server/composers/index.server';
 import { loadClassRegister } from '@buxa/server/composers/classes/loadClassRegister';
 
