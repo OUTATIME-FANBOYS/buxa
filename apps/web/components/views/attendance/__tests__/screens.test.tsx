@@ -137,7 +137,7 @@ describe('CheckInScreen', () => {
     expect(html).not.toContain('id="scan-code"');
     expect(html).not.toContain('type a code');
     expect(html).toContain('Find by name');
-    expect(html).toContain('Scan with camera');
+    expect(html).toContain('Scan badges');
   });
 
   it('gives Scan or find first, then Email/Phone, with the new subtext', async () => {

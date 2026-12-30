@@ -50,7 +50,7 @@ describe('ResultPanel', () => {
   it('shows the person with an enabled check-in when they can be checked in', () => {
     const html = render({ phase: 'ready', card, method: 'qr' });
     expect(html).toContain('Ada Lee');
-    expect(html).toContain('>Check in</button>');
+    expect(html).toContain('Check in Ada</button>');
     expect(html).not.toContain('disabled=""');
   });
   it('disables the action while the check-in is being sent', () => {
@@ -104,7 +104,7 @@ describe('ResultPanel', () => {
       const html = render({ phase: 'ready', card: onSiteCard(false), method: 'qr' });
       expect(html).toContain('On site since');
       expect(buttonWith(html, 'Check out')).not.toContain('disabled');
-      expect(html).not.toContain('>Check in</button>');
+      expect(html).not.toContain('Check in Ada');
       expect(html).not.toContain('Already on site');
     });
 
@@ -113,7 +113,7 @@ describe('ResultPanel', () => {
       expect(html).toContain('Who is collecting?');
       expect(html).toContain('Grace Cole');
       expect(buttonWith(html, 'Check out')).toContain('disabled');
-      expect(html).not.toContain('>Check in</button>');
+      expect(html).not.toContain('Check in Ada');
     });
 
     it('offers Cancel next to Check out so staff can scan the next person', () => {
@@ -124,7 +124,7 @@ describe('ResultPanel', () => {
   describe('a person not on site', () => {
     it('shows Check in only, with no check-out choice', () => {
       const html = render({ phase: 'ready', card, method: 'qr' });
-      expect(html).toContain('>Check in</button>');
+      expect(html).toContain('Check in Ada</button>');
       expect(html).not.toContain('>Check out</button>');
       expect(html).not.toContain('Who is collecting?');
     });

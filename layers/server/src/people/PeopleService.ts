@@ -1,3 +1,4 @@
+import type { CardFamily } from '@buxa/shared';
 import type { Headcount } from './PeopleRepository';
 import type {
   EmergencyContactInput,
@@ -42,6 +43,11 @@ export interface PeopleService {
    * on-site flag only; an empty query finds nobody. Needs attendance:record.
    */
   findForCheckIn(actor: Actor, query: string): Promise<PersonSummary[]>;
+  /**
+   * The household of each of these people, with its other campers: who may be arriving together. Needs people:read and
+   * people:read_child_details; an instructor gets only their own campers. People with no household are left out.
+   */
+  familiesOf(actor: Actor, personIds: readonly string[]): Promise<Map<string, CardFamily>>;
   /**
    * One page of the people list, with the same visibility as `list`. The search and role apply before the count and the page, and
    * the total is the number of matches across all pages. Page size defaults to 25 and is capped at 100. Needs people:read.

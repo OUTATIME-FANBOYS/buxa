@@ -6,7 +6,7 @@ describe('ScanPanel', () => {
   it('renders the camera button and no scan field', () => {
     const html = renderToStaticMarkup(<ScanPanel disabled={false} onCode={() => undefined} />);
     expect(html).toContain('class="scan-panel"');
-    expect(html).toContain('Scan with camera');
+    expect(html).toContain('Scan badges');
     expect(html).not.toContain('id="scan-code"');
     expect(html).not.toContain('type a code');
   });

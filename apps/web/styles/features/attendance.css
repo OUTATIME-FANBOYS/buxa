@@ -675,3 +675,115 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ---- Scan or find: search and matches on the left, the person on the right, the session on the tab row. ---- */
+.checkin {
+  position: relative;
+}
+.checkin-session {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--s5));
+  display: flex !important;
+  align-items: center;
+  gap: var(--s3);
+}
+.checkin-session select {
+  min-height: 44px;
+  border-radius: 999px;
+}
+.checkin .checkin-controls {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.checkin .checkin-controls > .scan-panel {
+  grid-column: 2;
+}
+.checkin .checkin-search .search-field {
+  grid-column: 1;
+  grid-row: 1;
+}
+.checkin .checkin-controls .btn-camera,
+.checkin .checkin-search .search-field__input {
+  height: 56px;
+  min-height: 56px;
+}
+.checkin .name-results {
+  gap: var(--s3);
+}
+.checkin .name-result {
+  height: auto;
+  padding: var(--s3) var(--s4);
+  border-color: var(--line);
+  border-radius: var(--r-3);
+}
+.checkin .name-result--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.checkin .name-result-name {
+  display: grid;
+  font-weight: 600;
+}
+.name-result-name .muted {
+  font-weight: 400;
+}
+.name-mark {
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: inherit;
+}
+.checkin .result-head {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s4);
+}
+.result-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.checkin .result-action {
+  gap: var(--s4);
+}
+.also-arriving {
+  display: grid;
+  gap: var(--s2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.also-arriving legend {
+  margin-bottom: var(--s2);
+  font-weight: 700;
+}
+.also-arriving label {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+.also-arriving input {
+  width: 22px;
+  height: 22px;
+}
+.checkin .result-action .button {
+  min-height: 56px;
+}
+.result-hint {
+  text-align: center;
+}
+/* On a phone there is no room on the tab row: the session takes its own row above the search. */
+@media (max-width: 760px) {
+  .checkin {
+    grid-template-areas: 'session' 'input' 'result';
+  }
+  .checkin-session {
+    position: static;
+    grid-area: session;
+  }
+}

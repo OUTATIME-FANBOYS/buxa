@@ -1,3 +1,4 @@
+import type { CardFamily } from '@buxa/shared';
 import { STAFF_ROLES } from '@buxa/domain';
 import type { CampHeadcount } from './PeopleService';
 import { PersonPhoneSchema, RequiredDateOfBirthSchema } from '@buxa/contracts';
@@ -447,6 +448,32 @@ export function createPeopleService(deps: PeopleServiceDeps): PeopleService {
       const records = scope === null ? found : found.filter(p => scope.camperIds.has(p.id));
 
       return summarise(actor, records);
+    },
+
+    async familiesOf(actor, personIds) {
+      const scope = await instructorScopeOf(classes, actor);
+      assertAllowed(actor, 'people:read', { assignedToClass: scope === null ? undefined : true });
+      assertAllowed(actor, 'people:read_child_details', { assignedToClass: scope === null ? undefined : true });
+      const households = await people.householdsWith(actor.userId, actor.orgId, personIds);
+      const memberIds = [...new Set(households.flatMap(h => h.members.map(m => m.personId)))];
+      const records = await people.getMany(actor.userId, actor.orgId, memberIds);
+      const campers = new Map(
+        records
+          .filter(p => p.archivedAt === null && p.roles.includes('camper') && (scope?.camperIds.has(p.id) ?? true))
+          .map(p => [p.id, { id: p.id, givenName: p.givenName, familyName: p.familyName }] as const),
+      );
+      const families = new Map<string, CardFamily>();
+      for (const personId of personIds) {
+        const household = households.find(h => h.members.some(m => m.personId === personId));
+        if (household) {
+          families.set(personId, {
+            name: household.name,
+            campers: household.members.flatMap(m => (m.personId === personId ? [] : (campers.get(m.personId) ?? []))),
+          });
+        }
+      }
+
+      return families;
     },
 
     async findForCheckIn(actor, query) {

@@ -50,6 +50,7 @@ import {
   Trash2,
   Tablet,
   Link2,
+  ScanLine,
   Undo2,
   User,
   Users,
@@ -95,6 +96,7 @@ type GlyphProps = ComponentProps<LucideIcon>;
 export const ICONS: Record<string, ComponentType<GlyphProps>> = {
   plus: Plus,
   tablet: Tablet,
+  scan: ScanLine,
   link: Link2,
   search: Search,
   dashboard: LayoutDashboard,
