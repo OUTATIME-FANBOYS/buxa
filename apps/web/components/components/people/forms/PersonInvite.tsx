@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { InviteTeacherInputSchema } from '@buxa/contracts';
-import { Field } from '@/components/elements';
 import { Button } from '@/components/atoms';
+import { ShownOnceLink } from '@/components/components/shared';
 import { useUi } from '@buxa/middleware/providers/UiProvider';
 import { createTeacherInviteAction } from '@/actions/invites';
 
@@ -62,7 +62,6 @@ export function PersonInvite({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [sent, setSent] = useState<{ email: string; link: string } | null>(null);
-  const [copied, setCopied] = useState(false);
   const { toast } = useUi();
 
   const send = async () => {
@@ -80,7 +79,6 @@ export function PersonInvite({
       const result = await createTeacherInviteAction(details);
       if (result.status === 'sent') {
         setSent({ email: result.email, link: result.link });
-        setCopied(false);
         toast('Invite sent');
       } else {
         setMessage(result.message);
@@ -100,15 +98,6 @@ export function PersonInvite({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const copy = async (link: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   return (
     <div className="buxa:contents">
       <Button type="button" variant="secondary" icon="send" disabled={pending || disabled} onClick={() => void send()}>
@@ -120,24 +109,11 @@ export function PersonInvite({
         </p>
       )}
       {sent && (
-        <div className="buxa:grid buxa:basis-full buxa:gap-2 buxa:text-center" role="status">
-          <p className="buxa:m-0 buxa:text-[length:var(--fs-s)] buxa:text-[var(--text-2)]">
-            {`Invite sent to ${sent.email}. This link is shown once; the old link stops working when you send again.`}
-          </p>
-          <Field label="Invite link">
-            <input
-              readOnly
-              value={sent.link}
-              onFocus={event => event.currentTarget.select()}
-              className="buxa:box-border buxa:h-[var(--control-h)] buxa:w-full buxa:min-w-0 buxa:rounded-[var(--r-1)] buxa:border buxa:border-[var(--line)] buxa:bg-[var(--surface)] buxa:px-3 buxa:font-[inherit] buxa:text-[var(--text)]"
-            />
-          </Field>
-          <div className="buxa:flex buxa:justify-center">
-            <Button type="button" variant="glass" icon="copy" onClick={() => void copy(sent.link)}>
-              {copied ? 'Copied' : 'Copy link'}
-            </Button>
-          </div>
-        </div>
+        <ShownOnceLink
+          label="Invite link"
+          note={`Invite sent to ${sent.email}. This link is shown once; the old link stops working when you send again.`}
+          link={sent.link}
+        />
       )}
     </div>
   );

@@ -14,7 +14,10 @@ export const HOME_NAME: Record<Home, string> = {
   volunteer: 'Participant',
 };
 
-/** Every portal one person can use in one camp, in the usual order (camp, instructor, participant, family). */
-export function portalsOf(access: OrgAccess, personRoles: readonly PersonRole[]): Home[] {
-  return qualifyingHomes({ camps: [{ access, personRoles }], guardian: personRoles.includes('guardian') });
+/**
+ * Every portal one person can use in one camp, in the usual order (camp, instructor, participant, family). `familyOpen` is the
+ * family portal's own rule (familyGaps): holding the Parent or guardian role does not open it.
+ */
+export function portalsOf(access: OrgAccess, personRoles: readonly PersonRole[], familyOpen: boolean): Home[] {
+  return qualifyingHomes({ camps: [{ access, personRoles }], guardian: familyOpen });
 }

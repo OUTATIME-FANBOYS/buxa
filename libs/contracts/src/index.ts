@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import {
+  FAMILY_GAPS,
   CLOCK_FORMATS,
   HOLD_MINUTES_MAX,
   HOLD_MINUTES_MIN,
@@ -68,6 +69,8 @@ export const MemberSchema = z.object({
   personRoles: z.array(z.string()),
   /** This member's person record in the camp, or null when none is linked to the login. */
   personId: z.string().nullable(),
+  /** What is still missing before this member can open the camp's family portal (familyGaps). Empty when they can. */
+  familyMissing: z.array(z.enum(FAMILY_GAPS)),
   /** When the team access ends (an ISO instant), or null for no expiry. */
   expiresAt: z.string().nullable(),
 });

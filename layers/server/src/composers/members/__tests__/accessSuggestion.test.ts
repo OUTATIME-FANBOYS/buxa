@@ -12,6 +12,7 @@ const member = (over: Partial<Member>): Member => ({
   instructor: false,
   personRoles: ['admin_staff'],
   personId: 'p-ana',
+  familyMissing: [],
   expiresAt: null,
   ...over,
 });

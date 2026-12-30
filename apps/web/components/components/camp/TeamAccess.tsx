@@ -18,6 +18,7 @@ export function TeamAccess({
   teacherOptions,
   canManage,
   currentUserId,
+  familyPortalOn,
 }: {
   members: readonly Member[];
   subtitle: string;
@@ -25,6 +26,7 @@ export function TeamAccess({
   teacherOptions: readonly { userId: string; option: MemberOption; on: boolean }[];
   canManage: boolean;
   currentUserId: string;
+  familyPortalOn?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
 
@@ -49,6 +51,7 @@ export function TeamAccess({
       <MembersTable
         members={members}
         showEmail={showEmail}
+        familyPortalOn={familyPortalOn}
         teacherOptions={teacherOptions}
         manage={canManage && editing ? { currentUserId } : undefined}
       />

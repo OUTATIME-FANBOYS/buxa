@@ -12,5 +12,6 @@ export * from './PageHeader';
 export * from './PageHeaderRow';
 export * from './Popover';
 export * from './ServerActionButton';
+export * from './ShownOnceLink';
 export * from './Toast';
 export * from './ViewerTimeZone';

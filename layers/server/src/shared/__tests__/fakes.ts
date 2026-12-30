@@ -422,6 +422,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         instructor: this.instructors.has(`${orgId}:${u.id}`),
         personRoles: this.instructors.has(`${orgId}:${u.id}`) ? ['instructor'] : [],
         personId: null,
+        familyMissing: [],
         expiresAt: m.expiresAt ?? null,
       });
     }
