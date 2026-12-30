@@ -571,25 +571,107 @@
   letter-spacing: 0.2em;
   font-variant-numeric: tabular-nums;
 }
-.kiosk-create {
+/* ---- The check-in link tab: a card for each session, and how it works beside them. ---- */
+.checkin-link {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: flex-start;
+  gap: var(--s5);
+}
+.checkin-link-list {
+  display: grid;
+  flex: 999 1 460px;
+  gap: var(--s4);
+}
+.kiosk-card,
+.kiosk-help {
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  padding: var(--s5);
+}
+.kiosk-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+}
+.kiosk-card--empty {
+  border-style: dashed;
+}
+.kiosk-card-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-2);
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.kiosk-card:not(.kiosk-card--empty) .kiosk-card-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kiosk-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+.kiosk-card-title h2,
+.kiosk-help h2 {
+  font-size: var(--fs-h);
+}
+.kiosk-card-title p {
+  width: 100%;
+}
+.kiosk-card-menu {
+  align-self: start;
+}
+.kiosk-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
   gap: var(--s3);
 }
-.kiosk-create .button,
-.kiosk-link .button {
+.kiosk-card-actions .button,
+.kiosk-card-create {
   min-height: 44px;
 }
-.kiosk-link {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s3);
+.kiosk-help {
+  display: grid;
+  flex: 1 1 280px;
+  gap: var(--s4);
 }
-.kiosk-link-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
+.kiosk-help ol {
+  display: grid;
+  gap: var(--s4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kiosk-help li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s3);
+}
+.kiosk-help li p {
+  grid-column: 2;
+}
+.kiosk-help-number {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  align-self: start;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .kiosk-card-create {
+    grid-column: 1 / -1;
+  }
 }

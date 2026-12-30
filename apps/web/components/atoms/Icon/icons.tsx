@@ -48,6 +48,8 @@ import {
   Sun,
   Tent,
   Trash2,
+  Tablet,
+  Link2,
   Undo2,
   User,
   Users,
@@ -92,6 +94,8 @@ type GlyphProps = ComponentProps<LucideIcon>;
  */
 export const ICONS: Record<string, ComponentType<GlyphProps>> = {
   plus: Plus,
+  tablet: Tablet,
+  link: Link2,
   search: Search,
   dashboard: LayoutDashboard,
   tasks: ListChecks,

@@ -95,7 +95,7 @@ export async function CheckInScreen({ searchParams }: { searchParams: SearchPara
               <PhonesVerifiedPanel devices={deviceLines} />
             </section>
           </div>
-          <div hidden={tab !== 'link'} className="checkin-family">
+          <div hidden={tab !== 'link'}>
             {kiosk?.kind === 'ok' ? (
               <KioskLinksPanel
                 sessions={kiosk.value.sessions}

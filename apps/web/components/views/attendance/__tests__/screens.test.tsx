@@ -151,7 +151,8 @@ describe('CheckInScreen', () => {
     const html = renderToStaticMarkup(await CheckInScreen({ searchParams: { tab: 'link' } }));
     expect(html).toContain('Check-in link');
     expect(html).toContain('Create link');
-    expect(html).toMatch(/<option value="s1" selected="">Art Camp<\/option>/);
+    expect(html).toContain('Art Camp');
+    expect(html).toContain('No link');
   });
 
   it('shows the verified phones under the family tab', async () => {
