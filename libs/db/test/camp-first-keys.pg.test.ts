@@ -54,7 +54,7 @@ describe.skipIf(!url)('camp-first keys: upgrading a database that holds data', (
     // Later migrations are never run here: this test reads the schema as the Phase 7 migration left it, under its old names,
     // and they need what comes after it.
     await pool.query(
-      `INSERT INTO schema_migrations(name) VALUES ('0004_one_name_each.sql'), ('0005_instructor_access.sql'), ('0006_cleanup_and_rights.sql')`,
+      `INSERT INTO schema_migrations(name) VALUES ('0004_one_name_each.sql'), ('0005_instructor_access.sql'), ('0006_cleanup_and_rights.sql'), ('0007_members_only.sql'), ('0008_delete_person_attendee_rows.sql')`,
     );
     await migrate(pool);
 
