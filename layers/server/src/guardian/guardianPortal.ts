@@ -10,6 +10,11 @@ import type { BadgeCipher, SealedToken } from '../credentials/badgeCipher';
  * who is not a guardian gets empty results.
  */
 
+/*
+ * Every read of a child names guardian_can_see_person itself. Row-level security alone is not enough: a parent who also works at the
+ * camp passes the staff policies, which show every person in it.
+ */
+
 interface GuardedCamp {
   orgId: string;
   name: string;
@@ -107,7 +112,7 @@ export async function guardedChildren(pool: Pool, userId: string, campId: string
   return withOrg(pool, userId, campId, async db => {
     const { rows } = await db.query<{ id: string; given_name: string; family_name: string; date_of_birth: string }>(
       `SELECT id, given_name, family_name, date_of_birth::text AS date_of_birth
-         FROM people WHERE archived_at IS NULL ORDER BY family_name, given_name`,
+         FROM people WHERE archived_at IS NULL AND guardian_can_see_person(id) ORDER BY family_name, given_name`,
     );
 
     return rows.map(row => ({
@@ -138,7 +143,7 @@ export async function childDetail(
     }>(
       `SELECT id, given_name, family_name, date_of_birth::text AS date_of_birth,
               emergency_contact_name, emergency_contact_phone, emergency_contact_relationship
-         FROM people WHERE id = $1 AND archived_at IS NULL`,
+         FROM people WHERE id = $1 AND archived_at IS NULL AND guardian_can_see_person(id)`,
       [childId],
     );
     const row = person.rows[0];
@@ -173,7 +178,7 @@ export async function childMemberships(
   return withOrg(pool, userId, campId, async db => {
     const { rows } = await db.query<{ plan: string; starts_on: string; ends_on: string; revoked_at: Date | null }>(
       `SELECT plan, starts_on::text AS starts_on, ends_on::text AS ends_on, revoked_at
-         FROM memberships WHERE person_id = $1 ORDER BY starts_on DESC`,
+         FROM memberships WHERE person_id = $1 AND guardian_can_see_person($1) ORDER BY starts_on DESC`,
       [childId],
     );
 
@@ -192,7 +197,7 @@ export async function childRegistrations(
     const regs = await db.query<{ id: string; status: string; created_at: Date }>(
       `SELECT DISTINCT r.id, r.status, r.created_at
          FROM registrations r JOIN registration_classes rc ON rc.registration_id = r.id AND rc.org_id = r.org_id
-        WHERE rc.person_id = $1 ORDER BY r.created_at DESC`,
+        WHERE rc.person_id = $1 AND guardian_can_see_person($1) ORDER BY r.created_at DESC`,
       [childId],
     );
     const out: ChildRegistration[] = [];
@@ -250,7 +255,7 @@ export async function childCheckIns(
 ): Promise<ChildCheckIn[]> {
   return withOrg(pool, userId, campId, async db => {
     const { rows } = await db.query<{ checked_in_at: Date; checked_out_at: Date | null }>(
-      `SELECT checked_in_at, checked_out_at FROM check_ins WHERE person_id = $1
+      `SELECT checked_in_at, checked_out_at FROM check_ins WHERE person_id = $1 AND guardian_can_see_person($1)
         ORDER BY checked_in_at DESC LIMIT 100`,
       [childId],
     );
@@ -287,7 +292,7 @@ export async function childSchedule(
          JOIN class_meetings m ON m.id = mp.meeting_id AND m.org_id = mp.org_id
          JOIN classes c ON c.id = m.class_id AND c.org_id = e.org_id
          JOIN sessions se ON se.id = c.session_id AND se.org_id = e.org_id
-        WHERE mp.person_id = $1 AND e.status = 'enrolled' AND e.cancelled_at IS NULL
+        WHERE mp.person_id = $1 AND guardian_can_see_person($1) AND e.status = 'enrolled' AND e.cancelled_at IS NULL
           AND m.cancelled_at IS NULL AND m.status <> 'cancelled'
         ORDER BY m.starts_at
         LIMIT 1000`,

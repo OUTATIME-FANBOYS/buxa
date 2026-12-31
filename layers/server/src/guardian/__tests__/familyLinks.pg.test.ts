@@ -6,7 +6,7 @@ import type { Actor, Role } from '@buxa/domain';
 import { hashInviteToken } from '../../invites/inviteToken';
 import { PgOrgRepository } from '../../orgs/PgOrgRepository';
 import { cancelFamilyLink, createFamilyLink, familyLinkState } from '../familyLinks';
-import { acceptGuardianLink, guardedCamps, guardedChildren } from '../guardianPortal';
+import { acceptGuardianLink, childCheckIns, childDetail, guardedCamps, guardedChildren } from '../guardianPortal';
 
 /*
  * The family sign-in link (#642) and Team access's Family listing (#643), against the real database: who may make a link, that
@@ -154,6 +154,29 @@ describe.skipIf(!url)('family sign-in links', () => {
     expect(await auditOf(inviteId)).toEqual(['guardian.link_create', 'guardian.link_accept']);
     await expect(createFamilyLink(pool, actors.owner, mine.guardian)).rejects.toMatchObject({ statusCode: 409 });
     await expect(cancelFamilyLink(pool, actors.owner, inviteId)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('shows a parent who also works at the camp only their own children', async () => {
+    const mine = await family();
+    const theirs = await family();
+    for (const role of ['staff', 'viewer'] as const) {
+      const login = actors[role].userId;
+      await pool.query(`INSERT INTO guardian_logins (org_id, user_id, person_id) VALUES ($1, $2, $3)`, [
+        camp,
+        login,
+        role === 'staff' ? mine.guardian : theirs.guardian,
+      ]);
+    }
+    const login = actors.staff.userId;
+    await pool.query(
+      `INSERT INTO check_ins (org_id, person_id, checked_in_at, method) VALUES ($1, $2, now(), 'search')`,
+      [camp, theirs.child],
+    );
+
+    expect((await guardedChildren(pool, login, camp)).map(c => c.id)).toEqual([mine.child]);
+    expect(await childDetail(pool, login, camp, mine.child)).not.toBeNull();
+    expect(await childDetail(pool, login, camp, theirs.child)).toBeNull();
+    expect(await childCheckIns(pool, login, camp, theirs.child)).toEqual([]);
   });
 
   it('refuses a cancelled, replaced or expired link', async () => {
