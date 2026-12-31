@@ -52,7 +52,7 @@ async function cookieToken(log: Logger): Promise<string | null> {
 
 async function loadSession(): Promise<Session | null> {
   const runtime = getRuntime();
-  if (!runtime.verifier) {
+  if (!runtime.verifier || (await isServiceRefused())) {
     return null;
   }
   const token = await cookieToken(runtime.log);
@@ -62,7 +62,7 @@ async function loadSession(): Promise<Session | null> {
   try {
     return await sessionFromToken(
       token,
-      { verifier: runtime.verifier, users: runtime.repositories.users },
+      { verifier: runtime.verifier, users: runtime.repositories.users, requireMfa: runtime.config.requireMfa },
       runtime.log,
     );
   } catch (error) {
@@ -99,6 +99,9 @@ export async function requireSession(): Promise<Session> {
   const session = await getSession();
   if (!session) {
     redirect(ROUTES.signIn);
+  }
+  if (session.secondStepRequired) {
+    redirect(ROUTES.twoStep);
   }
 
   return session;

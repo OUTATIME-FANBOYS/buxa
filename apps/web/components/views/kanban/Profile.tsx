@@ -1,12 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import type { User } from '@buxa/contracts';
+import { ROUTES } from '@/config/routes';
 import {
   AppearanceCard,
   DisplayNameCard,
   EmailCard,
   TimeFormatCard,
   SETTINGS_GRID,
+  SETTINGS_TILE_HEADING,
 } from '@/components/components/camp/settings';
 import { ProfileBadges } from '@/components/components/people/badge';
 import type { ProfileBadgeRow } from '@buxa/shared';
@@ -37,6 +40,14 @@ export function Profile({
         <EmailCard email={user.email} />
         <TimeFormatCard clockFormat={user.clockFormat ?? undefined} />
         <AppearanceCard />
+        <section className="panel settings-tile" aria-labelledby="password-title">
+          <h2 id="password-title" className={SETTINGS_TILE_HEADING}>
+            Password
+          </h2>
+          <Link href={ROUTES.changePassword} className="link">
+            Change password
+          </Link>
+        </section>
       </div>
       <ProfileBadges badges={badges} campName={campName} />
     </div>

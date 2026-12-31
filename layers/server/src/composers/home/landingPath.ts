@@ -102,6 +102,9 @@ export async function landingPath(session: Session | null): Promise<string> {
   if (!session) {
     return ROUTES.camp;
   }
+  if (session.secondStepRequired) {
+    return ROUTES.twoStep;
+  }
 
   return pathFor(landingFor((await landingContext(session)).facts));
 }

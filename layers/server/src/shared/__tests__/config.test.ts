@@ -17,6 +17,7 @@ describe('server config', () => {
       assistantFakeModel: false,
       remindersEnabled: false,
       parentPortal: false,
+      requireMfa: false,
     });
   });
   it('keeps session reminders off unless REMINDERS_ENABLED is 1', () => {

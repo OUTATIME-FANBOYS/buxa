@@ -47,7 +47,7 @@ const USER = {
   clockFormat: '12h' as const,
 };
 /** The profile cards, in order: the person's name, email, time format and appearance. */
-const TILES = ['Display name', 'Email', 'Time format', 'Appearance'];
+const TILES = ['Display name', 'Email', 'Time format', 'Appearance', 'Password'];
 
 describe('the profile page', () => {
   let root: Root;
@@ -94,7 +94,7 @@ describe('the profile page', () => {
   const buttonIn = (card: HTMLElement, label: string) =>
     Array.from(card.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent?.trim() === label);
 
-  it('shows the profile heading and the four personal cards, in one grid', () => {
+  it('shows the profile heading and the five personal cards, in one grid', () => {
     render();
     expect(document.querySelector('h1')?.textContent).toBe('Profile');
     expect(titles()).toEqual(TILES);

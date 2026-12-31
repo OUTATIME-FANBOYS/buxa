@@ -6,6 +6,8 @@ import { text } from '@buxa/shared';
 import { failure, success, type ActionState } from '@buxa/shared';
 import { isServiceRefused } from '../../shared/availability';
 import { requestSessionClient } from '../../shared/session/nextClient';
+import { RATE_RULES } from '../../shared/rateLimit/limiter';
+import { throttled } from './throttle';
 import { parseSignUp } from '@buxa/shared';
 import { CONFIRM_EMAIL_MESSAGE, MAINTENANCE_MESSAGE, describeSignUpError, isAlreadyRegistered } from '@buxa/shared';
 
@@ -20,6 +22,14 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
   const parsed = parseSignUp(formData);
   if (!parsed.ok) {
     return failure('Check the highlighted fields.', parsed.errors);
+  }
+
+  const limited = await throttled([
+    [RATE_RULES.signUpByAddress, address => address],
+    [RATE_RULES.signUpByEmail, () => parsed.value.email.toLowerCase()],
+  ]);
+  if (limited) {
+    return limited;
   }
 
   const client = await requestSessionClient();

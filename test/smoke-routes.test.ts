@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { discoverRoutes } from '../scripts/smoke-routes';
 
 describe('smoke-routes route discovery', () => {
-  it('discovers all 54 pages and 19 API routes (73 total)', () => {
+  it('discovers every page and API route', () => {
     const routes = discoverRoutes();
     const pages = routes.filter(r => r.type === 'PAGE');
     const apis = routes.filter(r => r.type === 'API');
 
     // 18 API routes: the attendance CSV export, the staff reports CSV export and the guardian calendar download. 52 pages (the class register and the kiosk added): Phase 5's 44
     // (with the placement board), /parent/schedule, /parent/attendance, /parent/contact, the teacher's /camp/students page, and the
-    // instructor portal's two pages (behind a flag), less the old Manage access page, which is now in-table editing on Team access.
-    expect(pages).toHaveLength(57);
+    // instructor portal's two pages (behind a flag), less the old Manage access page, which is now in-table editing on Team access, plus the five account pages (two-step,
+    // forgot password, the email link, new password and change password).
+    expect(pages).toHaveLength(62);
     expect(apis).toHaveLength(20);
-    expect(routes).toHaveLength(77);
+    expect(routes).toHaveLength(82);
   });
 
   it('generates valid URLs for dynamic route parameters', () => {

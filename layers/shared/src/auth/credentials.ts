@@ -1,9 +1,9 @@
 import type { FieldErrors } from '../actionState';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const MIN_NEW_PASSWORD = 8;
+export const MIN_NEW_PASSWORD = 12;
 
-export type CredentialField = 'name' | 'email' | 'password';
+export type CredentialField = 'name' | 'email' | 'password' | 'currentPassword';
 export type CredentialParsed<T> = { ok: true; value: T } | { ok: false; errors: FieldErrors<CredentialField> };
 
 const text = (data: FormData, key: string): string => {
@@ -46,9 +46,44 @@ export function parseSignUp(data: FormData): CredentialParsed<SignUpInput> {
   if (!EMAIL.test(email)) {
     errors.email = 'Enter a valid email address.';
   }
-  if (password.length < MIN_NEW_PASSWORD) {
-    errors.password = `Use at least ${MIN_NEW_PASSWORD} characters.`;
+  const weak = passwordProblem(password);
+  if (weak) {
+    errors.password = weak;
   }
 
   return failed(errors) ? { ok: false, errors } : { ok: true, value: { name, email, password } };
+}
+
+/** What is wrong with a password someone is choosing, or null when it will do. */
+export const passwordProblem = (password: string): string | null =>
+  password.length < MIN_NEW_PASSWORD ? `Use at least ${MIN_NEW_PASSWORD} characters.` : null;
+
+export function parseEmail(data: FormData): CredentialParsed<{ email: string }> {
+  const email = text(data, 'email').trim();
+
+  return EMAIL.test(email)
+    ? { ok: true, value: { email } }
+    : { ok: false, errors: { email: 'Enter a valid email address.' } };
+}
+
+export function parseNewPassword(data: FormData): CredentialParsed<{ password: string }> {
+  const password = text(data, 'password');
+  const weak = passwordProblem(password);
+
+  return weak ? { ok: false, errors: { password: weak } } : { ok: true, value: { password } };
+}
+
+export function parsePasswordChange(data: FormData): CredentialParsed<{ currentPassword: string; password: string }> {
+  const currentPassword = text(data, 'currentPassword');
+  const password = text(data, 'password');
+  const errors: FieldErrors<CredentialField> = {};
+  if (currentPassword.length < 1) {
+    errors.currentPassword = 'Enter your current password.';
+  }
+  const weak = passwordProblem(password);
+  if (weak) {
+    errors.password = weak;
+  }
+
+  return failed(errors) ? { ok: false, errors } : { ok: true, value: { currentPassword, password } };
 }

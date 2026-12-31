@@ -13,6 +13,11 @@ export interface Session {
   readonly memberships: readonly Membership[];
   /** The archived camps the person belongs to. They open read-only; nothing can be written in them. Absent means none. */
   readonly archivedMemberships?: readonly Membership[];
+  /**
+   * True when the person has staff access or higher and has not yet entered a second factor (BUXA_REQUIRE_MFA). The camps are
+   * then left out of the session, so every permission check refuses until they do.
+   */
+  readonly secondStepRequired?: boolean;
 }
 
 /** Every camp the person can open: their active camps, then their archived ones (read-only). */

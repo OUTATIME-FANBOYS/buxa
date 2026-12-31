@@ -15,7 +15,19 @@ const h = vi.hoisted(() => ({
   landingPath: vi.fn(),
   endedAccessMessage: vi.fn(),
   signOut: vi.fn(),
+  resetLimits: () => {},
+  requireMfa: false,
+  owesSecondFactor: vi.fn(),
 }));
+vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers({ 'x-forwarded-for': '203.0.113.7' })) }));
+vi.mock('../../../shared/runtime', async () => {
+  const { createMemoryRateLimiter } = await import('../../../shared/rateLimit/limiter');
+  const holder = { rateLimiter: createMemoryRateLimiter() };
+  h.resetLimits = () => (holder.rateLimiter = createMemoryRateLimiter());
+
+  return { getRuntime: () => ({ ...holder, config: { requireMfa: h.requireMfa } }) };
+});
+vi.mock('../secondFactor', () => ({ owesSecondFactor: h.owesSecondFactor }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
 vi.mock('../../../shared/availability', () => ({ isServiceRefused: h.isServiceRefused }));
 vi.mock('../../../shared/session/endSession', () => ({ endSession: h.signOut }));
@@ -36,6 +48,8 @@ const idle = { status: 'idle' } as const;
 describe('signIn action', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    h.resetLimits();
+    h.requireMfa = false;
     h.isServiceRefused.mockResolvedValue(false);
     h.requestSessionClient.mockResolvedValue({
       auth: { signInWithPassword: h.signInWithPassword, signOut: h.signOut },
@@ -119,5 +133,23 @@ describe('signIn action', () => {
     const data = form('a@b.co', 'right');
     data.set('next', 'https://example.com/steal');
     await expect(signIn(idle, data)).rejects.toThrow('REDIRECT /parent');
+  });
+
+  it('refuses the 11th wrong password for one email, without asking the identity provider', async () => {
+    h.signInWithPassword.mockResolvedValue({ error: { message: 'Invalid login credentials' } });
+    for (let i = 0; i < 10; i += 1) {
+      await signIn(idle, form('a@b.co', 'wrong'));
+    }
+    const state = await signIn(idle, form('A@b.co', 'wrong'));
+    expect(state).toMatchObject({ status: 'error' });
+    expect((state as { message: string }).message).toMatch(/^Too many requests/);
+    expect(h.signInWithPassword).toHaveBeenCalledTimes(10);
+  });
+
+  it('asks for the second factor before anything else when the person owes one', async () => {
+    h.signInWithPassword.mockResolvedValueOnce({ error: null });
+    h.getSession.mockResolvedValueOnce({ user: { id: 'u-1' }, memberships: [], secondStepRequired: true });
+    await expect(signIn(idle, form('a@b.co', 'right'))).rejects.toThrow(`REDIRECT ${ROUTES.twoStep}`);
+    expect(h.endedAccessMessage).not.toHaveBeenCalled();
   });
 });

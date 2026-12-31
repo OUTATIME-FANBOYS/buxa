@@ -46,6 +46,8 @@ const schema = z
     // Turns on the parent portal (the guardian's area under /parent). Off unless 1. Off, every /parent route answers not found.
     // Turn it on only after the security review (docs/security.md) and the privacy review pass.
     PARENT_PORTAL: z.enum(['0', '1']).default('0'),
+    // Makes owners, admins and staff use a second factor (TOTP through Supabase Auth). Off unless 1. See docs/auth.md.
+    BUXA_REQUIRE_MFA: z.enum(['0', '1']).default('0'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.NEXT_PUBLIC_SUPABASE_URL) {
@@ -85,6 +87,8 @@ export interface Config {
   remindersEnabled: boolean;
   /** True only when PARENT_PORTAL is 1. Off by default in every environment; off, the /parent routes answer not found. */
   parentPortal: boolean;
+  /** True only when BUXA_REQUIRE_MFA is 1: owners, admins and staff must use a second factor. */
+  requireMfa: boolean;
 }
 
 /** Reads and validates the environment once, so a bad deploy fails immediately and says why. Secrets are never echoed back. */
@@ -121,5 +125,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     assistantModel: e.AI_GATEWAY_API_KEY ? e.ASSISTANT_MODEL : undefined,
     remindersEnabled: e.REMINDERS_ENABLED === '1',
     parentPortal: e.PARENT_PORTAL === '1',
+    requireMfa: e.BUXA_REQUIRE_MFA === '1',
   };
 }

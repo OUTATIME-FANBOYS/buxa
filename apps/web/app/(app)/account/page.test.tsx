@@ -79,7 +79,7 @@ describe('the account page, for a signed-in person with no camp', () => {
 
     expect(document.querySelector('h1')?.textContent).toBe('Profile');
     const titles = Array.from(document.querySelectorAll('.settings-grid > section.panel h2')).map(h => h.textContent);
-    expect(titles).toEqual(['Display name', 'Email', 'Time format', 'Appearance']);
+    expect(titles).toEqual(['Display name', 'Email', 'Time format', 'Appearance', 'Password']);
     const first = document.querySelector<HTMLInputElement>('input[autocomplete="given-name"]');
     expect(first?.value).toBe('Rosa');
     expect(document.querySelector<HTMLInputElement>('input[autocomplete="family-name"]')?.value).toBe('Delgado');

@@ -8,6 +8,13 @@ import type { SessionTab } from '../camp/sessionTabs';
 export const ROUTES = {
   home: '/',
   signIn: '/sign-in',
+  // Account recovery and the second factor. All sit outside the camp area (docs/auth.md).
+  forgotPassword: '/forgot-password',
+  // Where the link in a password or confirmation email lands.
+  authConfirm: '/auth/confirm',
+  newPassword: '/new-password',
+  twoStep: '/two-step',
+  changePassword: '/account/password',
   // The signed-in person's own profile (name, clock format, email, appearance). Needs a session only, not a camp.
   account: '/account',
   camp: '/camp',

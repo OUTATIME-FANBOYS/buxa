@@ -15,7 +15,7 @@ export function describeSignInError(message: string): string {
 
 export function describeSignUpError(message: string): string {
   if (/password/i.test(message)) {
-    return 'Choose a stronger password (at least 8 characters).';
+    return 'Choose a stronger password: at least 12 characters, and not one that has appeared in a leak.';
   }
   if (/rate|too many|limit/i.test(message)) {
     return 'Too many attempts. Wait a minute and try again.';
@@ -33,3 +33,9 @@ export const isAlreadyRegistered = (message: string): boolean =>
 
 /** Shown instead of the forms while the app is refusing to serve (see server/availability.ts). */
 export const MAINTENANCE_MESSAGE = 'Sign-in is paused for maintenance. Please try again later.';
+
+/** Shown after asking for a reset link, whether or not the address has an account. */
+export const RESET_SENT_MESSAGE = 'If that address has an account, a link to choose a new password is on its way.';
+
+/** For a reset or confirmation link Supabase no longer accepts. */
+export const LINK_USED_MESSAGE = 'This link has expired or was already used. Ask for a new one.';

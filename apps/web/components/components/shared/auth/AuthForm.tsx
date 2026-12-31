@@ -4,6 +4,9 @@ import { useActionState, useState } from 'react';
 import { Button, HiddenField, TextField } from '@/components/atoms';
 import { fieldError, idle, type ActionState } from '@buxa/shared';
 import { signIn, signUp } from '@/actions/auth';
+import Link from 'next/link';
+import { ROUTES } from '@/config/routes';
+import { FormMessage } from './FormMessage';
 
 export type AuthMode = 'in' | 'up';
 
@@ -43,16 +46,14 @@ export function AuthForm({ mode, next, email = '' }: { mode: AuthMode; next: str
         autoComplete={isSignIn ? 'current-password' : 'new-password'}
         {...bind('password')}
       />
-      {state.status === 'error' && (
-        <p className="field-error" role="alert">
-          {state.message}
+      {isSignIn && (
+        <p className="muted">
+          <Link href={ROUTES.forgotPassword} className="link">
+            Forgot your password?
+          </Link>
         </p>
       )}
-      {state.status === 'success' && state.message && (
-        <p className="muted" role="status">
-          {state.message}
-        </p>
-      )}
+      <FormMessage state={state} />
       <Button variant="primary" fullWidth type="submit" disabled={pending || state.status === 'success'}>
         {pending ? 'One moment…' : isSignIn ? 'Sign in' : 'Create account'}
       </Button>

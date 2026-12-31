@@ -114,7 +114,11 @@ export const authedRoute =
         ...base,
         session: await authenticate(
           base.request.headers,
-          { verifier: base.runtime.verifier, users: base.runtime.repositories.users },
+          {
+            verifier: base.runtime.verifier,
+            users: base.runtime.repositories.users,
+            requireMfa: base.runtime.config.requireMfa,
+          },
           base.log,
         ),
       }),
