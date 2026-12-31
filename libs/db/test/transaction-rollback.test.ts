@@ -10,6 +10,8 @@ import { settle } from '@buxa/domain';
 interface FakeClient {
   query: Mock<(sql: string) => Promise<{ rows: never[]; rowCount: number }>>;
   release: Mock<(err?: unknown) => void>;
+  on: Mock;
+  removeListener: Mock;
 }
 
 /** A client whose statements succeed unless `fail` names them. */
@@ -25,6 +27,8 @@ function fakeClient(fail: Record<string, Error>): FakeClient {
       });
     }),
     release: vi.fn<(err?: unknown) => void>(),
+    on: vi.fn(),
+    removeListener: vi.fn(),
   };
 }
 

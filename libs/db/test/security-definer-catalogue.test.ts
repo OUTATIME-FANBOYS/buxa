@@ -41,6 +41,8 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     "staff board purge (cron): returns the camp ids that have a board task or column deleted past the retention, and one active owner or admin of each (migration 0008), so the job can run the purge under that camp's row-level security",
   buxa_delete_expired_assistant_data:
     'assistant retention (migration 0042): deletes expired chats and old draft request text, takes no argument, returns nothing, and is called only by the pg_cron job (no web login may run it)',
+  buxa_delete_expired_codes_and_holds:
+    'cleanup (migration 0006): deletes codes and seat holds more than 30 days past expiry or release, takes no argument, returns nothing, and is called only by the pg_cron job (no web login may run it)',
   buxa_public_session: 'public session page: returns only public fields, for a camp that is not archived',
   buxa_public_classes: 'public session page: returns only public class fields, for a camp that is not archived',
   buxa_public_classes_v2: 'public session page: the public class fields, for a camp that is not archived',

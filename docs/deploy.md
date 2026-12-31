@@ -178,6 +178,32 @@ SELECT cron.schedule('buxa-assistant-retention', '30 12 * * *', 'SELECT public.b
 
 `cron.job_run_details` shows each run. That the migration login may schedule the job on Supabase has not been verified.
 
+## Scheduled job: expired codes and seat holds (migration 0006)
+
+`public.buxa_delete_expired_codes_and_holds()` deletes check-in codes (`gate_verification_codes`, `kiosk_codes`) that expired more than 30 days ago, and seat holds released or expired more than 30 days ago. A hold that a registration points to is kept. The database runs it daily at 12:45 UTC through `pg_cron`, like the Ask Buxa job above. Check it with `SELECT jobname, schedule, active FROM cron.job WHERE jobname = 'buxa-expired-cleanup';`. If there is no row, enable Cron and run, as the migration login:
+
+```sql
+SELECT cron.schedule('buxa-expired-cleanup', '45 12 * * *', 'SELECT public.buxa_delete_expired_codes_and_holds()');
+```
+
+Without `pg_cron` nothing is deleted. `npm run db:check` reports `cleanup_overdue` when old rows pile up.
+
+## Database timeouts
+
+Every tenant transaction (`withOrg`) sets `statement_timeout` 15s, `lock_timeout` 5s and `idle_in_transaction_session_timeout` 30s for itself only, so it works through a session or a transaction pooler and does not affect migrations. A request that hits one is answered with "The database was busy" (503 from the API).
+
+A few single statements run outside a tenant transaction (the request limiter, the scheduled jobs' camp lists, `/ready`). To limit those too, set the same values on the runtime login. A role setting applies to new connections, and not to the migration login:
+
+```sql
+ALTER ROLE buxa_runtime SET statement_timeout = '15s';
+ALTER ROLE buxa_runtime SET lock_timeout = '5s';
+ALTER ROLE buxa_runtime SET idle_in_transaction_session_timeout = '30s';
+```
+
+## Consistency check
+
+`npm run db:check` reads the database with `MIGRATION_DATABASE_URL` in a read-only transaction and prints counts and ids of states the app should not leave behind (over-full classes, groups and rooms, campers never checked out, camps with no owner and others). It changes nothing and exits 1 when it finds a problem.
+
 ## Scheduled job: 23:00 check-out of campers (migration 0075)
 
 `GET /api/cron/close-visits` closes, in every camp, the open visits of people with the camper role at 23:00 camp time on the day each visit started (never before its check-in). It writes an `attendance.auto_check_out` audit entry per visit, and one notification per owner and admin of a camp that had visits closed, so they can correct times in the attendance log. Staff visits stay open. It is safe to run twice.

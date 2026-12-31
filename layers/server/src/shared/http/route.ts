@@ -1,4 +1,5 @@
 import 'server-only';
+import { DATABASE_BUSY_MESSAGE, isDatabaseTimeout } from '@buxa/db';
 import { AUTH_CHALLENGE, authenticate } from '../auth/authenticate';
 import type { Session } from '../auth/session';
 import type { Logger } from '../log';
@@ -34,6 +35,11 @@ function failure(error: unknown, requestId: string, log: Logger): Response {
     }
 
     return response;
+  }
+  if (isDatabaseTimeout(error)) {
+    log.warn({ err: error }, 'database timeout');
+
+    return Response.json(errorBody(503, DATABASE_BUSY_MESSAGE, requestId), { status: 503 });
   }
   log.error({ err: error }, 'unhandled error'); // never leak internals to the client
 

@@ -1,3 +1,4 @@
+import { DATABASE_BUSY_MESSAGE, isDatabaseTimeout } from '@buxa/db';
 import { isHttpError } from '../../shared/http/errors';
 import { failure, type ActionState } from '@buxa/shared';
 
@@ -9,9 +10,13 @@ export const gone = (thing: string): ActionState => failure(`That ${thing} no lo
 
 /**
  * Turns the failures a person can cause into a form state: 403 is a role that may not do this, other 4xx carry a message the service
- * wrote to be shown. Anything else (a bug, the database being down) is rethrown for the error boundary.
+ * wrote to be shown. A database timeout asks the person to try again. Anything else (a bug, the database being down) is
+ * rethrown for the error boundary.
  */
 export function expectedFailure(error: unknown, fallback: string): ActionState {
+  if (isDatabaseTimeout(error)) {
+    return failure(DATABASE_BUSY_MESSAGE);
+  }
   if (!isHttpError(error) || error.statusCode >= 500) {
     throw error;
   }
