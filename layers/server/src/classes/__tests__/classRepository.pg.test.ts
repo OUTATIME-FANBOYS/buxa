@@ -123,6 +123,47 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
       expect((await fx.repo.getSession(fx.actor.userId, fx.orgA, session.id))?.classCount).toBe(2);
     });
 
+    it('gives every day of a series the same counts as reading that day alone', async () => {
+      const session = await makeSession(fx.repo, fx.actor);
+      const day = (d: number) => ({
+        startsAt: `2027-07-0${d}T09:00:00+10:00`,
+        endsAt: `2027-07-0${d}T12:00:00+10:00`,
+      });
+      await fx.repo.addSeries(fx.actor, session.id, {
+        name: 'Art camp',
+        ageRange: { minAge: 8, maxAge: 12 },
+        capacity: 1,
+        location: 'Studio 2',
+        instructorIds: [],
+        weekdays: [1, 2, 3],
+        seriesStartsAt: day(5).startsAt,
+        seriesEndsAt: day(7).endsAt,
+        occurrences: [day(5), day(6), day(7)],
+      });
+      await fx.repo.addClass(fx.actor, session.id, sessionInput(13, 15));
+      const days = await fx.repo.listClasses(fx.actor.userId, fx.orgA, session.id);
+      for (const name of ['First', 'Second']) {
+        const camper = await fx.addPerson(fx.orgA, '2016-01-01', name);
+        await enrolAsBuyer(
+          pool,
+          fx.repo,
+          fx.actor,
+          { classId: days.find(c => c.name === 'Art camp')?.id ?? '', camperId: camper },
+          enrolRule({ waitlistIfFull: true }),
+        );
+      }
+
+      const listed = await fx.repo.listClasses(fx.actor.userId, fx.orgA, session.id);
+      const alone = await Promise.all(listed.map(c => fx.repo.getClass(fx.actor.userId, fx.orgA, c.id)));
+      expect(listed).toEqual(alone);
+      expect(listed.map(c => [c.seatsTaken, c.waitlisted]).sort()).toEqual([
+        [0, 0],
+        [1, 1],
+        [1, 1],
+        [1, 1],
+      ]);
+    });
+
     it('widens the session dates to cover a class written on a later day, and never shrinks them', async () => {
       const session = await makeSession(fx.repo, fx.actor, { startsOn: '2027-07-05', endsOn: '2027-07-06' });
       await fx.repo.addClass(fx.actor, session.id, {

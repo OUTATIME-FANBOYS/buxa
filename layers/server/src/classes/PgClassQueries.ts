@@ -151,15 +151,23 @@ const SESSION_COLUMNS = `p.id, p.name, p.description, to_char(p.starts_on, 'YYYY
   (SELECT count(*)::int FROM classes cs WHERE cs.session_id = p.id) AS class_count`;
 
 /** Seats and instructors are counted in the same statement, so a class read is one consistent snapshot. */
-export const CLASS_COLUMNS = `s.id, s.session_id AS session_id, p.name AS session_name, s.name, s.age_min, s.age_max, s.capacity,
+const classColumns = (
+  seatsTaken: string,
+  waitlisted: string,
+) => `s.id, s.session_id AS session_id, p.name AS session_name, s.name, s.age_min, s.age_max, s.capacity,
   s.starts_at, s.ends_at, s.location,
   s.dates_outside_session, s.class_id, s.status AS occurrence_status, s.cancel_reason,
-  session_seats_taken(s.id) AS seats_taken,
-  (SELECT count(*)::int FROM enrolments e WHERE e.class_id = s.class_id AND e.status = 'waitlisted') AS waitlisted,
+  ${seatsTaken} AS seats_taken,
+  ${waitlisted} AS waitlisted,
   COALESCE((SELECT json_agg(json_build_object('id', i.id::text, 'name', trim(i.given_name || ' ' || i.family_name))
                              ORDER BY i.given_name, i.family_name, i.id)
               FROM session_instructors si JOIN people i ON i.id = si.person_id
              WHERE si.class_meeting_id = s.id), '[]'::json) AS instructors`;
+
+const waitlistedIn = (seriesId: string) =>
+  `(SELECT count(*)::int FROM enrolments e WHERE e.class_id = ${seriesId} AND e.status = 'waitlisted')`;
+
+export const CLASS_COLUMNS = classColumns('session_seats_taken(s.id)', waitlistedIn('s.class_id'));
 
 const ENROLMENT_COLUMNS = `e.id, e.class_meeting_id AS class_meeting_id, s.name AS class_name, e.person_id AS camper_id,
   trim(p.given_name || ' ' || p.family_name) AS camper_name, e.status, e.created_at, e.override_reason`;
@@ -215,8 +223,15 @@ export async function requireClass(db: Db, id: string): Promise<Class> {
 }
 
 export async function listClassRows(db: Db, sessionId: string): Promise<Class[]> {
+  // Places belong to the series, not the day, so each series is counted once however many days it has.
   const { rows } = await db.query<ClassRow>(
-    `SELECT ${CLASS_COLUMNS} ${CLASS_FROM} WHERE s.session_id = $1 ORDER BY s.starts_at, s.id`,
+    `WITH series AS MATERIALIZED (
+       SELECT c.class_id, series_seats_taken(c.class_id) AS seats_taken, ${waitlistedIn('c.class_id')} AS waitlisted
+         FROM (SELECT DISTINCT class_id FROM class_meetings WHERE session_id = $1) c
+     )
+     SELECT ${classColumns('x.seats_taken', 'x.waitlisted')}
+       ${CLASS_FROM} JOIN series x ON x.class_id = s.class_id
+      WHERE s.session_id = $1 ORDER BY s.starts_at, s.id`,
     [sessionId],
   );
 
