@@ -10,9 +10,9 @@ describe('smoke-routes route discovery', () => {
     // 18 API routes: the attendance CSV export, the staff reports CSV export and the guardian calendar download. 52 pages (the class register and the kiosk added): Phase 5's 44
     // (with the placement board), /parent/schedule, /parent/attendance, /parent/contact, the teacher's /camp/students page, and the
     // instructor portal's two pages (behind a flag), less the old Manage access page, which is now in-table editing on Team access.
-    expect(pages).toHaveLength(55);
-    expect(apis).toHaveLength(19);
-    expect(routes).toHaveLength(74);
+    expect(pages).toHaveLength(56);
+    expect(apis).toHaveLength(20);
+    expect(routes).toHaveLength(76);
   });
 
   it('generates valid URLs for dynamic route parameters', () => {

@@ -8,6 +8,8 @@ export * from './attendance/runAction';
 export * from './attendance/scanCode';
 export * from './attendance/searchPeople';
 export * from './waivers/loadWaivers';
+export * from './reminders/loadReminders';
+export * from './reminders/remindersContext';
 export * from './auth/signIn';
 export * from './auth/signOut';
 export * from './auth/signUp';

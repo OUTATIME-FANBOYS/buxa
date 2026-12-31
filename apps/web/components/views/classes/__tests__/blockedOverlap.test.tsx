@@ -37,7 +37,9 @@ const notFound = vi.hoisted(() =>
 );
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ notFound, redirect: vi.fn(), useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services }) }));
+vi.mock('@buxa/server/shared/runtime', () => ({
+  getRuntime: () => ({ services, config: { remindersEnabled: false } }),
+}));
 vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => Promise.resolve({ user: { clockFormat: null } }),
 }));

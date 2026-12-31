@@ -102,6 +102,7 @@ export const registrationDocumentPath = (fileId: string): string =>
 /** The page where staff take a registration for a family, on a published form. */
 
 /** A session's groups and rooms page (phase 4). Needs classes:manage to change them; everyone reads them. */
+export const remindersPath = (sessionId: string): string => `${sessionPath(sessionId)}/reminders`;
 export const groupsPath = (sessionId: string): string => `${sessionPath(sessionId)}/groups`;
 
 /** A session's placement board: the groups with their members, the campers not placed yet, and the place and auto-place actions. Needs classes:manage to change. */
