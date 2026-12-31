@@ -128,6 +128,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0013_sensitive_encryption.sql',
       '0014_access_log.sql',
       '0015_member_safeguards.sql',
+      '0016_definer_search_path.sql',
     ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });

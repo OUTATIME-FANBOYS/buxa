@@ -256,7 +256,9 @@ describe.skipIf(!url)('role write and read rules', () => {
     const form = await seed('registration_forms', { org_id: camp, name: 'Form', draft_name: 'Form' });
     await seed('registration_form_versions', { org_id: camp, form_id: form, version: 1, fields: '[]' });
     await seed('registration_form_sessions', { org_id: camp, form_id: form, session_id: session });
-    const file = { name: 'a.pdf', content_type: 'application/pdf', size_bytes: 1, bytes: Buffer.from('a') };
+    // The database checks that a handout starts like its type and that a family document is sealed (migration 0013).
+    const file = { name: 'a.pdf', content_type: 'application/pdf', size_bytes: 5, bytes: Buffer.from('%PDF-') };
+    const sealed = Buffer.concat([Buffer.from('BXE1'), Buffer.alloc(file.size_bytes + 93 - 4)]);
     await seed('registration_form_files', { org_id: camp, form_id: form, ...file });
     const registration = await seed('registrations', {
       org_id: camp,
@@ -273,7 +275,13 @@ describe.skipIf(!url)('role write and read rules', () => {
       enrolment_id: enrolment,
     });
     await seed('registration_sessions', { org_id: camp, registration_id: registration, session_id: session });
-    await seed('registration_files', { org_id: camp, registration_id: registration, field_key: 'form', ...file });
+    await seed('registration_files', {
+      org_id: camp,
+      registration_id: registration,
+      field_key: 'form',
+      ...file,
+      bytes: sealed,
+    });
     await seed('session_purchases', {
       org_id: camp,
       session_id: session,

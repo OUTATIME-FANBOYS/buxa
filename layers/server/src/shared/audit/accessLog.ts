@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
+import { logError } from '../log';
 
 /*
  * Who viewed, downloaded or exported children's records. Entries hold ids only: no name, answer or file content. The database
@@ -55,6 +56,6 @@ export async function recordView(
   try {
     await log.record(who, { action: 'view', subject, ids });
   } catch (error) {
-    console.error('access log failed', error instanceof Error ? error.name : 'unknown');
+    logError('access log failed', error);
   }
 }
