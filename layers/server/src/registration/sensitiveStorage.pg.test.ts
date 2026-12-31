@@ -93,7 +93,8 @@ describe.skipIf(!url)('documents, answers and the access log in Postgres', () =>
       [registrationId],
     );
     expect(rows[0].answers).toContain(fileId);
-    expect(rows[0].answers).not.toMatch(/SYNTHETIC|Guardian Ada|555/);
+    // Without the file id, which is random and can hold "555" by chance.
+    expect(rows[0].answers.replace(fileId, '')).not.toMatch(/SYNTHETIC|Guardian Ada|555/);
     expect(rows[0].sealed.includes('SYNTHETIC')).toBe(false);
     expect(rows[0].bytes.includes('SYNTHETIC')).toBe(false);
 
