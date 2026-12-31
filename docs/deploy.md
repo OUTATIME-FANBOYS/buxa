@@ -152,7 +152,7 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 `GET /api/cron/release-expired-holds` releases the expired seat holds in every camp and promotes the waitlists. Expired holds already stop counting on their own, so the job only tidies the table. It is safe to run twice.
 
 - **Secret:** `CRON_SECRET`, a random value of 16 characters or more (for example `openssl rand -base64 32`). Set it in Production and Preview, marked **Sensitive**. Vercel Cron sends it as `Authorization: Bearer <CRON_SECRET>`. With no secret set the route answers 503 and does nothing; a wrong or missing header gets 401.
-- **Schedule:** not in `apps/web/vercel.json` yet (that file lists only the 23:00 job below). To schedule it, add this to `apps/web/vercel.json` or set it in the project's Cron Jobs settings. A five-minute schedule needs a plan that allows it; on a plan that allows only daily runs use `0 3 * * *`.
+- **Schedule:** the Cloudflare Worker in `apps/ops/cloudflare-cron` calls it hourly, once deployed. To use Vercel Cron instead, add this to `apps/web/vercel.json` or set it in the project's Cron Jobs settings. A five-minute schedule needs a plan that allows it; on a plan that allows only daily runs use `0 3 * * *`.
 
 ```json
 "crons": [{ "path": "/api/cron/release-expired-holds", "schedule": "*/5 * * * *" }]

@@ -1,11 +1,13 @@
-# Buxa close-visits Worker
+# Buxa scheduler Worker
 
-A Cloudflare Worker that calls the 23:00 check-out route of the Buxa web app hourly, on the hour:
-`GET <CAMP_URL>/api/cron/close-visits` with `Authorization: Bearer <CRON_SECRET>`.
+A Cloudflare Worker that calls two routes of the Buxa web app hourly, on the hour, with `Authorization: Bearer <CRON_SECRET>`:
+
+- `GET <CAMP_URL>/api/cron/close-visits`: the 23:00 check-out.
+- `GET <CAMP_URL>/api/cron/release-expired-holds`: releases expired seat holds and promotes waitlists.
 
 Vercel Hobby allows only daily cron jobs, so the schedule lives here instead. The Cloudflare free plan allows Cron Triggers at any frequency.
 
-The route is idempotent: a camper visit is closed once, so a run that finds nothing to close is harmless. The daily Vercel cron in `apps/web/vercel.json` can stay as a fallback.
+Both routes are idempotent, so a run that finds nothing to do is harmless. The daily Vercel cron in `apps/web/vercel.json` can stay as a fallback.
 
 The Worker is its own npm project. It does not use the web app's `package.json`.
 
@@ -49,7 +51,7 @@ Stream the logs of the deployed Worker:
 npx wrangler tail
 ```
 
-A good run logs `close-visits ok: status=200 closed=<n>`. A bad run logs `close-visits failed: status=<code>` and the Worker run is marked failed in the Cloudflare dashboard. A 401 means the secret does not match Production `CRON_SECRET`. A 503 means `CRON_SECRET` is not set in Vercel Production.
+A good run logs `<route> ok: status=200` with the route's counts. A bad run logs `<route> failed: status=<code>` and the Worker run is marked failed in the Cloudflare dashboard. A 401 means the secret does not match Production `CRON_SECRET`. A 503 means `CRON_SECRET` is not set in Vercel Production.
 
 ## Changing things later
 
