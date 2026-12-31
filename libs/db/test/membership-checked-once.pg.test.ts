@@ -92,28 +92,10 @@ describe.skipIf(!url)('membership checked once per query', () => {
   });
 
   // A rule written the old way would still pass every access test, only slowly.
-  it('no rule on a table read in bulk checks membership once per row', async () => {
-    const tables = [
-      ...TABLES,
-      'class_day_participants',
-      'household_members',
-      'enrolments',
-      'class_days',
-      'classes',
-      'org_members',
-      'households',
-      'sessions',
-      'class_day_instructors',
-      'registration_forms',
-      'registration_form_versions',
-      'registrations',
-      'registration_form_sessions',
-      'seat_holds',
-    ];
+  it('no rule checks membership once per row', async () => {
     const { rows } = await pool.query<{ policy: string }>(
       `SELECT tablename || '.' || policyname AS policy FROM pg_policies
-        WHERE schemaname = 'public' AND tablename = ANY($1) AND qual LIKE '%is_member(org_id)%'`,
-      [tables],
+        WHERE schemaname = 'public' AND (qual LIKE '%is_member(org_id)%' OR with_check LIKE '%is_member(org_id)%')`,
     );
     expect(rows).toEqual([]);
   });

@@ -116,7 +116,7 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
   });
 
   describe('credentials', () => {
-    it('INSERT and UPDATE are for an admin and an owner only; every member can read the other columns', async () => {
+    it('INSERT and UPDATE are for an admin and an owner only; every member but an instructor can read the other columns', async () => {
       for (const [label, id] of everyone()) {
         const inserted = await attempt(
           id,
@@ -146,7 +146,8 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
         const read = await as(id, db =>
           db.query(`SELECT id, person_id, issued_at, issued_by, revoked_at, token_hash FROM credentials`),
         );
-        expect(read.rowCount, label).toBe(label === 'non-member' || label === 'expired member' ? 0 : 1);
+        // An instructor reads only its own campers' badges (migration 0005), and this person is not one.
+        expect(read.rowCount, label).toBe(['non-member', 'expired member', 'teacher'].includes(label) ? 0 : 1);
       }
     });
 

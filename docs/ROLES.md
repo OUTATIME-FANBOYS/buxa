@@ -255,6 +255,10 @@ For comparison, what the code does today:
 
 - Access: `owner`, `admin`, `staff`, `viewer`. Teaching is a `viewer` with the instructor flag and two options.
 - Person roles: `admin_staff`, `organizer`, `instructor`, `participant`, `guardian`, `camper`.
+- Instructor reads (0005): the database shows an instructor only the campers enrolled in the classes they teach (with campers
+  marked on those classes, co-instructors' names, their own record and children), and no registration answers or files. With
+  `instructor.check_in_out` it also shows the guardians who may collect those campers. Row security cannot hide single columns,
+  so the safe-fields allowlist below is still the server's job.
 - Volunteers (#608): a `viewer` whose person holds `participant` (and not `instructor`) sees no records. An adult may check people in and
   out and see who is on site, without a grant; under 18 may not. `participant.check_in_out` is not built.
 - Sidebar gating uses a portal (camp or instructor) and the actions each item requires (`layers/shared/src/camp/navItems.ts`). The family area has its own sidebar and uses a guardian link, not a role.
