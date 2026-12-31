@@ -173,6 +173,7 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
   describe('buxa_reveal_badge', () => {
     let childId = '';
     let guardianUser = '';
+    let guardianId = '';
     let strangerUser = '';
     let selfUser = '';
     const reveal = async (userId: string, person: string, org = camp): Promise<number> =>
@@ -203,6 +204,7 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
           [camp, guardianEmail],
         )
       ).rows[0].id;
+      guardianId = guardianPerson;
       const household = (
         await pool.query<{ id: string }>(`INSERT INTO households (org_id, name) VALUES ($1, 'Selfs') RETURNING id`, [
           camp,
@@ -235,7 +237,12 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
       expect(sealed.rows[0].sealed_iv.length).toBe(12);
     });
 
-    it('shows it to the person themself (by email) and to a guardian of the child, as a viewer', async () => {
+    it('shows it to the person themself and to a guardian of the child, by sign-in link and never by email alone', async () => {
+      expect(await reveal(selfUser, personId)).toBe(0);
+      expect(await reveal(guardianUser, childId)).toBe(0);
+
+      await pool.query('UPDATE people SET user_id = $1 WHERE id = $2', [selfUser, personId]);
+      await pool.query('UPDATE people SET user_id = $1 WHERE id = $2', [guardianUser, guardianId]);
       expect(await reveal(selfUser, personId)).toBe(1);
       expect(await reveal(guardianUser, childId)).toBe(1);
     });

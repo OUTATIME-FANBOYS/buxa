@@ -401,12 +401,7 @@ describe('HouseholdScreen', () => {
 describe('PersonScreen', () => {
   it('finds the person as the actor, and answers not-found for an unknown one', async () => {
     await PersonScreen({ id: ID.ben });
-    // The signed-in email is passed too, so a guardian sees the child's emergency contact (loadPerson).
-    expect(services.people.get).toHaveBeenCalledWith(
-      { userId: 'u1', orgId: 'o1', role: 'staff' },
-      ID.ben,
-      'a@example.test',
-    );
+    expect(services.people.get).toHaveBeenCalledWith({ userId: 'u1', orgId: 'o1', role: 'staff' }, ID.ben);
     services.people.get.mockRejectedValueOnce(notFoundError('no such person'));
     await expect(PersonScreen({ id: ID.anna })).rejects.toThrow('NEXT_NOT_FOUND');
   });

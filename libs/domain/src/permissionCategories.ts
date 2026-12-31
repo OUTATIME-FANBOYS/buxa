@@ -33,6 +33,7 @@ export const CATEGORY_PERMISSIONS = {
     'people:update',
     'people:delete',
     'people:authorise_pickup',
+    'people:widen_family_access',
     'people:change_login_roles',
     'memberships:manage',
     'credentials:manage',

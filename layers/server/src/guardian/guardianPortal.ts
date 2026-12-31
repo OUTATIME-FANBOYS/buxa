@@ -84,6 +84,26 @@ export async function guardedCamps(pool: Pool, userId: string): Promise<GuardedC
   });
 }
 
+/** What a signed-in visitor is asked to confirm, or null when the link cannot be used. Reads only. */
+export async function previewGuardianLink(
+  pool: Pool,
+  userId: string,
+  token: string,
+): Promise<{ campName: string; emailMatches: boolean } | null> {
+  if (!looksLikeInviteToken(token)) {
+    return null;
+  }
+
+  return withOrg(pool, userId, null, async db => {
+    const { rows } = await db.query<{ camp_name: string; email_matches: boolean }>(
+      'SELECT camp_name, email_matches FROM buxa_preview_guardian_link_v1($1)',
+      [hashInviteToken(token)],
+    );
+
+    return rows[0] ? { campName: rows[0].camp_name, emailMatches: rows[0].email_matches } : null;
+  });
+}
+
 /**
  * Accepts a one-time link. Returns the camp and the guardian's person id, or null for a malformed token. A link that is used,
  * expired, cancelled or unknown throws the database's message, which the page shows as "no longer valid".
@@ -330,15 +350,25 @@ export async function ownContact(
 /**
  * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1)
  * finds the guardian's own person from the login and the camp, and checks the guardian link before it writes. No person id is passed in,
- * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database.
+ * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database. False when the new
+ * email is not the address this login signed in with: an address is only changed to one that is confirmed.
  */
 export async function updateOwnContact(
   pool: Pool,
   userId: string,
   campId: string,
   input: OwnContactInput,
-): Promise<void> {
-  await withOrg(pool, userId, campId, db =>
-    db.query('SELECT buxa_guardian_update_own_contact_v1($1, $2)', [input.phone, input.email]),
-  );
+): Promise<boolean> {
+  try {
+    await withOrg(pool, userId, campId, db =>
+      db.query('SELECT buxa_guardian_update_own_contact_v1($1, $2)', [input.phone, input.email]),
+    );
+  } catch (error) {
+    if ((error as { constraint?: unknown }).constraint === 'guardian_email_unverified') {
+      return false;
+    }
+    throw error;
+  }
+
+  return true;
 }

@@ -35,7 +35,7 @@ import {
   getPerson,
   listPeople,
   listPeoplePage,
-  peopleByEmail,
+  linkedPeopleOf,
   requirePerson,
   searchPeople,
 } from './PgPersonQueries';
@@ -134,8 +134,8 @@ export class PgPeopleRepository implements PeopleRepository {
     });
   }
 
-  byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]> {
-    return withOrg(this.pool, userId, orgId, db => peopleByEmail(db, email));
+  linkedTo(userId: string, orgId: string): Promise<PersonRecord[]> {
+    return withOrg(this.pool, userId, orgId, db => linkedPeopleOf(db, orgId));
   }
 
   getMany(userId: string, orgId: string, ids: readonly string[]): Promise<PersonRecord[]> {

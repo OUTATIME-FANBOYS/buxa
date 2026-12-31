@@ -33,6 +33,7 @@ import {
   type RegistrationRow,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
+import { forbidden } from '../shared/http/errors';
 import {
   readCamper,
   saveParent,
@@ -397,6 +398,10 @@ export function createRegistrationService(
       const { selections, standard, custom } = parsed.data;
       // Checked before anything is written: a parent or guardian to save needs a first and last name, and a household.
       const parentToSave = parentToSaveFor(camper, standard);
+      // Refused before anything is written: saving these details would add a guardian or change a guardian's email.
+      if (parentToSave && !can(actor, 'people:widen_family_access') && widensFamilyAccess(camper, parentToSave)) {
+        throw forbidden('Only an admin or the owner can add a parent or guardian, or change their email.');
+      }
       const parentBirthDate = parentBirthDateToSave(camper, standard);
       const uploaded = storeDocuments(published.fields, documents);
       const picks = uniquePicks(selections);
@@ -587,6 +592,10 @@ function parentToSaveFor(camper: CamperOnFile, standard: Record<string, string |
     dateOfBirth: standard.guardianDateOfBirth ?? '',
   };
 }
+
+/** Whether saving these parent details creates a guardian, or changes the email a guardian is reached by. */
+const widensFamilyAccess = (camper: CamperOnFile, parent: ParentSave): boolean =>
+  camper.guardianId === null || (parent.email ?? '').toLowerCase() !== (camper.parent?.email ?? '').toLowerCase();
 
 /**
  * The date of birth to save on a parent who is on file without one, or null when there is nothing to save (the parent has a date of

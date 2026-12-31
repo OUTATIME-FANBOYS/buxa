@@ -123,6 +123,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0008_delete_person_attendee_rows.sql',
       '0009_database_boundaries.sql',
       '0010_role_write_rules.sql',
+      '0011_family_links.sql',
     ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });

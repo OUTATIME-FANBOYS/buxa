@@ -39,13 +39,13 @@ export interface CredentialService {
   revoke(actor: Actor, personId: string): Promise<void>;
   /**
    * Shows the active badge. Allowed for credentials:manage (any person), for the person themself (matched by email), and for a
-   * guardian of that person's household. Audits `badge.view`. `viewerEmail` is the signed-in user's email, from the session.
+   * guardian of that person's household. Audits `badge.view`. "Self" and "guardian" come from the user's explicit links, never an email match.
    */
-  show(actor: Actor, personId: string, viewerEmail: string): Promise<BadgeReveal>;
+  show(actor: Actor, personId: string): Promise<BadgeReveal>;
   /** Needs credentials:manage. Shows the same code again for a damaged card. Audits `badge.reprint`. */
   reprint(actor: Actor, personId: string): Promise<BadgeReveal>;
   /** The badges the signed-in person may show from their profile: their own, plus each child's for a guardian. */
-  badgesFor(actor: Actor, viewerEmail: string): Promise<ProfileBadge[]>;
+  badgesFor(actor: Actor): Promise<ProfileBadge[]>;
   /**
    * Needs attendance:read. `raw` is whatever the scanner typed or the camera read. Never reveals whether a code ever existed:
    * a malformed, unknown, revoked or archived-person code all return `{ kind: 'unknown' }`.

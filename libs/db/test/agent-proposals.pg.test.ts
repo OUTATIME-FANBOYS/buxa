@@ -278,11 +278,9 @@ describe.skipIf(!url)('agent proposals: lifecycle, camp isolation and agent rule
       pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'staff')`, [campA, u.triage]),
     ).rejects.toThrow(/cannot be a camp member/);
     await expect(
-      withOrg(pool, u.owner, campA, db =>
-        db.query(
-          `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Robo', 'Agent', $2, '1990-01-01', '0400000000')`,
-          [campA, u.triage],
-        ),
+      pool.query(
+        `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Robo', 'Agent', $2, '1990-01-01', '0400000000')`,
+        [campA, u.triage],
       ),
     ).rejects.toThrow(/cannot be a camp member/);
   });

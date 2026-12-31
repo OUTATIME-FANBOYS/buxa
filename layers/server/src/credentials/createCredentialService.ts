@@ -1,4 +1,11 @@
-import { can, credentialPayload, parseCredentialPayload, type Actor, isVolunteerView } from '@buxa/domain';
+import {
+  can,
+  credentialPayload,
+  parseCredentialPayload,
+  type Actor,
+  isVolunteerView,
+  type LocalDate,
+} from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
 import { isBadgeKeyError, type SealedToken } from './badgeCipher';
 import { conflict, forbidden, HttpError, notFound } from '../shared/http/errors';
@@ -7,7 +14,7 @@ import { campToday } from '../shared/campDay';
 import { guard } from '../shared/errors';
 import { campZone, toSummary } from '../shared/views';
 import type { PeopleRepository, PersonRecord } from '../people/PeopleRepository';
-import { childIdsOf } from './badgeAccess';
+import { guardedChildIds } from './badgeAccess';
 import type {
   BadgeReveal,
   CredentialService,
@@ -34,26 +41,21 @@ function withBadgeKey<T>(run: () => T): T {
   }
 }
 
-/** The people linked to a signed-in user by email: their own records, and the children of any household they guard. */
+/** The people a signed-in user is explicitly linked to (their own records), and the children they guard. */
 async function linkedPeople(
   people: PeopleRepository,
   actor: Actor,
-  viewerEmail: string,
+  today: LocalDate,
 ): Promise<{ mine: PersonRecord[]; childIds: string[] }> {
-  const mine = await people.byEmail(actor.userId, actor.orgId, viewerEmail);
-  const childIds = new Set<string>();
-  for (const self of mine) {
-    const households = await people.householdsOf(actor.userId, actor.orgId, self.id);
-    for (const childId of childIdsOf(self.id, households)) {
-      childIds.add(childId);
-    }
-  }
+  const mine = await people.linkedTo(actor.userId, actor.orgId);
 
-  return { mine, childIds: [...childIds] };
+  return { mine, childIds: await guardedChildIds(people, actor, mine, today) };
 }
 
 export function createCredentialService(deps: CredentialServiceDeps): CredentialService {
   const { credentials, people, memberships, attendance, orgs, clock, cipher } = deps;
+
+  const todayFor = async (actor: Actor): Promise<LocalDate> => campToday(clock, await campZone(orgs, actor));
 
   const sealFor = (token: string): SealedToken => withBadgeKey(() => cipher.seal(token));
 
@@ -108,9 +110,9 @@ export function createCredentialService(deps: CredentialServiceDeps): Credential
       await guard(() => credentials.revoke(actor, personId, clock().toISOString()));
     },
 
-    async show(actor, personId, viewerEmail) {
+    async show(actor, personId) {
       if (!can(actor, 'credentials:manage')) {
-        const { mine, childIds } = await linkedPeople(people, actor, viewerEmail);
+        const { mine, childIds } = await linkedPeople(people, actor, await todayFor(actor));
         const allowed = mine.some(self => self.id === personId) || childIds.includes(personId);
         if (!allowed) {
           throw forbidden('You can only show your own badge, or the badge of a child in your household.');
@@ -126,8 +128,8 @@ export function createCredentialService(deps: CredentialServiceDeps): Credential
       return reveal(actor, personId, 'badge.reprint');
     },
 
-    async badgesFor(actor, viewerEmail) {
-      const { mine, childIds } = await linkedPeople(people, actor, viewerEmail);
+    async badgesFor(actor) {
+      const { mine, childIds } = await linkedPeople(people, actor, await todayFor(actor));
       const selfIds = new Set(mine.map(self => self.id));
       const childIdsOnly = childIds.filter(id => !selfIds.has(id));
       const ids = [...selfIds, ...childIdsOnly];

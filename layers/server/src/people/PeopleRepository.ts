@@ -130,10 +130,10 @@ export interface PeopleRepository {
   /** Whether the person can sign in: a camp login or a family (guardian) login. */
   hasLogin(userId: string, orgId: string, id: string): Promise<boolean>;
   /**
-   * The camp's people whose email is this one (case-insensitive), archived people left out. A signed-in person finds their own
-   * record this way: there is no link from a user to a person, so the email is the link (see the badge rules in CredentialService).
+   * The camp's people the signed-in user is linked to: their member link (people.user_id) or family sign-in. Never found by
+   * matching an email address. Archived people left out.
    */
-  byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]>;
+  linkedTo(userId: string, orgId: string): Promise<PersonRecord[]>;
   getMany(userId: string, orgId: string, ids: readonly string[]): Promise<PersonRecord[]>;
   /** Ordered by family name, then given name. Archived people only with `includeArchived`. */
   list(userId: string, orgId: string, filter: PersonFilter): Promise<PersonRecord[]>;

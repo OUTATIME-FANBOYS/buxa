@@ -41,6 +41,9 @@ export const ACTIONS = [
   'people:change_login_roles',
   'people:delete',
   'people:authorise_pickup',
+  // Creating or widening what a guardian sees (docs/security.md, "Family access"). The database has its own copy of who
+  // may: buxa_may_widen_family_access.
+  'people:widen_family_access',
   'memberships:manage',
   'credentials:manage',
   'attendance:read',
@@ -120,6 +123,7 @@ const ADMIN: Action[] = [
   'audit:read',
   'people:delete',
   'people:authorise_pickup',
+  'people:widen_family_access',
   'memberships:manage',
   'credentials:manage',
   'waivers:manage',

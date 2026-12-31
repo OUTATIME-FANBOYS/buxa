@@ -73,9 +73,9 @@ export async function getPerson(db: Db, id: string): Promise<PersonRecord | null
   return found[0] ?? null;
 }
 
-/** The people with this email, case-insensitive, archived people left out. */
-export function peopleByEmail(db: Db, email: string): Promise<PersonRecord[]> {
-  return queryPeople(db, 'WHERE lower(p.email) = lower($1) AND p.archived_at IS NULL', [email]);
+/** The people the signed-in login is linked to in the camp (buxa_my_person_ids), archived people left out. */
+export function linkedPeopleOf(db: Db, orgId: string): Promise<PersonRecord[]> {
+  return queryPeople(db, 'WHERE p.id = ANY(buxa_my_person_ids($1)) AND p.archived_at IS NULL', [orgId]);
 }
 
 export async function requirePerson(db: Db, id: string): Promise<PersonRecord> {

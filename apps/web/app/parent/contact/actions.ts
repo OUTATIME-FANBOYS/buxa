@@ -40,6 +40,9 @@ export async function updateContactAction(form: FormData): Promise<void> {
     redirect(`${back}&error=email`);
   }
 
-  await updateOwnContact(runtime.pool, session.user.id, selected.orgId, { phone, email: email === '' ? null : email });
-  redirect(`${back}&saved=1`);
+  const saved = await updateOwnContact(runtime.pool, session.user.id, selected.orgId, {
+    phone,
+    email: email === '' ? null : email,
+  });
+  redirect(saved ? `${back}&saved=1` : `${back}&error=unconfirmed`);
 }

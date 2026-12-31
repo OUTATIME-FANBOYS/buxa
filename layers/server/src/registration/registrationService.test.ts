@@ -212,6 +212,15 @@ describe('registration service: submissions', () => {
     await expect(service.listSubmissions(as('staff'), form.id)).resolves.toEqual([]);
   });
 
+  it('saves a guardian’s new email only for an admin or the owner, and writes nothing otherwise', async () => {
+    const { service, formId } = await publishedForm();
+    const withEmail = { ...submission(formId), standard: { ...standard, guardianEmail: 'byron@example.test' } };
+
+    await expect(service.submit(as('staff'), formId, withEmail)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(service.listSubmissions(as('staff'), formId)).resolves.toEqual([]);
+    await expect(service.submit(as('admin'), formId, withEmail)).resolves.toBeDefined();
+  });
+
   it('places the child in the first class of the session with a free place, and reports the placement', async () => {
     const { service, formId } = await publishedForm();
     const outcome = await service.submit(as('staff'), formId, submission(formId));

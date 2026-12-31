@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { FAMILY_GAP_LABEL, type FamilyGap } from '@buxa/domain';
 import { Button } from '@/components/atoms';
 import { ShownOnceLink } from '@/components/components/shared';
-import { cancelFamilyLinkAction, createFamilyLinkAction } from '@/actions/familyLinks';
+import { cancelFamilyLinkAction, createFamilyLinkAction, unlinkFamilyLoginAction } from '@/actions/familyLinks';
 
 /**
  * A parent or guardian's family sign-in, on their page: linked, a link waiting, or the button that makes one. A new link is
@@ -24,6 +24,7 @@ export function FamilyLinkPanel({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const run = async (action: () => ReturnType<typeof createFamilyLinkAction>) => {
     setBusy(true);
@@ -48,7 +49,34 @@ export function FamilyLinkPanel({
         Family sign-in
       </h2>
       {linked ? (
-        <p className="muted">This person has a family sign-in.</p>
+        <>
+          <p className="muted">
+            {confirming
+              ? 'They will stop seeing their children in the family portal at once, and confirmed phones stop working.'
+              : 'This person has a family sign-in.'}
+          </p>
+          <div className="buxa:flex buxa:flex-wrap buxa:gap-2">
+            {confirming ? (
+              <>
+                <Button
+                  type="button"
+                  variant="glass-danger"
+                  disabled={busy}
+                  onClick={() => void run(() => unlinkFamilyLoginAction(personId)).then(() => setConfirming(false))}
+                >
+                  Remove sign-in
+                </Button>
+                <Button type="button" disabled={busy} onClick={() => setConfirming(false)}>
+                  Keep
+                </Button>
+              </>
+            ) : (
+              <Button type="button" disabled={busy} onClick={() => setConfirming(true)}>
+                Remove sign-in
+              </Button>
+            )}
+          </div>
+        </>
       ) : missing.length > 0 ? (
         <p className="muted">{`A link needs ${missing.map(gap => FAMILY_GAP_LABEL[gap]).join(', ')}.`}</p>
       ) : (

@@ -20,6 +20,8 @@ export const AUDIT_ACTIONS = [
   'member.invite_accept',
   'member.invite_resend',
   'guardian.link_create',
+  'guardian.unlink',
+  'guardian.contact_update',
   'guardian.link_cancel',
   'guardian.link_accept',
   'household.create',

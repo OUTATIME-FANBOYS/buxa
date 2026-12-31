@@ -16,14 +16,14 @@ export async function showBadgeAction(personId: string): Promise<ShowBadgeState>
   if (!isUuid(personId)) {
     return { status: 'failed', message: 'That person is not valid.' };
   }
-  const session = await requireSession();
+  await requireSession();
   const actor = await currentActor();
   if (!actor) {
     return { status: 'failed', message: NO_CAMP };
   }
 
   try {
-    return toShowBadgeState(await getRuntime().services.credentials.show(actor, personId, session.user.email));
+    return toShowBadgeState(await getRuntime().services.credentials.show(actor, personId));
   } catch (error) {
     return showBadgeFailure(error);
   }

@@ -45,6 +45,7 @@ const MATRIX: Record<Action, string> = {
   'people:update': '.YYY',
   'people:delete': '..YY',
   'people:authorise_pickup': '..YY',
+  'people:widen_family_access': '..YY',
   'people:change_login_roles': '..YY',
   'memberships:manage': '..YY',
   'credentials:manage': '..YY',

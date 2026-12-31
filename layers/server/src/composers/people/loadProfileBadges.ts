@@ -16,7 +16,7 @@ export async function loadProfileBadges(): Promise<{ campName: string | null; ba
     return { campName: null, badges: [] };
   }
   const actor = await withMemberOptions(toActor(session, camp));
-  const rows = await getRuntime().services.credentials.badgesFor(actor, session.user.email);
+  const rows = await getRuntime().services.credentials.badgesFor(actor);
 
   return {
     campName: camp.name,

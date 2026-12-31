@@ -8,11 +8,14 @@ import { currentActor } from '../common/camp';
 import { NO_CAMP } from '../common/failures';
 import { requestOrigin } from '../invites/origin';
 import { isHttpError } from '../../shared/http/errors';
-import { cancelFamilyLink, createFamilyLink } from '../../guardian/familyLinks';
+import { cancelFamilyLink, createFamilyLink, unlinkFamilyLogin } from '../../guardian/familyLinks';
 
 /** `link` is the raw family sign-in link: shown once, and never stored or logged. */
 export type FamilyLinkResult =
-  { status: 'created'; link: string } | { status: 'cancelled' } | { status: 'error'; message: string };
+  | { status: 'created'; link: string }
+  | { status: 'cancelled' }
+  | { status: 'unlinked' }
+  | { status: 'error'; message: string };
 
 const PORTAL_OFF: FamilyLinkResult = { status: 'error', message: 'The family portal is switched off.' };
 
@@ -49,6 +52,22 @@ export async function cancelFamilyLinkAction(inviteId: string): Promise<FamilyLi
     return { status: 'cancelled' };
   } catch (error) {
     return failureFrom(error, 'Could not cancel the link. Try again.');
+  }
+}
+
+/** Allowed while the portal is off, like cancelling: it only takes access away. */
+export async function unlinkFamilyLoginAction(personId: string): Promise<FamilyLinkResult> {
+  const actor = await currentActor();
+  if (!actor) {
+    return { status: 'error', message: NO_CAMP };
+  }
+  try {
+    await unlinkFamilyLogin(getRuntime().pool, actor, personId);
+    revalidatePath(personPath(personId));
+
+    return { status: 'unlinked' };
+  } catch (error) {
+    return failureFrom(error, 'Could not remove the sign-in. Try again.');
   }
 }
 

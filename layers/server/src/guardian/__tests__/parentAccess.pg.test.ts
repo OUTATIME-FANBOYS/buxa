@@ -32,6 +32,7 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
   let camp = '';
   let owner = '';
   let loginA = '';
+  const signInA = `pa-${tag}-2@example.test`;
   let loginB = '';
   let loginNoLink = '';
   let guardianA = '';
@@ -208,19 +209,23 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
   // The contact write. It takes no person id, so the only person it can change is the guardian's own.
 
   it('updates the signed-in guardian’s own phone and email, and no other family’s', async () => {
-    await updateOwnContact(pool, loginA, camp, { phone: '+1 555 0999', email: 'ada@example.test' });
+    // Another address is refused and changes nothing; the sign-in address is accepted.
+    expect(await updateOwnContact(pool, loginA, camp, { phone: '+1 555 0999', email: 'other@example.test' })).toBe(
+      false,
+    );
+    expect(await updateOwnContact(pool, loginA, camp, { phone: '+1 555 0999', email: signInA })).toBe(true);
 
     const rows = await pool.query<{ id: string; phone: string; email: string | null }>(
       `SELECT id, phone, email FROM people WHERE org_id = $1 AND id = ANY($2::uuid[]) ORDER BY given_name`,
       [camp, [guardianA, guardianB]],
     );
     const byId = new Map(rows.rows.map(r => [r.id, r]));
-    expect(byId.get(guardianA)).toMatchObject({ phone: '+1 555 0999', email: 'ada@example.test' });
+    expect(byId.get(guardianA)).toMatchObject({ phone: '+1 555 0999', email: signInA });
     expect(byId.get(guardianB)).toMatchObject({ phone: '+1 555 0301', email: null });
   });
 
   it('reads the signed-in guardian’s own saved contact details only', async () => {
-    expect(await ownContact(pool, loginA, camp)).toEqual({ phone: '+1 555 0999', email: 'ada@example.test' });
+    expect(await ownContact(pool, loginA, camp)).toEqual({ phone: '+1 555 0999', email: signInA });
     expect(await ownContact(pool, loginB, camp)).toEqual({ phone: '+1 555 0301', email: null });
     expect(await ownContact(pool, loginNoLink, camp)).toBeNull();
   });

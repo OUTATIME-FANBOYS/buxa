@@ -148,9 +148,9 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
     // A guardian link for a new guardian of household A, issued by staff, with one live and one expired token.
     await withOrg(pool, owner, campA, async db => {
       await db.query(
-        `INSERT INTO people (id, org_id, given_name, family_name, date_of_birth, phone)
-         VALUES ($1, $2, 'New', 'Guardian', '1980-01-01', '+1 555 0102')`,
-        [newGuardianPerson, campA],
+        `INSERT INTO people (id, org_id, given_name, family_name, date_of_birth, phone, email)
+         VALUES ($1, $2, 'New', 'Guardian', '1980-01-01', '+1 555 0102', $3)`,
+        [newGuardianPerson, campA, `pp-${tag}-6@example.test`],
       );
       await db.query(
         `INSERT INTO household_members (org_id, household_id, person_id, relationship, is_guardian, can_pickup)

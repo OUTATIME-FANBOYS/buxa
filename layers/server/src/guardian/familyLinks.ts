@@ -86,6 +86,10 @@ export async function createFamilyLink(
     if (state.missing.length > 0) {
       throw badRequest('A link needs a guardian with a child in their household.');
     }
+    const email = await db.query('SELECT 1 FROM people WHERE id = $1 AND email IS NOT NULL', [personId]);
+    if (email.rowCount === 0) {
+      throw badRequest('Add an email address for this person first. The link only opens for that address.');
+    }
 
     const replaced = await db.query<{ id: string }>(
       `UPDATE guardian_link_invites SET cancelled_at = now()
@@ -103,6 +107,23 @@ export async function createFamilyLink(
     await auditLink(db, actor, 'guardian.link_create', rows[0].id, personId);
 
     return { token, expiresAt: rows[0].expires_at.toISOString() };
+  });
+}
+
+/** Removes a person's family sign-in at once. Admins and owners only; the database checks and audits it. */
+export async function unlinkFamilyLogin(pool: Pool, actor: Actor, personId: string): Promise<void> {
+  assertMayManage(actor);
+  const gone = 'This person has no family sign-in.';
+  if (!isUuid(personId)) {
+    throw notFound(gone);
+  }
+  await withOrg(pool, actor.userId, actor.orgId, async db => {
+    const { rows } = await db.query<{ removed: boolean }>('SELECT buxa_unlink_guardian_login_v1($1) AS removed', [
+      personId,
+    ]);
+    if (!rows[0]?.removed) {
+      throw notFound(gone);
+    }
   });
 }
 

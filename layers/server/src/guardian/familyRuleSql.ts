@@ -12,5 +12,5 @@ export const guardianMarkSql = (person: string): string =>
 export const guardedChildSql = (person: string): string =>
   `EXISTS (SELECT 1 FROM household_members g
              JOIN household_members c ON c.org_id = g.org_id AND c.household_id = g.household_id AND NOT c.is_guardian
-             JOIN people child ON child.org_id = c.org_id AND child.id = c.person_id AND child.archived_at IS NULL
+             JOIN people child ON child.org_id = c.org_id AND child.id = c.person_id AND child.archived_at IS NULL AND buxa_is_minor(child.date_of_birth)
             WHERE g.person_id = ${person} AND g.is_guardian)`;

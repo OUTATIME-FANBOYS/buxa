@@ -5,8 +5,15 @@ import { migrate, withOrg } from '@buxa/db';
 import type { Actor, Role } from '@buxa/domain';
 import { hashInviteToken } from '../../invites/inviteToken';
 import { PgOrgRepository } from '../../orgs/PgOrgRepository';
-import { cancelFamilyLink, createFamilyLink, familyLinkState } from '../familyLinks';
-import { acceptGuardianLink, childCheckIns, childDetail, guardedCamps, guardedChildren } from '../guardianPortal';
+import { cancelFamilyLink, createFamilyLink, familyLinkState, unlinkFamilyLogin } from '../familyLinks';
+import {
+  acceptGuardianLink,
+  childCheckIns,
+  childDetail,
+  guardedCamps,
+  guardedChildren,
+  previewGuardianLink,
+} from '../guardianPortal';
 
 /*
  * The family sign-in link (#642) and Team access's Family listing (#643), against the real database: who may make a link, that
@@ -20,12 +27,13 @@ describe.skipIf(!url)('family sign-in links', () => {
   const tag = randomBytes(5).toString('hex');
   let camp = '';
   let users = 0;
+  let families = 0;
 
-  const newUser = async (): Promise<string> => {
+  const newUser = async (email?: string): Promise<string> => {
     users += 1;
     const { rows } = await pool.query<{ id: string }>(
       `INSERT INTO users (email, name) VALUES ($1, 'Test') RETURNING id`,
-      [`fl-${tag}-${users}@example.test`],
+      [email ?? `fl-${tag}-${users}@example.test`],
     );
 
     return rows[0].id;
@@ -33,12 +41,12 @@ describe.skipIf(!url)('family sign-in links', () => {
 
   const actors = {} as Record<Role, Actor>;
 
-  const addPerson = async (given: string): Promise<string> =>
+  const addPerson = async (given: string, born = '1990-01-01', email: string | null = null): Promise<string> =>
     withOrg(pool, actors.owner.userId, camp, async db => {
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone)
-         VALUES (current_org(), $1, 'Test', '1990-01-01', '+1 555 0100') RETURNING id`,
-        [given],
+        `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone, email)
+         VALUES (current_org(), $1, 'Test', $2, '+1 555 0100', $3) RETURNING id`,
+        [given, born, email],
       );
 
       return rows[0].id;
@@ -46,8 +54,10 @@ describe.skipIf(!url)('family sign-in links', () => {
 
   /** A household of one guardian and, unless asked otherwise, one child. */
   const family = async (withChild = true) => {
-    const guardian = await addPerson('Guardian');
-    const child = withChild ? await addPerson('Child') : '';
+    families += 1;
+    const email = `guardian-${tag}-${families}@example.test`;
+    const guardian = await addPerson('Guardian', '1985-01-01', email);
+    const child = withChild ? await addPerson('Child', '2015-01-01') : '';
     await withOrg(pool, actors.owner.userId, camp, async db => {
       const household = await db.query<{ id: string }>(
         `INSERT INTO households (org_id, name) VALUES (current_org(), 'Test household') RETURNING id`,
@@ -66,7 +76,7 @@ describe.skipIf(!url)('family sign-in links', () => {
       }
     });
 
-    return { guardian, child };
+    return { guardian, child, email };
   };
 
   const auditOf = async (inviteId: string): Promise<string[]> => {
@@ -142,7 +152,7 @@ describe.skipIf(!url)('family sign-in links', () => {
     );
     expect(stored.rows[0].token_hash.equals(hashInviteToken(token))).toBe(true);
 
-    const parent = await newUser();
+    const parent = await newUser(mine.email);
     await expect(acceptGuardianLink(pool, parent, token)).resolves.toEqual({
       campId: camp,
       guardianPersonId: mine.guardian,
@@ -180,8 +190,8 @@ describe.skipIf(!url)('family sign-in links', () => {
   });
 
   it('refuses a cancelled, replaced or expired link', async () => {
-    const { guardian } = await family();
-    const parent = await newUser();
+    const { guardian, email } = await family();
+    const parent = await newUser(email);
 
     const first = await createFamilyLink(pool, actors.owner, guardian);
     const firstId = await pendingId(guardian);
@@ -199,6 +209,34 @@ describe.skipIf(!url)('family sign-in links', () => {
     );
     await expect(acceptGuardianLink(pool, parent, third.token)).rejects.toThrow(/no longer valid/);
     expect(await guardedCamps(pool, parent)).toEqual([]);
+  });
+
+  it('opens only for the guardian’s own email, and an admin can remove the sign-in at once', async () => {
+    const mine = await family();
+    const { token } = await createFamilyLink(pool, actors.owner, mine.guardian);
+    const stranger = await newUser();
+    await expect(previewGuardianLink(pool, stranger, token)).resolves.toMatchObject({ emailMatches: false });
+    await expect(acceptGuardianLink(pool, stranger, token)).rejects.toThrow(/another email address/);
+    expect(await guardedChildren(pool, stranger, camp)).toEqual([]);
+
+    const parent = await newUser(mine.email);
+    await expect(previewGuardianLink(pool, parent, token)).resolves.toMatchObject({ emailMatches: true });
+    await acceptGuardianLink(pool, parent, token);
+    for (const actor of [actors.staff, actors.viewer]) {
+      await expect(unlinkFamilyLogin(pool, actor, mine.guardian)).rejects.toMatchObject({ statusCode: 403 });
+      await expect(
+        withOrg(pool, actor.userId, camp, db => db.query('SELECT buxa_unlink_guardian_login_v1($1)', [mine.guardian])),
+      ).rejects.toThrow(/admin or the owner/);
+    }
+    await unlinkFamilyLogin(pool, actors.admin, mine.guardian);
+    expect(await guardedChildren(pool, parent, camp)).toEqual([]);
+    await expect(createFamilyLink(pool, actors.owner, mine.guardian)).resolves.toHaveProperty('token');
+  });
+
+  it('asks for an email address before making a link', async () => {
+    const mine = await family();
+    await pool.query('UPDATE people SET email = NULL WHERE id = $1', [mine.guardian]);
+    await expect(createFamilyLink(pool, actors.owner, mine.guardian)).rejects.toMatchObject({ statusCode: 400 });
   });
 
   it('needs a guardian with a child, both when the link is made and when it is used', async () => {
