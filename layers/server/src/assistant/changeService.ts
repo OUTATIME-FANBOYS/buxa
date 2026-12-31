@@ -5,6 +5,7 @@ import { asSeen, finalState, isUnderWay, LEAVE_OUT, PAUSE_TTL_MS, type Run, type
 import { AssistantToolError } from './toolKit';
 import type { ToolContext, ToolName } from './tools';
 import { isHttpError } from '../shared/http/errors';
+import { logError } from '../shared/log';
 import {
   ASSISTANT_DRAFT_TTL_MS,
   type AssistantAudit,
@@ -341,7 +342,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
         } catch (error) {
           const expected = isHttpError(error) || error instanceof AssistantToolError;
           if (!expected) {
-            console.error('assistant: applying an item failed', error);
+            logError('assistant: applying an item failed', error);
           }
           Object.assign(step, { state: 'failed', message: expected ? error.message : 'That did not save.' });
         }
@@ -433,7 +434,7 @@ export function createChangeService(deps: ChangeServiceDeps): ChangeService {
           });
         } catch (error) {
           if (!isHttpError(error) && !(error instanceof AssistantToolError)) {
-            console.error('assistant: undoing an item failed', error);
+            logError('assistant: undoing an item failed', error);
           }
           results.push({ key, label, state: 'failed', message: 'That could not be put back.' });
         }

@@ -24,9 +24,23 @@ type Write = (line: string) => void;
 /** The name of an error, safe to log: never its message, which can echo a token or an address. */
 export const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unknown');
 
+/**
+ * All that is logged about an error: its name, and its code when it has one (a SQLSTATE such as 23514, or ECONNREFUSED). A
+ * message, a detail or a stack can quote the row or the input that caused it, so none of them is written.
+ */
+export const errorFacts = (error: unknown): { name: string; code?: string } => {
+  const code = error instanceof Error ? (error as { code?: unknown }).code : undefined;
+
+  return { name: errorName(error), ...(typeof code === 'string' && /^\w{1,40}$/.test(code) ? { code } : {}) };
+};
+
+/** For server code that has no request logger. Use it in place of console.error. */
+export function logError(message: string, error: unknown): void {
+  console.error(message, errorFacts(error));
+}
+
 /** Errors do not survive JSON.stringify, so they are written out by hand. */
-const serialise = <T>(value: T): T | { type: string; message: string; stack: string | undefined } =>
-  value instanceof Error ? { type: value.name, message: value.message, stack: value.stack } : value;
+const serialise = (value: unknown): unknown => (value instanceof Error ? errorFacts(value) : value);
 
 /**
  * One JSON object per line on stdout, which is what log collectors expect. Only what a caller passes is written:

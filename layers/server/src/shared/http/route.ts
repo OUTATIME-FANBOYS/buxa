@@ -64,7 +64,9 @@ async function run(request: Request, work: (base: ApiContext) => Promise<Reply>)
     runtime = getRuntime();
   } catch (error) {
     // configuration is invalid: say so in the server log, tell the client nothing
-    console.error(error instanceof Error ? error.message : error);
+    // loadConfig's messages name the setting that is wrong and never its value, so this one message is safe to write.
+    // eslint-disable-next-line no-console
+    console.error(error instanceof Error ? error.message : 'invalid configuration');
 
     return finish(Response.json(errorBody(500, 'Something went wrong', requestId), { status: 500 }), requestId);
   }

@@ -78,17 +78,18 @@ describe('request handling around every route', () => {
     expect(ErrorBodySchema.parse(await r.json()).error.message).toBe('Sign-in is not configured');
   });
 
-  it('an unexpected error becomes a generic 500 and is logged with its cause', async () => {
+  it('an unexpected error becomes a generic 500 and is logged by name and code, without its message', async () => {
     env = startRuntime({ verifier: idp.verifier });
     const boom = publicRoute(() => {
       return settle(() => {
-        throw new Error('secret table users_pii');
+        throw Object.assign(new Error('secret table users_pii'), { code: '42P01' });
       });
     });
     const r = await boom(new Request('http://localhost/boom'));
     expect(r.status).toBe(500);
     expect(await r.text()).not.toContain('users_pii');
-    expect(env.logs.join('')).toContain('users_pii');
+    expect(env.logs.join('')).toContain('42P01');
+    expect(env.logs.join('')).not.toContain('users_pii');
   });
 
   it('logs the request id and path, but never credentials or query strings', async () => {

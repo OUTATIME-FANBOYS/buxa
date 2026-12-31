@@ -8,6 +8,7 @@ import { ROUTES } from '@buxa/shared/config/routes';
 import { isUuid, type Actor } from '@buxa/domain';
 import type { PlanInput } from '@buxa/contracts';
 import { getRuntime } from '../../shared/runtime';
+import { logError } from '../../shared/log';
 import { RATE_RULES } from '../../shared/rateLimit/limiter';
 import type { SendResult } from '../../assistant/chatService';
 import type { ConfirmPlanOutcome, SimpleOutcome } from '../../assistant/planService';
@@ -46,7 +47,7 @@ export async function assistantCapabilitiesAction() {
   // Opening the panel also clears the person's own expired chats. A failure here must not stop the panel.
   await assistant()
     .chats.tidy(actor)
-    .catch(error => console.error('assistant: clearing expired chats failed', error));
+    .catch(error => logError('assistant: clearing expired chats failed', error));
 
   return { ...(await assistant().capabilities(actor)), role: actor.role };
 }

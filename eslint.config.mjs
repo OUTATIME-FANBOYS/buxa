@@ -142,6 +142,13 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
 
+  // Server code logs an error through logError or the runtime logger, which write its name and code only.
+  {
+    files: ['layers/server/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/__tests__/**', 'layers/server/src/shared/log.ts'],
+    rules: { 'no-console': ['error', {}] },
+  },
+
   // Scripts, tests and CLI entry points may use console.log.
   {
     files: consoleAllowed,

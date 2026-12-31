@@ -2,6 +2,7 @@ import 'server-only';
 import { downloadHeaders, plainText } from '@buxa/shared';
 import { isUuid } from '@buxa/domain';
 import { getRuntime } from '../../shared/runtime';
+import { logError } from '../../shared/log';
 import { currentActor } from '../common/camp';
 import { isRegistrationError } from '../../registration/errors';
 import { isHttpError } from '../../shared/http/errors';
@@ -30,7 +31,7 @@ function downloadError(error: unknown): Response {
   if (isHttpError(error) && error.statusCode === 403) {
     return plainText('Your role cannot open this file.', 403);
   }
-  console.error('registration file download failed', error);
+  logError('registration file download failed', error);
 
   return plainText('Could not open the file.', 500);
 }
