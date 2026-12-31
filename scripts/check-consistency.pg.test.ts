@@ -19,10 +19,13 @@ describe.skipIf(!url)('consistency check', () => {
 
   beforeAll(async () => {
     root = new pg.Pool({ connectionString: url });
+    // Dropping the database at the end closes any connection still idle; that is not a failure.
+    root.on('error', () => {});
     await root.query(`CREATE DATABASE "${name}"`);
     const own = new URL(url ?? '');
     own.pathname = `/${name}`;
     pool = new pg.Pool({ connectionString: own.toString() });
+    pool.on('error', () => {});
     await migrate(pool);
   }, 60_000);
 
