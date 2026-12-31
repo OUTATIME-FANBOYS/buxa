@@ -10,6 +10,14 @@
     {
       "path": "/api/cron/send-reminders",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/purge-deleted-board-rows",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/release-expired-holds",
+      "schedule": "0 14 * * *"
     }
   ]
 }
