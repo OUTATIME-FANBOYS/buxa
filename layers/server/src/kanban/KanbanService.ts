@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { canSeeChildDetails, type Actor } from '@buxa/domain';
+import { can, canSeeChildDetails, type Actor } from '@buxa/domain';
 import {
   AddProjectMemberInputSchema,
   SetProjectAccessInputSchema,
@@ -112,7 +112,8 @@ export function createKanbanService({ repo }: KanbanServiceDeps): KanbanService 
     async listCampPeople(actor) {
       assertAllowed(actor, 'tasks:read');
 
-      return repo.listCampPeople(actor.userId, actor.orgId);
+      // Someone who only reads is told the names their boards show, not everyone in the camp.
+      return repo.listCampPeople(actor.userId, actor.orgId, !can(actor, 'tasks:update'));
     },
 
     async listBoards(actor) {

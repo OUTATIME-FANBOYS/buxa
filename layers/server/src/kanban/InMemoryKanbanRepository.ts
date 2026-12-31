@@ -119,13 +119,22 @@ export class InMemoryKanbanRepository implements KanbanRepository {
     this.names.set(personId, name);
   }
 
-  listCampPeople(userId: string, orgId: string): Promise<CampPerson[]> {
+  listCampPeople(userId: string, orgId: string, namedOnly = false): Promise<CampPerson[]> {
+    const named = new Set<string | null>([
+      userId,
+      ...this.projectMembers.map(m => m.personId),
+      ...this.tasks.map(t => t.assigneeId),
+      ...this.comments.map(c => c.authorId),
+      ...this.activity.map(a => a.actorId),
+    ]);
+
     return settle(() =>
       !this.isMember(orgId, userId)
         ? []
         : [...this.members.keys()]
             .filter(key => key.startsWith(orgId + ':'))
             .map(key => key.slice(orgId.length + 1))
+            .filter(id => !namedOnly || named.has(id))
             .map(id => ({ id, name: this.names.get(id) ?? '' }))
             .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
     );

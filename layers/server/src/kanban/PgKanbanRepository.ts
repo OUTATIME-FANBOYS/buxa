@@ -66,8 +66,8 @@ export class PgKanbanRepository implements KanbanRepository {
     return withOrg(this.pool, userId, orgId, db => readBoards(db));
   }
 
-  listCampPeople(userId: string, orgId: string): Promise<CampPerson[]> {
-    return withOrg(this.pool, userId, orgId, db => readCampPeople(db));
+  listCampPeople(userId: string, orgId: string, namedOnly?: boolean): Promise<CampPerson[]> {
+    return withOrg(this.pool, userId, orgId, db => readCampPeople(db, namedOnly));
   }
 
   listTasks(userId: string, orgId: string, boardId: string): Promise<Task[]> {

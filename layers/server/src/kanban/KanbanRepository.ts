@@ -42,7 +42,8 @@ export interface KanbanRepository {
    */
   listBoards(userId: string, orgId: string): Promise<Board[]>;
   /** Every camp member, by name, for the assignee and member pickers. Any camp member may read it (tasks:read). */
-  listCampPeople(userId: string, orgId: string): Promise<CampPerson[]>;
+  /** The camp's people by name. With `namedOnly`, only the caller and the people named on a project. */
+  listCampPeople(userId: string, orgId: string, namedOnly?: boolean): Promise<CampPerson[]>;
   /** The members of one project, creator first, then in the order they were added. An invisible project gives an empty list. */
   listProjectMembers(userId: string, orgId: string, boardId: string): Promise<ProjectMember[]>;
   /**

@@ -131,12 +131,21 @@ export async function readTask(db: PoolClient, taskId: string): Promise<Task> {
 }
 
 /** Every camp member by name, for the pickers. Org membership is read under row-level security, so only this camp's people appear. */
-export async function readCampPeople(db: PoolClient): Promise<CampPerson[]> {
+export async function readCampPeople(db: PoolClient, namedOnly = false): Promise<CampPerson[]> {
+  // With `namedOnly`, only the caller and the people named on a project. Row-level security limits each lookup to the projects the
+  // caller can see.
   const { rows } = await db.query<{ id: string; name: string; removed: boolean }>(
     `SELECT om.user_id AS id, u.name, om.removed_at IS NOT NULL AS removed
        FROM org_members om
        JOIN users u ON u.id = om.user_id
+      WHERE NOT $1::boolean
+         OR om.user_id = current_user_id()
+         OR EXISTS (SELECT 1 FROM project_members p WHERE p.person_id = om.user_id)
+         OR EXISTS (SELECT 1 FROM tasks t WHERE t.assignee_id = om.user_id AND t.deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM task_comments c WHERE c.author_id = om.user_id)
+         OR EXISTS (SELECT 1 FROM project_activity a WHERE a.actor_id = om.user_id)
       ORDER BY u.name, om.user_id`,
+    [namedOnly],
   );
 
   // Removed people stay, so old comments and finished tasks keep their names; pickers leave them out.
