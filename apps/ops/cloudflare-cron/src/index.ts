@@ -13,11 +13,7 @@ export interface Env {
 }
 
 // Each route is safe to run more often than needed: a visit is closed once, a hold released once and a row purged once.
-const ROUTE_PATHS = [
-  '/api/cron/close-visits',
-  '/api/cron/release-expired-holds',
-  '/api/cron/purge-deleted-board-rows',
-];
+const ROUTE_PATHS = ['/api/cron/close-visits', '/api/cron/release-expired-holds', '/api/cron/purge-deleted-board-rows'];
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 const MAX_LOGGED_BODY = 300;
 

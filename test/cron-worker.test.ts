@@ -36,7 +36,7 @@ describe('scheduler Worker', () => {
   });
 
   it('runs the retention jobs, as does Vercel Cron', async () => {
-    const fetch = vi.fn((_url: URL) => Promise.resolve(new Response('{}')));
+    const fetch = vi.fn<(url: URL) => Promise<Response>>(() => Promise.resolve(new Response('{}')));
     vi.stubGlobal('fetch', fetch);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     await scheduled('https://camp.example.test');
