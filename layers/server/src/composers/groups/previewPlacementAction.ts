@@ -5,6 +5,7 @@ import type { PlacementPreviewState } from '@buxa/shared';
 import { isHttpError } from '../../shared/http/errors';
 import { getRuntime } from '../../shared/runtime';
 import { currentActor } from '../common/camp';
+import { TOO_MANY, withinBulkLimit } from '../common/listLimits';
 import { NO_CAMP } from '../common/failures';
 import { checkOf, NOT_PLACEABLE, placementPeople } from './placements';
 
@@ -22,6 +23,9 @@ export interface PlacementPreviewInput {
  * screen: the checks and the group list come from the server. Needs classes:manage, as placing does.
  */
 export async function previewPlacementAction(input: PlacementPreviewInput): Promise<PlacementPreviewState> {
+  if (!withinBulkLimit(input.personIds)) {
+    return { ok: false, message: TOO_MANY };
+  }
   const actor = await currentActor();
   if (!actor) {
     return { ok: false, message: NO_CAMP };

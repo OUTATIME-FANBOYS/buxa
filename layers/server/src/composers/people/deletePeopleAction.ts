@@ -5,6 +5,7 @@ import { isUuid } from '@buxa/domain';
 import { ROUTES } from '@buxa/shared/config/routes';
 import { getRuntime } from '../../shared/runtime';
 import { currentActor } from '../common/camp';
+import { TOO_MANY, withinBulkLimit } from '../common/listLimits';
 import { isHttpError } from '../../shared/http/errors';
 
 export interface PeopleDeletion {
@@ -17,6 +18,9 @@ export interface PeopleDeletion {
 
 /** Delete one or more people (owner only). Each is a separate service call, so one refusal does not stop the rest. */
 export async function deletePeopleAction(ids: readonly string[]): Promise<PeopleDeletion> {
+  if (!withinBulkLimit(ids)) {
+    return { deleted: [], refused: [], reasons: [TOO_MANY] };
+  }
   const actor = await currentActor();
   const result: PeopleDeletion = { deleted: [], refused: [], reasons: [] };
   if (!actor) {

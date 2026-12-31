@@ -8,6 +8,7 @@ import type { GroupService } from '../../groups/GroupService';
 import { getRuntime } from '../../shared/runtime';
 import { isHttpError } from '../../shared/http/errors';
 import { currentActor } from '../common/camp';
+import { TOO_MANY, withinBulkLimit } from '../common/listLimits';
 import { expectedFailure, NO_CAMP } from '../common/failures';
 import { loadSessionGroups } from './loadGroupsPage';
 import { checkOf, placementPeople } from './placements';
@@ -24,6 +25,9 @@ interface PlannedCamper {
  * is written here. Staff are not auto-placed; they go through the place dialog. Needs classes:manage, as placing does.
  */
 export async function suggestAutoPlacementAction(sessionId: string, personIds: string[]): Promise<AutoPlacementState> {
+  if (!withinBulkLimit(personIds)) {
+    return { ok: false, message: TOO_MANY };
+  }
   const actor = await currentActor();
   if (!actor) {
     return { ok: false, message: NO_CAMP };
@@ -136,6 +140,9 @@ export async function applyAutoPlacementAction(
   sessionId: string,
   rows: Array<{ personId: string; groupId: string; roomId: string }>,
 ): Promise<AutoPlaceResult> {
+  if (!withinBulkLimit(rows)) {
+    return { ok: false, message: TOO_MANY, placed: 0, refused: [] };
+  }
   const actor = await currentActor();
   if (!actor) {
     return { ok: false, message: NO_CAMP, placed: 0, refused: [] };
