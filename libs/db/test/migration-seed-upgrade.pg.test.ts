@@ -112,24 +112,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
   });
 
   it('applies the baseline and the later migrations, and nothing on a second run', async () => {
-    expect(handle?.applied).toEqual([
-      '0001_baseline.sql',
-      '0002_notification_delete.sql',
-      '0003_no_teacher_access.sql',
-      '0004_guardian_link_rules.sql',
-      '0005_member_removal.sql',
-      '0006_instructor_double_booking.sql',
-      '0007_instructor_access_window.sql',
-      '0008_volunteer_check_in.sql',
-      '0009_meeting_participation.sql',
-      '0010_staff_rights.sql',
-      '0011_class_register.sql',
-      '0012_checkin_kiosk.sql',
-      '0013_reminder_job.sql',
-      '0014_camp_first_keys.sql',
-      '0015_membership_checked_once.sql',
-      '0016_membership_checked_once_bulk_reads.sql',
-    ]);
+    expect(handle?.applied).toEqual(['0001_baseline.sql', '0002_notification_delete.sql', '0003_phase7.sql']);
     expect(await migrate(handle!.pool)).toEqual([]);
   });
 

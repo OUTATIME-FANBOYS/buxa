@@ -4,16 +4,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate, poolConfigFor, withOrg } from '../src';
 
 /*
- * Migration 0014 (issue #502): the four tenant link tables are keyed with org_id first. This is an upgrade test: the database
- * is built without 0014, rows are written, and then 0014 is applied on top of them.
+ * The four tenant link tables are keyed with org_id first (issue #502). This is an upgrade test: the database is built without
+ * the Phase 7 migration, rows are written, and then it is applied on top of them.
  */
 
 const url = process.env.DATABASE_URL;
-const MIGRATION = '0014_camp_first_keys.sql';
+const MIGRATION = '0003_phase7.sql';
 
 const hash = (token: string) => createHash('sha256').update(token, 'utf8').digest();
 
-describe.skipIf(!url)('camp-first keys: upgrading a database that holds data (migration 0014)', () => {
+describe.skipIf(!url)('camp-first keys: upgrading a database that holds data', () => {
   const tag = randomBytes(4).toString('hex');
   const dbName = `buxa_campkeys_${tag}`;
   const memberToken = randomBytes(32).toString('base64url');
@@ -48,7 +48,7 @@ describe.skipIf(!url)('camp-first keys: upgrading a database that holds data (mi
     pool = new pg.Pool(poolConfigFor(parsed.toString()));
     pool.on('error', () => {});
 
-    // Record 0014 as done so the first run stops short of it.
+    // Record it as done so the first run stops short of it.
     await pool.query('CREATE TABLE schema_migrations (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())');
     await pool.query('INSERT INTO schema_migrations(name) VALUES ($1)', [MIGRATION]);
     await migrate(pool);

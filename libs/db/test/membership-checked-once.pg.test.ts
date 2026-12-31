@@ -3,12 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '../src';
 
-// Migration 0015 asks for the caller's membership once per query. Who sees which rows must not change.
+// The bulk-read rules ask for the caller's membership once per statement. Who sees which rows must not change.
 const url = process.env.DATABASE_URL;
 
 const TABLES = ['people', 'person_roles', 'memberships', 'check_ins'] as const;
 
-describe.skipIf(!url)('membership checked once per query (migration 0015)', () => {
+describe.skipIf(!url)('membership checked once per query', () => {
   const pool = new pg.Pool({ connectionString: url });
   const tag = randomUUID().slice(0, 8);
   const camps: string[] = [];
@@ -91,7 +91,7 @@ describe.skipIf(!url)('membership checked once per query (migration 0015)', () =
     expect(await seen(expired, table, a.org)).toBe(0);
   });
 
-  // Migrations 0015 and 0016. A rule written the old way would still pass every access test, only slowly.
+  // A rule written the old way would still pass every access test, only slowly.
   it('no rule on a table read in bulk checks membership once per row', async () => {
     const tables = [
       ...TABLES,
