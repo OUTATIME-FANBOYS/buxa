@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { isUuid } from '@buxa/domain';
 import { HouseholdScreen } from '@/components/views/households';
+import { SEARCH_COOKIES, withSearch } from '@/config/search';
 
 export const metadata: Metadata = { title: 'Household' };
 
@@ -18,5 +20,10 @@ export default async function Page({
     notFound();
   }
 
-  return <HouseholdScreen householdId={householdId} searchParams={await searchParams} />;
+  return (
+    <HouseholdScreen
+      householdId={householdId}
+      searchParams={withSearch(await searchParams, (await cookies()).get(SEARCH_COOKIES.household)?.value)}
+    />
+  );
 }

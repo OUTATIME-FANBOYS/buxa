@@ -38,14 +38,11 @@ describe('page number from the address', () => {
 });
 
 describe('peoplePageHref', () => {
-  it('keeps the search and role and writes the page first', () => {
-    expect(peoplePageHref({ q: 'Lee', role: 'camper', page: 1 }, 2)).toBe('/camp/people?page=2&q=Lee&role=camper');
+  it('keeps the role, never the name, and writes the page first', () => {
+    expect(peoplePageHref({ q: 'Lee', role: 'camper', page: 1 }, 2)).toBe('/camp/people?page=2&role=camper');
   });
   it('leaves page 1 out, so the first page has the plain address', () => {
     expect(peoplePageHref({ q: '', role: '', page: 3 }, 1)).toBe('/camp/people');
-    expect(peoplePageHref({ q: 'Lee', role: '', page: 3 }, 1)).toBe('/camp/people?q=Lee');
-  });
-  it('encodes the search text', () => {
-    expect(peoplePageHref({ q: 'Ann Lee', role: '', page: 1 }, 2)).toBe('/camp/people?page=2&q=Ann+Lee');
+    expect(peoplePageHref({ q: 'Lee', role: '', page: 3 }, 1)).toBe('/camp/people');
   });
 });

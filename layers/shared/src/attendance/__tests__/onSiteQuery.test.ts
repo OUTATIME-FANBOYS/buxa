@@ -20,8 +20,12 @@ describe('on-site address', () => {
     });
     const href = onSiteHref('/camp/on-site', query);
 
-    expect(href).toBe('/camp/on-site?q=ada&who=staff&place=s-1&order=newest&earlier=on&page=3');
-    expect(parseOnSiteQuery(Object.fromEntries(new URL(href, 'http://x').searchParams))).toEqual(query);
+    // The name is kept out of the address, so everything but the name reads back.
+    expect(href).toBe('/camp/on-site?who=staff&place=s-1&order=newest&earlier=on&page=3');
+    expect(parseOnSiteQuery(Object.fromEntries(new URL(href, 'http://x').searchParams))).toEqual({
+      ...query,
+      name: '',
+    });
     expect(onSiteHref('/camp/on-site', parseOnSiteQuery({}))).toBe('/camp/on-site');
   });
 });

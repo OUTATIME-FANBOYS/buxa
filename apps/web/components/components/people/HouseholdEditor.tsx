@@ -11,7 +11,7 @@ export interface HouseholdEditorProps {
   canCreate: boolean;
   /** Whether the pick-up flag can be set when linking (people:authorise_pickup, admin and above). */
   canAuthorisePickup: boolean;
-  /** The search for someone to link, from `?q=`; empty until staff search. */
+  /** The name searched for someone to link; empty until staff search. */
   query: string;
   /** People matching `query`, to link into this household. */
   linkable: readonly PersonOption[];

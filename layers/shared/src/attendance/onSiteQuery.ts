@@ -24,9 +24,6 @@ export function parseOnSiteQuery(params: Params): OnSiteQuery {
 /** The address of a query, leaving out whatever is at its default. */
 export function onSiteHref(action: string, query: OnSiteQuery): string {
   const params = new URLSearchParams();
-  if (query.name) {
-    params.set('q', query.name);
-  }
   if (query.who !== 'all') {
     params.set('who', query.who);
   }

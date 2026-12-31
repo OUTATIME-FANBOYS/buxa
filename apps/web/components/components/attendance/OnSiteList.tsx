@@ -6,6 +6,7 @@ import { onSiteHref, type OnSiteQuery, type OnSiteRowView, type OnSitePage } fro
 import { Button, Checkbox, HiddenField, SearchField } from '@/components/atoms';
 import { PageHeaderRow } from '@/components/components';
 import { LiveSearchForm } from '@/components/components/people';
+import { SEARCH_COOKIES } from '@/config/search';
 import { FilterMenu } from './FilterMenu';
 import { ROUTES } from '@/config/routes';
 import { OnSiteRow, ON_SITE_LIST_ID } from './OnSiteRow';
@@ -43,7 +44,7 @@ export function OnSiteList({
     <div className="onsite-page">
       <PageHeaderRow title={title} subtitle={subtitle} />
       <div className="filters onsite-filters" role="group" aria-label="Search, filters and order">
-        <LiveSearchForm action={ROUTES.onSite} className="onsite-search">
+        <LiveSearchForm action={ROUTES.onSite} cookie={SEARCH_COOKIES.onSite} className="onsite-search">
           <SearchField
             className="search-local search-expand"
             aria-label="Search people on site"

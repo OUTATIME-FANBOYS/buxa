@@ -290,7 +290,7 @@ describe('PeopleList', () => {
     expect(html).toContain('143 people');
     expect(html).toContain('Showing 26 to 50 of 143 people');
     expect(html).toContain('Page 2 of 6');
-    expect(html).toContain('href="/camp/people?page=3&amp;q=Ben"');
+    expect(html).toContain('href="/camp/people?page=3"');
   });
 
   it('says so when nothing is on the list yet', async () => {
