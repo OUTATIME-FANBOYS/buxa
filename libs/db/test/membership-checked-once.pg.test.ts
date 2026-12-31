@@ -91,6 +91,33 @@ describe.skipIf(!url)('membership checked once per query (migration 0015)', () =
     expect(await seen(expired, table, a.org)).toBe(0);
   });
 
+  // Migrations 0015 and 0016. A rule written the old way would still pass every access test, only slowly.
+  it('no rule on a table read in bulk checks membership once per row', async () => {
+    const tables = [
+      ...TABLES,
+      'meeting_participants',
+      'household_members',
+      'enrolments',
+      'class_meetings',
+      'classes',
+      'org_members',
+      'households',
+      'sessions',
+      'session_instructors',
+      'registration_forms',
+      'registration_form_versions',
+      'registrations',
+      'registration_form_sessions',
+      'seat_holds',
+    ];
+    const { rows } = await pool.query<{ policy: string }>(
+      `SELECT tablename || '.' || policyname AS policy FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = ANY($1) AND qual LIKE '%is_member(org_id)%'`,
+      [tables],
+    );
+    expect(rows).toEqual([]);
+  });
+
   it('a non-member cannot add a person to the camp', async () => {
     await expect(
       withOrg(pool, b.owner, a.org, db =>
