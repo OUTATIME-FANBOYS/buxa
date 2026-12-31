@@ -61,7 +61,7 @@ export function PeopleTable({
         toast(result.deleted.length === 1 ? 'Person deleted.' : `${result.deleted.length} people deleted.`);
       }
       if (result.refused.length > 0) {
-        toast(`${result.refused.length} could not be deleted.`);
+        toast([`${result.refused.length} could not be deleted.`, ...result.reasons].join(' '));
       }
       setSelected(new Set(result.refused));
       setTargets(null);

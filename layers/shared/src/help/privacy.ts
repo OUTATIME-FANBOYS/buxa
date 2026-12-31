@@ -18,7 +18,15 @@ export const PRIVACY_SECTION: HelpSectionContent = {
       heading: 'Never put these in a file',
       paragraphs: [
         'Do not put these in any export, import, note or email: medical notes, allergy details, photos, home addresses or government ID numbers.',
-        'The import does not accept them, and this version of the app does not store them.',
+        'The import and a person’s details have no fields for them. Registration forms can still collect them: see below.',
+      ],
+    },
+    {
+      heading: 'What registration forms can hold',
+      paragraphs: [
+        'A registration form can ask its own questions and ask for document uploads. The answers and files can include health records, such as an immunization form, so ask only for what your camp needs.',
+        'The app stores them in its database and does not encrypt the files or answers itself.',
+        'Nothing deletes them automatically, and deleting a person does not delete their registrations. An admin or owner can delete a registration, which removes its answers and files. Withdraw a confirmed registration first if it still has enrolments.',
       ],
     },
     {

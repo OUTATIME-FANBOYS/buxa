@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PersonSummary } from '@buxa/contracts';
 import { UiProvider } from '@buxa/middleware/providers/UiProvider';
 import { ConfirmDialog } from '@/components/components';
 import { PeopleTable } from '@/components/components/people';
+import { deletePeopleAction } from '@/actions/people';
+
+vi.mock('@/actions/people', () => ({ deletePeopleAction: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -64,6 +67,23 @@ describe('PeopleTable: Edit and Delete by role', () => {
 
     expect(host.querySelector('[aria-label="Delete Ana Lee"]')).not.toBeNull();
     expect(host.querySelector('input[type="checkbox"]')).not.toBeNull();
+    cleanup();
+  });
+
+  it('shows why a person could not be deleted', async () => {
+    const reason = 'A signed waiver is on record, so this person cannot be deleted.';
+    vi.mocked(deletePeopleAction).mockResolvedValue({ deleted: [], refused: [ANA.id], reasons: [reason] });
+    const { host, cleanup } = renderTable({ canEdit: false, canDelete: true });
+
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Ana Lee"]')?.click());
+    const confirm = [...document.querySelectorAll('button')].find(button => button.textContent === 'Delete');
+    await act(() => {
+      confirm?.click();
+
+      return Promise.resolve();
+    });
+
+    expect(document.body.textContent).toContain(`1 could not be deleted. ${reason}`);
     cleanup();
   });
 });
