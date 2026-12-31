@@ -1,7 +1,7 @@
 import { isUuid, KIOSK_CODE_SECONDS, type Actor } from '@buxa/domain';
 import { KIOSK_CODE_REFUSED, KIOSK_LOCKED } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
-import type { BadgeCipher } from '../credentials/badgeCipher';
+import { kioskLinkContext, type BadgeCipher } from '../credentials/badgeCipher';
 import { badRequest, forbidden, HttpError, notFound } from '../shared/http/errors';
 import { enforceRateLimit, rateKey, RATE_RULES, type RateLimiter } from '../shared/rateLimit/limiter';
 import type { Clock } from '../shared/clock';
@@ -142,7 +142,7 @@ export function createKioskService(deps: KioskServiceDeps): KioskService {
                   linkId: link.linkId,
                   sessionId: link.sessionId,
                   sessionName,
-                  token: cipher.open(link.sealed),
+                  token: cipher.open(link.sealed, kioskLinkContext(scope.orgId, link.sessionId)),
                   createdAt: link.createdAt,
                 },
               ];
@@ -161,7 +161,7 @@ export function createKioskService(deps: KioskServiceDeps): KioskService {
         sessionId,
         kioskHash: hashGateSecret(pepper, 'kiosk', token),
         phoneHash: hashGateSecret(pepper, 'kiosk-phone', kioskPhoneToken(pepper, token)),
-        sealed: cipher.seal(token),
+        sealed: cipher.seal(token, kioskLinkContext(scope.orgId, sessionId)),
         at: clock(),
       });
       if (!created) {

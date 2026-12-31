@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
-import { createBadgeCipher, type BadgeCipher } from '../../credentials/badgeCipher';
+import { badgeContext, createBadgeCipher, type BadgeCipher } from '../../credentials/badgeCipher';
 import {
   childBadgePayload,
   childCheckIns,
@@ -96,7 +96,7 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
         `INSERT INTO check_ins (org_id, person_id, checked_in_at, method) VALUES (current_org(), $1, '2027-07-10T09:00:00Z', 'qr')`,
         [childB],
       );
-      const sealed = cipher.seal(`token-${tag}-b`);
+      const sealed = cipher.seal(`token-${tag}-b`, badgeContext(camp, childB));
       await db.query(
         `INSERT INTO credentials (org_id, person_id, token_hash, token_ciphertext, token_iv, token_auth_tag)
          VALUES (current_org(), $1, $2, $3, $4, $5)`,

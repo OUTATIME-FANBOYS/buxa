@@ -15,7 +15,7 @@ import {
   type GateVerifyInput,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
-import type { BadgeCipher } from '../credentials/badgeCipher';
+import { gateLinkContext, type BadgeCipher } from '../credentials/badgeCipher';
 import { badRequest, forbidden, HttpError, notFound } from '../shared/http/errors';
 import { enforceRateLimit, RATE_RULES, type RateLimiter, type RateRule } from '../shared/rateLimit/limiter';
 import type { Clock } from '../shared/clock';
@@ -288,7 +288,7 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       assertAllowed(actor, 'org:update');
       const link = await gate.readLink(scopeOf(actor));
 
-      return link ? cipher.open(link.sealed) : null;
+      return link ? cipher.open(link.sealed, gateLinkContext(actor.orgId)) : null;
     },
 
     async rotateLink(actor) {
@@ -296,7 +296,7 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       const token = gateToken();
       await gate.rotateLink(scopeOf(actor), {
         linkHash: linkHashOf(pepper, token),
-        sealed: cipher.seal(token),
+        sealed: cipher.seal(token, gateLinkContext(actor.orgId)),
         at: clock(),
       });
 

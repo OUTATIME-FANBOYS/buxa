@@ -7,7 +7,7 @@ import {
   type LocalDate,
 } from '@buxa/domain';
 import { assertAllowed } from '../shared/auth/authorize';
-import { isBadgeKeyError, type SealedToken } from './badgeCipher';
+import { badgeContext, isBadgeKeyError, type SealedToken } from './badgeCipher';
 import { conflict, forbidden, HttpError, notFound } from '../shared/http/errors';
 import { generateCredentialToken, hashCredentialToken } from './qrTokens';
 import { campToday } from '../shared/campDay';
@@ -57,7 +57,8 @@ export function createCredentialService(deps: CredentialServiceDeps): Credential
 
   const todayFor = async (actor: Actor): Promise<LocalDate> => campToday(clock, await campZone(orgs, actor));
 
-  const sealFor = (token: string): SealedToken => withBadgeKey(() => cipher.seal(token));
+  const sealFor = (token: string, orgId: string, personId: string): SealedToken =>
+    withBadgeKey(() => cipher.seal(token, badgeContext(orgId, personId)));
 
   /** Reads the active badge (audited with `action`), then opens its encrypted copy. */
   async function reveal(actor: Actor, personId: string, action: 'badge.view' | 'badge.reprint'): Promise<BadgeReveal> {
@@ -69,7 +70,7 @@ export function createCredentialService(deps: CredentialServiceDeps): Credential
       return { kind: 'reissue' };
     }
     const sealed = revealed.sealed;
-    const token = withBadgeKey(() => cipher.open(sealed));
+    const token = withBadgeKey(() => cipher.open(sealed, badgeContext(actor.orgId, personId)));
 
     return { kind: 'shown', payload: credentialPayload(token) };
   }
@@ -89,7 +90,7 @@ export function createCredentialService(deps: CredentialServiceDeps): Credential
       // The token exists only here and in the response, and in encrypted form in storage. Storage gets its hash for lookup.
       // The repository revokes any previous badge in the same step (and wipes its encrypted copy).
       const token = generateCredentialToken();
-      const sealed = sealFor(token);
+      const sealed = sealFor(token, orgId, personId);
       const record = await guard(() =>
         credentials.issue(actor, personId, hashCredentialToken(token), clock().toISOString(), sealed),
       );

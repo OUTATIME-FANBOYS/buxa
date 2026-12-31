@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { credentialPayload } from '@buxa/domain';
 import { hashInviteToken, looksLikeInviteToken } from '../invites/inviteToken';
-import type { BadgeCipher, SealedToken } from '../credentials/badgeCipher';
+import { badgeContext, type BadgeCipher, type SealedToken } from '../credentials/badgeCipher';
 
 /*
  * The parent portal's data access (docs/specs/parent-portal.md). Every read runs through withOrg as the parent's
@@ -262,7 +262,7 @@ export async function childBadgePayload(
   if (!sealed) {
     return null;
   }
-  const token = cipher.open(sealed);
+  const token = cipher.open(sealed, badgeContext(campId, childId));
 
   return credentialPayload(token);
 }
