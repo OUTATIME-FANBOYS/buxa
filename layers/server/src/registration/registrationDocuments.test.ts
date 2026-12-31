@@ -6,8 +6,9 @@ import { createRegistrationService, type RegistrationService } from './Registrat
 import { InMemoryRegistrationRepository } from './InMemoryRegistrationRepository';
 import { InMemoryCredentialRepository } from '../credentials/InMemoryCredentialRepository';
 import { InMemoryDatabase } from '../people/InMemoryDatabase';
+import type { FileScanner, ScanVerdict } from './scanner';
 import { adaFixture, benFixture, registrantPeople } from './__tests__/registrantPeople';
-import { RegistrationFileNotFoundError, RegistrationInvalidError } from './errors';
+import { RegistrationFileNotCheckedError, RegistrationFileNotFoundError, RegistrationInvalidError } from './errors';
 
 /*
  * Document questions and form attachments, through the service on the in-memory store (the same rules as the Postgres adapter).
@@ -68,7 +69,7 @@ const standard = {
   emergencyContactPhone: '555-0111',
 };
 
-function setup(): RegistrationService {
+function setup(scanner?: FileScanner): RegistrationService {
   const repo = new InMemoryRegistrationRepository(
     { [CAMP_A]: [SESSION_A], [CAMP_B]: [SESSION_B] },
     undefined,
@@ -85,6 +86,8 @@ function setup(): RegistrationService {
       adaFixture(CAMPER_ADA, '5e6f7a8b-3333-4a2b-8c3d-4e5f6a7b8c9d'),
       benFixture(CAMPER_BEN, '5e6f7a8b-4444-4a2b-8c3d-4e5f6a7b8c9d'),
     ]),
+    undefined,
+    scanner,
   );
 }
 
@@ -223,5 +226,54 @@ describe('document questions and form attachments', () => {
     await expect(service.removeFormFile(as('admin'), form.id, fileId)).rejects.toBeInstanceOf(
       RegistrationFileNotFoundError,
     );
+  });
+});
+
+describe('files and the malware scanner', () => {
+  const scannerSaying = (answer: () => ScanVerdict): FileScanner => ({
+    scan: () => Promise.resolve().then(answer),
+  });
+  const attach = async (service: RegistrationService) => {
+    const form = await service.createForm(as('admin'), formInput, [{ name: 'handout.bat', bytes: PDF }]);
+    await service.publishForm(as('admin'), form.id);
+
+    return form.attachments[0];
+  };
+
+  it('keeps a file under the extension of its content', async () => {
+    expect((await attach(setup())).name).toBe('handout.pdf');
+  });
+
+  it('refuses a file the scanner flags', async () => {
+    await expect(attach(setup(scannerSaying(() => 'infected')))).rejects.toBeInstanceOf(RegistrationInvalidError);
+  });
+
+  it('downloads nothing until a scan has passed, when a scanner is configured', async () => {
+    let up = false;
+    const service = setup(
+      scannerSaying(() => {
+        if (!up) {
+          throw new Error('unreachable');
+        }
+
+        return 'clean';
+      }),
+    );
+    const file = await attach(service);
+    await expect(service.downloadFormFile(as('staff'), file.id, SESSION_A)).rejects.toBeInstanceOf(
+      RegistrationFileNotCheckedError,
+    );
+    up = true;
+    await expect(service.downloadFormFile(as('staff'), file.id, SESSION_A)).resolves.toMatchObject({
+      name: 'handout.pdf',
+    });
+  });
+
+  it('downloads an unscanned file when no scanner is configured', async () => {
+    const service = setup();
+    const file = await attach(service);
+    await expect(service.downloadFormFile(as('staff'), file.id, SESSION_A)).resolves.toMatchObject({
+      scanStatus: 'pending',
+    });
   });
 });

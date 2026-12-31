@@ -122,7 +122,7 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
       for (const reg of [regA, regB]) {
         await db.query(
           `INSERT INTO registration_files (org_id, registration_id, field_key, name, content_type, size_bytes, bytes)
-           VALUES ($1, $2, 'medical_form', 'form.pdf', 'application/pdf', 4, '\\x25504446'::bytea)`,
+           VALUES ($1, $2, 'medical_form', 'form.pdf', 'application/pdf', 4, convert_to('BXE1', 'UTF8') || decode(repeat('00', 93), 'hex'))`,
           [campA, reg],
         );
       }

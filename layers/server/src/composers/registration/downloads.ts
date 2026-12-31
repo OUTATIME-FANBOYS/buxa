@@ -24,6 +24,9 @@ function downloadError(error: unknown): Response {
   if (isRegistrationError(error, 'registration-file-not-found')) {
     return plainText('That file is not available.', 404);
   }
+  if (isRegistrationError(error, 'registration-file-not-checked')) {
+    return plainText('This file has not passed the malware scan, so it cannot be downloaded. Try again later.', 409);
+  }
   if (isHttpError(error) && error.statusCode === 403) {
     return plainText('Your role cannot open this file.', 403);
   }

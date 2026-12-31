@@ -39,6 +39,7 @@ import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../ga
 import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
 import type { AccessLog } from './audit/accessLog';
+import { createClamavScanner, type FileScanner } from '../registration/scanner';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
 import { createCampAssistant, createGatewayModel, FakeAssistantModel, type CampAssistant } from '../assistant';
 
@@ -112,6 +113,10 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
   const pool = new pg.Pool(poolConfigFor(config.databaseUrl, { max: config.dbPoolMax, connectionTimeoutMillis: 5000 }));
   const repositories = shareReads(options.repositories ?? createPgRepositories(pool));
   const rateLimiter = options.rateLimiter ?? createPgRateLimiter(pool);
+  const scanner = config.clamavAddress ? createClamavScanner(config.clamavAddress) : undefined;
+  if (!scanner) {
+    log.info('No malware scanner is configured (CLAMAV_ADDRESS): uploaded files are not scanned.');
+  }
   const base = config.supabaseUrl?.replace(/\/+$/, '');
 
   const verifier: Verifier | undefined =
@@ -176,6 +181,7 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
         fakeModel: config.assistantFakeModel,
         gatewayModel: config.assistantModel,
       },
+      scanner,
     ),
     startupCheck,
   };
@@ -189,6 +195,7 @@ export function createServices(
   assistantOptions: { childData: boolean; cursorKey?: string; fakeModel?: boolean; gatewayModel?: string } = {
     childData: false,
   },
+  scanner?: FileScanner,
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -230,6 +237,7 @@ export function createServices(
         }),
       peopleService,
       clock,
+      scanner,
     ),
     calendar: createCalendarService({ repo: repositories.calendar }),
     publicSessions: createPublicSessionService({ repo: repositories.publicSessions }),

@@ -13,6 +13,7 @@ import type {
   SessionPrice,
   Span,
 } from '@buxa/domain';
+import type { ScanStatus } from './scanner';
 import type {
   DocumentAnswer,
   PublishedForm,
@@ -34,6 +35,8 @@ export interface StoredFileInput {
   name: string;
   contentType: AttachmentContentType;
   bytes: Uint8Array;
+  /** 'clean' once a malware scanner passed it; 'pending' when none has (none configured, or it did not answer). */
+  scanStatus: ScanStatus;
 }
 
 /** A document question's file on a submission. */
@@ -47,6 +50,7 @@ export interface FileDownload {
   name: string;
   contentType: string;
   bytes: Uint8Array;
+  scanStatus: ScanStatus;
 }
 
 /** The published definitions a submission is checked against. */

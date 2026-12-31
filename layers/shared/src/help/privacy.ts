@@ -25,7 +25,7 @@ export const PRIVACY_SECTION: HelpSectionContent = {
       heading: 'What registration forms can hold',
       paragraphs: [
         'A registration form can ask its own questions and ask for document uploads. The answers and files can include health records, such as an immunization form, so ask only for what your camp needs.',
-        'The app stores them in its database and does not encrypt the files or answers itself.',
+        'The app encrypts the answers and uploaded files before it stores them. Files you attach to a form for families are not encrypted.',
         'Nothing deletes them automatically, and deleting a person does not delete their registrations. An admin or owner can delete a registration, which removes its answers and files. Withdraw a confirmed registration first if it still has enrolments.',
       ],
     },

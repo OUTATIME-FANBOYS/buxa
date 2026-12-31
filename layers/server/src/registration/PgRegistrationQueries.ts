@@ -12,6 +12,8 @@ import { formDraftDiffers } from '@buxa/domain';
 import type { Db } from '../people/pgRows';
 import { RegistrationFormNotFoundError } from './errors';
 import { documentRowsFor } from './documentRows';
+import type { DataCipher } from '../shared/crypto/envelope';
+import { openAnswers } from './sealedAnswers';
 
 /*
  * Reads for registration forms and submissions. Rows are parsed with zod where they leave the database, so the rest of the server
@@ -168,19 +170,22 @@ export async function publishedVersionRow(db: Db, formId: string): Promise<Publi
 }
 
 /** Every submission to a form, with the sessions it asks for. The screen groups them by session. */
-export async function listSubmissionRows(db: Db, formId: string): Promise<RegistrationRow[]> {
+export async function listSubmissionRows(db: Db, cipher: DataCipher, formId: string): Promise<RegistrationRow[]> {
   await requireFormRow(db, formId);
   const { rows } = await db.query<{
     id: string;
+    org_id: string;
     form_version: number;
     created_at: Date;
     answers: unknown;
+    answers_sealed: Buffer | null;
     status: 'pending' | 'confirmed' | 'withdrawn';
     confirmed_at: Date | null;
     withdrawn_at: Date | null;
     archived_at: Date | null;
   }>(
-    `SELECT r.id, r.form_version, r.created_at, r.answers, r.status, r.confirmed_at, r.withdrawn_at, r.archived_at
+    `SELECT r.id, r.org_id, r.form_version, r.created_at, r.answers, r.answers_sealed, r.status, r.confirmed_at,
+            r.withdrawn_at, r.archived_at
        FROM registrations r WHERE r.form_id = $1 ORDER BY r.created_at, r.id`,
     [formId],
   );
@@ -221,7 +226,7 @@ export async function listSubmissionRows(db: Db, formId: string): Promise<Regist
   );
 
   return rows.map(r => {
-    const answers = StoredAnswersSchema.parse(r.answers);
+    const answers = StoredAnswersSchema.parse(openAnswers(cipher, r));
     const fileNames = new Map(files.rows.filter(f => f.registration_id === r.id).map(f => [f.id, f.name] as const));
 
     return {

@@ -66,6 +66,8 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     'check-in gate (migration 0068): the live device for a token hash (not revoked, not expired, camp not archived), returns its ids and expiry only',
   buxa_booked_today:
     'check-in gate (migration 0068): internal. The children booked today of one guardian of one camp; called only by the gate definers, not granted to the request role',
+  buxa_guardian_sees_registration:
+    'guardian document rule (migration 0013): true only when the signed-in guardian may see every child on the registration; it asks guardian_can_see_person, which reads the signed-in user',
   buxa_gate_children_v1:
     'check-in gate (migration 0068): the booked children of the guardian of a live device, for today in camp time',
   buxa_gate_check_in_v1:

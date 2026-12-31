@@ -19,6 +19,10 @@ Each value is a production value, not a copy of the staging one. Set it in Verce
       Check: `curl -s https://<address>/ready` answers `{"status":"ready"}`.
 - [ ] `BADGE_ENCRYPTION_KEY`: 32 random bytes, base64 encoded, not reused from another environment.
       Check: a badge can be issued and shown on the production build.
+- [ ] `DATA_ENCRYPTION_KEY`: 32 random bytes, base64 encoded, different from the badge key, with a copy kept safely.
+      Check: a registration with a document can be saved and opened.
+- [ ] `CLAMAV_ADDRESS`: a private ClamAV daemon, before families' files are accepted.
+      Check: the server log no longer warns that no scanner is configured.
 - [ ] Sign-in values `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the production project's values.
       Check: the sign-in page loads on the production build (step e).
 - [ ] `GATE_PEPPER`: at least 32 characters.

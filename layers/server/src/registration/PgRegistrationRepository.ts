@@ -10,6 +10,7 @@ import {
   removeFormFileInTx,
   setDocumentReviewInTx,
 } from './PgRegistrationFiles';
+import { dataCipher, type DataCipher } from '../shared/crypto/envelope';
 import {
   getFormRow,
   listFormRows,
@@ -56,7 +57,10 @@ import type {
  * audits itself in the same transaction. Refusals are thrown inside the transaction, so nothing is written for them.
  */
 export class PgRegistrationRepository implements RegistrationRepository {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly cipher: DataCipher = dataCipher,
+  ) {}
 
   listForms(userId: string, orgId: string): Promise<RegistrationForm[]> {
     return withOrg(this.pool, userId, orgId, listFormRows);
@@ -106,7 +110,7 @@ export class PgRegistrationRepository implements RegistrationRepository {
   }
 
   documentDownload(userId: string, orgId: string, fileId: string): Promise<FileDownload | null> {
-    return withOrg(this.pool, userId, orgId, db => documentInTx(db, fileId));
+    return withOrg(this.pool, userId, orgId, db => documentInTx(db, this.cipher, fileId));
   }
 
   setDocumentReview(actor: Actor, fileId: string, status: DocumentReviewStatus): Promise<void> {
@@ -122,7 +126,7 @@ export class PgRegistrationRepository implements RegistrationRepository {
   }
 
   listSubmissions(userId: string, orgId: string, formId: string): Promise<RegistrationRow[]> {
-    return withOrg(this.pool, userId, orgId, db => listSubmissionRows(db, formId));
+    return withOrg(this.pool, userId, orgId, db => listSubmissionRows(db, this.cipher, formId));
   }
 
   classesInSessions(userId: string, orgId: string, sessionIds: readonly string[]): Promise<ClassLookup[]> {
@@ -155,7 +159,7 @@ export class PgRegistrationRepository implements RegistrationRepository {
     place: PlacementRule,
   ): Promise<SubmittedRegistration> {
     return withOrg(this.pool, actor.userId, actor.orgId, db =>
-      insertRegistrationInTx(db, actor, registration, rule, place),
+      insertRegistrationInTx(db, this.cipher, actor, registration, rule, place),
     );
   }
 
@@ -164,7 +168,7 @@ export class PgRegistrationRepository implements RegistrationRepository {
       await confirmRegistrationInTx(db, actor, registrationId, rule);
 
       return work({
-        campers: () => camperIdsInTx(db, registrationId),
+        campers: () => camperIdsInTx(db, this.cipher, registrationId),
         credentials: new PgCredentialRepository(transactionScope(db)),
       });
     });

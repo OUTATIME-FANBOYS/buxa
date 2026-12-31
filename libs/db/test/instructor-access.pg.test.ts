@@ -82,7 +82,7 @@ describe.skipIf(!url)('instructor read access', () => {
     );
     await pool.query(
       `INSERT INTO registration_files (org_id, registration_id, field_key, name, content_type, size_bytes, bytes)
-       VALUES ($1, $2, 'immunisation', $3, 'application/pdf', 1, 'x')`,
+       VALUES ($1, $2, 'immunisation', $3 || '.pdf', 'application/pdf', 1, convert_to('BXE1', 'UTF8') || decode(repeat('00', 90), 'hex'))`,
       [org, registration, name],
     );
   };
@@ -98,7 +98,7 @@ describe.skipIf(!url)('instructor read access', () => {
         'SELECT p.given_name AS v FROM registration_classes rc JOIN people p ON p.id = rc.person_id ORDER BY 1',
       ),
       read(userId, `SELECT answers->>'allergy' AS v FROM registrations`),
-      read(userId, 'SELECT name AS v FROM registration_files ORDER BY 1'),
+      read(userId, "SELECT replace(name, '.pdf', '') AS v FROM registration_files ORDER BY 1"),
     ]);
 
   beforeAll(async () => {

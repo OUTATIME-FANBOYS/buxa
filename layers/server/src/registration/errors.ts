@@ -91,6 +91,15 @@ export class RegistrationFileNotFoundError extends Error {
   }
 }
 
+/** A file the malware scanner has not passed: it could not be reached, or it flagged the file. Nothing is downloaded. */
+export class RegistrationFileNotCheckedError extends Error {
+  readonly kind = 'registration-file-not-checked';
+  constructor() {
+    super('This file has not passed the malware scan, so it cannot be downloaded. Try again later.');
+    this.name = 'RegistrationFileNotCheckedError';
+  }
+}
+
 /** The submitted answers do not match the form version. `fieldErrors` is keyed by field name (for example `standard.guardianPhone`). */
 export class RegistrationInvalidError extends Error {
   readonly kind = 'registration-invalid';
@@ -108,7 +117,8 @@ type RegistrationErrorKind =
   | 'registration-refused'
   | 'registration-invalid'
   | 'registration-class-not-found'
-  | 'registration-file-not-found';
+  | 'registration-file-not-found'
+  | 'registration-file-not-checked';
 
 export const isRegistrationError = (e: unknown, kind: RegistrationErrorKind): boolean =>
   e instanceof Error && 'kind' in e && e.kind === kind;
