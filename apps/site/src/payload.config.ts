@@ -21,5 +21,8 @@ export default buildConfig({
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL || '' } }),
   graphQL: { disable: true },
+  // A signed-in request from a browser is accepted only from these origins.
+  csrf: [process.env.SITE_ORIGIN || 'http://localhost:5174'],
+  upload: { limits: { fileSize: 5 * 1024 * 1024 }, abortOnLimit: true },
   telemetry: false,
 });

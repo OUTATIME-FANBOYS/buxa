@@ -129,6 +129,7 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  role: 'owner' | 'editor';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -150,6 +151,8 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Public to anyone. Never upload photos or documents of real children.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -247,6 +250,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

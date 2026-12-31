@@ -10,11 +10,16 @@ All commands run in `apps/site`.
 
 1. `npm ci`
 2. Create a database for the site only: `docker exec kanban-db-1 createdb -U buxa buxa_site` (use your container's name if it differs).
-3. `cp .env.example .env.local` and fill in the two values. `.env.local` is git-ignored.
+3. `cp .env.example .env.local` and fill in the values. `.env.local` is git-ignored.
 4. `npm run seed` fills both pages with placeholder copy. It overwrites any edits to them.
 5. `npm run dev`, then open <http://localhost:5174>. From the repo root, `npm run site:dev` does the same.
+6. Make the first owner: `OWNER_EMAIL=you@example.com OWNER_PASSWORD='<12 or more characters>' npm run seed:owner`.
 
-The first visit to <http://localhost:5174/admin> asks you to create the first user. Do this before anyone else can reach the server.
+## Users
+
+Nobody can register from a browser: the first owner comes from `npm run seed:owner`, and an owner adds everyone else at `/admin`. An owner manages users. An editor edits content, media and their own account. An owner cannot delete their own account or lower their own role, so an owner always remains.
+
+Uploads are public. They are limited to 5 MB, and their metadata (such as the place a photo was taken) is removed.
 
 ## Other commands
 

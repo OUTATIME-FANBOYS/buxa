@@ -12,6 +12,7 @@
     "start": "next start -p 5174 -H localhost",
     "typecheck": "next typegen && tsc --noEmit",
     "seed": "payload run scripts/seed.ts",
+    "seed:owner": "payload run scripts/seed-owner.ts",
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap"
   },
