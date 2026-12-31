@@ -182,7 +182,7 @@ SELECT cron.schedule('buxa-assistant-retention', '30 12 * * *', 'SELECT public.b
 
 ## Scheduled job: staff board purge (migration 0008)
 
-`GET /api/cron/send-reminders` sends the session reminders that are due, one camp at a time as one of its owners. It does nothing unless `REMINDERS_ENABLED` is `1`, and it never sends one reminder to one parent twice. `apps/web/vercel.json` runs it once a day at 12:00 UTC, so a reminder goes out on the first run after midnight camp time on its day. Real email needs `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`; without them nothing leaves the server.
+`GET /api/cron/send-reminders` sends the session reminders that are due, one camp at a time as one of its owners. It does nothing unless `REMINDERS_ENABLED` is `1`, and it never sends one reminder to one parent twice. `apps/web/vercel.json` runs it once a day at 12:00 UTC, so a reminder goes out on the first run after midnight camp time on its day. Real email needs `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`; without them nothing leaves the server, and in production the job leaves reminders scheduled.
 
 `GET /api/cron/purge-deleted-board-rows` removes the staff board tasks and columns deleted more than 30 days ago, one camp at a time, each under that camp's row-level security (see `docs/security.md`, section 9). It writes one `board.purge` audit row per camp per run, with counts only.
 

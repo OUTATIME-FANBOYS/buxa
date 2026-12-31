@@ -12,17 +12,17 @@ The rule that decides most calls: **real children's data goes live only when the
 
 ## 2. Where we are
 
-| Area                                                                      | State                                                                                                                |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Phase 0 (foundation), phase 1 (people, memberships, check-in, attendance) | Built. Owner acceptance pending (phone timing, install, walkthrough).                                                |
-| Phase 2 (sessions, classes)                                               | Built, with open items.                                                                                              |
-| Phase 3 (registration)                                                    | Built: forms, documents, sign-ups, holds, waitlist, confirmation, price shown. No payments.                          |
-| Phase 4 (seats, rosters)                                                  | Built in parts; its exit tests have not been run on the latest work.                                                 |
-| Phase 5 (staff board)                                                     | Built: tasks in the database, project sharing, owners see every project.                                             |
-| Phase 6 (portals and AI assistant demo)                                   | Released in v0.6.0: family and teacher portals (both off by default) and Ask Buxa. Waivers and reminders moved to 7. |
-| Phase 7 (plans, licences, and phase 6 carry-over)                         | Spec only. Takes waivers, reminders and team-access items from 6. No licence file in the repository.                 |
-| Phase 8 (payments, go-live)                                               | Spec only.                                                                                                           |
-| Post-release (scheduling)                                                 | Spec only.                                                                                                           |
+| Area                                                                      | State                                                                                                                 |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Phase 0 (foundation), phase 1 (people, memberships, check-in, attendance) | Built. Owner acceptance pending (phone timing, install, walkthrough).                                                 |
+| Phase 2 (sessions, classes)                                               | Built, with open items.                                                                                               |
+| Phase 3 (registration)                                                    | Built: forms, documents, sign-ups, holds, waitlist, confirmation, price shown. No payments.                           |
+| Phase 4 (seats, rosters)                                                  | Built in parts; its exit tests have not been run on the latest work.                                                  |
+| Phase 5 (staff board)                                                     | Built: tasks in the database, project sharing, owners see every project.                                              |
+| Phase 6 (portals and AI assistant demo)                                   | Released in v0.6.0: family and teacher portals (both off by default) and Ask Buxa. Waivers and reminders moved to 7.  |
+| Phase 7 (plans, licences, and phase 6 carry-over)                         | Carry-over built (waivers, reminders, team access). Plans and licences: spec only. No licence file in the repository. |
+| Phase 8 (payments, go-live)                                               | Spec only.                                                                                                            |
+| Post-release (scheduling)                                                 | Spec only.                                                                                                            |
 
 ## 3. What must be true before 1.0
 

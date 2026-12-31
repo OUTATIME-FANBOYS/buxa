@@ -16,7 +16,8 @@ export async function GET(request: Request): Promise<Response> {
     sendDueRemindersEverywhere({
       pool,
       mailer: selectInviteEmailSender(process.env),
-      enabled: config.remindersEnabled,
+      // With no provider the sender only pretends, so in production the reminders wait instead of being marked sent.
+      enabled: config.remindersEnabled && (config.env !== 'production' || Boolean(process.env.RESEND_API_KEY?.trim())),
       now: new Date(),
     }),
   );
