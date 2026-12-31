@@ -34,6 +34,7 @@ export async function attendanceExportResponse(url: string): Promise<Response> {
       fields: fields.fields,
       display: { timeZone, clockFormat },
     });
+    await getRuntime().services.accessLog.record(actor, { action: 'export', subject: 'attendance_csv', ids: [] });
 
     return new Response(`${BYTE_ORDER_MARK}${csv}`, {
       status: 200,

@@ -38,6 +38,7 @@ import type { KioskService } from '../gate/KioskService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
 import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
+import type { AccessLog } from './audit/accessLog';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
 import { createCampAssistant, createGatewayModel, FakeAssistantModel, type CampAssistant } from '../assistant';
 
@@ -85,6 +86,8 @@ export interface Services {
   assistant: CampAssistant;
   /** The project summary agent: a stored weekly summary per project, read-only for tasks (docs/agents/AI-AGENTS.md). */
   projectSummary: ProjectSummaryService;
+  /** Who viewed, downloaded or exported children's records (ids only). */
+  accessLog: AccessLog;
 }
 
 export interface RuntimeOptions {
@@ -258,6 +261,7 @@ export function createServices(
     }),
     kanban: createKanbanService({ repo: repositories.kanban }),
     projectSummary: createProjectSummaryService({ repo: repositories.projectSummaries }),
+    accessLog: repositories.accessLog,
   };
 
   return {

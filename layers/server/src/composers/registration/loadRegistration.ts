@@ -2,6 +2,7 @@ import 'server-only';
 import { classDatesRefusal, type Actor } from '@buxa/domain';
 import type { PublishedVersion } from '../../registration/RegistrationRepository';
 import type { RegistrationForm, RegistrationRow, RegistrationSeries } from '@buxa/contracts';
+import { recordView } from '../../shared/audit/accessLog';
 import { getRuntime } from '../../shared/runtime';
 import { notFound } from '../../shared/http/errors';
 import { guarded, type Loaded } from '../common/loaded';
@@ -23,6 +24,10 @@ export function loadFormPage(
     const service = getRuntime().services.registration;
     const form = await service.getForm(actor, formId);
     const submissions = await service.listSubmissions(actor, formId);
+    if (submissions.length > 0) {
+      const ids = submissions.map(row => row.id);
+      await recordView(getRuntime().services.accessLog, actor, 'registration', ids);
+    }
 
     return { form, submissions };
   });

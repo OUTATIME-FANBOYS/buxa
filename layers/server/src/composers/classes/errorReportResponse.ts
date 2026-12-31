@@ -28,6 +28,7 @@ export async function classErrorReportResponse(form: FormData): Promise<Response
     const services = getRuntime().services.imports;
     const preview = await services.preview(actor, { fileName, text });
     const csv = await services.errorReport(actor, preview);
+    await getRuntime().services.accessLog.record(actor, { action: 'export', subject: 'import_errors_csv', ids: [] });
 
     return new Response(`﻿${csv}`, {
       status: 200,

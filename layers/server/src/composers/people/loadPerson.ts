@@ -2,6 +2,7 @@ import 'server-only';
 import type { Person } from '@buxa/contracts';
 import type { Actor } from '@buxa/domain';
 import { isHttpError } from '../../shared/http/errors';
+import { recordView } from '../../shared/audit/accessLog';
 import { getRuntime } from '../../shared/runtime';
 
 /**
@@ -9,7 +10,13 @@ import { getRuntime } from '../../shared/runtime';
  */
 export async function loadPerson(actor: Actor, id: string): Promise<Person | null> {
   try {
-    return await getRuntime().services.people.get(actor, id);
+    const services = getRuntime().services;
+    const person = await services.people.get(actor, id);
+    if (person) {
+      await recordView(services.accessLog, actor, 'person', [id]);
+    }
+
+    return person;
   } catch (error) {
     if (isHttpError(error) && error.statusCode === 404) {
       return null;

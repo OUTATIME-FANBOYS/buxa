@@ -125,6 +125,7 @@ describe.skipIf(!url)('baseline: the schema a fresh database gets', () => {
       '0010_role_write_rules.sql',
       '0011_family_links.sql',
       '0012_gate_guardian.sql',
+      '0014_access_log.sql',
     ]);
     expect(await migrate(handle!.pool)).toEqual([]);
   });

@@ -6,7 +6,9 @@ import { HttpError, forbidden } from '../../../shared/http/errors';
 const h = vi.hoisted(() => ({ campActor: vi.fn(), campClock: vi.fn(), exportCsv: vi.fn() }));
 vi.mock('../campActor', () => ({ campActor: h.campActor, campClock: h.campClock }));
 vi.mock('../../../shared/runtime', () => ({
-  getRuntime: () => ({ services: { attendance: { exportCsv: h.exportCsv } } }),
+  getRuntime: () => ({
+    services: { attendance: { exportCsv: h.exportCsv }, accessLog: { record: () => Promise.resolve() } },
+  }),
 }));
 
 const ACTOR = { userId: 'u-1' } as unknown as Actor;

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { InMemoryAccessLog } from '../audit/accessLog';
 import type {
   ClockFormat,
   CreatedOrg,
@@ -496,6 +497,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         atomically: (_caller, work) => work(),
       },
       projectSummaries: unavailableProjectSummaries,
+      accessLog: new InMemoryAccessLog(),
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {
         findPublicSession: () => Promise.resolve(null),

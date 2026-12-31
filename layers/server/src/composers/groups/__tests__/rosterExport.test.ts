@@ -29,6 +29,7 @@ const h = vi.hoisted(() => ({
 vi.mock('../../../shared/runtime', () => ({
   getRuntime: () => ({
     services: {
+      accessLog: { record: () => Promise.resolve() },
       groups: h.service,
       classes: {
         getSession: (actor: Actor, sessionId: string) => {

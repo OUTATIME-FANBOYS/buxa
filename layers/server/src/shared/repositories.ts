@@ -24,6 +24,7 @@ import { PgPeopleRepository } from '../people/PgPeopleRepository';
 import { type PeopleRepository } from '../people/PeopleRepository';
 import { PgRegistrationRepository } from '../registration/PgRegistrationRepository';
 import type { RegistrationRepository } from '../registration/RegistrationRepository';
+import { PgAccessLog, type AccessLog } from './audit/accessLog';
 import { PgUserRepository } from '../users/PgUserRepository';
 import type { MemberInviteRepository } from '../invites/MemberInviteRepository';
 import { PgMemberInviteRepository } from '../invites/PgMemberInviteRepository';
@@ -86,6 +87,8 @@ export interface Repositories {
   };
   /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own. */
   projectSummaries: ProjectSummaryRepository;
+  /** Views, downloads and exports of children's records. Append-only in Postgres; in-memory for tests. */
+  accessLog: AccessLog;
 }
 
 export const createPgRepositories = (pool: Pool): Repositories => ({
@@ -115,4 +118,5 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
     audit: new PgAssistantAudit(pool),
   },
   projectSummaries: new PgProjectSummaryRepository(pool),
+  accessLog: new PgAccessLog(pool),
 });

@@ -54,6 +54,9 @@ export async function staffReportResponse(url: string): Promise<Response> {
         return text('Choose a report from the list.', 400);
     }
 
+    const subject = `report_${params.report.replaceAll('-', '_')}_csv`;
+    await services.accessLog.record(actor, { action: 'export', subject, ids: [] });
+
     return new Response(`${BYTE_ORDER_MARK}${result.csv}`, { status: 200, headers: csvHeaders(fileName) });
   } catch (error) {
     if (isHttpError(error)) {

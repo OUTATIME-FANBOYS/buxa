@@ -29,7 +29,10 @@ beforeEach(async () => {
   const classes = new InMemoryClassRepository(() => new Date('2027-07-01T00:00:00Z'));
   const imports = new InMemoryImportRepository(classes);
   await classes.createSession(as('admin'), { ...JULY_SESSION, name: 'Robotics' });
-  h.services = { imports: createImportService({ classes, imports, timezoneOf: () => settle(() => CAMP_TZ) }) };
+  h.services = {
+    imports: createImportService({ classes, imports, timezoneOf: () => settle(() => CAMP_TZ) }),
+    accessLog: { record: () => Promise.resolve() },
+  };
   h.actor = as('admin');
 });
 

@@ -1,6 +1,7 @@
 import 'server-only';
 import { narrowRoster, type RosterScope } from '@buxa/domain';
 import { rosterCsv, rosterFileName, BYTE_ORDER_MARK, csvHeaders, plainText } from '@buxa/shared';
+import { getRuntime } from '../../shared/runtime';
 import { currentActor } from '../common/camp';
 import { loadRoster } from './loadRoster';
 
@@ -23,7 +24,10 @@ export async function rosterCsvResponse(
       : plainText('That session was not found.', 404);
   }
 
-  return new Response(`${BYTE_ORDER_MARK}${rosterCsv(narrowRoster(loaded.value.roster, scope))}`, {
+  const csv = rosterCsv(narrowRoster(loaded.value.roster, scope));
+  await getRuntime().services.accessLog.record(actor, { action: 'export', subject: 'roster_csv', ids: [sessionId] });
+
+  return new Response(`${BYTE_ORDER_MARK}${csv}`, {
     status: 200,
     headers: csvHeaders(rosterFileName(loaded.value.session.name)),
   });

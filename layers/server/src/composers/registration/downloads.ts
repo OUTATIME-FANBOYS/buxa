@@ -61,7 +61,12 @@ export async function documentResponse(fileId: string): Promise<Response> {
     return plainText('That file is not available.', 404);
   }
   try {
-    return fileResponse(await getRuntime().services.registration.downloadDocument(actor, fileId));
+    const { registration, accessLog } = getRuntime().services;
+    const file = await registration.downloadDocument(actor, fileId);
+    // Recorded before anything is sent: a download that cannot be recorded does not happen.
+    await accessLog.record(actor, { action: 'download', subject: 'registration_file', ids: [fileId] });
+
+    return fileResponse(file);
   } catch (error) {
     return downloadError(error);
   }
