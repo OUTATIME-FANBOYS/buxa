@@ -37,6 +37,7 @@ export function PersonCardView({ card, timeZone, clockFormat, children }: Props)
               </Pill>
             ))}
             <StatusPill status={person.status} />
+            {card.waiverUnsigned && <Pill tone="warn">Waiver not signed</Pill>}
           </div>
         </div>
       </div>

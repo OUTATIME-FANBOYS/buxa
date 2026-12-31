@@ -18,6 +18,8 @@ export interface PersonCard {
   checkOut?: CheckOutChoices;
   /** The household, from a name search by someone who may see child details; null when there is none. Absent otherwise. */
   family?: CardFamily | null;
+  /** A camper who has not signed the camp's newest waiver. The desk warns; it does not block. */
+  waiverUnsigned?: boolean;
 }
 
 /** A person's household at the desk: its name, and the other campers in it. */

@@ -1,5 +1,6 @@
 'use server';
 
+import { unsignedCampers } from '../../waivers/waivers';
 import { can, isVolunteerView, MAX_SEARCH_RESULTS } from '@buxa/domain';
 import { getRuntime } from '../../shared/runtime';
 import { cardsFor, type PersonCard } from '@buxa/shared';
@@ -20,21 +21,23 @@ export async function searchPeopleAction(input: unknown): Promise<ActionOutcome<
 
     const onSite = await services.attendance.onSite(actor);
     const cards = cardsFor(people.slice(0, MAX_SEARCH_RESULTS), onSite);
-    if (isVolunteerView(actor) || !can(actor, 'people:read_child_details')) {
+    if (isVolunteerView(actor)) {
       return cards;
     }
-    const families = await services.people.familiesOf(
-      actor,
-      cards.map(card => card.person.id),
-    );
+    const ids = cards.map(card => card.person.id);
+    const unsigned = await unsignedCampers(getRuntime().pool, actor, ids);
+    const families = can(actor, 'people:read_child_details') ? await services.people.familiesOf(actor, ids) : null;
     const here = new Set(onSite.map(row => row.entry.personId));
 
     return cards.map(card => {
-      const family = families.get(card.person.id);
+      const family = families?.get(card.person.id);
 
       return {
         ...card,
-        family: family ? { ...family, campers: family.campers.filter(c => !here.has(c.id)) } : null,
+        ...(families
+          ? { family: family ? { ...family, campers: family.campers.filter(c => !here.has(c.id)) } : null }
+          : {}),
+        ...(unsigned.has(card.person.id) ? { waiverUnsigned: true } : {}),
       };
     });
   });

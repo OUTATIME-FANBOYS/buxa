@@ -28,7 +28,7 @@ describe('the sidebar groups', () => {
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
       ['Home', 'Home', 'Ask Buxa'],
-      ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
+      ['Sessions', 'My classes', 'Students', 'Registration', 'Waivers', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
       ['People', 'Team access'],
     ]);

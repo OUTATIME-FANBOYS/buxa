@@ -108,6 +108,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         requires: 'registration:read',
         under: ROUTES.sessions,
       },
+      { href: ROUTES.waivers, label: 'Waivers', icon: 'file', requires: 'waivers:manage', under: ROUTES.sessions },
       // Attendance is the parent: the log is its page, and Check-in and On site sit beneath it.
       { href: ROUTES.attendance, label: 'Attendance', icon: 'clipboard-check', requires: 'attendance:read' },
       // Check-in sits under Attendance for staff. An instructor who holds check-in sees it alone, flat, in the instructor sidebar.

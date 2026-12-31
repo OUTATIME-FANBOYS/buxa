@@ -802,3 +802,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A waiver's text keeps the line breaks staff typed. */
+.waiver-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 70ch;
+}
+.waiver-agree {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 44px;
+}

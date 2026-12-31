@@ -34,6 +34,7 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
         "items": [
           "Sessions -> /camp/sessions",
           "Registration -> /camp/registration (under /camp/sessions)",
+          "Waivers -> /camp/waivers (under /camp/sessions)",
           "Attendance -> /camp/attendance",
           "Check-in -> /camp/check-in (under /camp/attendance)",
           "On site -> /camp/on-site (under /camp/attendance)",
@@ -72,6 +73,7 @@ exports[`sidebar (characterization) > pins the sidebar for no camp, every access
         "items": [
           "Sessions -> /camp/sessions",
           "Registration -> /camp/registration (under /camp/sessions)",
+          "Waivers -> /camp/waivers (under /camp/sessions)",
           "Attendance -> /camp/attendance",
           "Check-in -> /camp/check-in (under /camp/attendance)",
           "On site -> /camp/on-site (under /camp/attendance)",

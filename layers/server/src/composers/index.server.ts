@@ -7,6 +7,7 @@ export * from './attendance/loadAttendance';
 export * from './attendance/runAction';
 export * from './attendance/scanCode';
 export * from './attendance/searchPeople';
+export * from './waivers/loadWaivers';
 export * from './auth/signIn';
 export * from './auth/signOut';
 export * from './auth/signUp';

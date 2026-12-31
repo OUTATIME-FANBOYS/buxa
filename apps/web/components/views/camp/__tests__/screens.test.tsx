@@ -192,6 +192,7 @@ describe('CampFrame', () => {
       'Home',
       'Sessions',
       'Registration',
+      'Waivers',
       'Attendance',
       'Check-in',
       'On site',

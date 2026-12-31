@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../../shared/runtime', () => ({
   getRuntime: () => ({ services: mocks.services, rateLimiter: mocks.rateLimiter }),
 }));
+vi.mock('../../../waivers/waivers', () => ({ unsignedCampers: vi.fn(async () => new Set()) }));
 vi.mock('../../../shared/session', () => ({ requireSession: vi.fn(), getCurrentCamp: vi.fn(), toActor: vi.fn() }));
 vi.mock('../campActor', () => ({ campActor: mocks.campActor, campZone: vi.fn(() => settle(() => 'Europe/London')) }));
 
