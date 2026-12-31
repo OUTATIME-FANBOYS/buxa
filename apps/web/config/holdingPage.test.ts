@@ -16,6 +16,14 @@ describe('holding page switch', () => {
     expect(isHoldingPageOn('ON')).toBe(false);
   });
 
+  it('stays on in production unless the value is exactly "off"', () => {
+    for (const value of [undefined, '', 'on', 'On', 'OFF', 'off ', '0']) {
+      expect(isHoldingPageOn(value, 'production')).toBe(true);
+    }
+    expect(isHoldingPageOn('off', 'production')).toBe(false);
+    expect(isHoldingPageOn(undefined, 'preview')).toBe(false);
+  });
+
   it('sends every other address to the home address with the notice', () => {
     expect(holdingRedirectPath()).toBe('/?notice=building');
   });

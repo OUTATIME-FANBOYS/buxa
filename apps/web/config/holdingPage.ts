@@ -1,6 +1,6 @@
 /*
- * The holding page for production while Buxa is being built. It is switched on by one environment variable, BUXA_HOLDING_PAGE=on,
- * set for the Production environment only (not shared with staging or preview deployments). While it is on:
+ * The holding page for production while Buxa is being built. In Vercel Production it is on unless BUXA_HOLDING_PAGE is exactly
+ * "off", so a lost or mistyped variable does not open the app. Everywhere else it is on only for BUXA_HOLDING_PAGE=on. While it is on:
  *   - the home address shows a plain holding page: no links, no sign-in, no data, and no scripts;
  *   - every other address (including /sign-in, /camp and the API) redirects to the home address with a short notice.
  * The colours are the sign-in page's (apps/web/styles/tokens.css), copied here because this page is served without the app's styles.
@@ -19,9 +19,9 @@ export const HOLDING_MESSAGES: readonly string[] = [
   'Buxa is being forged this very minute',
 ];
 
-/** True only when the flag is exactly "on". Anything else (unset, "off", "1") leaves the app running. */
-export function isHoldingPageOn(value: string | undefined): boolean {
-  return value === 'on';
+/** Production opens only for exactly "off"; any other environment shows the page only for exactly "on". */
+export function isHoldingPageOn(value: string | undefined, vercelEnv?: string): boolean {
+  return vercelEnv === 'production' ? value !== 'off' : value === 'on';
 }
 
 /** A headline for this visit. `random` returns a number in [0, 1); tests pass a fixed value. */

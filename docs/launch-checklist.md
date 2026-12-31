@@ -1,6 +1,6 @@
 # Launch checklist: before the holding page is turned off
 
-The owner's checklist for turning off the holding page (`BUXA_HOLDING_PAGE=on`, Production scope only, see `docs/deploy.md`). Work top to bottom. Each step ends with a check you can run. Until every step is done, leave `BUXA_HOLDING_PAGE=on` in Production.
+The owner's checklist for turning off the holding page (in Production it stays on unless `BUXA_HOLDING_PAGE` is `off`, see `docs/deploy.md`). Work top to bottom. Each step ends with a check you can run. Until every step is done, do not set `BUXA_HOLDING_PAGE=off` in Production.
 
 Related issues: [#423](https://github.com/OUTATIME-FANBOYS/buxa/issues/423) (separate production from staging), [#424](https://github.com/OUTATIME-FANBOYS/buxa/issues/424) (this checklist), [#421](https://github.com/OUTATIME-FANBOYS/buxa/issues/421) (scheduler for the 23:00 check-out), [#425](https://github.com/OUTATIME-FANBOYS/buxa/issues/425) (browser walkthrough of the Phase 4 screens).
 
@@ -59,5 +59,5 @@ The holding page hides sign-in while it is on, so run this step only after step 
 
 ## f. Remove the holding page from Production
 
-- [ ] Remove `BUXA_HOLDING_PAGE` from Production, or set it to anything other than `on`, then redeploy Production (a variable change takes effect on the next deploy).
+- [ ] Set `BUXA_HOLDING_PAGE` to `off` in Production, then redeploy Production (a variable change takes effect on the next deploy).
       Check: `curl -sI https://<address>/sign-in` has no `location` header that contains `notice=building`, and the home address shows the sign-in page, not the holding page.

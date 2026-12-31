@@ -13,7 +13,7 @@ const schema = z
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-    // Shows the dev outbox (invite emails, not sent). Off unless set to 1; production never sets it.
+    // Shows the dev outbox (invite emails, not sent). Off unless set to 1, and ignored in production.
     ENABLE_DEV_OUTBOX: z.enum(['0', '1']).default('0'),
     // A ClamAV daemon as host:port. Set, uploads are scanned and nothing is downloaded until a scan passes. Unset, files are not
     // scanned.
@@ -67,7 +67,7 @@ export interface Config {
   /** Maximum database connections this instance opens. Keep (instances x this) under the database or pooler limit. */
   dbPoolMax: number;
   logLevel: LogLevel;
-  /** True only when ENABLE_DEV_OUTBOX is 1. The dev outbox page answers not-found otherwise. */
+  /** True only when ENABLE_DEV_OUTBOX is 1 outside production. The dev outbox page answers not-found otherwise. */
   devOutboxEnabled: boolean;
   /** The malware scanner's host:port, or undefined: uploads are then not scanned. */
   clamavAddress?: string;
@@ -115,7 +115,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     supabasePublishableKey: e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     dbPoolMax: e.DB_POOL_MAX,
     logLevel: e.LOG_LEVEL,
-    devOutboxEnabled: e.ENABLE_DEV_OUTBOX === '1',
+    devOutboxEnabled: e.ENABLE_DEV_OUTBOX === '1' && e.NODE_ENV !== 'production',
     clamavAddress: e.CLAMAV_ADDRESS,
     cronSecret: e.CRON_SECRET,
     gatePepper: e.GATE_PEPPER,
