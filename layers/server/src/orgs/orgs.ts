@@ -57,6 +57,14 @@ export interface OrgService {
 
 const LAST_OWNER = 'A camp must keep an owner whose access does not end.';
 
+/** Ending or lowering an owner's access needs another owner whose access does not end. The database enforces the same. */
+function keepLastingOwner(members: Members['members'], target: Members['members'][number]): void {
+  const anotherStays = members.some(m => m.id !== target.id && m.role === 'owner' && m.expiresAt === null);
+  if (target.role === 'owner' && !anotherStays) {
+    throw conflict(LAST_OWNER);
+  }
+}
+
 export function createOrgService(orgs: OrgRepository): OrgService {
   return {
     async createCamp(ownerId, input) {
@@ -112,6 +120,9 @@ export function createOrgService(orgs: OrgRepository): OrgService {
         target: { userId: target.id, role: target.role },
         newRole: input.role,
       });
+      if (input.role !== 'owner') {
+        keepLastingOwner(members, target);
+      }
       await guard(() => orgs.changeMemberRole(actor, input.userId, input.role));
     },
     async setMemberExpiry(actor, input) {
@@ -129,6 +140,9 @@ export function createOrgService(orgs: OrgRepository): OrgService {
       });
       // The day is the start of that day in UTC; a clear is no expiry.
       const expiresAt = input.intent === 'set' ? `${input.expiresOn}T00:00:00.000Z` : null;
+      if (expiresAt !== null) {
+        keepLastingOwner(members, target);
+      }
       await guard(() => orgs.setMemberExpiry(actor, input.userId, expiresAt));
     },
     async removeMember(actor, userId) {
@@ -138,10 +152,7 @@ export function createOrgService(orgs: OrgRepository): OrgService {
         throw notFound('Person not found');
       }
       assertAllowed(actor, 'members:remove', { orgId: actor.orgId, target: { userId: target.id, role: target.role } });
-      const anotherOwnerStays = members.some(m => m.id !== userId && m.role === 'owner' && m.expiresAt === null);
-      if (target.role === 'owner' && !anotherOwnerStays) {
-        throw conflict(LAST_OWNER);
-      }
+      keepLastingOwner(members, target);
       await guard(() => orgs.removeMember(actor, userId));
     },
     async archiveCamp(actor, orgId) {
