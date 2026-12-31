@@ -54,8 +54,8 @@ export interface Runtime {
   /** Shared request limits (see rateLimit/limiter.ts). Counted in Postgres, so every instance agrees. */
   rateLimiter: RateLimiter;
   /**
-   * Resolves once the start-up safety check has run. 'refuse' means the app must not serve: Supabase auto-confirms sign-ups in
-   * production, so anyone could register with an address they do not own.
+   * Resolves once the safety check has run. 'refuse' means the app must not serve: in production, Supabase must be shown to
+   * require a confirmed address. A check that could not run is tried again on the next read.
    */
   startupCheck: Promise<StartupDecision>;
 }
@@ -130,7 +130,9 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
             })
           : undefined));
 
-  const startupCheck = (async (): Promise<StartupDecision> => {
+  // One check at a time. A result that could not be read is forgotten, so the next request asks again.
+  let checking: Promise<StartupDecision> | undefined;
+  const checkStartup = async (): Promise<StartupDecision> => {
     if (!base || options.verifier !== undefined) {
       return 'ok';
     }
@@ -138,20 +140,22 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
       ? await readEmailConfirmation({ supabaseUrl: base, publishableKey: config.supabasePublishableKey })
       : 'unknown';
     const decision = decideStartup(confirmation, config.env);
-    if (decision === 'refuse') {
-      log.fatal(
-        'Supabase is set to auto-confirm sign-ups. Turn on "Confirm email" (Authentication > Providers > Email) before running in production.',
-      );
-    }
-    if (decision === 'warn') {
+    if (confirmation === 'unknown') {
+      checking = undefined;
       log.warn(
         { confirmation },
         'could not verify that Supabase requires email confirmation; check Authentication > Providers > Email',
       );
+    } else if (decision !== 'ok') {
+      log[decision === 'refuse' ? 'fatal' : 'warn'](
+        'Supabase is set to auto-confirm sign-ups or to allow anonymous sign-ins. Turn on "Confirm email" and turn off anonymous sign-ins (Authentication).',
+      );
     }
 
     return decision;
-  })();
+  };
+  const startupCheck = (): Promise<StartupDecision> => (checking ??= checkStartup());
+  void startupCheck();
 
   return {
     config,
@@ -183,7 +187,9 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
       },
       scanner,
     ),
-    startupCheck,
+    get startupCheck() {
+      return startupCheck();
+    },
   };
 }
 

@@ -43,7 +43,7 @@ describe('the email-confirmation start-up guard', () => {
     expect((await call('GET', '/v1/me')).status).toBe(401); // live, and asking for a token
   });
 
-  it('only warns when the check cannot run, so a Supabase outage cannot take the app down', async () => {
+  it('refuses in production while the check cannot run', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => {
@@ -53,7 +53,7 @@ describe('the email-confirmation start-up guard', () => {
       }),
     );
     env = startRuntime({ env: PRODUCTION });
-    expect((await call('GET', '/v1/me')).status).toBe(401);
+    expect((await call('GET', '/v1/me')).status).toBe(503);
     expect(env.logs.join('')).toContain('could not verify');
   });
 });
