@@ -107,6 +107,23 @@ export const CHECKS: readonly Check[] = [
   },
 ];
 
+/** The daily pg_cron jobs that delete expired data (libs/db/migrations). */
+const RETENTION_JOBS = ['buxa-assistant-retention', 'buxa-expired-cleanup'];
+
+/**
+ * The retention jobs that will not run. Without pg_cron, migrations only warn, so a hosted database can have none. A local one
+ * is expected to have no pg_cron, and is reported only when `required`.
+ */
+async function missingRetentionJobs(db: pg.PoolClient, required: boolean): Promise<string[]> {
+  const installed = await db.query<{ ok: boolean }>("SELECT to_regclass('cron.job') IS NOT NULL AS ok");
+  if (!installed.rows[0]?.ok) {
+    return required ? RETENTION_JOBS : [];
+  }
+  const { rows } = await db.query<{ jobname: string }>('SELECT jobname FROM cron.job WHERE active');
+
+  return RETENTION_JOBS.filter(job => !rows.some(r => r.jobname === job));
+}
+
 /** At most this many ids are listed per check. The count is always complete. */
 const IDS_SHOWN = 20;
 
@@ -120,7 +137,7 @@ export interface Finding {
 }
 
 /** Runs every check in one read-only transaction and returns those that found something. */
-export async function checkConsistency(pool: pg.Pool): Promise<Finding[]> {
+export async function checkConsistency(pool: pg.Pool, { requireJobs = false } = {}): Promise<Finding[]> {
   const privileges = await readLoginPrivileges(pool);
   if (!privileges.superuser && !privileges.bypassRls) {
     throw new Error('This login is under row-level security, so it cannot see every camp. Use the migration login.');
@@ -143,21 +160,34 @@ export async function checkConsistency(pool: pg.Pool): Promise<Finding[]> {
         });
       }
     }
+    const missing = await missingRetentionJobs(db, requireJobs);
+    if (missing.length > 0) {
+      findings.push({
+        name: 'retention_job_missing',
+        level: 'problem',
+        of: 'pg_cron jobs',
+        meaning: 'expired data is not being deleted: schedule these jobs (docs/deploy.md)',
+        count: missing.length,
+        ids: missing,
+      });
+    }
 
     return findings;
   });
 }
 
 async function main(): Promise<void> {
-  const pool = new pg.Pool(poolConfigFor(migrationDatabaseUrl(process.env), { max: 1 }));
+  const config = poolConfigFor(migrationDatabaseUrl(process.env), { max: 1 });
+  const pool = new pg.Pool(config);
   try {
-    const findings = await checkConsistency(pool);
+    // A database reached over TLS is a hosted one, where the retention jobs must exist.
+    const findings = await checkConsistency(pool, { requireJobs: config.ssl !== false });
     for (const f of findings) {
       console.log(`${f.level.toUpperCase()} ${f.name}: ${f.count} (${f.of}). ${f.meaning}.`);
       console.log(`  ${f.ids.join(' ')}${f.count > f.ids.length ? ' …' : ''}`);
     }
     const problems = findings.filter(f => f.level === 'problem').length;
-    console.log(`${CHECKS.length} checks, ${problems} with problems.`);
+    console.log(`${CHECKS.length + 1} checks, ${problems} with problems.`);
     process.exitCode = problems > 0 ? 1 : 0;
   } finally {
     await pool.end();

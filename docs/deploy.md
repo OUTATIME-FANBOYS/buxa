@@ -178,11 +178,7 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 `GET /api/cron/release-expired-holds` releases the expired seat holds in every camp and promotes the waitlists. Expired holds already stop counting on their own, so the job only tidies the table. It is safe to run twice.
 
 - **Secret:** `CRON_SECRET`, a random value of 16 characters or more (for example `openssl rand -base64 32`). Set it in Production and Preview, marked **Sensitive**. Vercel Cron sends it as `Authorization: Bearer <CRON_SECRET>`. With no secret set the route answers 503 and does nothing; a wrong or missing header gets 401.
-- **Schedule:** the Cloudflare Worker in `apps/ops/cloudflare-cron` calls it hourly, once deployed. To use Vercel Cron instead, add this to `apps/web/vercel.json` or set it in the project's Cron Jobs settings. A five-minute schedule needs a plan that allows it; on a plan that allows only daily runs use `0 3 * * *`.
-
-```json
-"crons": [{ "path": "/api/cron/release-expired-holds", "schedule": "*/5 * * * *" }]
-```
+- **Schedule:** the Cloudflare Worker in `apps/ops/cloudflare-cron` calls it hourly, once deployed. `apps/web/vercel.json` also runs it once a day, which every plan allows.
 
 The job runs as one member of each camp that has expired holds, because row-level security shows a camp's rows only to its members. Its audit entries carry no user (the system). The camp list comes from `buxa_orgs_with_expired_holds()`, a definer function that returns only ids.
 
@@ -228,7 +224,7 @@ ALTER ROLE buxa_runtime SET idle_in_transaction_session_timeout = '30s';
 
 ## Consistency check
 
-`npm run db:check` reads the database with `MIGRATION_DATABASE_URL` in a read-only transaction and prints counts and ids of states the app should not leave behind (over-full classes, groups and rooms, campers never checked out, camps with no owner and others). It changes nothing and exits 1 when it finds a problem.
+`npm run db:check` reads the database with `MIGRATION_DATABASE_URL` in a read-only transaction and prints counts and ids of states the app should not leave behind (over-full classes, groups and rooms, campers never checked out, camps with no owner and others). On a hosted database it also reports `retention_job_missing` when either daily deletion job is not scheduled; run it after every first migration of a database. It changes nothing and exits 1 when it finds a problem.
 
 ## Scheduled job: 23:00 check-out of campers (migration 0075)
 
@@ -245,7 +241,7 @@ ALTER ROLE buxa_runtime SET idle_in_transaction_session_timeout = '30s';
 `GET /api/cron/purge-deleted-board-rows` removes the staff board tasks and columns deleted more than 30 days ago, one camp at a time, each under that camp's row-level security (see `docs/security.md`, section 9). It writes one `board.purge` audit row per camp per run, with counts only.
 
 - **Secret:** `CRON_SECRET`, the same variable as the jobs above. With none set the route answers 503 and purges nothing; a missing or wrong bearer token gets 401.
-- **Schedule:** none. The route is not in `apps/web/vercel.json`, and preview runs are manual: call it with `Authorization: Bearer <CRON_SECRET>` from a machine that holds the secret, and read the counts in the response. Scheduling it is a later decision.
+- **Schedule:** daily in `apps/web/vercel.json` and hourly from the Cloudflare Worker. Preview runs are manual: call it with `Authorization: Bearer <CRON_SECRET>` and read the counts in the response.
 - **Migration:** 0008 drops the owner-level purge (0005, never released) and adds `buxa_orgs_with_purgeable_board_rows()`, a definer function that returns only the camps with a task or column past the retention, with one owner or admin id each.
 
 ## Phase 3 migrations (0023 to 0040)

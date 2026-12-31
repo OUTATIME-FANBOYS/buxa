@@ -35,6 +35,11 @@ describe.skipIf(!url)('consistency check', () => {
     await root.end();
   });
 
+  it('reports retention jobs that are not scheduled on a hosted database', async () => {
+    const [finding] = await checkConsistency(pool, { requireJobs: true });
+    expect(finding).toMatchObject({ name: 'retention_job_missing', level: 'problem', count: 2 });
+  });
+
   it('finds nothing in an empty database, then each bad state by id, and changes nothing', async () => {
     expect(await checkConsistency(pool)).toEqual([]);
 
