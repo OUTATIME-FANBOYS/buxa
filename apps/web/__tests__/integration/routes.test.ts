@@ -34,6 +34,18 @@ describe('routes (in-memory repositories)', () => {
     CreatedOrgSchema.parse(await made.json());
   });
 
+  it('refuses a new camp to someone whose only access is below admin', async () => {
+    const t = await idp.token();
+    const org = await makeOrg(t);
+    const { user } = MeSchema.parse(await (await call('GET', '/v1/me', { token: t })).json());
+    requirePresent(
+      store.members.find(m => m.orgId === org && m.userId === user.id),
+      'the owner membership',
+    ).role = 'viewer';
+    const r = await call('POST', '/v1/orgs', { token: t, body: { name: 'Mine', slug: 'mine' } });
+    expect(r.status).toBe(403);
+  });
+
   it('every error response matches the error contract', async () => {
     const t = await idp.token();
     for (const r of [
