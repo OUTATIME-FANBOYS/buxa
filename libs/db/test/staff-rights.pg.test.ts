@@ -76,8 +76,10 @@ describe.skipIf(!url)('staff rights (migration 0010)', () => {
   });
 
   it('refuses staff and viewers a role change on a camp login or a family login', async () => {
+    // A viewer may delete no role at all (migration 0010), so its delete matches no row.
+    await expect(dropRole(viewer, linked, 'instructor')).resolves.toMatchObject({ rowCount: 0 });
+    await expect(dropRole(staff, linked, 'instructor')).rejects.toMatchObject({ constraint: 'person_roles_login' });
     for (const actorId of [staff, viewer]) {
-      await expect(dropRole(actorId, linked, 'instructor')).rejects.toMatchObject({ constraint: 'person_roles_login' });
       await expect(addRole(actorId, linked, 'participant')).rejects.toMatchObject({ constraint: 'person_roles_login' });
     }
     await expect(dropRole(staff, family, 'guardian')).rejects.toMatchObject({ constraint: 'person_roles_login' });

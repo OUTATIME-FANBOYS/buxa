@@ -219,7 +219,8 @@ describe.skipIf(!url)('instructor read access', () => {
   it('reads no registration, attached file or payment note, while staff and the guardian still do', async () => {
     expect(await registrationsOf(teacher)).toEqual([[], [], []]);
     expect(await read(teacher, 'SELECT payment_note AS v FROM registration_classes')).toEqual([]);
-    for (const userId of [owner, staff, viewer]) {
+    expect(await registrationsOf(viewer)).toEqual([[], [], []]);
+    for (const userId of [owner, staff]) {
       expect(await registrationsOf(userId)).toEqual([
         ['mine', 'other', 'sibling'],
         ['nuts', 'nuts', 'nuts'],
