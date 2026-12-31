@@ -19,8 +19,7 @@ describe.skipIf(!url)('member safeguards (migration 0015)', () => {
   let org = '';
 
   const email = (label: string) => `${label}-${tag}@safeguards.test`;
-  const as = (actor: string, sql: string, values: unknown[]) =>
-    withOrg(pool, actor, org, db => db.query(sql, values));
+  const as = (actor: string, sql: string, values: unknown[]) => withOrg(pool, actor, org, db => db.query(sql, values));
   const setExpiry = (actor: string, target: string, day: string | null) =>
     as(actor, 'SELECT buxa_set_member_expiry($1, $2, $3)', [org, target, day]);
   const count = async (table: string) =>
@@ -65,9 +64,9 @@ describe.skipIf(!url)('member safeguards (migration 0015)', () => {
   it('keeps one owner whose access does not end, on expiry, role change and removal', async () => {
     const lasting = 'A camp must keep an owner whose access does not end';
     await expect(setExpiry(users.temp, users.owner, '2098-01-01')).rejects.toThrow(lasting);
-    await expect(
-      as(users.temp, `SELECT buxa_change_member_role($1, $2, 'staff')`, [org, users.owner]),
-    ).rejects.toThrow(lasting);
+    await expect(as(users.temp, `SELECT buxa_change_member_role($1, $2, 'staff')`, [org, users.owner])).rejects.toThrow(
+      lasting,
+    );
     await expect(as(users.temp, 'SELECT buxa_remove_member($1, $2)', [org, users.owner])).rejects.toThrow(lasting);
   });
 

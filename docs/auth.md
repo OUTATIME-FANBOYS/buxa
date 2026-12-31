@@ -40,13 +40,13 @@ There are no browser-only accounts and no shared demo password. Sample accounts 
 
 ## Endpoints (v1)
 
-| Route             | Needs                  | Does                                          |
-| ----------------- | ---------------------- | --------------------------------------------- |
-| `GET /v1/me`      | token                  | Your user and the organisations you belong to |
+| Route             | Needs                  | Does                                                                              |
+| ----------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `GET /v1/me`      | token                  | Your user and the organisations you belong to                                     |
 | `POST /v1/orgs`   | token                  | Create an organisation; you become its owner. Owners, admins and first camps only |
-| `GET /v1/org`     | member, `org:read`     | The selected organisation                     |
-| `PATCH /v1/org`   | admin+, `org:update`   | Rename it (audited)                           |
-| `GET /v1/members` | member, `members:read` | Members of the selected organisation          |
+| `GET /v1/org`     | member, `org:read`     | The selected organisation                                                         |
+| `PATCH /v1/org`   | admin+, `org:update`   | Rename it (audited)                                                               |
+| `GET /v1/members` | member, `members:read` | Members of the selected organisation                                              |
 
 ## Roles and permissions
 

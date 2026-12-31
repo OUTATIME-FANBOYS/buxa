@@ -9,7 +9,10 @@ const env = vi.hoisted(() => {
   return { store: undefined as unknown };
 });
 
-vi.mock('next/headers', () => ({ cookies: () => settle(() => env.store) }));
+vi.mock('next/headers', () => ({
+  cookies: () => settle(() => env.store),
+  headers: () => settle(() => new Headers()),
+}));
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -79,9 +82,9 @@ describe('the start-up refusal reaches pages and server actions', () => {
       '/auth/v1/signup': { body: gotrue.unconfirmedUser('x') },
       '/auth/v1/token': { body: {} },
     });
-    const fields = { name: 'Maya', email: 'maya@camp.test', password: 'long-enough-1' };
+    const fields = { name: 'Maya', email: 'maya@camp.test', password: 'long-enough-12' };
     expect(await signUp(idle, form(fields))).toEqual({ status: 'error', message: MAINTENANCE_MESSAGE });
-    expect(await signIn(idle, form({ email: 'maya@camp.test', password: 'long-enough-1' }))).toEqual({
+    expect(await signIn(idle, form({ email: 'maya@camp.test', password: 'long-enough-12' }))).toEqual({
       status: 'error',
       message: MAINTENANCE_MESSAGE,
     });
@@ -95,7 +98,7 @@ describe('the start-up refusal reaches pages and server actions', () => {
       '/auth/v1/signup': { body: gotrue.unconfirmedUser('x') },
     });
     expect(
-      await signUp(idle, form({ name: 'Maya', email: 'maya@camp.test', password: 'long-enough-1' })),
+      await signUp(idle, form({ name: 'Maya', email: 'maya@camp.test', password: 'long-enough-12' })),
     ).toMatchObject({ status: 'success' });
   });
 
