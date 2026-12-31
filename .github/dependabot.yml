@@ -1,0 +1,12 @@
+# Weekly updates for the three lockfiles and the actions. Security updates also need to be on in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ['/', '/apps/site', '/apps/ops/cloudflare-cron']
+    schedule: { interval: weekly }
+    target-branch: develop
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule: { interval: weekly }
+    target-branch: develop

@@ -6,13 +6,14 @@ set -euo pipefail
 
 all=false
 if [ "${1:-}" = "--all" ]; then all=true; fi
-web=false web_integration=false server=false db=false db_test=false docs=false ci=false site=false
+web=false web_integration=false server=false db=false db_test=false docs=false ci=false site=false ops=false
 
 while IFS= read -r file; do
   case "$file" in
     "") ;;
-    # The marketing site is a separate app: the root checks only cover its formatting. This comes before the package.json rule.
+    # The website and the scheduler Worker are separate apps: the `apps` chunk builds them, and the unit chunk tests their rules. This comes before the package.json rule.
     apps/site/*) site=true ;;
+    apps/ops/*) ops=true ;;
     # Package-level and shared tooling: every chunk runs.
     package.json | package-lock.json | */package.json | *tsconfig*.json | vitest.config.ts | eslint.config.mjs | test/*)
       all=true ;;
@@ -40,8 +41,9 @@ flag() {
 }
 
 run_typecheck=$(flag "$all" "$web" "$web_integration" "$server" "$db_test")
-run_lint=$(flag "$all" "$web" "$web_integration" "$server" "$db_test" "$docs" "$site")
-run_unit=$(flag "$all" "$web" "$server" "$docs")
+run_lint=$(flag "$all" "$web" "$web_integration" "$server" "$db_test" "$docs" "$site" "$ops")
+run_unit=$(flag "$all" "$web" "$server" "$docs" "$site" "$ops")
+run_apps=$(flag "$all" "$site" "$ops")
 run_database=$(flag "$all" "$db" "$db_test" "$server" "$web_integration")
 run_build=$(flag "$all" "$web" "$server")
 run_workflow=$(flag "$all" "$ci")
@@ -55,6 +57,7 @@ db=$db
 db_test=$db_test
 docs=$docs
 site=$site
+ops=$ops
 ci=$ci
 all=$all
 run_install=$run_install
@@ -63,5 +66,6 @@ run_lint=$run_lint
 run_unit=$run_unit
 run_database=$run_database
 run_build=$run_build
+run_apps=$run_apps
 run_workflow=$run_workflow
 OUT

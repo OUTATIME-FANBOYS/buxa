@@ -1,0 +1,8 @@
+# Changes to these need the owner's review (turn on "Require review from Code Owners" for main and develop).
+/.github/            @GreyVader1993
+/libs/db/            @GreyVader1993
+/layers/server/src/shared/ @GreyVader1993
+/scripts/vercel-build.ts   @GreyVader1993
+/apps/web/proxy.ts         @GreyVader1993
+/apps/web/config/          @GreyVader1993
+/SECURITY.md               @GreyVader1993
