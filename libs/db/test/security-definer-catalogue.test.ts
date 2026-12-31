@@ -17,6 +17,7 @@ const TARGET_ARGUMENTS: Record<string, string[]> = {
   buxa_change_member_role: ['p_user_id'],
   buxa_set_member_expiry: ['p_user_id'],
   buxa_remove_member: ['p_user_id'],
+  buxa_member_email: ['p_user_id'],
 };
 
 /**
@@ -168,7 +169,14 @@ describe.skipIf(!url)('SECURITY DEFINER catalogue (audit 5.3)', () => {
     }
   });
 
-  it('pins the search_path and is not executable by PUBLIC', async () => {
+  it('the request role cannot create temporary tables', async () => {
+    const { rows } = await pool.query<{ temp: boolean }>(
+      `SELECT has_database_privilege('buxa_app', current_database(), 'TEMP') AS temp`,
+    );
+    expect(rows[0].temp).toBe(false);
+  });
+
+  it('pins the search_path, temporary schema last, and is not executable by PUBLIC', async () => {
     const { rows } = await pool.query<{ name: string; config: string[] | null; public_exec: boolean }>(`
       SELECT p.proname AS name,
              p.proconfig AS config,
@@ -180,7 +188,7 @@ describe.skipIf(!url)('SECURITY DEFINER catalogue (audit 5.3)', () => {
          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')`);
     for (const row of rows) {
       expect(row.config, `${row.name} has no pinned search_path`).toEqual(
-        expect.arrayContaining([expect.stringMatching(/^search_path=/)]),
+        expect.arrayContaining([expect.stringMatching(/^search_path=.*pg_temp$/)]),
       );
       expect(row.public_exec, `${row.name} is executable by PUBLIC`).toBe(false);
     }

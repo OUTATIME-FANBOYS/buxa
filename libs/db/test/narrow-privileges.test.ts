@@ -33,7 +33,7 @@ describe.skipIf(!url)('narrow privileges (S-06)', () => {
     const r = await pool.query<Row>(`SELECT
         has_table_privilege('buxa_app', 'users', 'INSERT') AS users_insert,
         has_table_privilege('buxa_app', 'orgs', 'INSERT') AS orgs_insert,
-        has_table_privilege('buxa_app', 'users', 'SELECT') AS users_select`);
+        has_column_privilege('buxa_app', 'users', 'name', 'SELECT') AS users_select`);
     expect(r.rows[0]).toEqual({ users_insert: false, orgs_insert: false, users_select: true });
   });
 
@@ -47,7 +47,7 @@ describe.skipIf(!url)('narrow privileges (S-06)', () => {
     );
     for (const row of r.rows) {
       expect(row.prosecdef, row.proname).toBe(true);
-      expect(row.proconfig, row.proname).toEqual(['search_path=pg_catalog, public']);
+      expect(row.proconfig, row.proname).toEqual(['search_path=pg_catalog, public, pg_temp']);
     }
   });
 
@@ -95,6 +95,6 @@ describe.skipIf(!url)('narrow privileges (S-06)', () => {
         has_column_privilege('buxa_app', 'credentials', 'token_iv', 'SELECT') AS iv,
         has_column_privilege('buxa_app', 'credentials', 'token_auth_tag', 'SELECT') AS tag,
         has_column_privilege('buxa_app', 'credentials', 'token_hash', 'SELECT') AS hash`);
-    expect(r.rows[0]).toEqual({ cipher: false, iv: false, tag: false, hash: true });
+    expect(r.rows[0]).toEqual({ cipher: false, iv: false, tag: false, hash: false });
   });
 });

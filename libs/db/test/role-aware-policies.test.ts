@@ -144,7 +144,7 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
         );
         expect(updated === 'denied' ? 0 : updated, label).toBe(isWriter(label) ? 1 : 0);
         const read = await as(id, db =>
-          db.query(`SELECT id, person_id, issued_at, issued_by, revoked_at, token_hash FROM credentials`),
+          db.query(`SELECT id, person_id, issued_at, issued_by, revoked_at FROM credentials`),
         );
         // An instructor reads only its own campers' badges (migration 0005), and this person is not one.
         expect(read.rowCount, label).toBe(['non-member', 'expired member', 'teacher'].includes(label) ? 0 : 1);
@@ -166,7 +166,7 @@ describe.skipIf(!url)('role-aware policies (migrations 0057 and 0058)', () => {
         `SELECT c AS col, has_column_privilege('buxa_app', 'credentials', c, 'SELECT') AS ok
            FROM unnest(ARRAY['token_ciphertext', 'token_iv', 'token_auth_tag', 'token_hash', 'revoked_at']) c`,
       );
-      expect(grants.rows.filter(r => r.ok).map(r => r.col)).toEqual(['token_hash', 'revoked_at']);
+      expect(grants.rows.filter(r => r.ok).map(r => r.col)).toEqual(['revoked_at']);
     });
   });
 

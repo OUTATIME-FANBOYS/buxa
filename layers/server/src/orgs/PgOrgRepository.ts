@@ -176,7 +176,7 @@ export class PgOrgRepository implements OrgRepository {
         family_guardian_mark: boolean;
         family_child: boolean;
       }>(
-        `SELECT u.id, u.name, u.email, m.role, m.expires_at,
+        `SELECT u.id, u.name, COALESCE(buxa_member_email(u.id), '') AS email, m.role, m.expires_at,
                 EXISTS (SELECT 1 FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
                          WHERE p.org_id = m.org_id AND p.user_id = m.user_id AND r.role = 'instructor') AS instructor,
                 COALESCE((SELECT array_agg(r.role::text ORDER BY r.role::text) FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
