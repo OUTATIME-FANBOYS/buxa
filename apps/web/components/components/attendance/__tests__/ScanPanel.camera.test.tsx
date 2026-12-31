@@ -11,7 +11,7 @@ let root: Root;
 let getUserMedia: ReturnType<typeof vi.fn>;
 let frames: { rawValue: string }[] = [];
 let trackStop: ReturnType<typeof vi.fn>;
-let onCode: ReturnType<typeof vi.fn>;
+let onCode: ReturnType<typeof vi.fn<(raw: string) => void>>;
 
 // The dialog is portalled to document.body, so the page buttons are in the host and the dialog's are not.
 const pageButtonByText = (text: string) => [...host.querySelectorAll('button')].find(b => b.textContent === text);
@@ -52,7 +52,7 @@ beforeEach(() => {
   frames = [];
   trackStop = vi.fn();
   getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: trackStop }] });
-  onCode = vi.fn();
+  onCode = vi.fn<(raw: string) => void>();
   stubCameraBrowser();
   HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
 });
