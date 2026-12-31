@@ -11,7 +11,7 @@ export default defineConfig({
   // Other agents' and editors' working copies live in .claude/worktrees; their tests are not this project's tests.
   test: { exclude: [...configDefaults.exclude, '.claude/**', 'apps/site/**'], setupFiles: ['./test/setup.ts'] },
   // Components are written for React's automatic JSX runtime (as Next.js compiles them), so tests must compile them the same way.
-  esbuild: { jsx: 'automatic' },
+  oxc: { jsx: { runtime: 'automatic' } },
   resolve: {
     alias: [
       { find: '@/', replacement: `${web('')}` },
