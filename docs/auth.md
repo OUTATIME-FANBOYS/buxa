@@ -78,7 +78,7 @@ An invite is sent from Add person with the Instructor role. The invited person o
 - **Invitations for other roles, and removing a member.** Only instructor invites exist. `members:remove` has no screen or service yet.
 - **Team access expiry** (a time limit on a person's access to a camp) is built, migration `0043`: an expired membership is refused on the server, as a non-member. See `docs/security.md` and `docs/phases/03-registration.md`. (The valid, expired and not-yet-started status of a person's season membership is built; see `docs/phases/01-members-checkin.md`.)
 
-**What the database enforces, and what it does not.** The matrix is enforced in the app, and since migrations `0009` and `0010` the database repeats it for the camp tables (who may write each one, and who reads answers, documents and payments); `docs/security.md` section 2 lists the rules and their limits. A camp admin's rename of a member changes the camp's roster name (`people`), not the login's name (`users`).
+**What the database enforces, and what it does not.** The matrix is enforced in the app, and since migrations `0009` and `0010` the database repeats it for the camp tables (who may write each one, and who reads answers, documents and payments); `docs/security.md` section 2 lists the rules. A camp admin's rename of a member changes the camp's roster name (`people`), not the login's name (`users`).
 
 ## Code map
 
@@ -86,16 +86,16 @@ An invite is sent from Add person with the Instructor role. The invited person o
 → `layers/server/src/orgs/` and `layers/server/src/users/` (repository interface + Postgres adapter) → `@buxa/db`. Every response shape is defined once in `libs/contracts`.
 `GET /v1/org` returns `{ id, name, slug, createdAt, memberCount, timezone, clockFormat }`.
 
-## Known limits (to fix before release)
+## Controls and limits
 
-- Rate limits cover sign-in, sign-up, password reset and change, two-step codes, starting a camp, badge scans and `/ready` (`layers/server/src/shared/rateLimit/limiter.ts`). Other API routes have no limit yet (see `docs/security.md`, section 3). The publishable key is public, so Supabase can also be called directly: its own rate limits must stay on too.
+- Rate limits cover sign-in, sign-up, password reset and change, two-step codes, starting a camp, badge scans and `/ready` (`layers/server/src/shared/rateLimit/limiter.ts`). Keep Supabase's own rate limits on as well.
 - The sign-in user row and membership lookup run as `SECURITY DEFINER` functions (`buxa_upsert_user`, `buxa_memberships_of`, migration `0009`), called as `buxa_app`. They do not need a login that bypasses row-level security. The runtime login itself is still to be set up as `docs/deploy.md` describes.
 - Session membership (migrations `0032` and `0034`) moves the signed-in user out of the function arguments: the functions read it from `current_user_id()`, which `withOrg` sets. Migration `0034` (the contract step) drops the older overloads that took a user id, including the `buxa_memberships_of(uuid)` form. Whether `0034` has run on production is not confirmed in the repo (see `docs/security.md`, section 2).
 - Email verification relies on Supabase's "Confirm email" setting, not on a claim in the token (`user_metadata` is user-editable, so `email_verified` there proves nothing). In production, if that setting is off, anonymous sign-ins are on, or the settings cannot be read, the API answers 503 on every route and the app shows a maintenance page instead of its pages and forms. A check that could not run is tried again on the next request. Revisit when invitations link people by email.
 - `org_members` is read-only for request handling (migration `0006`); the only write path is organisation creation, through the `buxa_create_org` function. Member-management routes must add narrow write policies, not widen the read one.
-- The second factor for owners, admins and staff is off until `BUXA_REQUIRE_MFA=1`. It is enforced by the app, not by row-level security. A person who has not set one up yet does so with their password alone, the first time.
-- There is no screen to remove a lost authenticator: delete the factor in the Supabase dashboard (Authentication, Users).
-- Signing out and changing a password revoke refresh tokens at once. An access token already issued stays valid until it expires, so keep its lifetime short.
+- The second factor for owners, admins and staff is turned on with `BUXA_REQUIRE_MFA=1`; the app enforces it.
+- To reset an authenticator, delete the factor in the Supabase dashboard (Authentication, Users).
+- Signing out and changing a password revoke refresh tokens at once. Keep the access token lifetime short.
 
 ## Accounts and sessions
 

@@ -166,28 +166,6 @@ Sources: `2026-11-16-security-and-code-audit.md` (S-, 2026-11-16), `2026-11-18-p
 | P4 item 2: N+1 in household listing                       | `layers/server/src/people/PgHouseholds.ts:47` (`withMembersMany`), used at `:67`, `:84`, `:98`.                                                                                                                          |
 | P3 sync and persistence data-loss items                   | The files are gone: no `sync.ts` anywhere in `layers/` or `apps/`, and no `agents/` folder under `layers/server/src`. The staff board now lives in the database (PR #482). I did not re-check each of the 13 items.      |
 
-### Still open, checked today
-
-| Earlier item                                   | Evidence now                                                                                                                                      | Change since                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| S-09 conflict message names another account    | `layers/server/src/users/UserRepository.ts:9`                                                                                                     | Unchanged                                                       |
-| S-21 CSV export is a GET                       | `apps/web/app/(app)/camp/(operations)/attendance/export/route.ts:4`                                                                               | Unchanged, read-only                                            |
-| `vitest` major upgrade                         | `package.json:61` is `^2.1.9`. I did not run `npm audit`, so whether the advisories remain is not re-checked.                                     | Unchanged                                                       |
-| P5 item 5 migrations break the running release | A-04: the drop guard exists, renames are not covered                                                                                              | Partly fixed, repeated                                          |
-| P4 item 4 user upsert writes on every request  | `libs/db/migrations/0001_baseline.sql:1410` `DO UPDATE SET email = EXCLUDED.email` is unconditional                                               | Unchanged                                                       |
-| P4 item 5 a transaction per repository call    | `libs/db/src/tenant.ts:57-63`; 330 `withOrg(` call sites                                                                                          | Unchanged; the earlier audit said not to start here (high risk) |
-| P4 item 6 the connection pool as a limit       | `config.ts:14` (10), `runtime.ts:102` (5 s). A-03 is the related new finding.                                                                     | Unchanged                                                       |
-| P2 items 2 and 3 two error models              | `layers/server/src/classes/outcome.ts` (`attempt`) and `layers/server/src/shared/errors.ts` (`guard`) both remain                                 | Unchanged                                                       |
-| P2 item 8 and P7 item 1 two `Role` types       | `layers/shared/src/kanban/types.ts:34` and `libs/domain/src/permissions.ts:10`                                                                    | Unchanged (paths moved)                                         |
-| P7 item 5 refusal text ignores 12 or 24 hour   | `libs/domain/src/classes/refusals.ts:15,17` `hour12: false`                                                                                       | Unchanged                                                       |
-| P7 items 5 and 6 zone logic copied             | A-05: three copies of `zoneOffsetMs`                                                                                                              | Worse (two copies in November)                                  |
-| P7 item 7 two UUID checks disagree             | `libs/domain/src/ids.ts:1` custom regex against 33 `.uuid()` calls in `libs/contracts/src` (16 by the November count, so the counting may differ) | Unchanged or grown                                              |
-| P7 item 8 response schemas never enforced      | No production use of `MeSchema`, `MembersSchema`, `ArchivedCampsSchema` or `ErrorBodySchema` found (names checked only)                           | Unchanged                                                       |
-
-### Not re-checked today
-
-S-01 to S-05, S-07 (a limiter exists in `layers/server/src/shared/rateLimit`, but I did not check each endpoint), S-08, S-10 to S-12, S-14, S-15, S-17 to S-20, P5 items 1, 2, 6 and 7, P4 item 1 (the pickup call sites moved to `layers/server/src/attendance/createAttendanceService.ts:231` and `:320`), P4 items 3 and 7 to 12, P1 (web components), P2 items 1 and 4 to 10 (the shared barrel is now 99 lines at `layers/shared/src/index.ts`, but its coupling is not re-measured), P6 (styles), and the architecture review's overlay, report and camper-rule candidates. The November status tables stand for these, at the confidence they carried.
-
 ## Repeated themes
 
 1. **Time zones, three audits running.** Flagged on 2026-11-18 (P7 items 5 and 6) and 2026-11-19 (the first architecture candidate), still open, and worse (A-05). Two separate fix commits in December were this same bug. This is the strongest repeat, and it has no owner yet.
@@ -210,69 +188,9 @@ All of this was checked today unless noted.
 - **The assistant is bounded.** At most two model calls per request (`layers/server/src/assistant/AssistantService.ts:225` and `:340`) and 25-row pages.
 - **CI covers the migration path.** The production build path and an upgrade from seeded data both run in CI.
 
-## Not covered
-
-- No `EXPLAIN`, load test, or running database. A-02 and the scale statements are inferred.
-- No test suite or `npm audit` run.
-- Not every one of the 47 baseline policies, and none of the UI components or styles, were read.
-- The idempotency of the gate-code and cron flows was not traced beyond reading the cron route's auth.
-- The host's database settings (Supabase role defaults, pooler) were not visible.
-- The parent-portal and project-invite findings are code reads, not exploits. I did not run them against a database.
-
 ## Recommendations
 
-This section orders what to do, and what not to do. Each item says how to tell it is done. Nothing here has been accepted yet. The owner decides.
-
-Effort is a rough size: **S** is under a day, **M** is a few days, **L** is more than a week.
-
-### Do first
-
-| #   | Do                                                                                                                                           | Finding | Effort | Done when                                                                                                                        |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Add `guardian_can_see_person` to the four parent-portal queries, and write the test for a login that is both staff and guardian              | A-01    | S      | The new Postgres test passes: `/parent` returns only that login's own children, and `childDetail` for another child returns null |
-| 2   | Decide whether an accepted project invite should create a camp membership (see "Owner decisions"), then change the invite flow or the policy | A-06    | M      | The decision is written into ADR 0003, and a test shows an invitee cannot read `people` rows outside what the decision allows    |
-| 3   | Set `statement_timeout`, `lock_timeout` and `idle_in_transaction_session_timeout` on the app pool, after checking what the host already sets | A-03    | S      | A test holds a lock on one connection and the second request fails fast with a mapped error instead of hanging                   |
-
-Why these three: they are the only findings that touch children's data or can take the service down, and each is small. Item 1 is the one to start with.
-
-### Do next
-
-| #   | Do                                                                                                                                                                    | Finding    | Effort                 | Done when                                                                                                         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 4   | Move the three `zoneOffsetMs` copies and `localDayStart` into one domain module, with characterisation tests and no behaviour change                                  | A-05       | S                      | One definition remains and the existing tests pass unchanged                                                      |
-| 5   | Put the parent portal behind a service that calls `assertAllowed`, and stop exposing `pool` to `apps/web`; add lint rules against `Pg*` imports in the web app        | A-01, A-09 | M                      | `grep -rn "getRuntime().pool" apps/web/app` is empty, and the lint rule fails on a test import                    |
-| 6   | Extend `migration-drops.test.ts` to catch `RENAME TO` and `RENAME COLUMN`, with the same approval marker                                                              | A-04       | S                      | The guard fails on a test migration that renames without a marker                                                 |
-| 7   | Measure the row-level security helper with `EXPLAIN (ANALYZE, BUFFERS)` on a seeded 10,000-person camp, and rewrite the 20 policies only if the per-row calls show up | A-02       | S to measure, S to fix | The measurement is recorded in this folder, and the rewrite (if made) shows fewer function calls in the same plan |
-
-### Before the first real camp
-
-| #   | Do                                                                                                                            | Finding | Effort | Done when                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------- | ------ | -------------------------------------------------------------------------------------------------------- |
-| 8   | Give the migration runner a per-file way to skip the transaction, so an index can be built concurrently                       | A-04    | S      | A migration with the header builds an index with `CONCURRENTLY` in the seed-upgrade test                 |
-| 9   | Build the camp clock value once per request and pass it to screens and services; domain functions take camp days and instants | A-05    | M to L | Raw `Intl.DateTimeFormat` sites outside the clock module drop from 126 to the number agreed after item 4 |
-
-### Cheap to close
-
-| #   | Do                                                                                                                                                                                                                                     | Source                                                              | Effort |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------ |
-| 10  | Correct the three comments and docs that overstate a protection: `apps/web/app/parent/page.tsx:12-14`, `libs/db/src/tenant.ts:39` ("migration 0032"), and the S-16 row in the security audit's status table                            | Repeated theme 4                                                    | S      |
-| 11  | Batch the two small N+1s with `= ANY($1::uuid[])`: `guardianPortal.ts:217` and `PgRegistrationPlaces.ts:417`                                                                                                                           | A-07                                                                | S      |
-| 12  | Give `AssistantToolError` and `ProjectInviteRefusedError` a `kind` marker and check them with a function, as `docs/CODING_STANDARDS.md` section 4 requires. Next.js can load a server module twice, so `instanceof` can fail silently. | Code review of `main...HEAD` (reported, not re-read for this audit) | S      |
-| 13  | Type the `where` argument of the SQL builders as a fragment that only a tagged helper can create                                                                                                                                       | A-08                                                                | S      |
-| 14  | Decide what to do about S-09 (the conflict message names another account) and S-21 (the CSV export is a GET), both open since November                                                                                                 | Security audit                                                      | S      |
-| 15  | Upgrade `vitest` as its own change and run CI. Run `npm audit` first, because I did not                                                                                                                                                | Security audit                                                      | S to M |
-
-### Decide, then act
-
-- **Error handling.** Two models (`Outcome` and thrown `HttpError`) have been open since 2026-11-18. Pick one and write it into `docs/CODING_STANDARDS.md`; items 12 and the translators follow from it.
-- **Two `Role` types and two UUID definitions.** Both open since November. Rename the kanban `Role` (`layers/shared/src/kanban/types.ts:34`) and make `isUuid` and the contracts agree. Low risk, but they touch many imports.
-- **Splitting `ClassRepository`.** The port has 34 methods across seven concerns. It is worth exploring, but nothing is broken today, so it belongs behind the items above. If taken, keep the enrolment rule's callback inside the enrolment port so it still runs under the class lock.
-
-### Owner decisions
-
-1. **Outside invitees (A-06).** Should accepting a project invite add a camp membership? ADR 0003 point 2 says an outside person can hold a login with project access and no camp role. The invite code adds a camp viewer. One of the two has to change.
-2. **Who owns time.** A-05 has no owner, and it has been open three times. Name one.
-3. **The error model.** One of the two, so the earlier audit's item can close.
+Follow-up work from this audit is tracked outside this page. The decisions not to act are kept here.
 
 ### What not to do now
 

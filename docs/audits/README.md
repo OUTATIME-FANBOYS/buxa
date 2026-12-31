@@ -1,12 +1,12 @@
 # Engineering Audit: principal engineer code audit
 
-Periodic reviews of the codebase live in this folder, each with its findings and the decisions taken on them.
+Periodic reviews of the codebase live in this folder, each with the decisions taken on them. This repository is public: a finding that is still open is recorded privately, never here.
 
 ## Audits
 
 | Date       | Audit                                                                                            | State                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| 2026-12-17 | [Server-side permission checks](2026-12-17-roles-server-checks.md)                               | Current. A first pass, with items still not verified        |
+| 2026-12-17 | [Server-side permission checks](2026-12-17-roles-server-checks.md)                               | Current. A first pass: method, results and rules            |
 | 2026-12-15 | [Architecture and database, with recommendations](2026-12-15-architecture-and-database-audit.md) | Current. Closes Phase 5 and re-checks the November findings |
 | 2026-11-19 | [Architecture review](history/2026-11-19-architecture-review.html)                               | History                                                     |
 | 2026-11-18 | [Principal engineering audit](history/2026-11-18-principal-audit.md)                             | History                                                     |

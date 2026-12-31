@@ -194,13 +194,13 @@ A guardian opens a one-time link and signs in; a database function records the l
 
 ## 10. Risks
 
-| Risk                                                 | Effect                                       | Mitigation                                                                       |
-| ---------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
-| Real children's data before the privacy review       | Harm and legal exposure                      | Mock data only; the build and the docs say so.                                   |
-| Model receives a child's details                     | Privacy harm                                 | Names and contact details masked; known gaps are listed in assistant-privacy.md. |
-| Rules drift between the domain code and the database | A check passes in one and fails in the other | Shared contract tests run against both the in-memory and the Postgres adapters.  |
-| A migration edited after it has been applied         | Environments diverge                         | Migrations are append-only; list tests fail on a gap or a missing file.          |
-| Single database for all camps                        | Load from one large camp affects others      | Indexes on camp keys; watch query times before phase 4 seat counts.              |
+| Risk                                                 | Effect                                       | Mitigation                                                                      |
+| ---------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| Real children's data before the privacy review       | Harm and legal exposure                      | Mock data only; the build and the docs say so.                                  |
+| Model receives a child's details                     | Privacy harm                                 | Names and contact details masked; see assistant-privacy.md.                     |
+| Rules drift between the domain code and the database | A check passes in one and fails in the other | Shared contract tests run against both the in-memory and the Postgres adapters. |
+| A migration edited after it has been applied         | Environments diverge                         | Migrations are append-only; list tests fail on a gap or a missing file.         |
+| Single database for all camps                        | Load from one large camp affects others      | Indexes on camp keys; watch query times before phase 4 seat counts.             |
 
 ## 11. Open design questions
 
