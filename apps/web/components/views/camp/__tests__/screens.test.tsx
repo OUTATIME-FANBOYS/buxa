@@ -20,6 +20,7 @@ const users = vi.hoisted(() => ({
   memberOptionsIn: vi.fn(() => Promise.resolve([])),
   isInstructorIn: vi.fn(() => Promise.resolve(false)),
   memberOptionsOf: vi.fn(() => Promise.resolve([])),
+  volunteerKindOf: vi.fn(() => Promise.resolve(null)),
 }));
 const orgs = vi.hoisted(() => ({
   getCamp: vi.fn(() =>
@@ -36,6 +37,7 @@ const orgs = vi.hoisted(() => ({
           instructor: false,
           personRoles: [] as string[],
           personId: null,
+          familyMissing: [],
         },
         {
           id: 'u2',
@@ -45,6 +47,7 @@ const orgs = vi.hoisted(() => ({
           instructor: false,
           personRoles: [] as string[],
           personId: null,
+          familyMissing: [],
         },
       ],
     })),
@@ -56,7 +59,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/camp',
   useRouter: () => ({ push() {}, refresh() {} }),
 }));
-vi.mock('@buxa/server/shared/runtime', () => ({ getRuntime: () => ({ services: { orgs }, repositories: { users } }) }));
+vi.mock('@buxa/server/shared/runtime', () => ({
+  getRuntime: () => ({ services: { orgs }, repositories: { users }, config: { parentPortal: true } }),
+}));
 vi.mock('@buxa/server/shared/session/index', () => ({
   requireSession: () => settle(() => session.current),
   getCurrentCamp: () => settle(() => session.camp),
@@ -99,6 +104,7 @@ const withTeacher = () =>
         instructor: false,
         personRoles: [],
         personId: null,
+        familyMissing: [],
       },
       {
         id: 'u2',
@@ -108,6 +114,7 @@ const withTeacher = () =>
         instructor: false,
         personRoles: [],
         personId: null,
+        familyMissing: [],
       },
       {
         id: 'u3',
@@ -117,6 +124,7 @@ const withTeacher = () =>
         instructor: true,
         personRoles: ['instructor'],
         personId: null,
+        familyMissing: [],
       },
     ],
   }));
@@ -184,6 +192,7 @@ describe('CampFrame', () => {
       'Home',
       'Sessions',
       'Registration',
+      'Waivers',
       'Attendance',
       'Check-in',
       'On site',

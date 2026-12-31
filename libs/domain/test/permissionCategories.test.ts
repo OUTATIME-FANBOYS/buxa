@@ -38,9 +38,21 @@ describe('permission categories: grouping', () => {
 const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
   Operations: {
     viewer: [],
-    staff: ['attendance:read', 'attendance:record'],
-    admin: ['attendance:read', 'attendance:record', 'attendance:override', 'attendance:export'],
-    owner: ['attendance:read', 'attendance:record', 'attendance:override', 'attendance:export'],
+    staff: ['attendance:read', 'attendance:record', 'class_attendance:record'],
+    admin: [
+      'attendance:read',
+      'attendance:record',
+      'attendance:override',
+      'attendance:export',
+      'class_attendance:record',
+    ],
+    owner: [
+      'attendance:read',
+      'attendance:record',
+      'attendance:override',
+      'attendance:export',
+      'class_attendance:record',
+    ],
   },
   People: {
     viewer: ['people:read'],
@@ -53,6 +65,8 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:update',
       'people:delete',
       'people:authorise_pickup',
+      'people:widen_family_access',
+      'people:change_login_roles',
       'memberships:manage',
       'credentials:manage',
       'messages:post',
@@ -65,6 +79,8 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
       'people:update',
       'people:delete',
       'people:authorise_pickup',
+      'people:widen_family_access',
+      'people:change_login_roles',
       'memberships:manage',
       'credentials:manage',
       'messages:post',
@@ -119,7 +135,7 @@ const SPEC: Record<PermissionCategory, Record<Role, Action[]>> = {
   },
   Team: {
     viewer: ['members:leave'],
-    staff: ['members:leave', 'members:invite'],
+    staff: ['members:leave'],
     admin: [
       'members:read',
       'members:leave',

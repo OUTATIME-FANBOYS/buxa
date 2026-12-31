@@ -9,12 +9,12 @@ export type GateVerifyResult =
 /** What the gate shows a phone: an unknown link, a phone that must verify, or a verified phone with its children. */
 export type GateStatus =
   | { kind: 'invalid' }
-  | { kind: 'no-device'; campName: string }
-  | { kind: 'device'; campName: string; children: GateChild[]; expiresAt: Date };
+  | { kind: 'no-device'; campName: string; sessionName: string | null }
+  | { kind: 'device'; campName: string; sessionName: string | null; children: GateChild[]; expiresAt: Date };
 
 /** The desk's answer: the children, only after the code matched in this call. */
 export type DeskVerifyResult =
-  { kind: 'ok'; householdId: string; children: GateChild[] } | { kind: 'refused'; message: string };
+  { kind: 'ok'; guardianId: string; children: GateChild[] } | { kind: 'refused'; message: string };
 
 /**
  * Check-in with a family's email (docs/phases/04-seats-rosters.md). The gate is used without a sign-in: the link token names the camp,

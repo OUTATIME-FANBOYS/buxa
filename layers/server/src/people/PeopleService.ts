@@ -1,3 +1,5 @@
+import type { CardFamily } from '@buxa/shared';
+import type { Headcount } from './PeopleRepository';
 import type {
   EmergencyContactInput,
   Household,
@@ -28,9 +30,24 @@ import type { Clock } from '../shared/clock';
  * Rules the implementation must enforce: a camper needs `householdId` of a household that has a guardian; roles are never empty;
  * the household link refuses `canPickup` without `isGuardian`.
  */
+/** Camp totals as this actor may see them. `membership` is null for a role that may not see membership status. */
+export type CampHeadcount = Omit<Headcount, 'membership'> & { membership: Headcount['membership'] | null };
+
 export interface PeopleService {
+  /** What `list` would count, without loading the people. Needs people:read. */
+  headcount(actor: Actor): Promise<CampHeadcount>;
   /** Ordered list; with `query`, a name search capped at MAX_SEARCH_RESULTS. Needs people:read. */
   list(actor: Actor, query?: PersonListQuery): Promise<PersonSummary[]>;
+  /**
+   * The check-in screen's name search for someone who records attendance but may not read people (a volunteer). Name, status and
+   * on-site flag only; an empty query finds nobody. Needs attendance:record.
+   */
+  findForCheckIn(actor: Actor, query: string): Promise<PersonSummary[]>;
+  /**
+   * The household of each of these people, with its other campers: who may be arriving together. Needs people:read and
+   * people:read_child_details; an instructor gets only their own campers. People with no household are left out.
+   */
+  familiesOf(actor: Actor, personIds: readonly string[]): Promise<Map<string, CardFamily>>;
   /**
    * One page of the people list, with the same visibility as `list`. The search and role apply before the count and the page, and
    * the total is the number of matches across all pages. Page size defaults to 25 and is capped at 100. Needs people:read.
@@ -41,13 +58,13 @@ export interface PeopleService {
    * email (from the session): it is how a guardian is recognised, so the family's guardian sees and may edit the child's emergency
    * contact. Without it only staff see the contact.
    */
-  get(actor: Actor, id: string, viewerEmail?: string): Promise<Person>;
+  get(actor: Actor, id: string): Promise<Person>;
   /**
    * Replaces the person's emergency contact (blank name and phone clear it). Allowed for people:update (staff), and for a guardian of
    * the person's household (a guardian recognised by `viewerEmail`, with people:read and not in an archived camp). Audited as
    * person.emergency_contact.update, with no personal data in the entry. 403 otherwise, 404 for an unknown id.
    */
-  updateEmergencyContact(actor: Actor, id: string, input: EmergencyContactInput, viewerEmail: string): Promise<void>;
+  updateEmergencyContact(actor: Actor, id: string, input: EmergencyContactInput): Promise<void>;
   /** Needs people:create. */
   create(actor: Actor, input: NewPersonInput): Promise<Person>;
   /** Needs people:update. */

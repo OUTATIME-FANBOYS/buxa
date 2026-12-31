@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: 'Contact details' };
 const MESSAGES: Record<string, string> = {
   phone: 'Enter a phone number of 3 to 32 characters.',
   email: 'Enter an email address, or leave it empty.',
+  unconfirmed: 'That address cannot be used. Use the address you sign in with, or ask the camp to change it.',
 };
 
 /**

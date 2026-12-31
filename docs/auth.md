@@ -40,13 +40,13 @@ There are no browser-only accounts and no shared demo password. Sample accounts 
 
 ## Endpoints (v1)
 
-| Route             | Needs                  | Does                                          |
-| ----------------- | ---------------------- | --------------------------------------------- |
-| `GET /v1/me`      | token                  | Your user and the organisations you belong to |
-| `POST /v1/orgs`   | token                  | Create an organisation; you become its owner  |
-| `GET /v1/org`     | member, `org:read`     | The selected organisation                     |
-| `PATCH /v1/org`   | admin+, `org:update`   | Rename it (audited)                           |
-| `GET /v1/members` | member, `members:read` | Members of the selected organisation          |
+| Route             | Needs                  | Does                                                                              |
+| ----------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `GET /v1/me`      | token                  | Your user and the organisations you belong to                                     |
+| `POST /v1/orgs`   | token                  | Create an organisation; you become its owner. Owners, admins and first camps only |
+| `GET /v1/org`     | member, `org:read`     | The selected organisation                                                         |
+| `PATCH /v1/org`   | admin+, `org:update`   | Rename it (audited)                                                               |
+| `GET /v1/members` | member, `members:read` | Members of the selected organisation                                              |
 
 ## Roles and permissions
 
@@ -69,7 +69,7 @@ The full category table, with what is built and what is planned, is in `docs/pha
 
 **Built:** the portal switch and the offer to change access when roles change, the class assignments and the per-person options (migrations `0027` and `0030`), invites by email for viewer access with the instructor role (migration `0038`, as changed by `0069`), the retirement of the teacher access level into viewer access plus the instructor role (migration `0069`), changing a member's role on Manage access (migration `0039`, owner-only changes to owners), deleting a person (owner only, migration `0040`), and renaming, archiving, unarchiving and deleting a camp in Settings. Rename and archive are for admins and the owner; delete is for the owner only, from the Danger zone.
 
-An invite is sent from Add person with the Instructor role. The invited person opens the link, signs in with the same email, and joins with viewer access and the instructor role. Invites for the other roles show "Invites for this role are coming soon." Sign-up confirmation is not working end to end yet, so that sign-in step is blocked for a new account (see "Known limits").
+An invite is sent from Add person with the Instructor role. The invited person opens the link, signs in with the same email, and joins with viewer access and the instructor role. Invites for the other roles show "Invites for this role are coming soon." A new account confirms its email first (see "Set up Supabase").
 
 **Planned, not built:**
 
@@ -78,7 +78,7 @@ An invite is sent from Add person with the Instructor role. The invited person o
 - **Invitations for other roles, and removing a member.** Only instructor invites exist. `members:remove` has no screen or service yet.
 - **Team access expiry** (a time limit on a person's access to a camp) is built, migration `0043`: an expired membership is refused on the server, as a non-member. See `docs/security.md` and `docs/phases/03-registration.md`. (The valid, expired and not-yet-started status of a person's season membership is built; see `docs/phases/01-members-checkin.md`.)
 
-**What the database enforces, and what it does not.** The matrix is enforced in the app, and since migrations `0057` and `0058` the database repeats it for a few tables: `audit_log` reads (admin, owner), `credentials` writes (admin, owner) with the badge ciphertext unreadable by the app role, the camp calendar token (admin, owner), `member_options` and `notifications` (membership required). A camp admin's rename of a member changes the camp's roster name (`people`), not the login's name (`users`). Every other table, including people and enrolment writes, is still app-only: a role-aware policy for them is the next step, to be added with tests for every role. See `docs/security.md`.
+**What the database enforces, and what it does not.** The matrix is enforced in the app, and since migrations `0009` and `0010` the database repeats it for the camp tables (who may write each one, and who reads answers, documents and payments); `docs/security.md` section 2 lists the rules. A camp admin's rename of a member changes the camp's roster name (`people`), not the login's name (`users`).
 
 ## Code map
 
@@ -86,30 +86,46 @@ An invite is sent from Add person with the Instructor role. The invited person o
 → `layers/server/src/orgs/` and `layers/server/src/users/` (repository interface + Postgres adapter) → `@buxa/db`. Every response shape is defined once in `libs/contracts`.
 `GET /v1/org` returns `{ id, name, slug, createdAt, memberCount, timezone, clockFormat }`.
 
-## Known limits (to fix before release)
+## Controls and limits
 
-- Rate limits cover starting a camp (`POST /v1/orgs` and the camp form, 10 an hour per person), badge scans and `/ready` (migration `0010`, `layers/server/src/shared/rateLimit/limiter.ts`). Sign-in attempts are limited by Supabase. Other API routes have no limit yet (see `docs/security.md`, section 3).
+- Rate limits cover sign-in, sign-up, password reset and change, two-step codes, starting a camp, badge scans and `/ready` (`layers/server/src/shared/rateLimit/limiter.ts`). Keep Supabase's own rate limits on as well.
 - The sign-in user row and membership lookup run as `SECURITY DEFINER` functions (`buxa_upsert_user`, `buxa_memberships_of`, migration `0009`), called as `buxa_app`. They do not need a login that bypasses row-level security. The runtime login itself is still to be set up as `docs/deploy.md` describes.
 - Session membership (migrations `0032` and `0034`) moves the signed-in user out of the function arguments: the functions read it from `current_user_id()`, which `withOrg` sets. Migration `0034` (the contract step) drops the older overloads that took a user id, including the `buxa_memberships_of(uuid)` form. Whether `0034` has run on production is not confirmed in the repo (see `docs/security.md`, section 2).
-- Email verification relies on Supabase's "Confirm email" setting, not on a claim in the token (`user_metadata` is user-editable, so `email_verified` there proves nothing). In production, if that setting is off, the API answers 503 on every route and the app shows a maintenance page instead of its pages and forms (checked on first use, not at process start). Revisit when invitations link people by email.
+- Email verification relies on Supabase's "Confirm email" setting, not on a claim in the token (`user_metadata` is user-editable, so `email_verified` there proves nothing). In production, if that setting is off, anonymous sign-ins are on, or the settings cannot be read, the API answers 503 on every route and the app shows a maintenance page instead of its pages and forms. A check that could not run is tried again on the next request. Revisit when invitations link people by email.
 - `org_members` is read-only for request handling (migration `0006`); the only write path is organisation creation, through the `buxa_create_org` function. Member-management routes must add narrow write policies, not widen the read one.
-- Multi-factor authentication for staff accounts that see children's data is not enforced yet.
-- **Sign-up email confirmation does not work end to end yet.** The sign-up call (`layers/server/src/composers/auth/signUp.ts`) sets no `emailRedirectTo`, and the app has no `/auth` route that exchanges the emailed link. The link therefore does not finish in this app. Fix the code and the dashboard together (see the next section).
+- The second factor for owners, admins and staff is turned on with `BUXA_REQUIRE_MFA=1`; the app enforces it.
+- To reset an authenticator, delete the factor in the Supabase dashboard (Authentication, Users).
+- Signing out and changing a password revoke refresh tokens at once. Keep the access token lifetime short.
 
-## Sign-up confirmation: the gap and the fix
+## Accounts and sessions
 
-Code still to write: an `apps/web/app/auth/confirm/route.ts` that reads `token_hash` and `type` from the URL and calls `verifyOtp`, and a `signUp` call that passes `options.emailRedirectTo` pointing at that route. Then, in the Supabase dashboard (you do these; they need your project):
+- **Passwords** are at least 12 characters when chosen (sign-up, reset and change). Existing shorter passwords still sign in.
+- **Reset:** `/forgot-password` sends an email. Its link opens `/auth/confirm`, where a button spends the token, then `/new-password`. That page changes the password only within 15 minutes of such a link.
+- **Change:** `/account/password` asks for the current password. Reset and change both sign out every other device.
+- **Sessions** end after 7 days without use (cookie age) and 30 days after signing in (checked on the server from the token's `amr` times).
+- **Sign-out** always removes the session cookies, even if Supabase cannot be reached.
+- **Two-step sign-in** (`BUXA_REQUIRE_MFA=1`, off by default): owners, admins and staff need a code from an authenticator app (TOTP). Until the session is `aal2` it holds none of their camps, `/v1` answers 403, and pages lead to `/two-step`. Anyone who has set one up is asked for it at sign-in.
 
-1. **Authentication, URL Configuration, Site URL:** the address of the deployed app (for local work, the local dev address).
-2. **Authentication, URL Configuration, Redirect URLs:** add `<app address>/auth/confirm`, with the same host as the Site URL.
-3. **Authentication, Email Templates, Confirm signup:** make the link carry the token hash, not the default link:
-   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
+## Settings the owner turns on in Supabase
 
-Keep "Confirm email" on (see the limit above). Do not put the project URL or any key in the repo while you do this.
+The app cannot set these. Do them before real data.
+
+1. **Authentication, Sign In / Providers, Email:** "Confirm email" and "Secure email change" on. Anonymous sign-ins off.
+2. **Authentication, URL Configuration, Site URL:** the address of the deployed app.
+3. **Authentication, Email Templates:** make the links carry the token hash:
+   - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+   - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+4. **Authentication, Passwords:** minimum length 12, leaked-password protection on.
+5. **Authentication, Multi-Factor:** TOTP enrol and verify on, before setting `BUXA_REQUIRE_MFA=1`.
+6. **Authentication, Attack Protection and Rate Limits:** review the limits. Turning on CAPTCHA needs app work first (the forms send no CAPTCHA token), so leave it off until then.
+7. **Authentication, Sessions and JWT:** access token lifetime of 1 hour or less; inactivity and time-box limits if the plan has them.
+8. **Custom SMTP:** the built-in mailer sends only a few emails an hour.
+
+Do not put the project URL or any key in the repo while you do this.
 
 ## In the browser: cookie sessions
 
-The browser never holds a token. Sign-in, sign-up and sign-out are Server Actions (`apps/web/actions/auth.ts`, with the composers in `layers/server/src/composers/auth/`); Supabase's session lives in **HttpOnly cookies**
+The browser never holds a token. Sign-in, sign-up, sign-out, password and two-step forms are Server Actions (`apps/web/actions/auth.ts`, with the composers in `layers/server/src/composers/auth/`); Supabase's session lives in **HttpOnly cookies**
 (`@supabase/ssr`, with HttpOnly forced on every cookie), so a script that got into the page cannot read it. `proxy.ts` refreshes the session on each request.
 Pages are Server Components: `layers/server/src/shared/session` (`getSession`, `requireSession`, `getCurrentCamp`) reads the access token from the cookie and verifies it with
 **our** verifier (the same one the bearer API uses; one definition in `layers/server/src/shared/auth/sessionFromToken.ts`), so a tampered or expired cookie means signed out.

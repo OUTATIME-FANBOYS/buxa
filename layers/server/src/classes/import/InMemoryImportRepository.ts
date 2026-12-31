@@ -74,6 +74,7 @@ export class InMemoryImportRepository implements ImportRepository {
           location: w.location,
           capacity: w.capacity,
           seatsTaken: 0,
+          instructorIds: [],
           externalKey: w.externalKey,
         });
         entries.push({

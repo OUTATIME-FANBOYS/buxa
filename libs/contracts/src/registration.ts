@@ -8,6 +8,8 @@ import {
   DOCUMENT_REVIEW_STATUSES,
   DOCUMENT_STATUSES,
   sniffAttachmentType,
+  storedFileName,
+  stripImageMetadata,
   type AttachmentContentType,
 } from '@buxa/domain';
 import { PersonPhoneSchema } from './contact';
@@ -71,7 +73,10 @@ export interface CheckedUpload {
   contentType: AttachmentContentType;
 }
 
-/** Checks one uploaded file: a name, not empty, not over the limit, and a PDF or image by its bytes. */
+/**
+ * Checks one uploaded file: a name, not empty, not over the limit, and a PDF or image by its bytes. What is kept has a name whose
+ * extension comes from those bytes, and an image has its metadata removed.
+ */
 export function checkUpload(
   name: string,
   bytes: Uint8Array,
@@ -97,7 +102,12 @@ export function checkUpload(
     return { ok: false, message: 'That file is not a PDF, JPEG, PNG or WebP image.' };
   }
 
-  return { ok: true, value: { name: trimmed, bytes, contentType } };
+  const kept = stripImageMetadata(bytes, contentType);
+  if (kept === null) {
+    return { ok: false, message: 'That image is damaged. Choose another file.' };
+  }
+
+  return { ok: true, value: { name: storedFileName(trimmed, contentType), bytes: kept, contentType } };
 }
 
 /** A file a family or staff member attached to a form, as the page shows it (no bytes). */

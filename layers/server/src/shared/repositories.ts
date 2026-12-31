@@ -24,12 +24,15 @@ import { PgPeopleRepository } from '../people/PgPeopleRepository';
 import { type PeopleRepository } from '../people/PeopleRepository';
 import { PgRegistrationRepository } from '../registration/PgRegistrationRepository';
 import type { RegistrationRepository } from '../registration/RegistrationRepository';
+import { PgAccessLog, type AccessLog } from './audit/accessLog';
 import { PgUserRepository } from '../users/PgUserRepository';
 import type { MemberInviteRepository } from '../invites/MemberInviteRepository';
 import { PgMemberInviteRepository } from '../invites/PgMemberInviteRepository';
 import type { UserRepository } from '../users/UserRepository';
 import type { GateRepository } from '../gate/GateRepository';
 import { PgGateRepository } from '../gate/PgGateRepository';
+import type { KioskRepository } from '../gate/KioskRepository';
+import { PgKioskRepository } from '../gate/PgKioskRepository';
 import type { KanbanRepository } from '../kanban/KanbanRepository';
 import { PgKanbanRepository } from '../kanban/PgKanbanRepository';
 import type { AssistantAudit, AssistantCaller, ChatStore, DraftStore, KillSwitchStore } from '../assistant/types';
@@ -69,6 +72,8 @@ export interface Repositories {
   memberInvites: MemberInviteRepository;
   /** Check-in with a family's email: codes, device tokens and the camp's link. The Postgres adapter in production. */
   gate: GateRepository;
+  /** The tablet check-in kiosk: session links, 4-digit codes and grants. Postgres only: the limits live in the database. */
+  kiosk: KioskRepository;
   /** The staff board: boards, columns, tasks, comments, subtasks and activity. The Postgres adapter in production; in-memory for tests. */
   kanban: KanbanRepository;
   /** The camp assistant: its drafts, the camp's kill switch and its audit rows. Postgres in production; in-memory for tests. */
@@ -82,6 +87,8 @@ export interface Repositories {
   };
   /** Stored project summaries (the summary agent's output). Postgres only: visibility is the board's own. */
   projectSummaries: ProjectSummaryRepository;
+  /** Views, downloads and exports of children's records. Append-only in Postgres; in-memory for tests. */
+  accessLog: AccessLog;
 }
 
 export const createPgRepositories = (pool: Pool): Repositories => ({
@@ -100,6 +107,7 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
   publicSessions: new PgPublicSessionRepository(pool),
   memberInvites: new PgMemberInviteRepository(pool),
   gate: new PgGateRepository(pool),
+  kiosk: new PgKioskRepository(pool),
   kanban: new PgKanbanRepository(pool),
   assistant: {
     drafts: new PgDraftStore(pool),
@@ -110,4 +118,5 @@ export const createPgRepositories = (pool: Pool): Repositories => ({
     audit: new PgAssistantAudit(pool),
   },
   projectSummaries: new PgProjectSummaryRepository(pool),
+  accessLog: new PgAccessLog(pool),
 });

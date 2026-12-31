@@ -98,7 +98,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         session.id,
         sessionInput(9, 12, { ageRange: { minAge: 0, maxAge: 120 } }),
       );
-      const nulls = await pool.query('SELECT age_min, age_max FROM class_meetings WHERE id = $1', [cls.id]);
+      const nulls = await pool.query('SELECT age_min, age_max FROM class_days WHERE id = $1', [cls.id]);
       expect(nulls.rows[0]).toEqual({ age_min: 0, age_max: 120 });
       expect((await fx.repo.getClass(fx.actor.userId, fx.orgA, cls.id))?.ageRange).toEqual({ minAge: 0, maxAge: 120 });
     });
@@ -121,6 +121,47 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
       expect(listed.map(c => c.id)).toEqual([early.id, late.id]);
       expect(listed[0]).toMatchObject({ seatsTaken: 1, waitlisted: 1 });
       expect((await fx.repo.getSession(fx.actor.userId, fx.orgA, session.id))?.classCount).toBe(2);
+    });
+
+    it('gives every day of a series the same counts as reading that day alone', async () => {
+      const session = await makeSession(fx.repo, fx.actor);
+      const day = (d: number) => ({
+        startsAt: `2027-07-0${d}T09:00:00+10:00`,
+        endsAt: `2027-07-0${d}T12:00:00+10:00`,
+      });
+      await fx.repo.addSeries(fx.actor, session.id, {
+        name: 'Art camp',
+        ageRange: { minAge: 8, maxAge: 12 },
+        capacity: 1,
+        location: 'Studio 2',
+        instructorIds: [],
+        weekdays: [1, 2, 3],
+        seriesStartsAt: day(5).startsAt,
+        seriesEndsAt: day(7).endsAt,
+        occurrences: [day(5), day(6), day(7)],
+      });
+      await fx.repo.addClass(fx.actor, session.id, sessionInput(13, 15));
+      const days = await fx.repo.listClasses(fx.actor.userId, fx.orgA, session.id);
+      for (const name of ['First', 'Second']) {
+        const camper = await fx.addPerson(fx.orgA, '2016-01-01', name);
+        await enrolAsBuyer(
+          pool,
+          fx.repo,
+          fx.actor,
+          { classId: days.find(c => c.name === 'Art camp')?.id ?? '', camperId: camper },
+          enrolRule({ waitlistIfFull: true }),
+        );
+      }
+
+      const listed = await fx.repo.listClasses(fx.actor.userId, fx.orgA, session.id);
+      const alone = await Promise.all(listed.map(c => fx.repo.getClass(fx.actor.userId, fx.orgA, c.id)));
+      expect(listed).toEqual(alone);
+      expect(listed.map(c => [c.seatsTaken, c.waitlisted]).sort()).toEqual([
+        [0, 0],
+        [1, 1],
+        [1, 1],
+        [1, 1],
+      ]);
     });
 
     it('widens the session dates to cover a class written on a later day, and never shrinks them', async () => {
@@ -180,7 +221,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         instructorIds: [second],
       });
       const links = await pool.query<{ person_id: string }>(
-        'SELECT person_id FROM session_instructors WHERE class_meeting_id = $1',
+        'SELECT person_id FROM class_day_instructors WHERE class_day_id = $1',
         [cls.id],
       );
       expect(links.rows.map(r => r.person_id)).toEqual([second]);

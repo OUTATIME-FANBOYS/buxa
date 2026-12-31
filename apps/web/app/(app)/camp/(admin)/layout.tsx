@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { AccountMenu } from '@/components/components/camp';
+import { AccessEnded, AccountMenu } from '@/components/components/camp';
 import { CampSwitcher } from '@/components/components/camp';
 import { WorkFrame } from '@/components/views/camp';
 import { TaskTopBar } from '@/components/components/kanban/topbar';
 import { WorkArea } from '@/components/views/kanban';
 import { getCurrentCamp, requireSession, toActor } from '@buxa/server/shared/session/index';
 import { withMemberOptions } from '@buxa/server/composers/members/withMemberOptions';
+import { endedAccessMessage } from '@buxa/server/shared/auth/endedAccess';
 import { navViewerOf } from '@buxa/shared';
 import { instructorPortalOn } from '@buxa/shared/config/features';
 import { listArchivedCamps } from '@/actions/camp';
@@ -20,6 +21,10 @@ import { loadNotifications } from '@buxa/server/composers/notifications/loadNoti
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
+  const ended = await endedAccessMessage(session);
+  if (ended !== null) {
+    return <AccessEnded user={session.user} message={ended} />;
+  }
   const camp = await getCurrentCamp(session);
   const user = { id: session.user.id, name: session.user.name, email: session.user.email };
   const archivedCamps = await listArchivedCamps();

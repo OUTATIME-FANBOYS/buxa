@@ -296,29 +296,30 @@ async function totalsOf(pool: pg.Pool, orgId: string): Promise<ClassCounts> {
   const sessionNames = SESSION_PLAN.map(s => s.name);
   const classNames = CLASS_PLAN.map(c => c.name);
   const sessions = await pool.query<{ n: number }>(
-    'SELECT count(*)::int AS n FROM classes WHERE org_id = $1 AND name = ANY($2)',
+    'SELECT count(*)::int AS n FROM sessions WHERE org_id = $1 AND name = ANY($2)',
     [orgId, sessionNames],
   );
   const classes = await pool.query<{ n: number }>(
-    'SELECT count(*)::int AS n FROM sessions WHERE org_id = $1 AND name = ANY($2)',
+    'SELECT count(*)::int AS n FROM class_days WHERE org_id = $1 AND name = ANY($2)',
     [orgId, classNames],
   );
   const teachers = await pool.query<{ n: number }>(
     `SELECT count(*)::int AS n FROM org_members m JOIN users u ON u.id = m.user_id
-      WHERE m.org_id = $1 AND m.role = 'teacher' AND u.email = $2`,
+      WHERE m.org_id = $1 AND m.role = 'viewer' AND u.email = $2`,
     [orgId, TEACHER_PLAN.email],
   );
   // A class's teachers are its instructors whose person is linked to the teacher's login (migration 0051).
   const assignments = await pool.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM session_instructors si
+    `SELECT count(*)::int AS n FROM class_day_instructors si
        JOIN people p ON p.org_id = si.org_id AND p.id = si.person_id AND p.user_id IS NOT NULL
-       JOIN sessions s ON s.id = si.session_id AND s.org_id = si.org_id
-      WHERE si.org_id = $1 AND s.name = ANY($2)`,
+       JOIN class_days d ON d.id = si.class_day_id AND d.org_id = si.org_id
+      WHERE si.org_id = $1 AND d.name = ANY($2)`,
     [orgId, classNames],
   );
   const enrolments = await pool.query<{ status: string; n: number }>(
-    `SELECT e.status, count(*)::int AS n FROM enrolments e JOIN sessions s ON s.id = e.session_id AND s.org_id = e.org_id
-      WHERE e.org_id = $1 AND s.name = ANY($2) AND e.status IN ('enrolled', 'waitlisted') GROUP BY e.status`,
+    `SELECT e.status, count(*)::int AS n FROM enrolments e
+       JOIN class_days d ON d.id = e.class_day_id AND d.org_id = e.org_id
+      WHERE e.org_id = $1 AND d.name = ANY($2) AND e.status IN ('enrolled', 'waitlisted') GROUP BY e.status`,
     [orgId, classNames],
   );
   const count = (status: string) => enrolments.rows.find(r => r.status === status)?.n ?? 0;
@@ -368,7 +369,7 @@ export async function seedClasses(
 
   const sessionIds = new Map<string, string>();
   for (const plan of resolveSessionPlan(now)) {
-    const { rows } = await pool.query<{ id: string }>('SELECT id FROM classes WHERE org_id = $1 AND name = $2', [
+    const { rows } = await pool.query<{ id: string }>('SELECT id FROM sessions WHERE org_id = $1 AND name = $2', [
       orgId,
       plan.name,
     ]);
@@ -399,7 +400,7 @@ export async function seedClasses(
       throw new Error(`No session ${plan.session} for class ${plan.name}.`);
     }
     const { rows } = await pool.query<{ id: string }>(
-      'SELECT id FROM sessions WHERE org_id = $1 AND class_id = $2 AND name = $3',
+      'SELECT id FROM class_days WHERE org_id = $1 AND session_id = $2 AND name = $3',
       [orgId, sessionId, plan.name],
     );
     if (rows[0]) {
@@ -411,7 +412,7 @@ export async function seedClasses(
     created++;
   }
 
-  // The teacher: an account with the teacher role, assigned to the class marked hasTeacher.
+  // The teacher: an account with viewer access and the instructor role, assigned to the class marked hasTeacher.
   const teacher = await repos.users.upsertFromIdentity({
     authId: fictionalAuthId(TEACHER_PLAN.email),
     email: TEACHER_PLAN.email,
@@ -422,7 +423,7 @@ export async function seedClasses(
     [orgId, teacher.id],
   );
   if (!membership.rows[0]) {
-    await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'teacher')`, [orgId, teacher.id]);
+    await pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'viewer')`, [orgId, teacher.id]);
     created++;
   }
   // The teacher's roster person, linked to its login, is the class's instructor (the one source for a class's teachers).
@@ -446,13 +447,17 @@ export async function seedClasses(
     ).rows[0].id;
     created++;
   }
+  await pool.query(
+    `INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'instructor') ON CONFLICT DO NOTHING`,
+    [orgId, teacherPersonId],
+  );
   for (const plan of CLASS_PLAN.filter(c => c.hasTeacher)) {
     const classId = classIds.get(plan.name);
     if (!classId) {
       throw new Error(`No class ${plan.name} to assign the teacher to.`);
     }
     const linked = await pool.query(
-      'INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+      'INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
       [orgId, classId, teacherPersonId],
     );
     created += linked.rowCount ?? 0;
@@ -466,8 +471,27 @@ export async function seedClasses(
     }
     for (const camper of plan.campers) {
       const camperId = await campersNamed(pool, orgId, camper);
+      // Enrolling needs a pass for the class's session, so the camper is given one first, as a purchase would.
+      const session = resolveSessionPlan(now).find(s => s.name === plan.session);
+      const sessionId = sessionIds.get(plan.session);
+      if (!session || !sessionId) {
+        throw new Error(`No session ${plan.session} for class ${plan.name}.`);
+      }
+      const pass = await pool.query(
+        'SELECT 1 FROM memberships WHERE session_id = $1 AND person_id = $2 AND revoked_at IS NULL',
+        [sessionId, camperId],
+      );
+      if (pass.rowCount === 0) {
+        await services.memberships.add(owner, {
+          personId: camperId,
+          sessionId,
+          plan: 'Session pass',
+          startsOn: session.startsOn,
+          endsOn: session.endsOn,
+        });
+      }
       const active = await pool.query(
-        `SELECT 1 FROM enrolments WHERE session_id = $1 AND person_id = $2 AND status IN ('enrolled', 'waitlisted')`,
+        `SELECT 1 FROM enrolments WHERE class_day_id = $1 AND person_id = $2 AND status IN ('enrolled', 'waitlisted')`,
         [classId, camperId],
       );
       if (active.rowCount === 0) {

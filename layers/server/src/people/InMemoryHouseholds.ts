@@ -46,8 +46,12 @@ export class InMemoryHouseholds {
   }
 
   householdsOf(orgId: string, personId: string): HouseholdRecord[] {
+    return this.householdsWith(orgId, [personId]);
+  }
+
+  householdsWith(orgId: string, personIds: readonly string[]): HouseholdRecord[] {
     return [...this.db.households.values()]
-      .filter(h => h.orgId === orgId && h.members.has(personId))
+      .filter(h => h.orgId === orgId && personIds.some(id => h.members.has(id)))
       .sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id))
       .map(toRecord);
   }

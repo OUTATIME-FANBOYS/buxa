@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { can, isUuid } from '@buxa/domain';
-import { ROUTES, placementPath, groupsPath } from '@/config/routes';
+import { ROUTES, placementPath, groupsPath, remindersPath } from '@/config/routes';
 import { Empty, PageHeader } from '@/components/components';
-import { currentActor, loadPeopleWithRole, loadSessionPage } from '@buxa/server/composers/index.server';
+import {
+  currentActor,
+  loadPeopleWithRole,
+  loadSessionPage,
+  remindersContext,
+} from '@buxa/server/composers/index.server';
 import { FORBIDDEN_READ, resolveSessionTab, visibleSessionTabs } from '@buxa/shared';
 import { SessionTabs, parseEnrolmentFilter } from '@/components/components/classes';
 import { EditSessionButton, NewClassButton } from '@/components/components/classes/forms';
@@ -46,6 +51,7 @@ export async function ClassPage({
   }
 
   const { session, series } = loaded.value;
+  const reminders = (await remindersContext(sessionId)) !== null;
   const canManage = can(actor, 'classes:manage');
   const instructors = canManage ? await loadPeopleWithRole(actor, 'instructor') : null;
   const instructorChoices = instructors?.ok ? instructors.value.map(i => ({ id: i.id, name: i.name })) : [];
@@ -97,6 +103,11 @@ export async function ClassPage({
               <Button variant="glass" size="sm" href={groupsPath(session.id)} icon="users">
                 Groups and rooms
               </Button>
+              {reminders && (
+                <Button variant="glass" size="sm" href={remindersPath(session.id)} icon="bell">
+                  Reminders
+                </Button>
+              )}
               <Button variant="glass" size="sm" href={placementPath(session.id)} icon="user-plus">
                 Assign people
               </Button>

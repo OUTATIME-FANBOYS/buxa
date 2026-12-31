@@ -34,7 +34,7 @@ describe('PersonForm: roles are checkboxes in both modes', () => {
     act(() => {
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <PersonForm mode="create" household={null} households={households} variant="dialog" formId="f" />
+          <PersonForm canInvite mode="create" household={null} households={households} variant="dialog" formId="f" />
         </UiProvider>,
       );
     });
@@ -42,7 +42,7 @@ describe('PersonForm: roles are checkboxes in both modes', () => {
     act(() => {
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <PersonForm mode="edit" person={person} households={[]} variant="dialog" formId="f" />
+          <PersonForm canInvite mode="edit" person={person} households={[]} variant="dialog" formId="f" />
         </UiProvider>,
       );
     });
@@ -106,7 +106,7 @@ describe('PersonForm: one email field, and the roles that cannot be combined', (
     act(() => {
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <PersonForm mode="create" household={null} households={[LEE]} variant="dialog" formId="f" />
+          <PersonForm canInvite mode="create" household={null} households={[LEE]} variant="dialog" formId="f" />
         </UiProvider>,
       );
     });
@@ -114,7 +114,7 @@ describe('PersonForm: one email field, and the roles that cannot be combined', (
     act(() => {
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <PersonForm mode="edit" person={person} households={[LEE]} variant="dialog" formId="f" />
+          <PersonForm canInvite mode="edit" person={person} households={[LEE]} variant="dialog" formId="f" />
         </UiProvider>,
       );
     });

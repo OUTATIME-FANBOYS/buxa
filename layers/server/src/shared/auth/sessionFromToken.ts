@@ -15,7 +15,7 @@ export const ACCOUNT_CONFLICT_MESSAGE = 'This account cannot be used. Contact yo
  */
 export async function sessionFromToken(
   token: string,
-  deps: { verifier: Verifier; users: UserRepository },
+  deps: { verifier: Verifier; users: UserRepository; requireMfa?: boolean },
   log: Logger,
 ): Promise<Session> {
   let identity;
@@ -33,6 +33,11 @@ export async function sessionFromToken(
       deps.users.membershipsOf(user.id),
       deps.users.archivedMembershipsOf(user.id),
     ]);
+
+    const privileged = [...memberships, ...archivedMemberships].some(m => m.role !== 'viewer');
+    if (deps.requireMfa && privileged && identity.aal !== 'aal2') {
+      return { user, memberships: [], archivedMemberships: [], secondStepRequired: true };
+    }
 
     return { user, memberships, archivedMemberships };
   } catch (error) {

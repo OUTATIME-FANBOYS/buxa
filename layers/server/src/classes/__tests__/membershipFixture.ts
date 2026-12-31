@@ -47,7 +47,7 @@ export async function buyTheSession(
     db.query(
       `INSERT INTO memberships (org_id, person_id, session_id, plan, starts_on, ends_on)
        SELECT cm.org_id, $2, cm.session_id, 'Test season', '2027-01-01', '2027-12-31'
-         FROM class_meetings cm
+         FROM class_days cm
         WHERE cm.id = $1 AND cm.org_id = $3
           AND EXISTS (SELECT 1 FROM people p WHERE p.id = $2 AND p.org_id = cm.org_id)`,
       [request.classId, request.camperId, actor.orgId],

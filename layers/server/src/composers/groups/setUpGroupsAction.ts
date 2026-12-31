@@ -7,6 +7,7 @@ import { failure, field, groupForm, roomForm, success, type ActionState } from '
 import type { GroupInput, RoomInput } from '@buxa/contracts';
 import { getRuntime } from '../../shared/runtime';
 import { currentActor } from '../common/camp';
+import { MAX_SET_UP_ROWS } from '../common/listLimits';
 import { expectedFailure, NO_CAMP, gone } from '../common/failures';
 
 /** The fields of one group row on the set-up form. Rows are posted as repeated fields, one value per row, in the same order. */
@@ -35,6 +36,9 @@ export async function setUpGroupsAction(_previous: ActionState, form: FormData):
   const rowCount = form.getAll('name').length;
   if (rowCount === 0) {
     return failure('Add at least one group.');
+  }
+  if (rowCount > MAX_SET_UP_ROWS) {
+    return failure(`Set up at most ${MAX_SET_UP_ROWS} groups at a time.`);
   }
 
   const rows = readRows(form, rowCount);

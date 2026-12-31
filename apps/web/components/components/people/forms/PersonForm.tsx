@@ -20,7 +20,8 @@ import { isFamilyRole } from './roleGroups';
  */
 const responsibilityOf = (person: EditablePerson | null): GuardianResponsibility => {
   const member = person?.households[0]?.members.find(m => m.personId === person.id);
-  if (member?.isGuardian === false) {
+  // Only a parent's stored "not a guardian" is a choice. Without the role yet, the mark is just off, so adding Parent makes them one.
+  if (member?.isGuardian === false && person?.roles.includes('guardian')) {
     return 'not_guardian';
   }
 
@@ -54,6 +55,8 @@ interface PersonFormCommon {
   onSaved?: (message: string, stay: boolean) => void;
   /** The camp's households, for the Existing household select. */
   households: readonly HouseholdChoice[];
+  /** Admins and owners only: without it the form has no invite button and sends no invite. */
+  canInvite?: boolean;
 }
 
 /**
@@ -71,7 +74,7 @@ export type PersonFormProps = PersonFormCommon &
   ({ mode: 'create'; household: HouseholdTarget | null } | { mode: 'edit'; person: EditablePerson });
 
 export function PersonForm(props: PersonFormProps) {
-  const { variant = 'page', formId = 'person-form', onPendingChange, onSaved, households } = props;
+  const { variant = 'page', formId = 'person-form', onPendingChange, onSaved, households, canInvite = false } = props;
   const isEdit = props.mode === 'edit';
   const person = props.mode === 'edit' ? props.person : null;
   const household = props.mode === 'create' ? props.household : null;
@@ -117,7 +120,7 @@ export function PersonForm(props: PersonFormProps) {
   const [savedTeacher, setSavedTeacher] = useState(false);
   useEffect(() => {
     if (state.status === 'success') {
-      const teacher = !isEdit && roles.has(INVITE_ROLE);
+      const teacher = canInvite && !isEdit && roles.has(INVITE_ROLE);
       setSavedTeacher(teacher);
       onSaved?.(state.message ?? (isEdit ? 'Changes saved.' : 'Person added.'), teacher);
     }
@@ -213,7 +216,7 @@ export function PersonForm(props: PersonFormProps) {
           maxLength={254}
         />
       </div>
-      {inviteAvailable ? (
+      {!canInvite ? null : inviteAvailable ? (
         <PersonInvite
           key={savedTeacher ? 'sent' : 'send'}
           label={inviteLabel}

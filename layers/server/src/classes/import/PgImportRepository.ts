@@ -6,7 +6,9 @@ import { recordAudit } from '../../shared/audit/recordAudit';
 import { systemClock, type Clock } from '../../shared/clock';
 import { toIso, type Db } from '../../people/pgRows';
 import { getSession } from '../PgClassQueries';
-import { ClassNotFoundError, SessionNotFoundError } from '../errors';
+import { ClassNotFoundError, isClashRefusal, SessionNotFoundError } from '../errors';
+import { translateClassWriteError } from '../pgClassErrors';
+import { conflict } from '../../shared/http/errors';
 import type { ImportRepository, ImportUpload } from './ImportRepository';
 
 interface PgImportOptions {
@@ -23,6 +25,7 @@ interface CampSessionRow {
   capacity: number;
   seats_taken: number;
   external_key: string | null;
+  instructor_ids: string[];
 }
 
 /**
@@ -47,8 +50,10 @@ export class PgImportRepository implements ImportRepository {
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<CampSessionRow>(
         `SELECT s.id, s.session_id, c.name AS class_name, s.starts_at, s.ends_at, s.location, s.capacity, s.external_key,
-                (SELECT count(*)::int FROM enrolments e WHERE e.class_meeting_id = s.id AND e.status = 'enrolled') AS seats_taken
-           FROM class_meetings s JOIN sessions c ON c.id = s.session_id
+                (SELECT count(*)::int FROM enrolments e WHERE e.class_day_id = s.id AND e.status = 'enrolled') AS seats_taken,
+                ARRAY(SELECT si.person_id FROM class_day_instructors si
+                       WHERE si.class_day_id = s.id AND s.status = 'active') AS instructor_ids
+           FROM class_days s JOIN sessions c ON c.id = s.session_id
           ORDER BY s.starts_at, s.id`,
       );
 
@@ -62,6 +67,7 @@ export class PgImportRepository implements ImportRepository {
         capacity: r.capacity,
         seatsTaken: r.seats_taken,
         externalKey: r.external_key,
+        instructorIds: r.instructor_ids,
       }));
     });
   }
@@ -90,6 +96,10 @@ export class PgImportRepository implements ImportRepository {
           at: this.now().toISOString(),
         },
       });
+    }).catch((error: unknown) => {
+      // A clash found by the database (the preview's data went stale) is told to the person, not reported as a failure.
+      const translated = translateClassWriteError(error);
+      throw isClashRefusal(translated) ? conflict(translated.message) : translated;
     });
   }
 }
@@ -99,7 +109,7 @@ async function createSession(db: Db, actor: Actor, upload: ImportUpload, w: Plan
     throw new ClassNotFoundError();
   }
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, external_key)
+    `INSERT INTO class_days (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, external_key)
      VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10)
      RETURNING id`,
     [
@@ -138,7 +148,7 @@ async function updateSession(db: Db, actor: Actor, upload: ImportUpload, w: Plan
     throw new SessionNotFoundError();
   }
   const { rows } = await db.query<{ id: string }>(
-    `UPDATE class_meetings
+    `UPDATE class_days
         SET session_id = $2, name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
             location = $8, capacity = $9, external_key = $10
       WHERE id = $1

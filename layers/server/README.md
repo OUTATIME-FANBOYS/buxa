@@ -11,7 +11,7 @@ The rules are in `test/architecture/packages.test.ts`. `layers/server` may impor
 - `composers/`: entry points the web app calls (`index.server.ts` re-exports many of them; others are imported by subpath). For example, `composers/attendance/checkIn.ts` passes `CheckInInputSchema` to `runAttendanceAction` in `runAction.ts`.
 - Feature folders such as `attendance/`, `classes/`, `people/`, `memberships/`, `credentials/`, `registration/`, `groups/`, `holds/`, `invites/`, `gate/`, `guardian/`, `kanban/`, `orgs/` and `users/`: the services (`create*Service` functions that receive their repositories and clock), the repository interfaces (`*Repository.ts`) and the Postgres implementations (`Pg*Repository.ts`). Several also have an in-memory repository for tests. For example, `attendance/createAttendanceService.ts` contains `checkIn`.
 - `assistant/`: Ask Buxa. The tool rules (`catalogue.ts`), the camp switches (`switches.ts`), the request builder and name masking (`requestBuilder.ts`, `nameMask.ts`), the model behind an interface (`model.ts`, `gatewayModel.ts`), proposals (`planService.ts`, `changeService.ts`) and saved chats (`chatService.ts`). See `docs/assistant-privacy.md`.
-- `waivers/`, `reminders/`, `messages/`, `proposals/`: server code with no screen that calls it yet.
+- `waivers/`, `reminders/`, `proposals/`: server code with no screen that calls it yet.
 - `shared/`: what every feature uses.
   - `runtime.ts`: `getRuntime()` builds the repositories and services once, and `createRuntime()` wires them. Tests can install a runtime of their own.
   - `repositories.ts`: connects each feature's Postgres repository to its interface.

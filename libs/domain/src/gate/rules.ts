@@ -14,6 +14,12 @@ export const DEVICE_TOKEN_DAYS = 180;
 /** A code must be verified this soon before its device token is issued (the verify and the issue are two requests). */
 export const DEVICE_ISSUE_WINDOW_MINUTES = 5;
 
+/** A kiosk code is four digits, lasts two minutes and works once. */
+export const KIOSK_CODE_DIGITS = 4;
+export const KIOSK_CODE_SECONDS = 120;
+/** An untouched kiosk result screen clears after this long. */
+export const KIOSK_IDLE_SECONDS = 30;
+
 /** The email as the lookup and the sender use it: trimmed and lower case. */
 export function normaliseGateEmail(input: string): string {
   return input.trim().toLowerCase();

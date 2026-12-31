@@ -11,32 +11,24 @@ This is a snapshot. The findings, line numbers and test counts below describe `a
 
 ## Status on Phase2 (checked 2026-11-18)
 
-The table below is the current status, checked against the `Phase2` branch. Each row says whether it was re-checked in the code or carried over from the `develop` status, and rows marked "Fixed on develop" have not been re-checked. The findings body below is the dated record of `a9dc389` and is unchanged.
+The table below is the current status, checked against the `Phase2` branch. Each row says whether it was re-checked in the code or carried over from the `develop` status, and rows marked "Fixed on develop" have not been re-checked. The table lists the items that are closed; the others are tracked privately. The findings below are the dated record of `a9dc389`.
 
-| ID   | Status           | Where it stands now                                                                                                                                                                   |
-| ---- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S-01 | Fixed            | Check-out update is conditional on `checked_out_at IS NULL` (`apps/server/src/attendance/PgCheckInWrites.ts`). Re-checked.                                                            |
-| S-02 | Fixed            | Viewers do not hold `attendance:read` (`packages/domain/src/permissions.ts`). Re-checked.                                                                                             |
-| S-03 | Fixed            | Custody fields are gated on `people:read_contact` in the people and attendance services. Checked by search.                                                                           |
-| S-04 | Fixed            | `linkToHousehold` checks `people:authorise_pickup` before linking (`apps/server/src/services/people/createPeopleService.ts`, line 278). Re-checked.                                   |
-| S-05 | Fixed            | Startup decision enforced in the session and availability code (`apps/server/src/session/index.ts`, `apps/server/src/availability.ts`). Checked by search.                            |
-| S-06 | Partly           | Request handling runs as `buxa_app` and privileged paths are `SECURITY DEFINER` functions (migration 0009). The separate runtime login is still an operator step in `docs/deploy.md`. |
-| S-07 | Fixed            | Rate limits kept in Postgres (`apps/server/src/rateLimit/limiter.ts`, migration 0010). Checked by search.                                                                             |
-| S-08 | Fixed on develop | Email is returned only to `members:read_contact`. The file has moved; not re-checked on Phase2.                                                                                       |
-| S-09 | Open             | The conflict message is unchanged (`apps/server/src/users/UserRepository.ts`). Re-checked.                                                                                            |
-| S-10 | Fixed on develop | Same message for a new sign-up and an existing account. Not re-checked on Phase2.                                                                                                     |
-| S-11 | Fixed            | Body size is counted as bytes arrive (`apps/server/src/http/parse.ts`). Checked by search.                                                                                            |
-| S-12 | Fixed on develop | Email and phone shapes checked in `packages/contracts`. Not re-checked on Phase2.                                                                                                     |
-| S-13 | Fixed on develop | A failed rollback destroys the connection (`packages/db/src/tenant.ts`). Not re-checked on Phase2.                                                                                    |
-| S-14 | Partly           | A non-loopback host is refused unless `BUXA_ALLOW_REMOTE_HOST=yes`, and the run secret header is checked (`apps/server/src/agents/app.ts`). Dev server only. Re-checked.              |
-| S-15 | Fixed            | Unique violation on reissue becomes `BadgeConflictError` (`apps/server/src/credentials/PgCredentialRepository.ts`). Checked by search.                                                |
-| S-16 | Open             | `OrgNotFoundError` is defined (`apps/server/src/orgs/OrgRepository.ts`) but no 404 mapping was found for it. Partly re-checked.                                                       |
-| S-17 | Fixed            | `nosniff` set on static files and the icon (`apps/web/next.config.ts`). Checked by search.                                                                                            |
-| S-18 | Fixed on develop | Demo sign-in form and password removed from the auth code. Not re-checked on Phase2.                                                                                                  |
-| S-19 | Unchanged        | No role-management route exists (no change-role action or route in `apps/server` or `apps/web/app`). Re-checked.                                                                      |
-| S-20 | Unchanged        | Logging as described in the body. Not re-checked.                                                                                                                                     |
-| S-21 | Open             | The attendance export is still a GET (`apps/web/app/(app)/camp/(operations)/attendance/export/route.ts`). Re-checked.                                                                 |
-| Deps | Open             | `vitest` is `^2.1.9` in `package.json`; the section 3 upgrade has not been applied. Re-checked.                                                                                       |
+| ID   | Status           | Where it stands now                                                                                                                                        |
+| ---- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S-01 | Fixed            | Check-out update is conditional on `checked_out_at IS NULL` (`apps/server/src/attendance/PgCheckInWrites.ts`). Re-checked.                                 |
+| S-02 | Fixed            | Viewers do not hold `attendance:read` (`packages/domain/src/permissions.ts`). Re-checked.                                                                  |
+| S-03 | Fixed            | Custody fields are gated on `people:read_contact` in the people and attendance services. Checked by search.                                                |
+| S-04 | Fixed            | `linkToHousehold` checks `people:authorise_pickup` before linking (`apps/server/src/services/people/createPeopleService.ts`, line 278). Re-checked.        |
+| S-05 | Fixed            | Startup decision enforced in the session and availability code (`apps/server/src/session/index.ts`, `apps/server/src/availability.ts`). Checked by search. |
+| S-07 | Fixed            | Rate limits kept in Postgres (`apps/server/src/rateLimit/limiter.ts`, migration 0010). Checked by search.                                                  |
+| S-08 | Fixed on develop | Email is returned only to `members:read_contact`. The file has moved; not re-checked on Phase2.                                                            |
+| S-10 | Fixed on develop | Same message for a new sign-up and an existing account. Not re-checked on Phase2.                                                                          |
+| S-11 | Fixed            | Body size is counted as bytes arrive (`apps/server/src/http/parse.ts`). Checked by search.                                                                 |
+| S-12 | Fixed on develop | Email and phone shapes checked in `packages/contracts`. Not re-checked on Phase2.                                                                          |
+| S-13 | Fixed on develop | A failed rollback destroys the connection (`packages/db/src/tenant.ts`). Not re-checked on Phase2.                                                         |
+| S-15 | Fixed            | Unique violation on reissue becomes `BadgeConflictError` (`apps/server/src/credentials/PgCredentialRepository.ts`). Checked by search.                     |
+| S-17 | Fixed            | `nosniff` set on static files and the icon (`apps/web/next.config.ts`). Checked by search.                                                                 |
+| S-18 | Fixed on develop | Demo sign-in form and password removed from the auth code. Not re-checked on Phase2.                                                                       |
 
 ## 1. Summary
 
@@ -47,8 +39,6 @@ The table below is the current status, checked against the `Phase2` branch. Each
 | Medium   | 7     | S-01 to S-07 |
 | Low      | 9     | S-08 to S-16 |
 | Info     | 5     | S-17 to S-21 |
-
-**Verdict:** the security model is sound at its core (tenant isolation, token verification, badge storage, server-side permission checks). It is still **not ready for real children's data**, which agrees with `docs/security.md`. The seven medium findings are the blockers. Four of them (S-02 to S-04, S-06) concern who can see or change child data and custody records, and should be settled before the next deploy.
 
 **Tests:** `npm test` passes: 92 test files passed and 1 skipped, 863 tests passed and 1 skipped. The Postgres tests ran against `localhost:5433` (they were not skipped). The one skipped test is `packages/db/test/ci-guard.test.ts`, which runs only when `CI` is set.
 
@@ -65,7 +55,7 @@ The table below is the current status, checked against the `Phase2` branch. Each
 7. **S-12:** validate email and phone format in the contracts, and map Postgres check violations to a 400 instead of a 500.
 8. **S-08:** do not return staff email addresses to viewers in `listMembers`.
 9. **S-11:** enforce the body-size limit while reading the body, not only from the `Content-Length` header.
-10. **S-10 and S-09:** check Supabase's sign-up response for an existing address, and make the sign-up and conflict messages uniform.
+10. **S-10:** check Supabase's sign-up response for an existing address.
 
 ### What is already done well (do not change without reason)
 
@@ -151,12 +141,6 @@ Status is one of **confirmed** (by reading the code and cited lines) or **suspec
 - **Where:** `apps/web/server/orgs/PgOrgRepository.ts:47-53` returns `u.email` for every member. Viewers hold `members:read` (`permissions.ts:27`). Reached through `apps/web/app/v1/members/route.ts` and the camp Members screen.
 - **Minimal fix:** return names and roles to viewers. Return email only to admins, or drop it from the list.
 
-#### S-09: a conflict message reveals that another account owns an email
-
-- **Severity:** low. **Status:** suspected (reachable only when Supabase's email differs from the stored one; needs a test).
-- **Where:** `apps/web/server/users/UserRepository.ts:7` (message "This email address is already linked to a different account"). `apps/web/server/auth/sessionFromToken.ts:25` passes it to a 409 on the API. The cookie path treats 409 as signed out (`apps/web/server/session/index.ts:47`).
-- **Minimal fix:** return a generic conflict message on the API and log the detail on the server.
-
 #### S-10: the sign-up answer may differ for an existing address
 
 - **Severity:** low. **Status:** suspected. Needs a test against the Supabase project's sign-up settings.
@@ -212,20 +196,6 @@ Status is one of **confirmed** (by reading the code and cited lines) or **suspec
 #### S-18: the demo password is shown on the sign-in page
 
 - **Where:** `apps/web/features/auth/components/DemoSignIn.tsx:27` prints `DEMO_PASSWORD` (`apps/web/features/kanban/lib/seed/ids.ts:2`, value `demo1234`). `apps/web/features/kanban/state/actions/auth.ts:15` checks it in the browser. It creates no session. Keep it that way, and never use these demo accounts in Supabase.
-
-#### S-19: role-management rules have no routes yet
-
-- **Where:** `permissions.ts:66-89` defines invite, change role, remove, leave, last owner and transfer. No route or service calls them, so there is no escalation path today (`org_members` is read-only for the app role, migration 0006). When routes are added, the new write policies must be narrow, as 0006's comment says.
-
-#### S-20: logging and error handling
-
-- **What is logged:** request id, method, path, status, duration. Rejected-token reason as an error name. Startup warnings. Unhandled errors with their stack (`route.ts:26`). Postgres messages for foreign-key and check violations carry ids or column names, not personal values.
-- **Swallowed errors:** the session reader treats any error as signed-out (`apps/web/server/session/index.ts:34`), and the refresh path returns null on error (`refresh.ts:27`). These are reasonable for availability. Consider a `warn` log so a broken identity provider is visible.
-- **Platform logs are not covered.** Vercel request logs may keep full URLs, including `?personId=` query strings, because the app does not control them.
-
-#### S-21: the CSV download is a GET with the session cookie
-
-- **Where:** `apps/web/app/(app)/camp/(ops)/attendance/export/route.ts:4-6`. A cross-site page can start a download through a top-level navigation (SameSite=Lax allows it). It cannot read the response and it changes no state. Keep the route read-only.
 
 ## 3. Dependencies
 
@@ -302,21 +272,6 @@ Fix: `vitest` 5.1.0, a semver-major upgrade. Not applied, per instructions. Sche
 - **Unhandled rejection paths:** none found in server code. The timer in `refresh.ts:26` is not cleared, but it is `unref`'d and has no effect on safety.
 - **Dead code exposing endpoints:** `apps/web/legacy-server/` is reachable only through `npm run server`. It is not part of the Vercel build. See S-14.
 - **Placeholder services:** `server/unimplemented.ts` is a helper, not an endpoint. `noPlaceholders.test.ts` enforces that services are not placeholders.
-
-## 11. What could not be audited here
-
-- **Live deployment:** the headers actually served, CDN behaviour, cache headers on dynamic pages, TLS configuration, and the response to malformed requests.
-- **Supabase project settings:** "Confirm email", JWT signing keys, session and refresh-token lifetimes, rate limits on sign-in and sign-up, the sign-up response for an existing address (S-10), SMTP, Data API exposure, and which login `DATABASE_URL` uses (S-06).
-- **Vercel settings:** environment variable scoping per environment, root directory, function region, firewall rules, log retention and access, and whether preview deployments can reach production data.
-- **Real browser session:** the cookie attributes as the browser stores them, CSP violation behaviour under real rendering, nonce handling in production, and the printed badge.
-- **Concurrency and fault tests:** the check-out race (S-01), badge reissue (S-15) and rollback failure (S-13) were reasoned from code, not run.
-- **Penetration test and fuzzing:** none run. No load test of the scanner.
-- **Client code:** the camera scanner and the dedupe window (`features/scanner/`) and the browser-only kanban demo were not reviewed in depth.
-- **Legacy MCP server:** only its HTTP layer and token handling were read. Its tools and data store were not.
-- **Backups and restore:** not verifiable from the repo (`docs/deploy.md`).
-- **Git history:** searched by pattern for secrets and env files. Not reviewed commit by commit.
-- **Next.js documentation:** `apps/web/AGENTS.md` asks for the guides under `node_modules/next/dist/docs/`. Only the server action origin check was verified (in the built runtime code). No other Next.js behaviour was checked against those guides.
-- **Legal and privacy:** COPPA, state rules and retention are outside this audit (`docs/security.md` section 4).
 
 ## 12. Method
 

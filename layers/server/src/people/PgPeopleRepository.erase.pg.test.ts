@@ -75,4 +75,38 @@ describe.skipIf(!url)('PgPeopleRepository.erase', () => {
     );
     expect(audit.rowCount).toBe(1);
   });
+
+  it('refuses with 409 while a signed waiver names the person, as camper or as signer, and changes nothing', async () => {
+    const people = await pool.query<{ id: string }>(
+      `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone)
+       VALUES ($1, 'Signed', 'Camper', '2016-06-15', '+1 555 0100'), ($1, 'Signing', 'Guardian', '1985-06-15', '+1 555 0100')
+       RETURNING id`,
+      [orgId],
+    );
+    const [camper, signer] = people.rows.map(r => r.id);
+    const version = await pool.query<{ id: string }>(
+      `INSERT INTO waiver_versions (org_id, title, body, version) VALUES ($1, 'Mock waiver', 'Mock text', 1) RETURNING id`,
+      [orgId],
+    );
+    await pool.query(
+      `INSERT INTO waiver_signatures (org_id, waiver_version_id, camper_person_id, signer_person_id, signer_user_id, signer_name)
+       VALUES ($1, $2, $3, $4, $5, 'Signing Guardian')`,
+      [orgId, version.rows[0].id, camper, signer, staff],
+    );
+
+    for (const personId of [camper, signer]) {
+      const refused = await repo.erase({ userId: owner, orgId, role: 'owner' }, personId).catch((e: unknown) => e);
+
+      expect(refused).toMatchObject({
+        statusCode: 409,
+        message: 'A signed waiver is on record, so this person cannot be deleted.',
+      });
+      expect((await pool.query(`SELECT 1 FROM people WHERE id = $1`, [personId])).rowCount).toBe(1);
+      const audit = await pool.query(`SELECT 1 FROM audit_log WHERE action = 'person.delete' AND entity_id = $1`, [
+        personId,
+      ]);
+      expect(audit.rowCount).toBe(0);
+    }
+    expect((await pool.query(`SELECT 1 FROM waiver_signatures WHERE org_id = $1`, [orgId])).rowCount).toBe(1);
+  });
 });

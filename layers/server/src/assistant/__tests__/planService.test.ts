@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASSISTANT_DRAFT_TTL_MS, ASSISTANT_UNDO_MS } from '../types';
 import { createCampAssistant } from '../AssistantService';
+import { checkPlan } from '../plan';
 import { ask, turnOn, world, type World } from './fixtures';
 
 const PLAN = {
@@ -179,5 +180,40 @@ describe('session plans', () => {
 
     expect(w.model.requests).toHaveLength(1);
     expect(w.model.requests[0]?.results).toEqual([]);
+  });
+});
+
+const JESS = '00000000-0000-4000-8000-000000000001';
+
+describe('session plans and instructors', () => {
+  it('blocks a class whose instructor already teaches at that time, but not back-to-back', () => {
+    const teaching = (from: string, to: string) =>
+      checkPlan(
+        { ...PLAN, classes: [{ ...PLAN.classes[0], instructorId: JESS }] },
+        {
+          timeZone: 'UTC',
+          instructors: [{ id: JESS, name: 'Jess' }],
+          sessionNames: [],
+          existing: [
+            {
+              className: 'Choir',
+              location: 'Hall',
+              startsAt: `2027-07-05T${from}:00.000Z`,
+              endsAt: `2027-07-05T${to}:00.000Z`,
+              instructorIds: [JESS],
+            },
+          ],
+        },
+      );
+
+    expect(teaching('09:30', '10:30').checks).toContainEqual(
+      expect.objectContaining({
+        kind: 'instructor',
+        status: 'blocker',
+        message: 'Painting: Jess also teaches Choir (Mon 5 Jul, 09:30-10:30).',
+      }),
+    );
+    expect(teaching('09:30', '10:30').records).toBeNull();
+    expect(teaching('10:00', '11:00').records).not.toBeNull();
   });
 });

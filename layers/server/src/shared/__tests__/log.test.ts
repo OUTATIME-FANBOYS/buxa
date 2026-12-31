@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { createLogger } from '../log';
+import { format } from 'node:util';
+import { describe, expect, it, vi } from 'vitest';
+import { createLogger, logError } from '../log';
 import type { LogLine } from '../types';
 
 /** A parsed log line is a JSON object, not an array or a scalar. */
@@ -17,6 +18,14 @@ const capture = (level: Parameters<typeof createLogger>[0]) => {
 
   return { lines, log: createLogger(level, write) };
 };
+
+/** Shaped like a Postgres error, with a marker wherever a row's values could appear. */
+const rowError = () =>
+  Object.assign(new Error('bad value MARKER'), {
+    name: 'error',
+    code: '23514',
+    detail: 'Failing row contains (MARKER)',
+  });
 
 describe('logger', () => {
   it('writes one JSON object per line with level, time and message', () => {
@@ -40,12 +49,18 @@ describe('logger', () => {
     b.log.fatal('never');
     expect(b.lines).toEqual([]);
   });
-  it('writes errors out with type, message and stack', () => {
+  it('writes an error as its name and code only', () => {
     const { log, lines } = capture('error');
-    log.error({ err: new TypeError('bad thing') }, 'failed');
-    expect(lines[0]).toMatchObject({ err: { type: 'TypeError', message: 'bad thing' } });
-    const err = lines[0]?.err;
-    expect(isLogLine(err) && typeof err.stack === 'string' && err.stack.includes('bad thing')).toBe(true);
+    log.error({ err: rowError() }, 'failed');
+    expect(lines[0]?.err).toEqual({ name: 'error', code: '23514' });
+    expect(JSON.stringify(lines)).not.toContain('MARKER');
+  });
+  it('logError writes no message, detail or stack', () => {
+    const written = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    logError('saving failed', rowError());
+    expect(written).toHaveBeenCalledWith('saving failed', { name: 'error', code: '23514' });
+    expect(format(...(written.mock.calls[0] ?? []))).not.toContain('MARKER');
+    written.mockRestore();
   });
   it('a child adds its fields to every line without changing the parent', () => {
     const { log, lines } = capture('info');

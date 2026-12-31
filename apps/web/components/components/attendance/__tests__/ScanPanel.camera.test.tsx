@@ -11,7 +11,7 @@ let root: Root;
 let getUserMedia: ReturnType<typeof vi.fn>;
 let frames: { rawValue: string }[] = [];
 let trackStop: ReturnType<typeof vi.fn>;
-let onCode: ReturnType<typeof vi.fn>;
+let onCode: ReturnType<typeof vi.fn<(raw: string) => void>>;
 
 // The dialog is portalled to document.body, so the page buttons are in the host and the dialog's are not.
 const pageButtonByText = (text: string) => [...host.querySelectorAll('button')].find(b => b.textContent === text);
@@ -30,7 +30,7 @@ function render() {
 }
 
 function openDialog() {
-  act(() => pageButtonByText('Scan with camera')?.click());
+  act(() => pageButtonByText('Scan badges')?.click());
 }
 
 function stubCameraBrowser() {
@@ -52,7 +52,7 @@ beforeEach(() => {
   frames = [];
   trackStop = vi.fn();
   getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: trackStop }] });
-  onCode = vi.fn();
+  onCode = vi.fn<(raw: string) => void>();
   stubCameraBrowser();
   HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
 });
@@ -105,7 +105,7 @@ describe('ScanPanel camera dialog', () => {
     act(() => dialogButtonByText('Cancel')?.click());
     expect(dialog()).toBeNull();
     expect(trackStop).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(pageButtonByText('Scan with camera'));
+    expect(document.activeElement).toBe(pageButtonByText('Scan badges'));
   });
 
   it('a blocked camera shows its message and Try again inside the dialog, and Try again asks again', async () => {
@@ -123,14 +123,14 @@ describe('ScanPanel camera dialog', () => {
     render();
     openDialog();
     expect(host.querySelector('.camera-frame')).toBeNull();
-    expect(pageButtonByText('Scan with camera')).toBeDefined();
+    expect(pageButtonByText('Scan badges')).toBeDefined();
   });
 
   it('a browser with no camera API hides the camera button and shows the message on the page', async () => {
     Reflect.deleteProperty(navigator, 'mediaDevices');
     render();
     await flush();
-    expect(pageButtonByText('Scan with camera')).toBeUndefined();
+    expect(pageButtonByText('Scan badges')).toBeUndefined();
     expect(host.textContent).toContain('This browser cannot use the camera to scan a badge.');
     expect(host.querySelector('input')).toBeNull();
   });
@@ -139,7 +139,7 @@ describe('ScanPanel camera dialog', () => {
     Reflect.deleteProperty(globalThis, 'BarcodeDetector');
     render();
     await flush();
-    expect(pageButtonByText('Scan with camera')).toBeDefined();
+    expect(pageButtonByText('Scan badges')).toBeDefined();
   });
 
   it('a successful scan sends the code up and closes the dialog', async () => {
@@ -150,6 +150,6 @@ describe('ScanPanel camera dialog', () => {
     expect(onCode).toHaveBeenCalledWith('bx1.abc');
     expect(trackStop).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeNull();
-    expect(pageButtonByText('Scan with camera')).toBeDefined();
+    expect(pageButtonByText('Scan badges')).toBeDefined();
   });
 });

@@ -3,7 +3,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate } from '@buxa/db';
 import { editWaiverVersion, WaiverImmutableError } from '@buxa/domain';
-import { currentWaiver, publishWaiverVersion, signCurrentWaiver, WaiverForbiddenError } from '../waivers';
+import {
+  childWaiver,
+  currentWaiver,
+  publishWaiverVersion,
+  signCurrentWaiver,
+  unsignedCampers,
+  WaiverChangedError,
+  waiverOverview,
+  WaiverForbiddenError,
+} from '../waivers';
 
 /*
  * Waivers against a real database: publishing, signing, and the immutability the database enforces. Runs as the
@@ -142,6 +151,40 @@ describe.skipIf(!url)('waivers: versioned, signed, immutable', () => {
     const later = await signCurrentWaiver(pool, guardianUser, camp, childOfGuardian);
     expect(later.version).toBe(2);
     expect(later.waiverVersionId).toBe(v2.id);
+  });
+
+  it('signs nothing when the version on screen is no longer the newest', async () => {
+    const count = async () => (await pool.query('SELECT 1 FROM waiver_signatures WHERE org_id = $1', [camp])).rowCount;
+    const before = await count();
+    await expect(signCurrentWaiver(pool, guardianUser, camp, childOfGuardian, v1Id)).rejects.toBeInstanceOf(
+      WaiverChangedError,
+    );
+    expect(await count()).toBe(before);
+  });
+
+  it('shows a family the newest version and what was last signed, and nothing for another family’s child', async () => {
+    const mine = await childWaiver(pool, guardianUser, camp, childOfGuardian);
+    expect(mine.current?.version).toBe(2);
+    expect(mine.signed).toMatchObject({ signerName: 'Ada Guardian', version: { version: 2 } });
+    expect((await childWaiver(pool, guardianUser, camp, childOfStranger)).signed).toBeNull();
+  });
+
+  it('lists signatures per version and who has still to sign, only to those who may publish', async () => {
+    await pool.query(
+      `INSERT INTO person_roles (org_id, person_id, role) VALUES ($1, $2, 'camper'), ($1, $3, 'camper')`,
+      [camp, childOfGuardian, childOfStranger],
+    );
+    const overview = await waiverOverview(pool, ownerActor());
+    expect(overview.versions.map(v => [v.version, v.signatureCount])).toEqual([
+      [2, 1],
+      [1, 1],
+    ]);
+    expect(overview.unsigned).toEqual({ count: 1, names: ['Kid Two'] });
+    await expect(waiverOverview(pool, staffActor())).rejects.toBeInstanceOf(WaiverForbiddenError);
+
+    const ids = [childOfGuardian, childOfStranger, guardianPerson];
+    expect(await unsignedCampers(pool, staffActor(), ids)).toEqual(new Set([childOfStranger]));
+    expect(await unsignedCampers(pool, { ...staffActor(), role: 'viewer' }, ids)).toEqual(new Set());
   });
 
   it('an edit to a stored version is refused in the database, and so are a delete and a truncate', async () => {

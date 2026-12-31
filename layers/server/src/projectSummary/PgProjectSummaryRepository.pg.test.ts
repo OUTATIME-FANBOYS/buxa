@@ -46,25 +46,25 @@ describe.skipIf(!url)('project summary repository on Postgres', () => {
 
     boardId = randomUUID();
     await withOrg(pool, owner, orgId, async db => {
-      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Summer registration', $3)`, [
+      await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Summer registration', $3)`, [
         boardId,
         orgId,
         owner,
       ]);
       await db.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
         [orgId, boardId, owner],
       );
     });
     await pool.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit')`,
+      `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit')`,
       [orgId, boardId, editor],
     );
 
     // Columns are the admin's to make; tasks, comments and activity are the staff member's.
     const cols = await withOrg(pool, owner, orgId, db =>
       db.query<{ id: string; name: string }>(
-        `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES
+        `INSERT INTO project_columns (org_id, project_id, name, kind, position) VALUES
            ($1, $2, 'To do', 'open', 1), ($1, $2, 'Blocked', 'active', 2), ($1, $2, 'Done', 'done', 3)
          RETURNING id, name`,
         [orgId, boardId],
@@ -74,12 +74,12 @@ describe.skipIf(!url)('project summary repository on Postgres', () => {
       const col = (name: string) => cols.rows.find(c => c.name === name)?.id ?? '';
       // Text that must never reach the summary input: a description, a comment and a subtask.
       await db.query(
-        `INSERT INTO tasks (org_id, board_id, column_id, title, description, due_on, position) VALUES
+        `INSERT INTO tasks (org_id, project_id, column_id, title, description, due_on, position) VALUES
            ($1, $2, $3, 'Waiting on quotes', 'SECRET-DESCRIPTION', (now() AT TIME ZONE 'Australia/Sydney')::date + 2, 1),
            ($1, $2, $4, 'Book the bus', 'SECRET-DESCRIPTION-2', NULL, 2)`,
         [orgId, boardId, col('Blocked'), col('To do')],
       );
-      const tasks = await db.query<{ id: string; title: string }>('SELECT id, title FROM tasks WHERE board_id = $1', [
+      const tasks = await db.query<{ id: string; title: string }>('SELECT id, title FROM tasks WHERE project_id = $1', [
         boardId,
       ]);
       const waiting = tasks.rows.find(t => t.title === 'Waiting on quotes')?.id ?? '';
@@ -93,7 +93,7 @@ describe.skipIf(!url)('project summary repository on Postgres', () => {
       ]);
       // A move to Done two days ago (inside the week), and one twenty days ago (outside it).
       await db.query(
-        `INSERT INTO board_activity (org_id, board_id, task_id, task_title, actor_id, verb, detail, at, column_id)
+        `INSERT INTO project_activity (org_id, project_id, task_id, task_title, actor_id, verb, detail, at, column_id)
          VALUES ($1, $2, $3, 'Book the bus', $4, 'moved', 'to Done', now() - interval '2 days', $5),
                 ($1, $2, $3, 'Book the bus', $4, 'moved', 'to Done', now() - interval '20 days', $5)`,
         [orgId, boardId, waiting, editor, col('Done')],

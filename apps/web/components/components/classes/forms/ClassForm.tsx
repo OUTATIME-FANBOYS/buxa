@@ -210,7 +210,12 @@ export function ClassForm({
             maxLength={200}
             autoComplete="off"
           />
-          <InstructorPicker instructors={instructors} defaultIds={series?.instructorIds} />
+          <InstructorPicker
+            instructors={instructors}
+            defaultIds={series?.instructorIds}
+            defaultWindows={series?.instructorWindows}
+            error={err('instructorWindows')}
+          />
         </>
       )}
       <ActionMessage state={state} />

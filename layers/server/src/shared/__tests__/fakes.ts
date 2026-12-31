@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { InMemoryAccessLog } from '../audit/accessLog';
 import type {
   ClockFormat,
   CreatedOrg,
@@ -33,6 +34,7 @@ import {
 import { InMemoryPeopleRepository } from '../../people/InMemoryPeopleRepository';
 import { InMemoryDatabase, type AuditRecord } from '../../people/InMemoryDatabase';
 import type { Repositories } from '../repositories';
+import type { KioskRepository } from '../../gate/KioskRepository';
 import { InMemoryGateRepository } from '../../gate/InMemoryGateRepository';
 import { InMemoryKanbanRepository } from '../../kanban/InMemoryKanbanRepository';
 import { InMemoryAssistantStore, InMemoryChatStore } from '../../assistant/InMemoryAssistantStore';
@@ -167,6 +169,11 @@ export class InMemoryStore implements UserRepository, OrgRepository {
   readonly instructors = new Set<string>();
   isInstructorIn(_viewerId: string, orgId: string, memberId: string): Promise<boolean> {
     return Promise.resolve(this.instructors.has(`${orgId}:${memberId}`));
+  }
+  /** Volunteers, as `${orgId}:${userId}` (a test seed for buxa_volunteer_kind). */
+  readonly volunteers = new Map<string, 'check_in' | 'no_check_in'>();
+  volunteerKindOf(userId: string, orgId: string): Promise<'check_in' | 'no_check_in' | null> {
+    return Promise.resolve(this.volunteers.get(`${orgId}:${userId}`) ?? null);
   }
   /** Options that are on, as `${orgId}:${userId}:${option}`. */
   readonly memberOptions = new Set<string>();
@@ -374,6 +381,18 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     return Promise.resolve();
   }
 
+  /** The in-memory camp has no history that points at a membership, so the row is simply dropped. */
+  removeMember(actor: Actor, userId: string): Promise<void> {
+    const at = this.members.findIndex(m => m.orgId === actor.orgId && m.userId === userId);
+    if (at < 0) {
+      return Promise.reject(new OrgNotFoundError());
+    }
+    const [{ role }] = this.members.splice(at, 1);
+    this.database.record(actor, 'member.remove', 'member', userId, { role });
+
+    return Promise.resolve();
+  }
+
   /** The same rule as the database: the owner rule and the self rule are checked by the service, as for a role. */
   setMemberExpiry(actor: Actor, userId: string, expiresAt: string | null): Promise<void> {
     const member = this.members.find(m => m.orgId === actor.orgId && m.userId === userId);
@@ -388,6 +407,20 @@ export class InMemoryStore implements UserRepository, OrgRepository {
     });
 
     return Promise.resolve();
+  }
+
+  memberNames(_userId: string, orgId: string, memberIds: readonly string[]): Promise<{ id: string; name: string }[]> {
+    const wanted = new Set(memberIds);
+
+    return Promise.resolve(
+      this.members
+        .filter(m => m.orgId === orgId && wanted.has(m.userId))
+        .flatMap(m => {
+          const user = this.users.get(m.userId);
+
+          return user ? [{ id: user.id, name: user.name }] : [];
+        }),
+    );
   }
 
   listMembers(_userId: string, orgId: string): Promise<Member[]> {
@@ -408,6 +441,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         instructor: this.instructors.has(`${orgId}:${u.id}`),
         personRoles: this.instructors.has(`${orgId}:${u.id}`) ? ['instructor'] : [],
         personId: null,
+        familyMissing: [],
         expiresAt: m.expiresAt ?? null,
       });
     }
@@ -451,6 +485,8 @@ export class InMemoryStore implements UserRepository, OrgRepository {
       memberInvites: new InMemoryMemberInviteRepository(new Map()),
       // These tests create no check-in links or households, so the gate finds nothing.
       gate: new InMemoryGateRepository({ camps: [], households: [], members: {} }),
+      // Postgres only; no test of these fakes reaches the kiosk.
+      kiosk: unavailableKiosk,
       kanban: new InMemoryKanbanRepository(),
       assistant: {
         drafts: this.assistantStore,
@@ -461,6 +497,7 @@ export class InMemoryStore implements UserRepository, OrgRepository {
         atomically: (_caller, work) => work(),
       },
       projectSummaries: unavailableProjectSummaries,
+      accessLog: new InMemoryAccessLog(),
       // These tests create no public pages, so the public read finds nothing.
       publicSessions: {
         findPublicSession: () => Promise.resolve(null),
@@ -503,6 +540,11 @@ const unavailableProjectSummaries: ProjectSummaryRepository = {
   store: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
   list: () => Promise.reject(new Error('Project summaries are only available on Postgres')),
 };
+
+/** The kiosk runs in the database (migration 0012); it has no in-memory form. */
+const unavailableKiosk = new Proxy({} as KioskRepository, {
+  get: () => () => Promise.reject(new Error('The kiosk needs a database.')),
+});
 
 const unavailableSeatHolds: SeatHoldRepository = {
   placeHold: () => Promise.reject(new Error('Seat holds are only available on Postgres')),

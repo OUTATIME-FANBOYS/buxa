@@ -74,13 +74,13 @@ describe.skipIf(!url)('agent proposals: lifecycle, camp isolation and agent rule
     );
     board = randomUUID();
     await withOrg(pool, u.owner, campA, async db => {
-      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Agent board', $3)`, [
+      await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Agent board', $3)`, [
         board,
         campA,
         u.owner,
       ]);
       await db.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
         [campA, board, u.owner],
       );
     });
@@ -278,11 +278,9 @@ describe.skipIf(!url)('agent proposals: lifecycle, camp isolation and agent rule
       pool.query(`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'staff')`, [campA, u.triage]),
     ).rejects.toThrow(/cannot be a camp member/);
     await expect(
-      withOrg(pool, u.owner, campA, db =>
-        db.query(
-          `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Robo', 'Agent', $2, '1990-01-01', '0400000000')`,
-          [campA, u.triage],
-        ),
+      pool.query(
+        `INSERT INTO people (org_id, given_name, family_name, user_id, date_of_birth, phone) VALUES ($1, 'Robo', 'Agent', $2, '1990-01-01', '0400000000')`,
+        [campA, u.triage],
       ),
     ).rejects.toThrow(/cannot be a camp member/);
   });

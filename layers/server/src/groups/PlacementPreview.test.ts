@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Actor, AgeRange, AssignmentDecision, AssignRole } from '@buxa/domain';
 import { createGroupService, type GroupOutcome } from './GroupService';
 import { InMemoryGroupRepository } from './InMemoryGroupRepository';
@@ -292,5 +292,18 @@ describe('groupsFittingAges', () => {
     expect(await names([ten, fourteen])).toEqual(['Owls']);
     expect(await names([])).toEqual(['Bears', 'Hawks', 'Owls']);
     expect(bears.id).toBeTruthy();
+  });
+
+  it('answers for each camper on their own, reading the groups once however many there are', async () => {
+    const f = await setUp({ ageRange: { minAge: 8, maxAge: 12 } });
+    const ten = f.person('2017-03-01');
+    const fourteen = f.person('2013-03-01');
+    const reads = vi.spyOn(f.repo, 'listGroups');
+
+    const fitting = expectOk(await f.service.groupsFittingEach(f.actor, f.sessionId, [ten, fourteen]));
+
+    expect(fitting.get(ten)).toHaveLength(1);
+    expect(fitting.get(fourteen)).toEqual([]);
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 });

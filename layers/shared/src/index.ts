@@ -18,6 +18,7 @@ export * from './attendance/inputs';
 export * from './attendance/labels';
 export * from './attendance/logChoices';
 export * from './attendance/logFilter';
+export * from './attendance/onSiteQuery';
 export * from './attendance/onSiteView';
 export * from './attendance/types';
 export * from './attendance/outcome';

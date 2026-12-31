@@ -31,7 +31,8 @@
     "layers/middleware",
     "scripts",
     "test",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vitest.load.config.ts"
   ],
-  "exclude": ["node_modules", "apps/web"]
+  "exclude": ["node_modules", "apps/web", "apps/site"]
 }

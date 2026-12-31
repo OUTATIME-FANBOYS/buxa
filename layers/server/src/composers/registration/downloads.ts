@@ -2,6 +2,7 @@ import 'server-only';
 import { downloadHeaders, plainText } from '@buxa/shared';
 import { isUuid } from '@buxa/domain';
 import { getRuntime } from '../../shared/runtime';
+import { logError } from '../../shared/log';
 import { currentActor } from '../common/camp';
 import { isRegistrationError } from '../../registration/errors';
 import { isHttpError } from '../../shared/http/errors';
@@ -24,10 +25,13 @@ function downloadError(error: unknown): Response {
   if (isRegistrationError(error, 'registration-file-not-found')) {
     return plainText('That file is not available.', 404);
   }
+  if (isRegistrationError(error, 'registration-file-not-checked')) {
+    return plainText('This file has not passed the malware scan, so it cannot be downloaded. Try again later.', 409);
+  }
   if (isHttpError(error) && error.statusCode === 403) {
     return plainText('Your role cannot open this file.', 403);
   }
-  console.error('registration file download failed', error);
+  logError('registration file download failed', error);
 
   return plainText('Could not open the file.', 500);
 }
@@ -61,7 +65,12 @@ export async function documentResponse(fileId: string): Promise<Response> {
     return plainText('That file is not available.', 404);
   }
   try {
-    return fileResponse(await getRuntime().services.registration.downloadDocument(actor, fileId));
+    const { registration, accessLog } = getRuntime().services;
+    const file = await registration.downloadDocument(actor, fileId);
+    // Recorded before anything is sent: a download that cannot be recorded does not happen.
+    await accessLog.record(actor, { action: 'download', subject: 'registration_file', ids: [fileId] });
+
+    return fileResponse(file);
   } catch (error) {
     return downloadError(error);
   }

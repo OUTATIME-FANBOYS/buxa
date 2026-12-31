@@ -47,7 +47,7 @@ const NO_COUNTS: PurgeCounts = {
  */
 export async function listCampsToPurge(pool: Pool, retentionDays = PURGE_RETENTION_DAYS): Promise<PurgeCamp[]> {
   const { rows } = await pool.query<{ org_id: string; user_id: string | null }>(
-    `SELECT org_id, user_id FROM buxa_orgs_with_purgeable_board_rows($1::interval)`,
+    `SELECT org_id, user_id FROM buxa_orgs_with_purgeable_project_rows($1::interval)`,
     [`${retentionDays} days`],
   );
 
@@ -88,7 +88,7 @@ async function removePurgeable(db: PoolClient, retention: string): Promise<Purge
   const taskComments = taskIds.length === 0 ? 0 : await countChildren(db, 'task_comments', taskIds);
 
   const { rows: scrubbed } = await db.query<{ n: number }>(
-    `SELECT buxa_scrub_purged_board_activity($1::uuid[], $2::uuid[], $3::interval)::integer AS n`,
+    `SELECT buxa_scrub_purged_project_activity($1::uuid[], $2::uuid[], $3::interval)::integer AS n`,
     [taskIds, columnIds, retention],
   );
 
@@ -97,7 +97,7 @@ async function removePurgeable(db: PoolClient, retention: string): Promise<Purge
     [taskIds, retention],
   );
   const boardColumns = await db.query(
-    `DELETE FROM board_columns c
+    `DELETE FROM project_columns c
       WHERE c.id = ANY($1::uuid[]) AND c.deleted_at IS NOT NULL AND c.deleted_at < now() - $2::interval
         AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.column_id = c.id)`,
     [columnIds, retention],
@@ -126,7 +126,7 @@ async function writePurgeAudit(db: PoolClient, orgId: string, counts: PurgeCount
         tasks: counts.tasks,
         subtasks: counts.subtasks,
         task_comments: counts.taskComments,
-        board_columns: counts.boardColumns,
+        project_columns: counts.boardColumns,
         activity_lines_scrubbed: counts.activityLinesScrubbed,
       }),
     ],
@@ -220,7 +220,7 @@ async function lockPurgeableTasks(db: PoolClient, retention: string): Promise<st
 /** A column is purgeable when it is past the retention and no task outside this run still refers to it. */
 async function lockPurgeableColumns(db: PoolClient, retention: string, taskIds: string[]): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
-    `SELECT c.id FROM board_columns c
+    `SELECT c.id FROM project_columns c
       WHERE c.deleted_at IS NOT NULL AND c.deleted_at < now() - $1::interval
         AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.column_id = c.id AND NOT (t.id = ANY($2::uuid[])))
       ORDER BY c.id FOR UPDATE`,

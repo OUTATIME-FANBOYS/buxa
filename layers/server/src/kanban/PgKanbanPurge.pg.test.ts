@@ -137,7 +137,7 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security', ()
       /row-level security/,
     );
     // A staff member of camp A is not refused here: the purge runs, and row-level security (tasks_admin_delete) removes nothing.
-    // The cron only ever names an admin or owner of each camp (buxa_orgs_with_purgeable_board_rows), so this is the second guard.
+    // The cron only ever names an admin or owner of each camp (buxa_orgs_with_purgeable_project_rows), so this is the second guard.
     await expect(
       purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.staff.userId }),
     ).resolves.toMatchObject({ tasks: 0 });
@@ -187,13 +187,15 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security', ()
     await backdateTask(campA, task.id, 40);
     const column = await repo.createColumn(campA.owner, board.id, { name: 'Secret Column Gamma', kind: 'active' });
     await repo.deleteColumn(campA.owner, column.id, { expectedVersion: 1, moveToColumnId: todo });
-    await asOwner(campA, `UPDATE board_columns SET deleted_at = now() - interval '40 days' WHERE id = $1`, [column.id]);
+    await asOwner(campA, `UPDATE project_columns SET deleted_at = now() - interval '40 days' WHERE id = $1`, [
+      column.id,
+    ]);
 
     const counts = await purgeCampDeletedBoardRows(pool, { orgId: campA.orgId, userId: campA.owner.userId });
 
     expect(counts.activityLinesScrubbed).toBeGreaterThanOrEqual(4);
     const lines = await pool.query<{ verb: string; task_title: string | null; detail: string }>(
-      `SELECT verb, task_title, detail FROM board_activity WHERE board_id = $1 ORDER BY at`,
+      `SELECT verb, task_title, detail FROM project_activity WHERE project_id = $1 ORDER BY at`,
       [board.id],
     );
     const text = JSON.stringify(lines.rows);
@@ -212,7 +214,9 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security', ()
     const seeded = await seedTask(campA, title, 50, comment);
     const extra = await repo.createColumn(campA.owner, seeded.boardId, { name: column, kind: 'active' });
     await repo.deleteColumn(campA.owner, extra.id, { expectedVersion: 1, moveToColumnId: seeded.todoId });
-    await asOwner(campA, `UPDATE board_columns SET deleted_at = now() - interval '50 days' WHERE id = $1`, [extra.id]);
+    await asOwner(campA, `UPDATE project_columns SET deleted_at = now() - interval '50 days' WHERE id = $1`, [
+      extra.id,
+    ]);
 
     const lines: string[] = [];
     const logger = createLogger('info', line => lines.push(line));
@@ -296,7 +300,7 @@ describe.skipIf(!url)('staff board purge, per camp under row-level security', ()
     const row = rows[rows.length - 1];
     expect(row).toMatchObject({ action: 'board.purge', entity: 'camp', entity_id: campA.orgId, actor_id: null });
     expect(Object.keys(row.data).sort()).toEqual(
-      ['activity_lines_scrubbed', 'board_columns', 'subtasks', 'task_comments', 'tasks'].sort(),
+      ['activity_lines_scrubbed', 'project_columns', 'subtasks', 'task_comments', 'tasks'].sort(),
     );
     expect(JSON.stringify(row)).not.toContain(title);
     expect(await readAudit(campA, campA.staff.userId)).toEqual([]);

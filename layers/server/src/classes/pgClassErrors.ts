@@ -23,7 +23,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 const UNIQUE_VIOLATION = '23505';
 const EXCLUSION_VIOLATION = '23P01';
 /** The exclusion constraint: two active days overlap in one location. Reached only by a race the lock did not cover. */
-const LOCATION_CONSTRAINT = 'class_meetings_location_overlap';
+const LOCATION_CONSTRAINT = 'class_days_location_overlap';
 const LOCATION_RACE_MESSAGE =
   'Two classes in the same location cannot overlap. Choose other times, days or a location; nothing was saved.';
 const SESSION_NAME_CONSTRAINT = 'sessions_org_name_normal_key';
@@ -33,6 +33,9 @@ export const CAPACITY_CONSTRAINT = 'enrolments_capacity';
  * rows (`classes`) raise the first, and the session meetings raise the second. Both mean the same refusal.
  */
 const CAPACITY_FLOOR_CONSTRAINTS = ['class_series_capacity_floor', 'sessions_capacity_floor'] as const;
+
+/** Raised by the instructor overlap triggers. Its message already names the other class and its times. */
+const INSTRUCTOR_CONSTRAINT = 'instructor_overlap';
 
 /** True for a Postgres error with this SQLSTATE and, when given, this constraint name. Anything else (including non-errors) is false. */
 function isPgError(error: unknown, code: string, constraint: string | null): boolean {
@@ -63,6 +66,9 @@ export function translateClassWriteError(error: unknown): unknown {
   }
   if (isPgError(error, EXCLUSION_VIOLATION, LOCATION_CONSTRAINT)) {
     return new RecurrenceRefusedError('class_clash', LOCATION_RACE_MESSAGE);
+  }
+  if (isPgError(error, EXCLUSION_VIOLATION, INSTRUCTOR_CONSTRAINT) && error instanceof Error) {
+    return new RecurrenceRefusedError('class_clash', error.message);
   }
 
   return error;

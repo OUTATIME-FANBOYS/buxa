@@ -39,6 +39,8 @@ export interface MemoryGateWorld {
   members: Record<string, Role>;
   /** The camp's season end, if it has one. */
   seasonEnd?: Record<string, Date | null>;
+  /** Kiosk QR links: the hash of the token, and the camp and session it opens. */
+  sessionLinks?: Array<{ phoneHash: Buffer; orgId: string; session: { id: string; name: string } }>;
 }
 
 export interface MemoryCode {
@@ -91,7 +93,8 @@ export class MemoryPrivilegeError extends Error {
 const isStaff = (role: Role | undefined): boolean => role === 'owner' || role === 'admin' || role === 'staff';
 
 /**
- * The gate's storage in memory, following the database's rules and the domain's numbers. For tests: the audit rows, codes
+ * Here a household entry stands for one guardian: its id is the guardian id, its email the one on their record and its
+ * booked list their children. The gate's storage in memory, following the database's rules and the domain's numbers. For tests: the audit rows, codes
  * and devices are kept in arrays the tests can read. Not shared between processes.
  */
 export class InMemoryGateRepository implements GateRepository {
@@ -131,6 +134,17 @@ export class InMemoryGateRepository implements GateRepository {
     });
   }
 
+  sessionLinkForHash(phoneHash: Buffer): Promise<GateCamp | null> {
+    return settle(() => {
+      const link = this.world.sessionLinks?.find(l => l.phoneHash.equals(phoneHash));
+      const camp = link ? this.campFor(link.orgId) : undefined;
+
+      return link && camp && !camp.archived
+        ? { orgId: camp.orgId, name: camp.name, timezone: camp.timezone, session: link.session }
+        : null;
+    });
+  }
+
   campOf(scope: GateScope): Promise<GateCamp | null> {
     return settle(() => {
       const camp = this.campFor(scope.orgId);
@@ -139,7 +153,7 @@ export class InMemoryGateRepository implements GateRepository {
     });
   }
 
-  householdForEmail(scope: GateScope, email: string): Promise<string | null> {
+  guardianForEmail(scope: GateScope, email: string): Promise<string | null> {
     return settle(() => {
       const wanted = normaliseGateEmail(email);
       const found = this.world.households.find(
@@ -152,11 +166,11 @@ export class InMemoryGateRepository implements GateRepository {
 
   issueCode(
     scope: GateScope,
-    input: { householdId: string; purpose: CodePurpose; codeHash: Buffer; cooldownSeconds: number; ttlSeconds: number },
+    input: { guardianId: string; purpose: CodePurpose; codeHash: Buffer; cooldownSeconds: number; ttlSeconds: number },
   ): Promise<IssueCodeOutcome> {
     return settle(() => {
       const role = this.roleOf(scope);
-      if (!this.householdIn(scope.orgId, input.householdId)) {
+      if (!this.householdIn(scope.orgId, input.guardianId)) {
         return 'refused';
       }
       if (input.purpose === 'desk' && (scope.userId === null || !isStaff(role))) {
@@ -164,7 +178,7 @@ export class InMemoryGateRepository implements GateRepository {
       }
       const now = this.now();
       const last = this.codes
-        .filter(c => c.orgId === scope.orgId && c.householdId === input.householdId)
+        .filter(c => c.orgId === scope.orgId && c.householdId === input.guardianId)
         .reduce<Date | null>((latest, c) => (latest === null || c.createdAt > latest ? c.createdAt : latest), null);
       if (last !== null && now.getTime() - last.getTime() < input.cooldownSeconds * 1000) {
         return 'cooldown';
@@ -172,7 +186,7 @@ export class InMemoryGateRepository implements GateRepository {
       for (const c of this.codes) {
         if (
           c.orgId === scope.orgId &&
-          c.householdId === input.householdId &&
+          c.householdId === input.guardianId &&
           c.purpose === input.purpose &&
           c.usedAt === null
         ) {
@@ -182,7 +196,7 @@ export class InMemoryGateRepository implements GateRepository {
       this.codes.push({
         id: randomUUID(),
         orgId: scope.orgId,
-        householdId: input.householdId,
+        householdId: input.guardianId,
         purpose: input.purpose,
         codeHash: input.codeHash,
         createdAt: now,
@@ -198,7 +212,7 @@ export class InMemoryGateRepository implements GateRepository {
         actorId: scope.userId,
         action: 'gate.code_request',
         entity: 'household',
-        entityId: input.householdId,
+        entityId: input.guardianId,
         data: { purpose: input.purpose },
       });
 
@@ -208,7 +222,7 @@ export class InMemoryGateRepository implements GateRepository {
 
   consumeCode(
     scope: GateScope,
-    input: { householdId: string | null; purpose: CodePurpose; codeHash: Buffer; maxAttempts: number },
+    input: { guardianId: string | null; purpose: CodePurpose; codeHash: Buffer; maxAttempts: number },
   ): Promise<{ outcome: ConsumeCodeOutcome; codeId: string | null }> {
     return settle(() => {
       if (input.purpose === 'desk' && (scope.userId === null || !isStaff(this.roleOf(scope)))) {
@@ -217,12 +231,12 @@ export class InMemoryGateRepository implements GateRepository {
       const now = this.now();
       let outcome: ConsumeCodeOutcome = 'refused';
       let codeId: string | null = null;
-      if (input.householdId !== null) {
+      if (input.guardianId !== null) {
         const live = this.codes
           .filter(
             c =>
               c.orgId === scope.orgId &&
-              c.householdId === input.householdId &&
+              c.householdId === input.guardianId &&
               c.purpose === input.purpose &&
               c.usedAt === null,
           )
@@ -252,8 +266,8 @@ export class InMemoryGateRepository implements GateRepository {
         orgId: scope.orgId,
         actorId: scope.userId,
         action: 'gate.verify',
-        entity: input.householdId === null ? 'camp' : 'household',
-        entityId: input.householdId ?? scope.orgId,
+        entity: input.guardianId === null ? 'camp' : 'household',
+        entityId: input.guardianId ?? scope.orgId,
         data: { purpose: input.purpose, outcome },
       });
 
@@ -263,7 +277,7 @@ export class InMemoryGateRepository implements GateRepository {
 
   issueDevice(
     scope: GateScope,
-    input: { codeId: string; householdId: string; tokenHash: Buffer },
+    input: { codeId: string; guardianId: string; tokenHash: Buffer },
   ): Promise<{ deviceId: string; expiresAt: Date } | null> {
     return settle(() => {
       const now = this.now();
@@ -271,7 +285,7 @@ export class InMemoryGateRepository implements GateRepository {
         c =>
           c.id === input.codeId &&
           c.orgId === scope.orgId &&
-          c.householdId === input.householdId &&
+          c.householdId === input.guardianId &&
           c.purpose === 'gate' &&
           c.verified &&
           !c.deviceIssued &&
@@ -285,7 +299,7 @@ export class InMemoryGateRepository implements GateRepository {
       const device: MemoryDevice = {
         id: randomUUID(),
         orgId: scope.orgId,
-        householdId: input.householdId,
+        householdId: input.guardianId,
         tokenHash: input.tokenHash,
         issuedAt: now,
         expiresAt,
@@ -300,7 +314,7 @@ export class InMemoryGateRepository implements GateRepository {
         action: 'gate.device_issue',
         entity: 'device',
         entityId: device.id,
-        data: { householdId: input.householdId },
+        data: { householdId: input.guardianId },
       });
 
       return { deviceId: device.id, expiresAt };
@@ -451,6 +465,12 @@ export class InMemoryGateRepository implements GateRepository {
   rotateLink(scope: GateScope, input: { linkHash: Buffer; sealed: SealedToken; at: Date }): Promise<void> {
     return settle(() => {
       this.links.set(scope.orgId, { linkHash: input.linkHash, sealed: input.sealed });
+      for (const device of this.devices) {
+        if (device.orgId === scope.orgId && device.revokedAt === null) {
+          device.revokedAt = input.at;
+          device.revokedBy = scope.userId;
+        }
+      }
       const camp = this.campFor(scope.orgId);
       if (camp) {
         camp.linkHash = input.linkHash;

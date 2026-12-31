@@ -49,6 +49,8 @@ export interface UserRepository {
   /** The options that are on for `userId` in the camp (read inside that camp's row-level security). */
   memberOptionsOf(viewerId: string, orgId: string, memberId: string): Promise<MemberOption[]>;
   /** Every option that is on, for each person in the camp. Read inside that camp's row-level security. */
+  /** The signed-in user's volunteer view in a camp (buxa_volunteer_kind, the same rule the database policies use), or null. */
+  volunteerKindOf(userId: string, orgId: string): Promise<Actor['volunteer'] | null>;
   memberOptionsIn(viewerId: string, orgId: string): Promise<{ userId: string; option: MemberOption }[]>;
   /** Whether the person linked to `memberId` in the camp holds the instructor role (read inside that camp's row-level security). */
   isInstructorIn(viewerId: string, orgId: string, memberId: string): Promise<boolean>;

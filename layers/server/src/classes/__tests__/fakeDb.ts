@@ -26,7 +26,16 @@ export function fakeDb(answer: Answer = () => undefined) {
   };
   const client = { query } as unknown as Pick<PoolClient, 'query'>;
   const pool = {
-    connect: () => settle(() => ({ query, release: () => undefined }) as unknown as PoolClient),
+    connect: () =>
+      settle(
+        () =>
+          ({
+            query,
+            release: () => undefined,
+            on: () => undefined,
+            removeListener: () => undefined,
+          }) as unknown as PoolClient,
+      ),
     query,
   } as unknown as Pool;
 

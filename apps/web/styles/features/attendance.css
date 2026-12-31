@@ -183,22 +183,22 @@
   outline-offset: 4px;
   border-radius: var(--r-3);
 }
-/* The search is pill-shaped and sits in the page header's controls (page-head-row.css sets its 320px width). The cards sit 16px below the header. */
-.onsite-search {
-  display: flex;
-  justify-content: flex-end;
-  --control-h: var(--control-compact);
+/* The filter row is the board's (kanban/filters.css): a search that opens from its glyph, then chips. */
+.onsite-filters {
+  margin-top: var(--s3);
 }
 .onsite-wrap {
   margin-top: var(--s4);
 }
-.onsite-search .search-field__input {
-  height: var(--control-h);
-  border-radius: 999px;
+.onsite-wrap .pagination {
+  margin-top: var(--s4);
 }
 @media (pointer: coarse) {
-  .onsite-search {
-    --control-h: var(--control-touch);
+  .onsite-filters {
+    --search-h: var(--control-touch);
+  }
+  .onsite-filters .chip {
+    min-height: var(--control-touch);
   }
 }
 .onsite-list {
@@ -384,22 +384,30 @@
   display: none;
 }
 
+/* The staff check-in fields and buttons are the board's filter height with a mouse, and touch-sized on a touch screen. */
+.checkin,
+.checkin-link,
+.checkin-input,
+.desk-family {
+  --control-h: var(--control-slim);
+}
+@media (pointer: coarse) {
+  .checkin,
+  .checkin-link,
+  .checkin-input,
+  .desk-family {
+    --control-h: var(--control-touch);
+  }
+}
 /*
  * One grid for the scan button, the name search and its results. The search's own box is dropped (display: contents), so the field sits
  * beside the button, and the results and their status line span the whole row below both, at the same width.
  */
 .checkin-controls {
-  /* The same control height as the On site search: compact with a mouse, touch-sized on a touch screen. */
-  --control-h: var(--control-compact);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--s3) var(--s4);
-}
-@media (pointer: coarse) {
-  .checkin-controls {
-    --control-h: var(--control-touch);
-  }
 }
 .checkin-controls .btn-camera {
   height: var(--control-h);
@@ -424,4 +432,476 @@
 .checkin-search .search-field__input {
   height: var(--control-h);
   border-radius: 999px;
+}
+/* The class register: one camper a row, name on the left and the three marks on the right; the marks drop below on a phone. */
+.class-register {
+  display: grid;
+  gap: var(--s4);
+}
+.class-register-head,
+.class-register-list li,
+.class-register-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.class-register-name {
+  justify-content: flex-start;
+}
+.class-register-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.class-register-list li {
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--line);
+}
+@media (pointer: coarse) {
+  .class-register .segmented button {
+    min-height: var(--control-touch);
+  }
+}
+
+/* ---- Tablet check-in kiosk: two cards in landscape, stacked in portrait, read at arm's length. ---- */
+.kiosk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto;
+  gap: var(--s5);
+  min-height: 100dvh;
+  padding: var(--s5) clamp(var(--s4), 4vw, var(--s8, 48px));
+  background: radial-gradient(60% 50% at 100% 0%, var(--accent-soft), transparent 70%);
+}
+.kiosk-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.kiosk-header h1 {
+  font-size: 1.75rem;
+}
+.kiosk-clock {
+  margin-left: auto;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kiosk-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s5);
+  border-radius: 32px;
+  text-align: center;
+}
+.kiosk-step {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--s4);
+  text-align: left;
+}
+.kiosk-step h2,
+.kiosk-heading {
+  font-size: 1.5rem;
+}
+.kiosk-step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 700;
+}
+.kiosk-qr {
+  box-sizing: border-box;
+  width: min(100%, 420px, 50dvh);
+  height: auto;
+  margin-block: auto;
+  padding: var(--s4);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 0 80px var(--accent-soft);
+}
+.kiosk-pad,
+.kiosk-family {
+  display: grid;
+  gap: var(--s3);
+  width: min(100%, 460px);
+}
+.kiosk-family {
+  margin-block: auto;
+  text-align: left;
+}
+.kiosk-family li,
+.kiosk-family li label,
+.kiosk-family li span {
+  font-size: 1.25rem;
+}
+.kiosk-family li label {
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+}
+.kiosk-family input[type='checkbox'] {
+  width: 28px;
+  height: 28px;
+}
+.kiosk-family li {
+  min-height: 56px;
+}
+.kiosk-family .button {
+  min-height: 56px;
+}
+.kiosk-digits {
+  display: flex;
+  justify-content: center;
+  gap: var(--s4);
+}
+.kiosk-digit {
+  width: 76px;
+  height: 92px;
+  border: 2px solid var(--line-strong);
+  border-radius: 20px;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 88px;
+}
+.kiosk-digit--next {
+  border-color: var(--accent);
+}
+.kiosk-message {
+  min-height: 1.5em;
+}
+.kiosk-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.kiosk-keys .kiosk-key {
+  width: 100%;
+  height: clamp(56px, 9dvh, 84px);
+  border-radius: 24px;
+  font-size: var(--fs-n);
+}
+.kiosk-keys .button--ghost {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.kiosk-footer {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.kiosk-done {
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  text-align: center;
+}
+.kiosk-done-mark {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--surface);
+}
+.kiosk-done h2 {
+  font-size: 2.75rem;
+}
+.kiosk-done ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kiosk-done li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s5) var(--s3) var(--s3);
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.kiosk-done-initial {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+}
+.kiosk-done .button {
+  min-width: 176px;
+  min-height: 60px;
+}
+@media (orientation: portrait) {
+  .kiosk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    align-content: start;
+  }
+  .kiosk-qr {
+    width: min(100%, 320px);
+  }
+  .kiosk-done {
+    grid-row: auto;
+    min-height: 70dvh;
+  }
+}
+.kiosk-phone {
+  display: grid;
+  gap: var(--s2);
+  text-align: center;
+}
+.kiosk-phone-code {
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+/* ---- The check-in link tab: a card for each session, and how it works beside them. ---- */
+.checkin-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s5);
+}
+.checkin-link-list {
+  display: grid;
+  flex: 999 1 460px;
+  gap: var(--s4);
+}
+.kiosk-card,
+.kiosk-help {
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  padding: var(--s5);
+}
+.kiosk-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+}
+.kiosk-card--empty {
+  border-style: dashed;
+}
+.kiosk-card-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-2);
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.kiosk-card:not(.kiosk-card--empty) .kiosk-card-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kiosk-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+.kiosk-card-title h2,
+.kiosk-help h2 {
+  font-size: var(--fs-h);
+}
+.kiosk-card-title p {
+  width: 100%;
+}
+.kiosk-card-menu {
+  align-self: start;
+}
+.kiosk-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--s3);
+}
+.kiosk-card-actions .button,
+.kiosk-card-create {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+.kiosk-card .kiosk-card-menu {
+  width: var(--control-h);
+  height: var(--control-h);
+  min-width: var(--control-h);
+  min-height: var(--control-h);
+}
+.kiosk-help {
+  display: grid;
+  flex: 1 1 280px;
+  gap: var(--s4);
+}
+.kiosk-help ol {
+  display: grid;
+  gap: var(--s4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kiosk-help li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s3);
+}
+.kiosk-help li p {
+  grid-column: 2;
+}
+.kiosk-help-number {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  align-self: start;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .kiosk-card-create {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Scan or find: search and matches on the left, the person on the right, the session on the tab row. ---- */
+.checkin {
+  position: relative;
+}
+.checkin-session {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--s5));
+  display: flex !important;
+  align-items: center;
+  gap: var(--s3);
+}
+.checkin-session select {
+  height: var(--control-h);
+  min-height: var(--control-h);
+  border-radius: 999px;
+}
+.checkin .checkin-controls {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.checkin .checkin-controls > .scan-panel {
+  grid-column: 2;
+}
+.checkin .checkin-search .search-field {
+  grid-column: 1;
+  grid-row: 1;
+}
+.checkin .checkin-controls .btn-camera,
+.checkin .checkin-search .search-field__input {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+.checkin .name-results {
+  gap: var(--s3);
+}
+.checkin .name-result {
+  height: auto;
+  padding: var(--s3) var(--s4);
+  border-color: var(--line);
+  border-radius: var(--r-3);
+}
+.checkin .name-result--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.checkin .name-result-name {
+  display: grid;
+  font-weight: 600;
+}
+.name-result-name .muted {
+  font-weight: 400;
+}
+.name-mark {
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: inherit;
+}
+.checkin .result-head {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s4);
+}
+.result-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.checkin .result-action {
+  gap: var(--s4);
+}
+.also-arriving {
+  display: grid;
+  gap: var(--s2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.also-arriving legend {
+  margin-bottom: var(--s2);
+  font-weight: 700;
+}
+.also-arriving label {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+.also-arriving input {
+  width: 22px;
+  height: 22px;
+}
+.checkin .result-action .button {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+.result-hint {
+  text-align: center;
+}
+/* On a phone there is no room on the tab row: the session takes its own row above the search. */
+@media (max-width: 760px) {
+  .checkin {
+    grid-template-areas: 'session' 'input' 'result';
+  }
+  .checkin-session {
+    position: static;
+    grid-area: session;
+  }
 }

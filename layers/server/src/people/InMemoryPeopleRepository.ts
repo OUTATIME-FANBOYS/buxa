@@ -1,3 +1,5 @@
+import { personAccess, type LocalDate } from '@buxa/domain';
+import type { Headcount } from './PeopleRepository';
 import { matchesName, MAX_SEARCH_RESULTS, normalizeForSearch, type Actor, type CampRole, settle } from '@buxa/domain';
 import {
   PersonNotFoundError,
@@ -170,12 +172,14 @@ export class InMemoryPeopleRepository implements PeopleRepository {
     });
   }
 
-  byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]> {
-    return settle(() => {
-      const wanted = email.toLowerCase();
+  hasLogin(_userId: string, orgId: string, id: string): Promise<boolean> {
+    const person = this.db.inOrg(this.db.people, orgId, id);
 
-      return this.visible(orgId, p => p.archivedAt === null && p.email !== null && p.email.toLowerCase() === wanted);
-    });
+    return Promise.resolve(person?.hasLogin === true || person?.userId !== undefined);
+  }
+
+  linkedTo(userId: string, orgId: string): Promise<PersonRecord[]> {
+    return settle(() => this.visible(orgId, p => p.archivedAt === null && p.userId === userId));
   }
 
   getMany(userId: string, orgId: string, ids: readonly string[]): Promise<PersonRecord[]> {
@@ -244,6 +248,12 @@ export class InMemoryPeopleRepository implements PeopleRepository {
     });
   }
 
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]> {
+    return settle(() => {
+      return this.households.householdsWith(orgId, personIds);
+    });
+  }
+
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord> {
     return settle(() => {
       return this.households.link(actor, link);
@@ -284,5 +294,30 @@ export class InMemoryPeopleRepository implements PeopleRepository {
       .filter(p => p.orgId === orgId && keep(p))
       .sort(comparePeople)
       .map(toRecord);
+  }
+  headcount(userId: string, orgId: string, today: LocalDate, staffRoles: readonly CampRole[]): Promise<Headcount> {
+    return settle(() => {
+      const active = [...this.db.people.values()].filter(p => p.orgId === orgId && p.archivedAt === null);
+      const memberships = [...this.db.memberships.values()].filter(m => m.orgId === orgId);
+      const membership = { valid: 0, notStarted: 0, expired: 0, none: 0 };
+      for (const person of active) {
+        const { status } = personAccess(
+          memberships.filter(m => m.personId === person.id),
+          today,
+        );
+        if (status === 'valid') {
+          membership.valid += 1;
+        } else if (status === 'not_started') {
+          membership.notStarted += 1;
+        } else if (status === 'expired') {
+          membership.expired += 1;
+        } else {
+          membership.none += 1;
+        }
+      }
+      const staff = active.filter(p => p.roles.some(role => staffRoles.includes(role))).length;
+
+      return { people: active.length, staff, membership };
+    });
   }
 }

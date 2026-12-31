@@ -18,11 +18,13 @@ async function build(): Promise<{
   admin: ReturnType<Camp['actor']>;
   staff: ReturnType<Camp['actor']>;
   viewer: ReturnType<Camp['actor']>;
+  guardianId: string;
+  otherGuardianId: string;
   kimId: string;
 }> {
   const camp = await createCamp('UTC', '2027-07-10T09:00:00Z');
   const admin = camp.actor('admin');
-  // The viewer's login is viewer@example.org (see createCamp). Its person is the guardian of the Viewer family.
+  // The viewer's login is linked to the guardian of the Viewer family.
   const guardian = await camp.people.create(admin, {
     dateOfBirth: '1985-06-15',
     phone: '+1 555 0100',
@@ -33,6 +35,7 @@ async function build(): Promise<{
     newHouseholdName: 'Viewer family',
     relationship: 'Mother',
   });
+  camp.link(camp.actor('viewer').userId, guardian.id);
   const householdId = (await camp.people.get(admin, guardian.id)).households[0].id;
   const kim = await camp.people.create(admin, {
     phone: '+1 555 0100',
@@ -44,7 +47,7 @@ async function build(): Promise<{
     dateOfBirth: '2015-03-01',
   });
   // Another family, with its own guardian and no link to Kim.
-  await camp.people.create(admin, {
+  const otherGuardian = await camp.people.create(admin, {
     dateOfBirth: '1985-06-15',
     phone: '+1 555 0100',
     givenName: 'Olu',
@@ -60,6 +63,8 @@ async function build(): Promise<{
     admin,
     staff: camp.actor('staff'),
     viewer: camp.actor('viewer'),
+    guardianId: guardian.id,
+    otherGuardianId: otherGuardian.id,
     kimId: kim.id,
   };
 }
@@ -78,65 +83,65 @@ const refusedWith403 = async (run: () => Promise<unknown>): Promise<void> => {
 describe('emergency contact: who may change it', () => {
   it('lets staff change any person’s contact', async () => {
     const { camp, staff, kimId } = await build();
-    await camp.people.updateEmergencyContact(staff, kimId, CONTACT, 'staff@example.org');
-    const kim = await camp.people.get(staff, kimId, 'staff@example.org');
+    await camp.people.updateEmergencyContact(staff, kimId, CONTACT);
+    const kim = await camp.people.get(staff, kimId);
     expect(kim.emergencyContact).toEqual(CONTACT);
   });
 
-  it('lets the family’s guardian change their child’s contact, recognised by the signed-in email', async () => {
+  it('lets the family’s guardian change their child’s contact, linked to their login', async () => {
     const { camp, viewer, kimId } = await build();
-    await camp.people.updateEmergencyContact(viewer, kimId, CONTACT, GUARDIAN_EMAIL);
-    const seen = await camp.people.get(viewer, kimId, GUARDIAN_EMAIL);
+    await camp.people.updateEmergencyContact(viewer, kimId, CONTACT);
+    const seen = await camp.people.get(viewer, kimId);
     expect(seen.emergencyContact).toEqual(CONTACT);
     expect(seen.canEditEmergencyContact).toBe(true);
   });
 
   it('refuses another family’s guardian, who has no link to the child', async () => {
-    const { camp, viewer, kimId } = await build();
-    await refusedWith403(() => camp.people.updateEmergencyContact(viewer, kimId, CONTACT, OTHER_GUARDIAN_EMAIL));
+    const { camp, viewer, kimId, guardianId, otherGuardianId } = await build();
+    camp.link('someone-else', guardianId);
+    camp.link(viewer.userId, otherGuardianId);
+    await refusedWith403(() => camp.people.updateEmergencyContact(viewer, kimId, CONTACT));
   });
 
-  it('refuses a viewer with no family link at all', async () => {
-    const { camp, viewer, kimId } = await build();
-    await refusedWith403(() => camp.people.updateEmergencyContact(viewer, kimId, CONTACT, 'stranger@example.org'));
+  it('refuses a viewer whose email matches the guardian’s but who has no link', async () => {
+    const { camp, kimId, guardianId } = await build();
+    const viewer = camp.actor('viewer');
+    camp.link('someone-else', guardianId);
+    await refusedWith403(() => camp.people.updateEmergencyContact(viewer, kimId, CONTACT));
   });
 
   it('refuses the guardian once the camp is archived (reads only)', async () => {
     const { camp, viewer, kimId } = await build();
-    await refusedWith403(() =>
-      camp.people.updateEmergencyContact({ ...viewer, archived: true }, kimId, CONTACT, GUARDIAN_EMAIL),
-    );
+    await refusedWith403(() => camp.people.updateEmergencyContact({ ...viewer, archived: true }, kimId, CONTACT));
   });
 
   it('shows the contact to a viewer who is not the guardian as null, and no edit right', async () => {
-    const { camp, admin, kimId } = await build();
-    await camp.people.updateEmergencyContact(admin, kimId, CONTACT, 'admin@example.org');
-    const seen = await camp.people.get(camp.actor('viewer'), kimId, OTHER_GUARDIAN_EMAIL);
+    const { camp, admin, kimId, guardianId } = await build();
+    camp.link('someone-else', guardianId);
+    await camp.people.updateEmergencyContact(admin, kimId, CONTACT);
+    const seen = await camp.people.get(camp.actor('viewer'), kimId);
     expect(seen.emergencyContact).toBeNull();
     expect(seen.canEditEmergencyContact).toBe(false);
   });
 
   it('clears the contact when name and phone are blank', async () => {
     const { camp, staff, kimId } = await build();
-    await camp.people.updateEmergencyContact(staff, kimId, CONTACT, 'staff@example.org');
+    await camp.people.updateEmergencyContact(staff, kimId, CONTACT);
     await camp.people.updateEmergencyContact(
       staff,
       kimId,
       EmergencyContactInputSchema.parse({ name: '', phone: '', relationship: '' }),
-      'staff@example.org',
     );
-    const kim = await camp.people.get(staff, kimId, 'staff@example.org');
+    const kim = await camp.people.get(staff, kimId);
     expect(kim.emergencyContact).toEqual({ name: null, phone: null, relationship: null });
   });
 
   it('answers not found for an unknown person, after the permission check', async () => {
     const { camp, staff } = await build();
-    const error = await camp.people
-      .updateEmergencyContact(staff, '99999999-9999-4999-8999-999999999999', CONTACT, 'staff@example.org')
-      .then(
-        () => null,
-        (caught: unknown) => caught,
-      );
+    const error = await camp.people.updateEmergencyContact(staff, '99999999-9999-4999-8999-999999999999', CONTACT).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
     expect(isHttpError(error) && error.statusCode).toBe(404);
   });
 });
@@ -144,7 +149,7 @@ describe('emergency contact: who may change it', () => {
 describe('emergency contact: audit', () => {
   it('writes a person.emergency_contact.update row for the person, with no personal data in it', async () => {
     const { camp, staff, kimId } = await build();
-    await camp.people.updateEmergencyContact(staff, kimId, CONTACT, 'staff@example.org');
+    await camp.people.updateEmergencyContact(staff, kimId, CONTACT);
     const rows = camp.audit().filter(row => row.action === 'person.emergency_contact.update');
     expect(rows).toHaveLength(1);
     expect(rows[0].entityId).toBe(kimId);
@@ -156,8 +161,9 @@ describe('emergency contact: audit', () => {
   });
 
   it('writes no row for a refused change', async () => {
-    const { camp, viewer, kimId } = await build();
-    await refusedWith403(() => camp.people.updateEmergencyContact(viewer, kimId, CONTACT, OTHER_GUARDIAN_EMAIL));
+    const { camp, viewer, kimId, guardianId } = await build();
+    camp.link('someone-else', guardianId);
+    await refusedWith403(() => camp.people.updateEmergencyContact(viewer, kimId, CONTACT));
     expect(camp.audit().some(row => row.action === 'person.emergency_contact.update')).toBe(false);
   });
 });

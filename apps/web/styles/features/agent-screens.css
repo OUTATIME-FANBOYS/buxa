@@ -1,0 +1,111 @@
+/* The agent screens (#507): the routing tree, the rules list and the run's steps. */
+
+.agent-tree {
+  display: grid;
+  gap: var(--s5);
+}
+
+.agent-tree ul,
+.agent-rules,
+.agent-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.agent-node {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.agent-root {
+  justify-self: center;
+  justify-items: center;
+}
+
+.agent-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-items: start;
+  gap: var(--s4);
+}
+
+/* The branch line down the left of a team's agents, with a tick to each. */
+.agent-tree ul.agent-leaves {
+  display: grid;
+  gap: var(--s3);
+  margin-left: var(--s4);
+  padding-top: var(--s3);
+}
+
+.agent-leaves > li {
+  position: relative;
+  margin-left: var(--s4);
+}
+
+.agent-leaves > li::before,
+.agent-leaves > li::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--s4) - 1px);
+  border-left: 1px solid var(--border);
+}
+
+.agent-leaves > li::before {
+  top: calc(-1 * var(--s3) - 1px);
+  bottom: 0;
+}
+
+.agent-leaves > li:last-child::before {
+  bottom: 50%;
+}
+
+.agent-leaves > li::after {
+  top: 50%;
+  width: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.agent-rules > li,
+.agent-steps > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s3) 0;
+}
+
+.agent-rules > li + li,
+.agent-steps > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.agent-steps > li {
+  justify-content: start;
+}
+
+.agent-steps > li > :last-child {
+  margin-left: auto;
+}
+
+.agent-add,
+.agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s3);
+}
+
+.agent-add > :first-child {
+  flex: 1 1 280px;
+}
+
+.agent-actions {
+  align-items: center;
+}

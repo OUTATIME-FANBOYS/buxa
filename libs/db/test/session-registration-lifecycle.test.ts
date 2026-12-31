@@ -31,7 +31,7 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
   const addClass = async (orgId: string, sessionId: string, label: string): Promise<string> =>
     (
       await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_days (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)
          RETURNING id`,
         [orgId, sessionId, label],
@@ -141,7 +141,7 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const first = await addClass(org, sessionId, 'Robotics');
       const second = await addClass(org, sessionId, 'Painting');
       const teacher = await person(org, 'Terry');
-      await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
+      await pool.query(`INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)`, [
         org,
         first,
         teacher,
@@ -178,11 +178,11 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
 
       expect(result.rows.map(r => r.deleted_class_id).sort()).toEqual([first, second].sort());
       expect(await count('sessions WHERE id = $1', [sessionId])).toBe(0);
-      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(0);
+      expect(await count('class_days WHERE session_id = $1', [sessionId])).toBe(0);
       expect(await count('groups WHERE session_id = $1', [sessionId])).toBe(0);
       expect(await count('rooms WHERE session_id = $1', [sessionId])).toBe(0);
       expect(await count('assignments WHERE session_id = $1', [sessionId])).toBe(0);
-      expect(await count('session_instructors WHERE class_meeting_id = ANY($1::uuid[])', [[first, second]])).toBe(0);
+      expect(await count('class_day_instructors WHERE class_day_id = ANY($1::uuid[])', [[first, second]])).toBe(0);
       expect(await count('registration_form_sessions WHERE session_id = $1', [sessionId])).toBe(0);
       // The instructor is a person of the camp, not part of the session: they stay.
       expect(await count('people WHERE id = $1', [teacher])).toBe(1);
@@ -207,7 +207,7 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
           code: '23503',
           constraint: 'session_not_draft',
         });
-        expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(1);
+        expect(await count('class_days WHERE session_id = $1', [sessionId])).toBe(1);
       }
     });
 
@@ -251,14 +251,14 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const classId = await addClass(org, sessionId, 'Robotics');
       const child = await person(org, 'Kid');
       await pool.query(
-        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, cancelled_at) VALUES ($1, $2, $3, 'cancelled', now())`,
+        `INSERT INTO enrolments (org_id, class_day_id, person_id, status, cancelled_at) VALUES ($1, $2, $3, 'cancelled', now())`,
         [org, classId, child],
       );
       const enrolment = (
-        await pool.query<{ id: string }>(`SELECT id FROM enrolments WHERE class_meeting_id = $1`, [classId])
+        await pool.query<{ id: string }>(`SELECT id FROM enrolments WHERE class_day_id = $1`, [classId])
       ).rows[0].id;
       await pool.query(
-        `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO registration_classes (org_id, registration_id, class_day_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
         [org, registrationId, classId, child, enrolment],
       );
 
@@ -285,12 +285,12 @@ describe.skipIf(!url)('session status and registration erasure (migrations 0053 
       const child = await person(org, 'Kid2');
       const enrolment = (
         await pool.query<{ id: string }>(
-          `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
+          `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
           [org, classId, child],
         )
       ).rows[0].id;
       await pool.query(
-        `INSERT INTO registration_classes (org_id, registration_id, class_meeting_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO registration_classes (org_id, registration_id, class_day_id, person_id, enrolment_id) VALUES ($1, $2, $3, $4, $5)`,
         [org, registrationId, classId, child, enrolment],
       );
 

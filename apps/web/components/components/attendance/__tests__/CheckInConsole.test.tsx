@@ -15,7 +15,7 @@ describe('CheckInConsole', () => {
     const html = renderToStaticMarkup(
       <CheckInConsole timeZone="Europe/London" clockFormat="24h" canOverride={false} sessions={[]} />,
     );
-    expect(html).toContain('Scan with camera');
+    expect(html).toContain('Scan badges');
     expect(html).not.toContain('id="scan-code"');
     expect(html).not.toContain('type a code');
     expect(html).toContain('aria-label="Result"');

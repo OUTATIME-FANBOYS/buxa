@@ -7,7 +7,7 @@ import { GATE_DEVICE_COOKIE } from '@buxa/shared';
 export const metadata: Metadata = { title: 'Check-in' };
 
 /**
- * The camp's check-in link, opened on a family's phone. Outside the camp area and without sign-in. An unknown link says so; a phone
+ * The camp's check-in link, or a session kiosk's QR code, opened on a family's phone. Outside the camp area and without sign-in. An unknown link says so; a phone
  * with no verified device sees the email step; a verified phone sees its children booked today.
  */
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
@@ -30,8 +30,10 @@ export default async function Page({ params }: { params: Promise<{ token: string
     <main className="auth">
       <div className="auth-card">
         <h1>{`Check in at ${status.campName}`}</h1>
+        {status.sessionName ? <p className="muted">{status.sessionName}</p> : null}
         <GateScreen
           token={token}
+          kiosk={status.sessionName !== null}
           state={status.kind === 'device' ? { kind: 'device', children: status.children } : { kind: 'no-device' }}
         />
       </div>

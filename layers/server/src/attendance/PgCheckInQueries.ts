@@ -36,7 +36,12 @@ const SELECT_CHECK_INS = `
       LEFT JOIN LATERAL (
         SELECT ser.id, ser.name
           FROM enrolments e
-          JOIN classes ser ON ser.org_id = e.org_id AND ser.id = e.class_id
+         CROSS JOIN LATERAL (
+               -- OFFSET 0 keeps this a lookup by id. Without it the planner reads every class of the session, each through
+               -- row-level security, to find the one the person is in.
+               SELECT id, name, session_id, series_starts_at FROM classes c
+                WHERE c.org_id = e.org_id AND c.id = e.class_id OFFSET 0
+         ) ser
          WHERE e.org_id = ci.org_id AND e.person_id = ci.person_id AND e.status = 'enrolled' AND ser.session_id = ci.session_id
          ORDER BY ser.series_starts_at, ser.id
          LIMIT 1

@@ -1,8 +1,8 @@
 import { renderEmail, type RenderedEmail } from '../email/renderEmail';
 
 /**
- * The reminder email, built from the shared email template. The only inputs are the session's name, its start time (shown in the
- * camp's time zone is the caller's job, so the text here uses UTC) and the staff body. There is no recipient name, child name or
+ * The reminder email, built from the shared email template. The only inputs are the session's name, its first day (a calendar date held at midnight
+ * UTC) and the staff body. There is no recipient name, child name or
  * contact detail as an input, so none can reach the email.
  */
 
@@ -22,7 +22,13 @@ export function reminderParagraphs(body: string): string[] {
 
 export function reminderEmail(input: ReminderEmailInput): RenderedEmail {
   const name = input.sessionName?.trim() || 'your session';
-  const starts = input.sessionStartsAt.toUTCString();
+  const starts = input.sessionStartsAt.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
   return renderEmail({
     subject: `Coming up: ${name}`,

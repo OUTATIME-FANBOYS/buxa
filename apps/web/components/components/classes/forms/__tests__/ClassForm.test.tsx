@@ -7,6 +7,7 @@ import { ClassForm } from '@/components/components/classes/forms';
 
 vi.mock('@/actions/classes', () => ({
   addSeriesAction: vi.fn(),
+  updateSeriesAction: vi.fn(),
 }));
 
 const SESSION = '11111111-1111-4111-8111-111111111111';
@@ -137,5 +138,42 @@ describe('ClassForm: the session window', () => {
     for (const input of dateTimeInputs) {
       expect(input).not.toMatch(/ (min|max)=/);
     }
+  });
+});
+
+describe('ClassForm: instructor access dates', () => {
+  it('offers two dates per chosen teacher, filled in from the saved ones', () => {
+    const html = render({
+      instructors: [{ id: INSTRUCTOR, name: 'Ana Ruiz' }],
+      series: {
+        id: 'series-1',
+        sessionId: SESSION,
+        sessionName: 'Summer camp',
+        name: 'Art',
+        ageRange: { minAge: 8, maxAge: 12 },
+        capacity: 10,
+        location: 'Studio',
+        weekdays: [1],
+        startTime: '09:00',
+        endTime: '10:00',
+        firstDay: '2027-07-05',
+        lastDay: '2027-07-12',
+        startsLocal: '2027-07-05T09:00',
+        endsLocal: '2027-07-12T10:00',
+        occurrenceCount: 2,
+        activeOccurrenceCount: 2,
+        anchorClassId: 'day-1',
+        instructorIds: [INSTRUCTOR],
+        instructors: [{ id: INSTRUCTOR, name: 'Ana Ruiz' }],
+        instructorWindows: [{ personId: INSTRUCTOR, startsOn: '2027-07-05', endsOn: null }],
+        seatsTaken: 0,
+        waitlisted: 0,
+      },
+    });
+
+    expect(html).toContain('Ana Ruiz: access from');
+    const input = (name: string) => html.match(new RegExp(`<input[^>]*name="${name}:${INSTRUCTOR}"[^>]*>`))?.[0];
+    expect(input('accessFrom')).toContain('value="2027-07-05"');
+    expect(input('accessUntil')).toContain('value=""');
   });
 });

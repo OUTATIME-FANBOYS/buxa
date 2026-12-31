@@ -346,7 +346,13 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
       for (const form of this.forms.values()) {
         const file = form.orgId === orgId ? form.attachments.find(a => a.id === fileId) : undefined;
         if (file && publishedSessionIds(form).includes(sessionId)) {
-          return { id: file.id, name: file.name, contentType: file.contentType, bytes: file.bytes };
+          return {
+            id: file.id,
+            name: file.name,
+            contentType: file.contentType,
+            bytes: file.bytes,
+            scanStatus: file.scanStatus,
+          };
         }
       }
 
@@ -359,7 +365,13 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
       for (const registration of this.registrations.values()) {
         const document = registration.orgId === orgId ? registration.documents.find(d => d.id === fileId) : undefined;
         if (document) {
-          return { id: document.id, name: document.name, contentType: document.contentType, bytes: document.bytes };
+          return {
+            id: document.id,
+            name: document.name,
+            contentType: document.contentType,
+            bytes: document.bytes,
+            scanStatus: document.scanStatus,
+          };
         }
       }
 

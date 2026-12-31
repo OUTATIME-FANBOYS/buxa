@@ -39,6 +39,8 @@ export default tseslint.config(
       '**/coverage/**',
       '.claude/**',
       'apps/web/public/**',
+      // The marketing site is a separate app with its own dependencies, which the root install does not have.
+      'apps/site/**',
       'apps/web/next-env.d.ts',
       'next-env.d.ts',
     ],
@@ -138,6 +140,13 @@ export default tseslint.config(
       'apps/web/app/api/cron/purge-deleted-board-rows/route.ts',
     ],
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
+  },
+
+  // Server code logs an error through logError or the runtime logger, which write its name and code only.
+  {
+    files: ['layers/server/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/__tests__/**', 'layers/server/src/shared/log.ts'],
+    rules: { 'no-console': ['error', {}] },
   },
 
   // Scripts, tests and CLI entry points may use console.log.

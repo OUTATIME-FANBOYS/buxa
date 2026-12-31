@@ -1,3 +1,6 @@
+import type { CampRole, LocalDate } from '@buxa/domain';
+import { onSiteCountRow, visitorDayRows } from './PgVisitorCounts';
+import type { DayVisitors, OnSiteCounts, VisitorWindow } from './AttendanceRepository';
 import type { Pool } from 'pg';
 import { withOrg, isUniqueViolation } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
@@ -194,5 +197,17 @@ export class PgAttendanceRepository implements AttendanceRepository {
 
       return closed;
     });
+  }
+  visitorsByDay(userId: string, orgId: string, window: VisitorWindow): Promise<DayVisitors[]> {
+    return withOrg(this.pool, userId, orgId, db => visitorDayRows(db, window));
+  }
+
+  onSiteCounts(
+    userId: string,
+    orgId: string,
+    today: LocalDate,
+    staffRoles: readonly CampRole[],
+  ): Promise<OnSiteCounts> {
+    return withOrg(this.pool, userId, orgId, db => onSiteCountRow(db, today, staffRoles));
   }
 }

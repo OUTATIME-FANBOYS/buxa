@@ -1,6 +1,6 @@
 # Parent portal
 
-Status (2026-12-23): **built in phase 6, behind `PARENT_PORTAL` (off by default).** Built: the guardian link table and accept page (`/parent/link/<token>`), row-level security through `guardian_can_see_person`, and the `/parent` home, child page (with emergency contact and badge), schedule, attendance and own contact details. **Not built:** any screen or service that creates a guardian link, guardian edits to a child's details, membership purchases and registration status for parents beyond what the child page shows, and the security review. The text below is the original access design. This spec is the access design that must be proven before any real parent signs in. Depends on the person and login split (ADR 0003, point 2, and #475).
+Status (2026-12-23): **built in phase 6, behind `PARENT_PORTAL` (off by default).** Built: the guardian link table and accept page (`/parent/link/<token>`), row-level security through `guardian_can_see_person`, and the `/parent` home, child page (with emergency contact and badge), schedule, attendance and own contact details. An admin or owner creates and cancels a link on the parent's person page, and removes the sign-in there once accepted; a link lasts 7 days, works once, opens only for an account with the guardian's email address and is audit logged (#642). **Not built:** guardian edits to a child's details, membership purchases and registration status for parents beyond what the child page shows, and the security review. The text below is the original access design. This spec is the access design that must be proven before any real parent signs in. Depends on the person and login split (ADR 0003, point 2, and #475).
 
 ## What a parent sees
 
@@ -20,7 +20,7 @@ A parent never sees another household, staff notes, other children in the camp, 
 This is the part that must be right before launch. Today every policy is keyed on the camp. A parent is not a camp member, so the parent path is separate.
 
 1. **Login to person.** A parent's login links to exactly one `people` row through `people.user_id`, created by the invite flow (#475).
-2. **Guardian link.** `household_members.is_guardian = true` gives a person access to the other members of that household. A guardian who is not in the household sees nothing.
+2. **Guardian link.** `household_members.is_guardian = true` gives a person access to the children under 18 in that household. A guardian who is not in the household sees nothing.
 3. **Row-level security.** Each table a parent can read gets a policy that checks the household link: the row's person is a household member of a household where the current person is a guardian. The policy is one SQL function, `guardian_can_see_person(person_id)`, called from every parent policy, following ADR 0003 point 1.
 4. **No camp role.** A parent holds no `org_members` role. The app grants the parent screens by checking the guardian link, not a role.
 5. **Staff rules unchanged.** Staff policies still apply to staff logins. A login with both a staff role and a guardian link keeps both, and each path is tested separately.

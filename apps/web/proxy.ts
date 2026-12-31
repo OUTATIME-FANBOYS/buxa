@@ -10,9 +10,9 @@ import { holdingPageHtml, holdingRedirectPath, isHoldingPageOn, pickHoldingMessa
  * (Next.js 16 calls this file `proxy`; it was `middleware` before.)
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  // While production is being built (BUXA_HOLDING_PAGE=on), nothing else is reachable: the home address shows the holding page and
+  // While production is being built (see config/holdingPage.ts), nothing else is reachable: the home address shows the holding page and
   // every other address goes back to the home address with a notice. Nothing is read from the session here.
-  if (isHoldingPageOn(process.env.BUXA_HOLDING_PAGE)) {
+  if (isHoldingPageOn(process.env.BUXA_HOLDING_PAGE, process.env.VERCEL_ENV)) {
     if (request.nextUrl.pathname === '/') {
       return new NextResponse(holdingPageHtml(pickHoldingMessage()), {
         status: 503,

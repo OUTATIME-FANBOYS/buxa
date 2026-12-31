@@ -5,7 +5,15 @@ import { MembersTable } from '@/components/components/camp';
 import { ROLE_TONE } from '@buxa/shared';
 
 const members = [
-  { id: 'm-1', name: 'Rosa Delgado', email: 'rosa@example.com', role: 'owner', personRoles: [], personId: null },
+  {
+    id: 'm-1',
+    name: 'Rosa Delgado',
+    email: 'rosa@example.com',
+    role: 'owner',
+    personRoles: [],
+    personId: null,
+    familyMissing: [],
+  },
 ] as unknown as Member[];
 
 describe('MembersTable', () => {
@@ -27,6 +35,7 @@ describe('MembersTable', () => {
       instructor: false,
       personRoles: [],
       personId: null,
+      familyMissing: [],
       expiresAt: null,
     }));
     const html = renderToStaticMarkup(<MembersTable members={rows} showEmail={false} />);
@@ -53,6 +62,7 @@ describe('MembersTable', () => {
         instructor: true,
         personRoles: ['instructor'],
         personId: null,
+        familyMissing: [],
       },
       {
         id: 'm-s',
@@ -62,6 +72,7 @@ describe('MembersTable', () => {
         instructor: false,
         personRoles: [],
         personId: null,
+        familyMissing: [],
       },
     ] as unknown as Member[];
     const none = renderToStaticMarkup(<MembersTable members={rows} showEmail={false} />);
@@ -91,6 +102,7 @@ describe('MembersTable', () => {
         instructor: true,
         personRoles: ['instructor'],
         personId: null,
+        familyMissing: [],
         expiresAt: null,
       },
     ] as unknown as Member[];
@@ -107,6 +119,21 @@ describe('MembersTable', () => {
     expect(html).toContain('Project boards, for');
   });
 
+  it('lists Family only for someone who can open it, and says what a parent still lacks', () => {
+    const parent = (familyMissing: string[]) =>
+      [{ ...members[0], role: 'viewer', personRoles: ['guardian'], familyMissing }] as unknown as Member[];
+    const open = renderToStaticMarkup(<MembersTable members={parent([])} showEmail={false} familyPortalOn />);
+    expect(open).toMatch(/<td>Family<\/td>/);
+    const missing = renderToStaticMarkup(
+      <MembersTable members={parent(['sign-in', 'child'])} showEmail={false} familyPortalOn />,
+    );
+    expect(missing).toContain('<td>None<span');
+    expect(missing).toContain('Family needs a family sign-in, a child in their household');
+    const off = renderToStaticMarkup(<MembersTable members={parent([])} showEmail={false} />);
+    expect(off).toContain('<td>None</td>');
+    expect(off).not.toContain('Family');
+  });
+
   describe('team access validity', () => {
     const daysFromNow = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
     const row = (expiresAt: string | null) =>
@@ -118,6 +145,7 @@ describe('MembersTable', () => {
           role: 'staff',
           personRoles: [],
           personId: null,
+          familyMissing: [],
           expiresAt,
         },
       ] as unknown as Member[];
@@ -147,7 +175,16 @@ describe('MembersTable', () => {
   describe('role and access mismatch', () => {
     const member = (role: string, personRoles: string[]) =>
       [
-        { id: 'm-y', name: 'Ana Ruiz', email: 'ana@example.com', role, personRoles, personId: null, expiresAt: null },
+        {
+          id: 'm-y',
+          name: 'Ana Ruiz',
+          email: 'ana@example.com',
+          role,
+          personRoles,
+          personId: null,
+          familyMissing: [],
+          expiresAt: null,
+        },
       ] as unknown as Member[];
 
     it('flags an Admin who only has Viewer access, naming the access the role calls for', () => {

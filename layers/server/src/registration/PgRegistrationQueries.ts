@@ -12,6 +12,8 @@ import { formDraftDiffers } from '@buxa/domain';
 import type { Db } from '../people/pgRows';
 import { RegistrationFormNotFoundError } from './errors';
 import { documentRowsFor } from './documentRows';
+import type { DataCipher } from '../shared/crypto/envelope';
+import { openAnswers } from './sealedAnswers';
 
 /*
  * Reads for registration forms and submissions. Rows are parsed with zod where they leave the database, so the rest of the server
@@ -168,19 +170,22 @@ export async function publishedVersionRow(db: Db, formId: string): Promise<Publi
 }
 
 /** Every submission to a form, with the sessions it asks for. The screen groups them by session. */
-export async function listSubmissionRows(db: Db, formId: string): Promise<RegistrationRow[]> {
+export async function listSubmissionRows(db: Db, cipher: DataCipher, formId: string): Promise<RegistrationRow[]> {
   await requireFormRow(db, formId);
   const { rows } = await db.query<{
     id: string;
+    org_id: string;
     form_version: number;
     created_at: Date;
     answers: unknown;
+    answers_sealed: Buffer | null;
     status: 'pending' | 'confirmed' | 'withdrawn';
     confirmed_at: Date | null;
     withdrawn_at: Date | null;
     archived_at: Date | null;
   }>(
-    `SELECT r.id, r.form_version, r.created_at, r.answers, r.status, r.confirmed_at, r.withdrawn_at, r.archived_at
+    `SELECT r.id, r.org_id, r.form_version, r.created_at, r.answers, r.answers_sealed, r.status, r.confirmed_at,
+            r.withdrawn_at, r.archived_at
        FROM registrations r WHERE r.form_id = $1 ORDER BY r.created_at, r.id`,
     [formId],
   );
@@ -192,7 +197,7 @@ export async function listSubmissionRows(db: Db, formId: string): Promise<Regist
   const sessions = await db.query<{ registration_id: string; session_id: string; name: string }>(
     `SELECT DISTINCT rc.registration_id, p.id AS session_id, p.name
        FROM registration_classes rc
-       JOIN class_meetings c ON c.id = rc.class_meeting_id AND c.org_id = rc.org_id
+       JOIN class_days c ON c.id = rc.class_day_id AND c.org_id = rc.org_id
        JOIN sessions p ON p.id = c.session_id AND p.org_id = c.org_id
       WHERE rc.registration_id = ANY($1::uuid[])
       ORDER BY p.name, p.id`,
@@ -221,7 +226,7 @@ export async function listSubmissionRows(db: Db, formId: string): Promise<Regist
   );
 
   return rows.map(r => {
-    const answers = StoredAnswersSchema.parse(r.answers);
+    const answers = StoredAnswersSchema.parse(openAnswers(cipher, r));
     const fileNames = new Map(files.rows.filter(f => f.registration_id === r.id).map(f => [f.id, f.name] as const));
 
     return {
@@ -246,7 +251,7 @@ export async function listSubmissionRows(db: Db, formId: string): Promise<Regist
 interface PlaceRow {
   id: string;
   registration_id: string;
-  class_meeting_id: string;
+  class_day_id: string;
   class_name: string | null;
   session_id: string;
   session_name: string;
@@ -290,12 +295,12 @@ async function listClassRows(
     return [];
   }
   const { rows } = await db.query<PlaceRow>(
-    `SELECT rc.id, rc.registration_id, rc.class_meeting_id, c.name AS class_name, c.session_id AS session_id, s.name AS session_name,
+    `SELECT rc.id, rc.registration_id, rc.class_day_id, c.name AS class_name, c.session_id AS session_id, s.name AS session_name,
             rc.person_id, (p.given_name || ' ' || p.family_name) AS camper_name,
             rc.hold_id, h.expires_at AS hold_expires_at, h.released_at AS hold_released_at,
             e.status AS enrolment_status, rc.payment_status, rc.payment_note
        FROM registration_classes rc
-       JOIN class_meetings c ON c.id = rc.class_meeting_id AND c.org_id = rc.org_id
+       JOIN class_days c ON c.id = rc.class_day_id AND c.org_id = rc.org_id
        JOIN sessions s ON s.id = c.session_id AND s.org_id = c.org_id
        JOIN people p ON p.id = rc.person_id AND p.org_id = rc.org_id
        LEFT JOIN seat_holds h ON h.id = rc.hold_id AND h.org_id = rc.org_id
@@ -310,7 +315,7 @@ async function listClassRows(
     registrationId: r.registration_id,
     row: {
       id: r.id,
-      classId: r.class_meeting_id,
+      classId: r.class_day_id,
       className: r.class_name ?? '',
       sessionId: r.session_id,
       sessionName: r.session_name,

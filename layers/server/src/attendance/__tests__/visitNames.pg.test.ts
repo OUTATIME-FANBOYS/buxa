@@ -52,11 +52,11 @@ describe.skipIf(!url)('visit session and class names on Postgres', () => {
     const occurrence = await fx.repo.addClass(fx.actor, session.id, sessionInput(9, 12, { name: 'Robotics' }));
     const person = await fx.addPerson(fx.orgA, '2015-03-01', 'Ada');
     const series = await pool.query<{ class_id: string; name: string }>(
-      `SELECT s.class_id, ser.name FROM class_meetings s JOIN classes ser ON ser.id = s.class_id WHERE s.id = $1`,
+      `SELECT s.class_id, ser.name FROM class_days s JOIN classes ser ON ser.id = s.class_id WHERE s.id = $1`,
       [occurrence.id],
     );
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [fx.orgA, occurrence.id, person],
     );
 
@@ -103,12 +103,12 @@ describe.skipIf(!url)('visit session and class names on Postgres', () => {
     const kim = await fx.addPerson(fx.orgA, '2015-03-01', 'Kim');
     const ben = await fx.addPerson(fx.orgA, '1990-04-02', 'Ben');
     const series = await pool.query<{ id: string; name: string }>(
-      `SELECT ser.id, ser.name FROM class_meetings s JOIN classes ser ON ser.id = s.class_id WHERE s.id = $1`,
+      `SELECT ser.id, ser.name FROM class_days s JOIN classes ser ON ser.id = s.class_id WHERE s.id = $1`,
       [occurrence.id],
     );
     const seriesId = series.rows[0]?.id ?? '';
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [fx.orgA, occurrence.id, kim],
     );
     await repo.checkIn(fx.actor, {

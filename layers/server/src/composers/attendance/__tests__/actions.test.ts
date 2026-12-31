@@ -11,13 +11,14 @@ const mocks = vi.hoisted(() => ({
   services: {
     attendance: { checkIn: vi.fn(), checkOut: vi.fn(), onSite: vi.fn() },
     credentials: { scan: vi.fn() },
-    people: { list: vi.fn() },
+    people: { list: vi.fn(), familiesOf: vi.fn() },
   },
   rateLimiter: { hit: vi.fn() },
 }));
 vi.mock('../../../shared/runtime', () => ({
   getRuntime: () => ({ services: mocks.services, rateLimiter: mocks.rateLimiter }),
 }));
+vi.mock('../../../waivers/waivers', () => ({ unsignedCampers: vi.fn(async () => new Set()) }));
 vi.mock('../../../shared/session', () => ({ requireSession: vi.fn(), getCurrentCamp: vi.fn(), toActor: vi.fn() }));
 vi.mock('../campActor', () => ({ campActor: mocks.campActor, campZone: vi.fn(() => settle(() => 'Europe/London')) }));
 
@@ -43,6 +44,7 @@ const ada: PersonSummary = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.campActor.mockResolvedValue(actor);
+  mocks.services.people.familiesOf.mockResolvedValue(new Map());
   mocks.rateLimiter.hit.mockResolvedValue({ allowed: true, remaining: 119, retryAfterSeconds: 60 });
 });
 
@@ -202,7 +204,7 @@ describe('scanCodeAction', () => {
   it('answers the person with their arrival time when they are on site', async () => {
     mocks.services.credentials.scan.mockResolvedValue({ kind: 'person', person: { ...ada, onSite: true } });
     mocks.services.attendance.onSite.mockResolvedValue([
-      { entry, person: ada, isMinor: true, pickupOptions: [] } satisfies OnSiteEntry,
+      { entry, person: ada, isMinor: true, pickupOptions: [], earlierDay: false } satisfies OnSiteEntry,
     ]);
     expect(await scanCodeAction({ raw: 'bx1.token' })).toEqual({
       kind: 'ok',
@@ -250,6 +252,32 @@ describe('searchPeopleAction', () => {
     const outcome = await searchPeopleAction({ query: '  ada ' });
     expect(mocks.services.people.list).toHaveBeenCalledWith(actor, { query: 'ada' });
     expect(outcome.kind === 'ok' && outcome.value).toHaveLength(20);
+  });
+
+  it('gives each match its household, without family members who are already on site', async () => {
+    const sibling = (id: string) => ({ id, givenName: id, familyName: 'Lovelace' });
+    mocks.services.people.list.mockResolvedValue([ada]);
+    mocks.services.people.familiesOf.mockResolvedValue(
+      new Map([[PERSON, { name: 'Lovelace family', campers: [sibling('in'), sibling('out')] }]]),
+    );
+    mocks.services.attendance.onSite.mockResolvedValue([{ entry: { ...entry, personId: 'in' } }]);
+
+    const outcome = await searchPeopleAction({ query: 'ada' });
+
+    expect(outcome.kind === 'ok' && outcome.value[0]?.family).toEqual({
+      name: 'Lovelace family',
+      campers: [sibling('out')],
+    });
+  });
+
+  it('asks for no households for someone who may not see child details', async () => {
+    mocks.campActor.mockResolvedValue({ ...actor, role: 'viewer' });
+    mocks.services.people.list.mockResolvedValue([ada]);
+    mocks.services.attendance.onSite.mockResolvedValue([]);
+
+    await searchPeopleAction({ query: 'ada' });
+
+    expect(mocks.services.people.familiesOf).not.toHaveBeenCalled();
   });
 
   it('rejects a query longer than the limit', async () => {

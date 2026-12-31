@@ -46,33 +46,33 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
     );
     boardId = randomUUID();
     await asUser(owner, async db => {
-      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Exit board', $3)`, [
+      await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Exit board', $3)`, [
         boardId,
         orgId,
         owner,
       ]);
       await db.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
         [orgId, boardId, owner],
       );
     });
     columnId = (
       await asUser(owner, db =>
         db.query<{ id: string }>(
-          `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'To do', 'open', 1) RETURNING id`,
+          `INSERT INTO project_columns (org_id, project_id, name, kind, position) VALUES ($1, $2, 'To do', 'open', 1) RETURNING id`,
           [orgId, boardId],
         ),
       )
     ).rows[0].id;
     // The camp viewer is put on the project with edit access, to show that the camp role still stops the write.
     await pool.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit'), ($1, $2, $4, 'member', 'view'), ($1, $2, $5, 'member', 'edit')`,
+      `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit'), ($1, $2, $4, 'member', 'view'), ($1, $2, $5, 'member', 'edit')`,
       [orgId, boardId, staff, staffViewOnly, viewer],
     );
     taskId = (
       await asUser(owner, db =>
         db.query<{ id: string }>(
-          `INSERT INTO tasks (org_id, board_id, column_id, title, position) VALUES ($1, $2, $3, 'Existing', 1) RETURNING id`,
+          `INSERT INTO tasks (org_id, project_id, column_id, title, position) VALUES ($1, $2, $3, 'Existing', 1) RETURNING id`,
           [orgId, boardId, columnId],
         ),
       )
@@ -86,7 +86,7 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
 
   const insertTask = (userId: string, title: string) =>
     asUser(userId, db =>
-      db.query(`INSERT INTO tasks (org_id, board_id, column_id, title, position) VALUES ($1, $2, $3, $4, 2)`, [
+      db.query(`INSERT INTO tasks (org_id, project_id, column_id, title, position) VALUES ($1, $2, $3, $4, 2)`, [
         orgId,
         boardId,
         columnId,
@@ -109,7 +109,7 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
       const otherColumn = (
         await asUser(owner, db =>
           db.query<{ id: string }>(
-            `INSERT INTO board_columns (org_id, board_id, name, kind, position) VALUES ($1, $2, 'Done', 'done', 2) RETURNING id`,
+            `INSERT INTO project_columns (org_id, project_id, name, kind, position) VALUES ($1, $2, 'Done', 'done', 2) RETURNING id`,
             [orgId, boardId],
           ),
         )
@@ -123,7 +123,7 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
     it('lets a staff member with edit access insert and move, as the control for the two refusals above', async () => {
       await expect(insertTask(staff, 'Staff task')).resolves.toBeDefined();
       const otherColumn = (
-        await pool.query<{ id: string }>(`SELECT id FROM board_columns WHERE board_id = $1 AND name = 'Done'`, [
+        await pool.query<{ id: string }>(`SELECT id FROM project_columns WHERE project_id = $1 AND name = 'Done'`, [
           boardId,
         ])
       ).rows[0].id;
@@ -140,19 +140,19 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
 
   describe('(b) only an admin or an owner can delete a project', () => {
     const deleteBoard = (userId: string, id: string) =>
-      asUser(userId, db => db.query(`DELETE FROM boards WHERE org_id = $1 AND id = $2`, [orgId, id]));
+      asUser(userId, db => db.query(`DELETE FROM projects WHERE org_id = $1 AND id = $2`, [orgId, id]));
 
     /** A fresh project per attempt, so a refused delete does not leave the next attempt with nothing to delete. */
     async function freshBoard(): Promise<string> {
       const id = randomUUID();
       await asUser(owner, async db => {
-        await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Delete me', $3)`, [
+        await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Delete me', $3)`, [
           id,
           orgId,
           owner,
         ]);
         await db.query(
-          `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+          `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
           [orgId, id, owner],
         );
       });
@@ -161,12 +161,12 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
     }
 
     const exists = async (id: string) =>
-      (await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM boards WHERE id = $1`, [id])).rows[0].n === 1;
+      (await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM projects WHERE id = $1`, [id])).rows[0].n === 1;
 
     it('refuses a staff member on the project with edit access', async () => {
       const id = await freshBoard();
       await pool.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit')`,
         [orgId, id, staff],
       );
       const deleted = await deleteBoard(staff, id);
@@ -177,7 +177,7 @@ describe.skipIf(!url)('phase 5 exit: viewers cannot write tasks, only admins and
     it('refuses a viewer, even one on the project', async () => {
       const id = await freshBoard();
       await pool.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit')`,
         [orgId, id, viewer],
       );
       const deleted = await deleteBoard(viewer, id);

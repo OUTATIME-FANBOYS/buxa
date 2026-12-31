@@ -155,7 +155,7 @@ describe('toEnrolment', () => {
   it('maps the row, with the override reason only when there is one', () => {
     const row: EnrolmentRow = {
       id: 'e1',
-      class_meeting_id: 'c1',
+      class_day_id: 'c1',
       class_name: 'Robotics',
       camper_id: 'p1',
       camper_name: 'Ada Test',
@@ -181,7 +181,7 @@ describe('toActiveFacts', () => {
   it('gives the overlap rule ISO instants for both ends', () => {
     expect(
       toActiveFacts({
-        class_meeting_id: 'c9',
+        class_day_id: 'c9',
         class_name: 'Painting',
         starts_at: new Date('2027-07-05T01:00:00.000Z'),
         ends_at: new Date('2027-07-05T03:00:00.000Z'),

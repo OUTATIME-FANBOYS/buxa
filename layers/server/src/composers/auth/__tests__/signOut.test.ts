@@ -8,11 +8,16 @@ const h = vi.hoisted(() => ({
     throw new Error(`REDIRECT ${url}`);
   }),
   cookieDelete: vi.fn(),
+  cookieNames: ['sb-ref-auth-token.0', 'sb-ref-auth-token.1', 'other'],
+  warn: vi.fn(),
   requestSessionClient: vi.fn(),
   signOut: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
-vi.mock('next/headers', () => ({ cookies: () => settle(() => ({ delete: h.cookieDelete })) }));
+vi.mock('next/headers', () => ({
+  cookies: () => settle(() => ({ delete: h.cookieDelete, getAll: () => h.cookieNames.map(name => ({ name })) })),
+}));
+vi.mock('../../../shared/runtime', () => ({ getRuntime: () => ({ log: { warn: h.warn } }) }));
 vi.mock('../../../shared/session', () => ({ CAMP_COOKIE: 'buxa-camp' }));
 vi.mock('../../../shared/session/nextClient', () => ({ requestSessionClient: h.requestSessionClient }));
 
@@ -29,5 +34,14 @@ describe('signOut action', () => {
     h.requestSessionClient.mockResolvedValueOnce(null);
     await expect(signOut()).rejects.toThrow(`REDIRECT ${ROUTES.signIn}`);
     expect(h.cookieDelete).toHaveBeenCalledWith('buxa-camp');
+  });
+  it('removes every session cookie even when the identity provider refuses the revocation', async () => {
+    h.signOut.mockResolvedValueOnce({ error: { name: 'AuthApiError', status: 500 } });
+    h.requestSessionClient.mockResolvedValueOnce({ auth: { signOut: h.signOut } });
+    await expect(signOut()).rejects.toThrow(`REDIRECT ${ROUTES.signIn}`);
+    expect(h.cookieDelete).toHaveBeenCalledWith('sb-ref-auth-token.0');
+    expect(h.cookieDelete).toHaveBeenCalledWith('sb-ref-auth-token.1');
+    expect(h.cookieDelete).not.toHaveBeenCalledWith('other');
+    expect(h.warn).toHaveBeenCalled();
   });
 });

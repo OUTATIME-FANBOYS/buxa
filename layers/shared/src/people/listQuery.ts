@@ -33,16 +33,13 @@ export function toPageQuery({ q, role, page }: ListParams): PersonPageQuery {
 }
 
 /**
- * The address of one page of the list, keeping the search and role. Page 1 leaves `page` out, so the first page has the plain
+ * The address of one page of the list, keeping the role. The name searched is never in it. Page 1 leaves `page` out, so the first page has the plain
  * address. A search or role change does not use this: its form drops `page`, which returns to page 1.
  */
 export function peoplePageHref(params: ListParams, page: number): string {
   const search = new URLSearchParams();
   if (page > 1) {
     search.set('page', String(page));
-  }
-  if (params.q) {
-    search.set('q', params.q);
   }
   if (params.role) {
     search.set('role', params.role);

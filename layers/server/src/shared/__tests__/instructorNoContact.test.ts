@@ -82,7 +82,7 @@ const personKeys = Object.keys(PersonSchema.shape).sort();
 describe('an instructor reading a person in its own class', () => {
   it('gets the person with every contact and child-detail field null or empty', async () => {
     const { camp, teacher, kim } = await build();
-    const person = await camp.people.get(teacher, kim.id, 'teacher@example.org');
+    const person = await camp.people.get(teacher, kim.id);
 
     expect(Object.keys(person).sort()).toEqual(personKeys);
     expect(person).toMatchObject({
@@ -149,9 +149,7 @@ describe('an instructor reading a person in its own class', () => {
     expect((await thrown(() => camp.people.getHousehold(teacher, guardian.households[0].id))).statusCode).toBe(403);
     expect((await thrown(() => camp.people.listHouseholds(teacher))).statusCode).toBe(403);
     const edit = { name: 'X', phone: '+1 555 0100', relationship: '' };
-    expect(
-      (await thrown(() => camp.people.updateEmergencyContact(teacher, kim.id, edit, 'teacher@example.org'))).statusCode,
-    ).toBe(403);
+    expect((await thrown(() => camp.people.updateEmergencyContact(teacher, kim.id, edit))).statusCode).toBe(403);
   });
 
   it('cannot read the guardian, who is outside its classes', async () => {

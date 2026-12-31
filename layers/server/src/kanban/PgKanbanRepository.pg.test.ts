@@ -106,7 +106,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         ]);
 
         const direct = await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
-          db.query<{ n: number }>(`SELECT count(*)::int AS n FROM boards WHERE id = $1`, [board.id]),
+          db.query<{ n: number }>(`SELECT count(*)::int AS n FROM projects WHERE id = $1`, [board.id]),
         );
         expect(direct.rows[0].n).toBe(0);
       } finally {
@@ -153,7 +153,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         });
         const countFor = (who: Actor) =>
           withOrg(pool, who.userId, who.orgId, db =>
-            db.query<{ n: number }>(`SELECT count(*)::int AS n FROM boards WHERE id = $1`, [board.id]),
+            db.query<{ n: number }>(`SELECT count(*)::int AS n FROM projects WHERE id = $1`, [board.id]),
           );
 
         expect((await countFor(fx.secondOwner)).rows[0].n).toBe(1);
@@ -162,7 +162,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         const todo = board.columns.find(c => c.name === 'To Do');
         await withOrg(pool, fx.secondOwner.userId, fx.secondOwner.orgId, db =>
           db.query(
-            `INSERT INTO tasks (org_id, board_id, column_id, title, priority, position)
+            `INSERT INTO tasks (org_id, project_id, column_id, title, priority, position)
              VALUES ($1, $2, $3, 'Owner task', 'medium', 1)`,
             [fx.secondOwner.orgId, board.id, todo?.id ?? ''],
           ),
@@ -170,7 +170,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         await expect(
           withOrg(pool, fx.staff.userId, fx.staff.orgId, db =>
             db.query(
-              `INSERT INTO tasks (org_id, board_id, column_id, title, priority, position)
+              `INSERT INTO tasks (org_id, project_id, column_id, title, priority, position)
                VALUES ($1, $2, $3, 'Not allowed', 'medium', 2)`,
               [fx.staff.orgId, board.id, todo?.id ?? ''],
             ),
@@ -225,10 +225,10 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
       try {
         await fx.repo.createBoard(fx.actor, { name: 'Camp A', description: '', deadline: null });
         await expect(
-          withOrg(pool, fx.actor.userId, fx.actor.orgId, db => db.query(`UPDATE board_activity SET verb = 'edited'`)),
+          withOrg(pool, fx.actor.userId, fx.actor.orgId, db => db.query(`UPDATE project_activity SET verb = 'edited'`)),
         ).rejects.toThrow(/permission denied/);
         await expect(
-          withOrg(pool, fx.actor.userId, fx.actor.orgId, db => db.query(`DELETE FROM board_activity`)),
+          withOrg(pool, fx.actor.userId, fx.actor.orgId, db => db.query(`DELETE FROM project_activity`)),
         ).rejects.toThrow(/permission denied/);
       } finally {
         await fx.close();
@@ -327,7 +327,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         const row = (
           await withOrg(pool, fx.actor.userId, fx.actor.orgId, db =>
             db.query<{ changed_at: Date; revision: string }>(
-              `SELECT changed_at, revision::text AS revision FROM boards WHERE id = $1`,
+              `SELECT changed_at, revision::text AS revision FROM projects WHERE id = $1`,
               [board.id],
             ),
           )
@@ -483,12 +483,12 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
 
         const [column] = await asMember<{ version: number; name: string }>(
           fx.actor,
-          `SELECT version, name FROM board_columns WHERE id = $1`,
+          `SELECT version, name FROM project_columns WHERE id = $1`,
           [todo.id],
         );
         const [stored] = await asMember<{ version: number; name: string }>(
           fx.actor,
-          `SELECT version, name FROM boards WHERE id = $1`,
+          `SELECT version, name FROM projects WHERE id = $1`,
           [board.id],
         );
         expect(column).toEqual({ version: 2, name: 'Next' });
@@ -555,7 +555,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
 
         // Backdate the old task and the column to 31 days ago. The owner does it through the database, so the trigger allows it.
         await asMember(fx.actor, `UPDATE tasks SET deleted_at = now() - interval '31 days' WHERE id = $1`, [old.id]);
-        await asMember(fx.actor, `UPDATE board_columns SET deleted_at = now() - interval '31 days' WHERE id = $1`, [
+        await asMember(fx.actor, `UPDATE project_columns SET deleted_at = now() - interval '31 days' WHERE id = $1`, [
           review.id,
         ]);
 
@@ -570,7 +570,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
           [old.id, recent.id],
         ]);
         expect(left.map(r => r.id)).toEqual([recent.id]);
-        const gone = await asMember<{ id: string }>(fx.actor, `SELECT id FROM board_columns WHERE id = $1`, [
+        const gone = await asMember<{ id: string }>(fx.actor, `SELECT id FROM project_columns WHERE id = $1`, [
           review.id,
         ]);
         expect(gone).toEqual([]);
@@ -598,11 +598,15 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
           memberIds: [],
         });
 
-        expect(await asAppRole(fx.staff, `SELECT id FROM boards WHERE id = $1`, [board.id])).toEqual([]);
-        expect(await asAppRole(fx.staff, `SELECT id FROM board_columns WHERE board_id = $1`, [board.id])).toEqual([]);
-        expect(await asAppRole(fx.staff, `SELECT id FROM board_activity WHERE board_id = $1`, [board.id])).toEqual([]);
+        expect(await asAppRole(fx.staff, `SELECT id FROM projects WHERE id = $1`, [board.id])).toEqual([]);
+        expect(await asAppRole(fx.staff, `SELECT id FROM project_columns WHERE project_id = $1`, [board.id])).toEqual(
+          [],
+        );
+        expect(await asAppRole(fx.staff, `SELECT id FROM project_activity WHERE project_id = $1`, [board.id])).toEqual(
+          [],
+        );
         expect(
-          await asAppRole(fx.staff, `SELECT person_id FROM project_members WHERE board_id = $1`, [board.id]),
+          await asAppRole(fx.staff, `SELECT person_id FROM project_members WHERE project_id = $1`, [board.id]),
         ).toEqual([]);
         const [seen] = await asAppRole<{ ok: boolean }>(fx.staff, `SELECT public.can_see_project($1) AS ok`, [
           board.id,
@@ -624,13 +628,13 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         });
         await fx.repo.addProjectMember(fx.actor, board.id, fx.staff.userId);
 
-        expect(await asAppRole(fx.staff, `SELECT id FROM boards WHERE id = $1`, [board.id])).toHaveLength(1);
-        expect(await asAppRole(fx.staff, `SELECT id FROM board_columns WHERE board_id = $1`, [board.id])).toHaveLength(
-          5,
-        );
+        expect(await asAppRole(fx.staff, `SELECT id FROM projects WHERE id = $1`, [board.id])).toHaveLength(1);
+        expect(
+          await asAppRole(fx.staff, `SELECT id FROM project_columns WHERE project_id = $1`, [board.id]),
+        ).toHaveLength(5);
         const members = await asAppRole<{ person_id: string }>(
           fx.staff,
-          `SELECT person_id FROM project_members WHERE board_id = $1`,
+          `SELECT person_id FROM project_members WHERE project_id = $1`,
           [board.id],
         );
         expect(members.map(m => m.person_id).sort()).toEqual([fx.actor.userId, fx.staff.userId].sort());
@@ -649,9 +653,9 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
           memberIds: [],
         });
 
-        expect(await asAppRole(fx.admin, `SELECT id FROM boards WHERE id = $1`, [board.id])).toHaveLength(1);
+        expect(await asAppRole(fx.admin, `SELECT id FROM projects WHERE id = $1`, [board.id])).toHaveLength(1);
         expect(
-          await asAppRole(fx.admin, `SELECT person_id FROM project_members WHERE board_id = $1`, [board.id]),
+          await asAppRole(fx.admin, `SELECT person_id FROM project_members WHERE project_id = $1`, [board.id]),
         ).toHaveLength(1);
       } finally {
         await fx.close();
@@ -671,7 +675,7 @@ describe.skipIf(!url)('PgKanbanRepository', () => {
         await expect(
           asAppRole(
             fx.staff,
-            `INSERT INTO project_members (org_id, board_id, person_id, role) VALUES ($1, $2, $3, 'member')`,
+            `INSERT INTO project_members (org_id, project_id, person_id, role) VALUES ($1, $2, $3, 'member')`,
             [fx.staff.orgId, board.id, fx.viewer.userId],
           ),
         ).rejects.toThrow(/row-level security/);

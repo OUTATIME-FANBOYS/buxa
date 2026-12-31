@@ -193,6 +193,7 @@ describe('import service: confirm', () => {
       location: 'Lab 2',
       capacity: 2,
       seatsTaken: 0,
+      instructorIds: [],
       externalKey: null,
     });
     const result = await w.service.confirm(admin, preview);

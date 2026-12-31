@@ -1,7 +1,8 @@
 'use server';
 
-import type { CheckInInput, CheckOutInput, CorrectVisitInput } from '@buxa/contracts';
+import type { CheckInInput, CheckOutInput, CorrectVisitInput, MarkClassAttendanceInput } from '@buxa/contracts';
 import type { ScanInput } from '@buxa/shared';
+import { markClassAttendanceAction } from '@buxa/server/composers/classes/markClassAttendanceAction';
 import { checkInAction } from '@buxa/server/composers/attendance/checkIn';
 import { checkOutAction } from '@buxa/server/composers/attendance/checkOut';
 import { correctVisitAction } from '@buxa/server/composers/attendance/correctVisit';
@@ -30,4 +31,8 @@ export async function scanCode(input: ScanInput) {
 
 export async function searchPeopleAction(...args: Parameters<typeof searchPeopleActionImpl>) {
   return searchPeopleActionImpl(...args);
+}
+
+export async function markClassAttendance(input: MarkClassAttendanceInput) {
+  return markClassAttendanceAction(input);
 }

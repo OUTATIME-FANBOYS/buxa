@@ -118,9 +118,11 @@ describe('pickup authorisation (S-04)', () => {
     expect(after?.canPickup).toBe(false);
   });
 
-  it('a staff member can still link a guardian who may not collect', async () => {
-    const { camp, gus, householdId } = await family();
-    const linked = await camp.people.linkToHousehold(camp.actor('staff'), {
+  it('only an admin or the owner links a guardian, even one who may not collect', async () => {
+    const { camp, admin, gus, householdId } = await family();
+    const input = { householdId, personId: gus.id, relationship: 'Father', isGuardian: true, canPickup: false };
+    expect((await thrown(() => camp.people.linkToHousehold(camp.actor('staff'), input))).statusCode).toBe(403);
+    const linked = await camp.people.linkToHousehold(admin, {
       householdId,
       personId: gus.id,
       relationship: 'Father',

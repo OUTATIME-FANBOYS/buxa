@@ -24,14 +24,17 @@ owner | none | people:read_contact | allow
 owner | none | people:read_child_details | allow
 owner | none | people:create | allow
 owner | none | people:update | allow
+owner | none | people:change_login_roles | allow
 owner | none | people:delete | allow
 owner | none | people:authorise_pickup | allow
+owner | none | people:widen_family_access | allow
 owner | none | memberships:manage | allow
 owner | none | credentials:manage | allow
 owner | none | attendance:read | allow
 owner | none | attendance:record | allow
 owner | none | attendance:override | allow
 owner | none | attendance:export | allow
+owner | none | class_attendance:record | allow
 owner | none | events:read | allow
 owner | none | events:create | allow
 owner | none | events:update | allow
@@ -78,14 +81,17 @@ owner | own org, assigned | people:read_contact | allow
 owner | own org, assigned | people:read_child_details | allow
 owner | own org, assigned | people:create | allow
 owner | own org, assigned | people:update | allow
+owner | own org, assigned | people:change_login_roles | allow
 owner | own org, assigned | people:delete | allow
 owner | own org, assigned | people:authorise_pickup | allow
+owner | own org, assigned | people:widen_family_access | allow
 owner | own org, assigned | memberships:manage | allow
 owner | own org, assigned | credentials:manage | allow
 owner | own org, assigned | attendance:read | allow
 owner | own org, assigned | attendance:record | allow
 owner | own org, assigned | attendance:override | allow
 owner | own org, assigned | attendance:export | allow
+owner | own org, assigned | class_attendance:record | allow
 owner | own org, assigned | events:read | allow
 owner | own org, assigned | events:create | allow
 owner | own org, assigned | events:update | allow
@@ -132,14 +138,17 @@ owner | own org, not assigned | people:read_contact | allow
 owner | own org, not assigned | people:read_child_details | allow
 owner | own org, not assigned | people:create | allow
 owner | own org, not assigned | people:update | allow
+owner | own org, not assigned | people:change_login_roles | allow
 owner | own org, not assigned | people:delete | allow
 owner | own org, not assigned | people:authorise_pickup | allow
+owner | own org, not assigned | people:widen_family_access | allow
 owner | own org, not assigned | memberships:manage | allow
 owner | own org, not assigned | credentials:manage | allow
 owner | own org, not assigned | attendance:read | allow
 owner | own org, not assigned | attendance:record | allow
 owner | own org, not assigned | attendance:override | allow
 owner | own org, not assigned | attendance:export | allow
+owner | own org, not assigned | class_attendance:record | allow
 owner | own org, not assigned | events:read | allow
 owner | own org, not assigned | events:create | allow
 owner | own org, not assigned | events:update | allow
@@ -186,14 +195,17 @@ owner archived | none | people:read_contact | allow
 owner archived | none | people:read_child_details | deny:archived_camp
 owner archived | none | people:create | deny:archived_camp
 owner archived | none | people:update | deny:archived_camp
+owner archived | none | people:change_login_roles | deny:archived_camp
 owner archived | none | people:delete | deny:archived_camp
 owner archived | none | people:authorise_pickup | deny:archived_camp
+owner archived | none | people:widen_family_access | deny:archived_camp
 owner archived | none | memberships:manage | deny:archived_camp
 owner archived | none | credentials:manage | deny:archived_camp
 owner archived | none | attendance:read | allow
 owner archived | none | attendance:record | deny:archived_camp
 owner archived | none | attendance:override | deny:archived_camp
 owner archived | none | attendance:export | allow
+owner archived | none | class_attendance:record | deny:archived_camp
 owner archived | none | events:read | allow
 owner archived | none | events:create | deny:archived_camp
 owner archived | none | events:update | deny:archived_camp
@@ -240,14 +252,17 @@ owner archived | own org, assigned | people:read_contact | allow
 owner archived | own org, assigned | people:read_child_details | deny:archived_camp
 owner archived | own org, assigned | people:create | deny:archived_camp
 owner archived | own org, assigned | people:update | deny:archived_camp
+owner archived | own org, assigned | people:change_login_roles | deny:archived_camp
 owner archived | own org, assigned | people:delete | deny:archived_camp
 owner archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+owner archived | own org, assigned | people:widen_family_access | deny:archived_camp
 owner archived | own org, assigned | memberships:manage | deny:archived_camp
 owner archived | own org, assigned | credentials:manage | deny:archived_camp
 owner archived | own org, assigned | attendance:read | allow
 owner archived | own org, assigned | attendance:record | deny:archived_camp
 owner archived | own org, assigned | attendance:override | deny:archived_camp
 owner archived | own org, assigned | attendance:export | allow
+owner archived | own org, assigned | class_attendance:record | deny:archived_camp
 owner archived | own org, assigned | events:read | allow
 owner archived | own org, assigned | events:create | deny:archived_camp
 owner archived | own org, assigned | events:update | deny:archived_camp
@@ -294,14 +309,17 @@ owner archived | own org, not assigned | people:read_contact | allow
 owner archived | own org, not assigned | people:read_child_details | deny:archived_camp
 owner archived | own org, not assigned | people:create | deny:archived_camp
 owner archived | own org, not assigned | people:update | deny:archived_camp
+owner archived | own org, not assigned | people:change_login_roles | deny:archived_camp
 owner archived | own org, not assigned | people:delete | deny:archived_camp
 owner archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+owner archived | own org, not assigned | people:widen_family_access | deny:archived_camp
 owner archived | own org, not assigned | memberships:manage | deny:archived_camp
 owner archived | own org, not assigned | credentials:manage | deny:archived_camp
 owner archived | own org, not assigned | attendance:read | allow
 owner archived | own org, not assigned | attendance:record | deny:archived_camp
 owner archived | own org, not assigned | attendance:override | deny:archived_camp
 owner archived | own org, not assigned | attendance:export | allow
+owner archived | own org, not assigned | class_attendance:record | deny:archived_camp
 owner archived | own org, not assigned | events:read | allow
 owner archived | own org, not assigned | events:create | deny:archived_camp
 owner archived | own org, not assigned | events:update | deny:archived_camp
@@ -348,14 +366,17 @@ owner instructor | none | people:read_contact | allow
 owner instructor | none | people:read_child_details | allow
 owner instructor | none | people:create | allow
 owner instructor | none | people:update | allow
+owner instructor | none | people:change_login_roles | allow
 owner instructor | none | people:delete | allow
 owner instructor | none | people:authorise_pickup | allow
+owner instructor | none | people:widen_family_access | allow
 owner instructor | none | memberships:manage | allow
 owner instructor | none | credentials:manage | allow
 owner instructor | none | attendance:read | allow
 owner instructor | none | attendance:record | allow
 owner instructor | none | attendance:override | allow
 owner instructor | none | attendance:export | allow
+owner instructor | none | class_attendance:record | allow
 owner instructor | none | events:read | allow
 owner instructor | none | events:create | allow
 owner instructor | none | events:update | allow
@@ -402,14 +423,17 @@ owner instructor | own org, assigned | people:read_contact | allow
 owner instructor | own org, assigned | people:read_child_details | allow
 owner instructor | own org, assigned | people:create | allow
 owner instructor | own org, assigned | people:update | allow
+owner instructor | own org, assigned | people:change_login_roles | allow
 owner instructor | own org, assigned | people:delete | allow
 owner instructor | own org, assigned | people:authorise_pickup | allow
+owner instructor | own org, assigned | people:widen_family_access | allow
 owner instructor | own org, assigned | memberships:manage | allow
 owner instructor | own org, assigned | credentials:manage | allow
 owner instructor | own org, assigned | attendance:read | allow
 owner instructor | own org, assigned | attendance:record | allow
 owner instructor | own org, assigned | attendance:override | allow
 owner instructor | own org, assigned | attendance:export | allow
+owner instructor | own org, assigned | class_attendance:record | allow
 owner instructor | own org, assigned | events:read | allow
 owner instructor | own org, assigned | events:create | allow
 owner instructor | own org, assigned | events:update | allow
@@ -456,14 +480,17 @@ owner instructor | own org, not assigned | people:read_contact | allow
 owner instructor | own org, not assigned | people:read_child_details | allow
 owner instructor | own org, not assigned | people:create | allow
 owner instructor | own org, not assigned | people:update | allow
+owner instructor | own org, not assigned | people:change_login_roles | allow
 owner instructor | own org, not assigned | people:delete | allow
 owner instructor | own org, not assigned | people:authorise_pickup | allow
+owner instructor | own org, not assigned | people:widen_family_access | allow
 owner instructor | own org, not assigned | memberships:manage | allow
 owner instructor | own org, not assigned | credentials:manage | allow
 owner instructor | own org, not assigned | attendance:read | allow
 owner instructor | own org, not assigned | attendance:record | allow
 owner instructor | own org, not assigned | attendance:override | allow
 owner instructor | own org, not assigned | attendance:export | allow
+owner instructor | own org, not assigned | class_attendance:record | allow
 owner instructor | own org, not assigned | events:read | allow
 owner instructor | own org, not assigned | events:create | allow
 owner instructor | own org, not assigned | events:update | allow
@@ -510,14 +537,17 @@ admin | none | people:read_contact | allow
 admin | none | people:read_child_details | allow
 admin | none | people:create | allow
 admin | none | people:update | allow
+admin | none | people:change_login_roles | allow
 admin | none | people:delete | allow
 admin | none | people:authorise_pickup | allow
+admin | none | people:widen_family_access | allow
 admin | none | memberships:manage | allow
 admin | none | credentials:manage | allow
 admin | none | attendance:read | allow
 admin | none | attendance:record | allow
 admin | none | attendance:override | allow
 admin | none | attendance:export | allow
+admin | none | class_attendance:record | allow
 admin | none | events:read | allow
 admin | none | events:create | allow
 admin | none | events:update | allow
@@ -564,14 +594,17 @@ admin | own org, assigned | people:read_contact | allow
 admin | own org, assigned | people:read_child_details | allow
 admin | own org, assigned | people:create | allow
 admin | own org, assigned | people:update | allow
+admin | own org, assigned | people:change_login_roles | allow
 admin | own org, assigned | people:delete | allow
 admin | own org, assigned | people:authorise_pickup | allow
+admin | own org, assigned | people:widen_family_access | allow
 admin | own org, assigned | memberships:manage | allow
 admin | own org, assigned | credentials:manage | allow
 admin | own org, assigned | attendance:read | allow
 admin | own org, assigned | attendance:record | allow
 admin | own org, assigned | attendance:override | allow
 admin | own org, assigned | attendance:export | allow
+admin | own org, assigned | class_attendance:record | allow
 admin | own org, assigned | events:read | allow
 admin | own org, assigned | events:create | allow
 admin | own org, assigned | events:update | allow
@@ -618,14 +651,17 @@ admin | own org, not assigned | people:read_contact | allow
 admin | own org, not assigned | people:read_child_details | allow
 admin | own org, not assigned | people:create | allow
 admin | own org, not assigned | people:update | allow
+admin | own org, not assigned | people:change_login_roles | allow
 admin | own org, not assigned | people:delete | allow
 admin | own org, not assigned | people:authorise_pickup | allow
+admin | own org, not assigned | people:widen_family_access | allow
 admin | own org, not assigned | memberships:manage | allow
 admin | own org, not assigned | credentials:manage | allow
 admin | own org, not assigned | attendance:read | allow
 admin | own org, not assigned | attendance:record | allow
 admin | own org, not assigned | attendance:override | allow
 admin | own org, not assigned | attendance:export | allow
+admin | own org, not assigned | class_attendance:record | allow
 admin | own org, not assigned | events:read | allow
 admin | own org, not assigned | events:create | allow
 admin | own org, not assigned | events:update | allow
@@ -672,14 +708,17 @@ admin archived | none | people:read_contact | allow
 admin archived | none | people:read_child_details | deny:archived_camp
 admin archived | none | people:create | deny:archived_camp
 admin archived | none | people:update | deny:archived_camp
+admin archived | none | people:change_login_roles | deny:archived_camp
 admin archived | none | people:delete | deny:archived_camp
 admin archived | none | people:authorise_pickup | deny:archived_camp
+admin archived | none | people:widen_family_access | deny:archived_camp
 admin archived | none | memberships:manage | deny:archived_camp
 admin archived | none | credentials:manage | deny:archived_camp
 admin archived | none | attendance:read | allow
 admin archived | none | attendance:record | deny:archived_camp
 admin archived | none | attendance:override | deny:archived_camp
 admin archived | none | attendance:export | allow
+admin archived | none | class_attendance:record | deny:archived_camp
 admin archived | none | events:read | allow
 admin archived | none | events:create | deny:archived_camp
 admin archived | none | events:update | deny:archived_camp
@@ -726,14 +765,17 @@ admin archived | own org, assigned | people:read_contact | allow
 admin archived | own org, assigned | people:read_child_details | deny:archived_camp
 admin archived | own org, assigned | people:create | deny:archived_camp
 admin archived | own org, assigned | people:update | deny:archived_camp
+admin archived | own org, assigned | people:change_login_roles | deny:archived_camp
 admin archived | own org, assigned | people:delete | deny:archived_camp
 admin archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+admin archived | own org, assigned | people:widen_family_access | deny:archived_camp
 admin archived | own org, assigned | memberships:manage | deny:archived_camp
 admin archived | own org, assigned | credentials:manage | deny:archived_camp
 admin archived | own org, assigned | attendance:read | allow
 admin archived | own org, assigned | attendance:record | deny:archived_camp
 admin archived | own org, assigned | attendance:override | deny:archived_camp
 admin archived | own org, assigned | attendance:export | allow
+admin archived | own org, assigned | class_attendance:record | deny:archived_camp
 admin archived | own org, assigned | events:read | allow
 admin archived | own org, assigned | events:create | deny:archived_camp
 admin archived | own org, assigned | events:update | deny:archived_camp
@@ -780,14 +822,17 @@ admin archived | own org, not assigned | people:read_contact | allow
 admin archived | own org, not assigned | people:read_child_details | deny:archived_camp
 admin archived | own org, not assigned | people:create | deny:archived_camp
 admin archived | own org, not assigned | people:update | deny:archived_camp
+admin archived | own org, not assigned | people:change_login_roles | deny:archived_camp
 admin archived | own org, not assigned | people:delete | deny:archived_camp
 admin archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+admin archived | own org, not assigned | people:widen_family_access | deny:archived_camp
 admin archived | own org, not assigned | memberships:manage | deny:archived_camp
 admin archived | own org, not assigned | credentials:manage | deny:archived_camp
 admin archived | own org, not assigned | attendance:read | allow
 admin archived | own org, not assigned | attendance:record | deny:archived_camp
 admin archived | own org, not assigned | attendance:override | deny:archived_camp
 admin archived | own org, not assigned | attendance:export | allow
+admin archived | own org, not assigned | class_attendance:record | deny:archived_camp
 admin archived | own org, not assigned | events:read | allow
 admin archived | own org, not assigned | events:create | deny:archived_camp
 admin archived | own org, not assigned | events:update | deny:archived_camp
@@ -834,14 +879,17 @@ admin instructor | none | people:read_contact | allow
 admin instructor | none | people:read_child_details | allow
 admin instructor | none | people:create | allow
 admin instructor | none | people:update | allow
+admin instructor | none | people:change_login_roles | allow
 admin instructor | none | people:delete | allow
 admin instructor | none | people:authorise_pickup | allow
+admin instructor | none | people:widen_family_access | allow
 admin instructor | none | memberships:manage | allow
 admin instructor | none | credentials:manage | allow
 admin instructor | none | attendance:read | allow
 admin instructor | none | attendance:record | allow
 admin instructor | none | attendance:override | allow
 admin instructor | none | attendance:export | allow
+admin instructor | none | class_attendance:record | allow
 admin instructor | none | events:read | allow
 admin instructor | none | events:create | allow
 admin instructor | none | events:update | allow
@@ -888,14 +936,17 @@ admin instructor | own org, assigned | people:read_contact | allow
 admin instructor | own org, assigned | people:read_child_details | allow
 admin instructor | own org, assigned | people:create | allow
 admin instructor | own org, assigned | people:update | allow
+admin instructor | own org, assigned | people:change_login_roles | allow
 admin instructor | own org, assigned | people:delete | allow
 admin instructor | own org, assigned | people:authorise_pickup | allow
+admin instructor | own org, assigned | people:widen_family_access | allow
 admin instructor | own org, assigned | memberships:manage | allow
 admin instructor | own org, assigned | credentials:manage | allow
 admin instructor | own org, assigned | attendance:read | allow
 admin instructor | own org, assigned | attendance:record | allow
 admin instructor | own org, assigned | attendance:override | allow
 admin instructor | own org, assigned | attendance:export | allow
+admin instructor | own org, assigned | class_attendance:record | allow
 admin instructor | own org, assigned | events:read | allow
 admin instructor | own org, assigned | events:create | allow
 admin instructor | own org, assigned | events:update | allow
@@ -942,14 +993,17 @@ admin instructor | own org, not assigned | people:read_contact | allow
 admin instructor | own org, not assigned | people:read_child_details | allow
 admin instructor | own org, not assigned | people:create | allow
 admin instructor | own org, not assigned | people:update | allow
+admin instructor | own org, not assigned | people:change_login_roles | allow
 admin instructor | own org, not assigned | people:delete | allow
 admin instructor | own org, not assigned | people:authorise_pickup | allow
+admin instructor | own org, not assigned | people:widen_family_access | allow
 admin instructor | own org, not assigned | memberships:manage | allow
 admin instructor | own org, not assigned | credentials:manage | allow
 admin instructor | own org, not assigned | attendance:read | allow
 admin instructor | own org, not assigned | attendance:record | allow
 admin instructor | own org, not assigned | attendance:override | allow
 admin instructor | own org, not assigned | attendance:export | allow
+admin instructor | own org, not assigned | class_attendance:record | allow
 admin instructor | own org, not assigned | events:read | allow
 admin instructor | own org, not assigned | events:create | allow
 admin instructor | own org, not assigned | events:update | allow
@@ -982,7 +1036,7 @@ staff | none | org:unarchive | deny:role_not_allowed
 staff | none | org:transfer_ownership | deny:role_not_allowed
 staff | none | members:read | deny:role_not_allowed
 staff | none | members:read_contact | deny:role_not_allowed
-staff | none | members:invite | deny:missing_context
+staff | none | members:invite | deny:role_not_allowed
 staff | none | members:change_role | deny:role_not_allowed
 staff | none | members:set_options | deny:role_not_allowed
 staff | none | members:remove | deny:role_not_allowed
@@ -996,14 +1050,17 @@ staff | none | people:read_contact | allow
 staff | none | people:read_child_details | allow
 staff | none | people:create | allow
 staff | none | people:update | allow
+staff | none | people:change_login_roles | deny:role_not_allowed
 staff | none | people:delete | deny:role_not_allowed
 staff | none | people:authorise_pickup | deny:role_not_allowed
+staff | none | people:widen_family_access | deny:role_not_allowed
 staff | none | memberships:manage | deny:role_not_allowed
 staff | none | credentials:manage | deny:role_not_allowed
 staff | none | attendance:read | allow
 staff | none | attendance:record | allow
 staff | none | attendance:override | deny:role_not_allowed
 staff | none | attendance:export | deny:role_not_allowed
+staff | none | class_attendance:record | allow
 staff | none | events:read | allow
 staff | none | events:create | allow
 staff | none | events:update | allow
@@ -1036,7 +1093,7 @@ staff | own org, assigned | org:unarchive | deny:role_not_allowed
 staff | own org, assigned | org:transfer_ownership | deny:role_not_allowed
 staff | own org, assigned | members:read | deny:role_not_allowed
 staff | own org, assigned | members:read_contact | deny:role_not_allowed
-staff | own org, assigned | members:invite | deny:missing_context
+staff | own org, assigned | members:invite | deny:role_not_allowed
 staff | own org, assigned | members:change_role | deny:role_not_allowed
 staff | own org, assigned | members:set_options | deny:role_not_allowed
 staff | own org, assigned | members:remove | deny:role_not_allowed
@@ -1050,14 +1107,17 @@ staff | own org, assigned | people:read_contact | allow
 staff | own org, assigned | people:read_child_details | allow
 staff | own org, assigned | people:create | allow
 staff | own org, assigned | people:update | allow
+staff | own org, assigned | people:change_login_roles | deny:role_not_allowed
 staff | own org, assigned | people:delete | deny:role_not_allowed
 staff | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+staff | own org, assigned | people:widen_family_access | deny:role_not_allowed
 staff | own org, assigned | memberships:manage | deny:role_not_allowed
 staff | own org, assigned | credentials:manage | deny:role_not_allowed
 staff | own org, assigned | attendance:read | allow
 staff | own org, assigned | attendance:record | allow
 staff | own org, assigned | attendance:override | deny:role_not_allowed
 staff | own org, assigned | attendance:export | deny:role_not_allowed
+staff | own org, assigned | class_attendance:record | allow
 staff | own org, assigned | events:read | allow
 staff | own org, assigned | events:create | allow
 staff | own org, assigned | events:update | allow
@@ -1090,7 +1150,7 @@ staff | own org, not assigned | org:unarchive | deny:role_not_allowed
 staff | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
 staff | own org, not assigned | members:read | deny:role_not_allowed
 staff | own org, not assigned | members:read_contact | deny:role_not_allowed
-staff | own org, not assigned | members:invite | deny:missing_context
+staff | own org, not assigned | members:invite | deny:role_not_allowed
 staff | own org, not assigned | members:change_role | deny:role_not_allowed
 staff | own org, not assigned | members:set_options | deny:role_not_allowed
 staff | own org, not assigned | members:remove | deny:role_not_allowed
@@ -1104,14 +1164,17 @@ staff | own org, not assigned | people:read_contact | allow
 staff | own org, not assigned | people:read_child_details | allow
 staff | own org, not assigned | people:create | allow
 staff | own org, not assigned | people:update | allow
+staff | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 staff | own org, not assigned | people:delete | deny:role_not_allowed
 staff | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+staff | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 staff | own org, not assigned | memberships:manage | deny:role_not_allowed
 staff | own org, not assigned | credentials:manage | deny:role_not_allowed
 staff | own org, not assigned | attendance:read | allow
 staff | own org, not assigned | attendance:record | allow
 staff | own org, not assigned | attendance:override | deny:role_not_allowed
 staff | own org, not assigned | attendance:export | deny:role_not_allowed
+staff | own org, not assigned | class_attendance:record | allow
 staff | own org, not assigned | events:read | allow
 staff | own org, not assigned | events:create | allow
 staff | own org, not assigned | events:update | allow
@@ -1158,14 +1221,17 @@ staff archived | none | people:read_contact | allow
 staff archived | none | people:read_child_details | deny:archived_camp
 staff archived | none | people:create | deny:archived_camp
 staff archived | none | people:update | deny:archived_camp
+staff archived | none | people:change_login_roles | deny:archived_camp
 staff archived | none | people:delete | deny:archived_camp
 staff archived | none | people:authorise_pickup | deny:archived_camp
+staff archived | none | people:widen_family_access | deny:archived_camp
 staff archived | none | memberships:manage | deny:archived_camp
 staff archived | none | credentials:manage | deny:archived_camp
 staff archived | none | attendance:read | allow
 staff archived | none | attendance:record | deny:archived_camp
 staff archived | none | attendance:override | deny:archived_camp
 staff archived | none | attendance:export | deny:role_not_allowed
+staff archived | none | class_attendance:record | deny:archived_camp
 staff archived | none | events:read | allow
 staff archived | none | events:create | deny:archived_camp
 staff archived | none | events:update | deny:archived_camp
@@ -1212,14 +1278,17 @@ staff archived | own org, assigned | people:read_contact | allow
 staff archived | own org, assigned | people:read_child_details | deny:archived_camp
 staff archived | own org, assigned | people:create | deny:archived_camp
 staff archived | own org, assigned | people:update | deny:archived_camp
+staff archived | own org, assigned | people:change_login_roles | deny:archived_camp
 staff archived | own org, assigned | people:delete | deny:archived_camp
 staff archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+staff archived | own org, assigned | people:widen_family_access | deny:archived_camp
 staff archived | own org, assigned | memberships:manage | deny:archived_camp
 staff archived | own org, assigned | credentials:manage | deny:archived_camp
 staff archived | own org, assigned | attendance:read | allow
 staff archived | own org, assigned | attendance:record | deny:archived_camp
 staff archived | own org, assigned | attendance:override | deny:archived_camp
 staff archived | own org, assigned | attendance:export | deny:role_not_allowed
+staff archived | own org, assigned | class_attendance:record | deny:archived_camp
 staff archived | own org, assigned | events:read | allow
 staff archived | own org, assigned | events:create | deny:archived_camp
 staff archived | own org, assigned | events:update | deny:archived_camp
@@ -1266,14 +1335,17 @@ staff archived | own org, not assigned | people:read_contact | allow
 staff archived | own org, not assigned | people:read_child_details | deny:archived_camp
 staff archived | own org, not assigned | people:create | deny:archived_camp
 staff archived | own org, not assigned | people:update | deny:archived_camp
+staff archived | own org, not assigned | people:change_login_roles | deny:archived_camp
 staff archived | own org, not assigned | people:delete | deny:archived_camp
 staff archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+staff archived | own org, not assigned | people:widen_family_access | deny:archived_camp
 staff archived | own org, not assigned | memberships:manage | deny:archived_camp
 staff archived | own org, not assigned | credentials:manage | deny:archived_camp
 staff archived | own org, not assigned | attendance:read | allow
 staff archived | own org, not assigned | attendance:record | deny:archived_camp
 staff archived | own org, not assigned | attendance:override | deny:archived_camp
 staff archived | own org, not assigned | attendance:export | deny:role_not_allowed
+staff archived | own org, not assigned | class_attendance:record | deny:archived_camp
 staff archived | own org, not assigned | events:read | allow
 staff archived | own org, not assigned | events:create | deny:archived_camp
 staff archived | own org, not assigned | events:update | deny:archived_camp
@@ -1306,7 +1378,7 @@ staff instructor | none | org:unarchive | deny:role_not_allowed
 staff instructor | none | org:transfer_ownership | deny:role_not_allowed
 staff instructor | none | members:read | deny:role_not_allowed
 staff instructor | none | members:read_contact | deny:role_not_allowed
-staff instructor | none | members:invite | deny:missing_context
+staff instructor | none | members:invite | deny:role_not_allowed
 staff instructor | none | members:change_role | deny:role_not_allowed
 staff instructor | none | members:set_options | deny:role_not_allowed
 staff instructor | none | members:remove | deny:role_not_allowed
@@ -1320,14 +1392,17 @@ staff instructor | none | people:read_contact | allow
 staff instructor | none | people:read_child_details | allow
 staff instructor | none | people:create | allow
 staff instructor | none | people:update | allow
+staff instructor | none | people:change_login_roles | deny:role_not_allowed
 staff instructor | none | people:delete | deny:role_not_allowed
 staff instructor | none | people:authorise_pickup | deny:role_not_allowed
+staff instructor | none | people:widen_family_access | deny:role_not_allowed
 staff instructor | none | memberships:manage | deny:role_not_allowed
 staff instructor | none | credentials:manage | deny:role_not_allowed
 staff instructor | none | attendance:read | allow
 staff instructor | none | attendance:record | allow
 staff instructor | none | attendance:override | deny:role_not_allowed
 staff instructor | none | attendance:export | deny:role_not_allowed
+staff instructor | none | class_attendance:record | allow
 staff instructor | none | events:read | allow
 staff instructor | none | events:create | allow
 staff instructor | none | events:update | allow
@@ -1360,7 +1435,7 @@ staff instructor | own org, assigned | org:unarchive | deny:role_not_allowed
 staff instructor | own org, assigned | org:transfer_ownership | deny:role_not_allowed
 staff instructor | own org, assigned | members:read | deny:role_not_allowed
 staff instructor | own org, assigned | members:read_contact | deny:role_not_allowed
-staff instructor | own org, assigned | members:invite | deny:missing_context
+staff instructor | own org, assigned | members:invite | deny:role_not_allowed
 staff instructor | own org, assigned | members:change_role | deny:role_not_allowed
 staff instructor | own org, assigned | members:set_options | deny:role_not_allowed
 staff instructor | own org, assigned | members:remove | deny:role_not_allowed
@@ -1374,14 +1449,17 @@ staff instructor | own org, assigned | people:read_contact | allow
 staff instructor | own org, assigned | people:read_child_details | allow
 staff instructor | own org, assigned | people:create | allow
 staff instructor | own org, assigned | people:update | allow
+staff instructor | own org, assigned | people:change_login_roles | deny:role_not_allowed
 staff instructor | own org, assigned | people:delete | deny:role_not_allowed
 staff instructor | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+staff instructor | own org, assigned | people:widen_family_access | deny:role_not_allowed
 staff instructor | own org, assigned | memberships:manage | deny:role_not_allowed
 staff instructor | own org, assigned | credentials:manage | deny:role_not_allowed
 staff instructor | own org, assigned | attendance:read | allow
 staff instructor | own org, assigned | attendance:record | allow
 staff instructor | own org, assigned | attendance:override | deny:role_not_allowed
 staff instructor | own org, assigned | attendance:export | deny:role_not_allowed
+staff instructor | own org, assigned | class_attendance:record | allow
 staff instructor | own org, assigned | events:read | allow
 staff instructor | own org, assigned | events:create | allow
 staff instructor | own org, assigned | events:update | allow
@@ -1414,7 +1492,7 @@ staff instructor | own org, not assigned | org:unarchive | deny:role_not_allowed
 staff instructor | own org, not assigned | org:transfer_ownership | deny:role_not_allowed
 staff instructor | own org, not assigned | members:read | deny:role_not_allowed
 staff instructor | own org, not assigned | members:read_contact | deny:role_not_allowed
-staff instructor | own org, not assigned | members:invite | deny:missing_context
+staff instructor | own org, not assigned | members:invite | deny:role_not_allowed
 staff instructor | own org, not assigned | members:change_role | deny:role_not_allowed
 staff instructor | own org, not assigned | members:set_options | deny:role_not_allowed
 staff instructor | own org, not assigned | members:remove | deny:role_not_allowed
@@ -1428,14 +1506,17 @@ staff instructor | own org, not assigned | people:read_contact | allow
 staff instructor | own org, not assigned | people:read_child_details | allow
 staff instructor | own org, not assigned | people:create | allow
 staff instructor | own org, not assigned | people:update | allow
+staff instructor | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 staff instructor | own org, not assigned | people:delete | deny:role_not_allowed
 staff instructor | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+staff instructor | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 staff instructor | own org, not assigned | memberships:manage | deny:role_not_allowed
 staff instructor | own org, not assigned | credentials:manage | deny:role_not_allowed
 staff instructor | own org, not assigned | attendance:read | allow
 staff instructor | own org, not assigned | attendance:record | allow
 staff instructor | own org, not assigned | attendance:override | deny:role_not_allowed
 staff instructor | own org, not assigned | attendance:export | deny:role_not_allowed
+staff instructor | own org, not assigned | class_attendance:record | allow
 staff instructor | own org, not assigned | events:read | allow
 staff instructor | own org, not assigned | events:create | allow
 staff instructor | own org, not assigned | events:update | allow
@@ -1482,14 +1563,17 @@ viewer | none | people:read_contact | deny:role_not_allowed
 viewer | none | people:read_child_details | deny:role_not_allowed
 viewer | none | people:create | deny:role_not_allowed
 viewer | none | people:update | deny:role_not_allowed
+viewer | none | people:change_login_roles | deny:role_not_allowed
 viewer | none | people:delete | deny:role_not_allowed
 viewer | none | people:authorise_pickup | deny:role_not_allowed
+viewer | none | people:widen_family_access | deny:role_not_allowed
 viewer | none | memberships:manage | deny:role_not_allowed
 viewer | none | credentials:manage | deny:role_not_allowed
 viewer | none | attendance:read | deny:role_not_allowed
 viewer | none | attendance:record | deny:role_not_allowed
 viewer | none | attendance:override | deny:role_not_allowed
 viewer | none | attendance:export | deny:role_not_allowed
+viewer | none | class_attendance:record | deny:role_not_allowed
 viewer | none | events:read | allow
 viewer | none | events:create | deny:role_not_allowed
 viewer | none | events:update | deny:role_not_allowed
@@ -1536,14 +1620,17 @@ viewer | own org, assigned | people:read_contact | deny:role_not_allowed
 viewer | own org, assigned | people:read_child_details | deny:role_not_allowed
 viewer | own org, assigned | people:create | deny:role_not_allowed
 viewer | own org, assigned | people:update | deny:role_not_allowed
+viewer | own org, assigned | people:change_login_roles | deny:role_not_allowed
 viewer | own org, assigned | people:delete | deny:role_not_allowed
 viewer | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer | own org, assigned | people:widen_family_access | deny:role_not_allowed
 viewer | own org, assigned | memberships:manage | deny:role_not_allowed
 viewer | own org, assigned | credentials:manage | deny:role_not_allowed
 viewer | own org, assigned | attendance:read | deny:role_not_allowed
 viewer | own org, assigned | attendance:record | deny:role_not_allowed
 viewer | own org, assigned | attendance:override | deny:role_not_allowed
 viewer | own org, assigned | attendance:export | deny:role_not_allowed
+viewer | own org, assigned | class_attendance:record | deny:role_not_allowed
 viewer | own org, assigned | events:read | allow
 viewer | own org, assigned | events:create | deny:role_not_allowed
 viewer | own org, assigned | events:update | deny:role_not_allowed
@@ -1590,14 +1677,17 @@ viewer | own org, not assigned | people:read_contact | deny:role_not_allowed
 viewer | own org, not assigned | people:read_child_details | deny:role_not_allowed
 viewer | own org, not assigned | people:create | deny:role_not_allowed
 viewer | own org, not assigned | people:update | deny:role_not_allowed
+viewer | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 viewer | own org, not assigned | people:delete | deny:role_not_allowed
 viewer | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 viewer | own org, not assigned | memberships:manage | deny:role_not_allowed
 viewer | own org, not assigned | credentials:manage | deny:role_not_allowed
 viewer | own org, not assigned | attendance:read | deny:role_not_allowed
 viewer | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer | own org, not assigned | class_attendance:record | deny:role_not_allowed
 viewer | own org, not assigned | events:read | allow
 viewer | own org, not assigned | events:create | deny:role_not_allowed
 viewer | own org, not assigned | events:update | deny:role_not_allowed
@@ -1644,14 +1734,17 @@ viewer archived | none | people:read_contact | deny:role_not_allowed
 viewer archived | none | people:read_child_details | deny:archived_camp
 viewer archived | none | people:create | deny:archived_camp
 viewer archived | none | people:update | deny:archived_camp
+viewer archived | none | people:change_login_roles | deny:archived_camp
 viewer archived | none | people:delete | deny:archived_camp
 viewer archived | none | people:authorise_pickup | deny:archived_camp
+viewer archived | none | people:widen_family_access | deny:archived_camp
 viewer archived | none | memberships:manage | deny:archived_camp
 viewer archived | none | credentials:manage | deny:archived_camp
 viewer archived | none | attendance:read | deny:role_not_allowed
 viewer archived | none | attendance:record | deny:archived_camp
 viewer archived | none | attendance:override | deny:archived_camp
 viewer archived | none | attendance:export | deny:role_not_allowed
+viewer archived | none | class_attendance:record | deny:archived_camp
 viewer archived | none | events:read | allow
 viewer archived | none | events:create | deny:archived_camp
 viewer archived | none | events:update | deny:archived_camp
@@ -1698,14 +1791,17 @@ viewer archived | own org, assigned | people:read_contact | deny:role_not_allowe
 viewer archived | own org, assigned | people:read_child_details | deny:archived_camp
 viewer archived | own org, assigned | people:create | deny:archived_camp
 viewer archived | own org, assigned | people:update | deny:archived_camp
+viewer archived | own org, assigned | people:change_login_roles | deny:archived_camp
 viewer archived | own org, assigned | people:delete | deny:archived_camp
 viewer archived | own org, assigned | people:authorise_pickup | deny:archived_camp
+viewer archived | own org, assigned | people:widen_family_access | deny:archived_camp
 viewer archived | own org, assigned | memberships:manage | deny:archived_camp
 viewer archived | own org, assigned | credentials:manage | deny:archived_camp
 viewer archived | own org, assigned | attendance:read | deny:role_not_allowed
 viewer archived | own org, assigned | attendance:record | deny:archived_camp
 viewer archived | own org, assigned | attendance:override | deny:archived_camp
 viewer archived | own org, assigned | attendance:export | deny:role_not_allowed
+viewer archived | own org, assigned | class_attendance:record | deny:archived_camp
 viewer archived | own org, assigned | events:read | allow
 viewer archived | own org, assigned | events:create | deny:archived_camp
 viewer archived | own org, assigned | events:update | deny:archived_camp
@@ -1752,14 +1848,17 @@ viewer archived | own org, not assigned | people:read_contact | deny:role_not_al
 viewer archived | own org, not assigned | people:read_child_details | deny:archived_camp
 viewer archived | own org, not assigned | people:create | deny:archived_camp
 viewer archived | own org, not assigned | people:update | deny:archived_camp
+viewer archived | own org, not assigned | people:change_login_roles | deny:archived_camp
 viewer archived | own org, not assigned | people:delete | deny:archived_camp
 viewer archived | own org, not assigned | people:authorise_pickup | deny:archived_camp
+viewer archived | own org, not assigned | people:widen_family_access | deny:archived_camp
 viewer archived | own org, not assigned | memberships:manage | deny:archived_camp
 viewer archived | own org, not assigned | credentials:manage | deny:archived_camp
 viewer archived | own org, not assigned | attendance:read | deny:role_not_allowed
 viewer archived | own org, not assigned | attendance:record | deny:archived_camp
 viewer archived | own org, not assigned | attendance:override | deny:archived_camp
 viewer archived | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer archived | own org, not assigned | class_attendance:record | deny:archived_camp
 viewer archived | own org, not assigned | events:read | allow
 viewer archived | own org, not assigned | events:create | deny:archived_camp
 viewer archived | own org, not assigned | events:update | deny:archived_camp
@@ -1806,14 +1905,17 @@ viewer instructor | none | people:read_contact | deny:role_not_allowed
 viewer instructor | none | people:read_child_details | deny:role_not_allowed
 viewer instructor | none | people:create | deny:role_not_allowed
 viewer instructor | none | people:update | deny:role_not_allowed
+viewer instructor | none | people:change_login_roles | deny:role_not_allowed
 viewer instructor | none | people:delete | deny:role_not_allowed
 viewer instructor | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor | none | people:widen_family_access | deny:role_not_allowed
 viewer instructor | none | memberships:manage | deny:role_not_allowed
 viewer instructor | none | credentials:manage | deny:role_not_allowed
 viewer instructor | none | attendance:read | deny:not_assigned
 viewer instructor | none | attendance:record | deny:role_not_allowed
 viewer instructor | none | attendance:override | deny:role_not_allowed
 viewer instructor | none | attendance:export | deny:role_not_allowed
+viewer instructor | none | class_attendance:record | deny:not_assigned
 viewer instructor | none | events:read | deny:not_assigned
 viewer instructor | none | events:create | deny:role_not_allowed
 viewer instructor | none | events:update | deny:role_not_allowed
@@ -1860,14 +1962,17 @@ viewer instructor | own org, assigned | people:read_contact | deny:role_not_allo
 viewer instructor | own org, assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor | own org, assigned | people:create | deny:role_not_allowed
 viewer instructor | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor | own org, assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor | own org, assigned | people:delete | deny:role_not_allowed
 viewer instructor | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor | own org, assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor | own org, assigned | memberships:manage | deny:role_not_allowed
 viewer instructor | own org, assigned | credentials:manage | deny:role_not_allowed
 viewer instructor | own org, assigned | attendance:read | allow
 viewer instructor | own org, assigned | attendance:record | deny:role_not_allowed
 viewer instructor | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor | own org, assigned | class_attendance:record | allow
 viewer instructor | own org, assigned | events:read | allow
 viewer instructor | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor | own org, assigned | events:update | deny:role_not_allowed
@@ -1914,14 +2019,17 @@ viewer instructor | own org, not assigned | people:read_contact | deny:role_not_
 viewer instructor | own org, not assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor | own org, not assigned | people:create | deny:role_not_allowed
 viewer instructor | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor | own org, not assigned | people:delete | deny:role_not_allowed
 viewer instructor | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor | own org, not assigned | memberships:manage | deny:role_not_allowed
 viewer instructor | own org, not assigned | credentials:manage | deny:role_not_allowed
 viewer instructor | own org, not assigned | attendance:read | deny:not_assigned
 viewer instructor | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer instructor | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor | own org, not assigned | events:read | deny:not_assigned
 viewer instructor | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor | own org, not assigned | events:update | deny:role_not_allowed
@@ -1968,14 +2076,17 @@ viewer instructor options=[] | none | people:read_contact | deny:role_not_allowe
 viewer instructor options=[] | none | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[] | none | people:create | deny:role_not_allowed
 viewer instructor options=[] | none | people:update | deny:role_not_allowed
+viewer instructor options=[] | none | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[] | none | people:delete | deny:role_not_allowed
 viewer instructor options=[] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[] | none | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[] | none | memberships:manage | deny:role_not_allowed
 viewer instructor options=[] | none | credentials:manage | deny:role_not_allowed
 viewer instructor options=[] | none | attendance:read | deny:not_assigned
 viewer instructor options=[] | none | attendance:record | deny:role_not_allowed
 viewer instructor options=[] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[] | none | events:read | deny:not_assigned
 viewer instructor options=[] | none | events:create | deny:role_not_allowed
 viewer instructor options=[] | none | events:update | deny:role_not_allowed
@@ -2022,14 +2133,17 @@ viewer instructor options=[] | own org, assigned | people:read_contact | deny:ro
 viewer instructor options=[] | own org, assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | people:create | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | attendance:read | allow
 viewer instructor options=[] | own org, assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[] | own org, assigned | events:read | allow
 viewer instructor options=[] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[] | own org, assigned | events:update | deny:role_not_allowed
@@ -2076,14 +2190,17 @@ viewer instructor options=[] | own org, not assigned | people:read_contact | den
 viewer instructor options=[] | own org, not assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | people:create | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | attendance:read | deny:not_assigned
 viewer instructor options=[] | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[] | own org, not assigned | events:update | deny:role_not_allowed
@@ -2130,14 +2247,17 @@ viewer instructor options=[instructor.check_in_out] | none | people:read_contact
 viewer instructor options=[instructor.check_in_out] | none | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | people:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | people:update | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | none | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | people:delete | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | none | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | memberships:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | credentials:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | attendance:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | none | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | none | events:update | deny:role_not_allowed
@@ -2184,14 +2304,17 @@ viewer instructor options=[instructor.check_in_out] | own org, assigned | people
 viewer instructor options=[instructor.check_in_out] | own org, assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | people:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:read | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:record | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | events:read | allow
 viewer instructor options=[instructor.check_in_out] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, assigned | events:update | deny:role_not_allowed
@@ -2238,14 +2361,17 @@ viewer instructor options=[instructor.check_in_out] | own org, not assigned | pe
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out] | own org, not assigned | events:update | deny:role_not_allowed
@@ -2292,14 +2418,17 @@ viewer instructor options=[projects.read] | none | people:read_contact | deny:ro
 viewer instructor options=[projects.read] | none | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | people:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | people:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | people:delete | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | memberships:manage | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | credentials:manage | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | attendance:read | deny:not_assigned
 viewer instructor options=[projects.read] | none | attendance:record | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[projects.read] | none | events:read | deny:not_assigned
 viewer instructor options=[projects.read] | none | events:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | none | events:update | deny:role_not_allowed
@@ -2346,14 +2475,17 @@ viewer instructor options=[projects.read] | own org, assigned | people:read_cont
 viewer instructor options=[projects.read] | own org, assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | people:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | attendance:read | allow
 viewer instructor options=[projects.read] | own org, assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[projects.read] | own org, assigned | events:read | allow
 viewer instructor options=[projects.read] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, assigned | events:update | deny:role_not_allowed
@@ -2400,14 +2532,17 @@ viewer instructor options=[projects.read] | own org, not assigned | people:read_
 viewer instructor options=[projects.read] | own org, not assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | people:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | attendance:read | deny:not_assigned
 viewer instructor options=[projects.read] | own org, not assigned | attendance:record | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[projects.read] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[projects.read] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[projects.read] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[projects.read] | own org, not assigned | events:update | deny:role_not_allowed
@@ -2454,14 +2589,17 @@ viewer instructor options=[instructor.check_in_out,projects.read] | none | peopl
 viewer instructor options=[instructor.check_in_out,projects.read] | none | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | people:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | people:update | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | none | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | people:delete | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | none | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | memberships:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | credentials:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | none | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | none | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | none | events:update | deny:role_not_allowed
@@ -2508,14 +2646,17 @@ viewer instructor options=[instructor.check_in_out,projects.read] | own org, ass
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:update | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:read | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:record | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | class_attendance:record | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | events:read | allow
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, assigned | events:update | deny:role_not_allowed
@@ -2562,14 +2703,17 @@ viewer instructor options=[instructor.check_in_out,projects.read] | own org, not
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:read_child_details | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:update | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:change_login_roles | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:delete | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:authorise_pickup | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | people:widen_family_access | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | memberships:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | credentials:manage | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:override | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | attendance:export | deny:role_not_allowed
+viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | class_attendance:record | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | events:read | deny:not_assigned
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | events:create | deny:role_not_allowed
 viewer instructor options=[instructor.check_in_out,projects.read] | own org, not assigned | events:update | deny:role_not_allowed

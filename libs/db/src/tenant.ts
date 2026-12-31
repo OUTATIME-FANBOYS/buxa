@@ -3,15 +3,23 @@ import type { Pool, PoolClient } from 'pg';
 import { isUuid } from '@buxa/domain';
 import { errorMessage } from './errors';
 import { assertRestrictedLogin } from './connection';
+import { APP_TIMEOUTS, isDatabaseTimeout } from './timeouts';
 
 /**
  * Runs `work` in one transaction: committed if it returns, rolled back if it throws.
  * If the rollback itself fails, the connection may still be inside a transaction with the role switched, so it is
  * destroyed (released with an error) instead of returning to the pool, and the rollback failure is thrown with the
- * original error as its cause.
+ * original error as its cause. A connection the server ends while the work is between statements (the idle-in-transaction
+ * timeout) is destroyed the same way, and the server's own error is thrown.
  */
 export async function transaction<T>(pool: Pool, work: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await pool.connect();
+  // The pool does not listen to a client it has lent out, so without this a connection the server ends would crash the process.
+  let lost: Error | undefined;
+  const onError = (error: Error): void => {
+    lost ??= error;
+  };
+  db.on('error', onError);
   let result: T;
   try {
     await db.query('BEGIN');
@@ -21,14 +29,20 @@ export async function transaction<T>(pool: Pool, work: (db: PoolClient) => Promi
     try {
       await db.query('ROLLBACK');
     } catch (rollbackError) {
+      // A destroyed connection keeps the listener: it may still report errors while it closes.
       db.release(rollbackError instanceof Error ? rollbackError : new Error(String(rollbackError)));
+      if (lost && isDatabaseTimeout(lost)) {
+        throw lost;
+      }
       throw new Error(`Rollback failed and the database connection was discarded: ${errorMessage(rollbackError)}`, {
         cause: error,
       });
     }
+    db.removeListener('error', onError);
     db.release();
     throw error;
   }
+  db.removeListener('error', onError);
   db.release();
 
   return result;
@@ -110,9 +124,13 @@ export async function withOrg<T>(
   }
 
   return transaction(pool, async db => {
-    await db.query('SET LOCAL ROLE buxa_app');
-    await db.query("SELECT set_config('app.user_id', $1, true)", [userId ?? '']);
-    await db.query("SELECT set_config('app.org_id', $1, true)", [orgId ?? '']);
+    // One round trip for all of them. set_config(…, true) is SET LOCAL: each setting ends with the transaction.
+    await db.query(
+      `SELECT set_config('role', 'buxa_app', true), set_config('app.user_id', $1, true), set_config('app.org_id', $2, true),
+              set_config('statement_timeout', $3, true), set_config('lock_timeout', $4, true),
+              set_config('idle_in_transaction_session_timeout', $5, true)`,
+      [userId ?? '', orgId ?? '', APP_TIMEOUTS.statement, APP_TIMEOUTS.lock, APP_TIMEOUTS.idleInTransaction],
+    );
 
     return work(db);
   });

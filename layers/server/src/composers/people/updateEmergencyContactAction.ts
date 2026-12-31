@@ -15,7 +15,7 @@ import { expectedFailure, NO_CAMP } from '../common/failures';
  * child, may save (the service decides; a refusal comes back as form state). Audited by the service with no personal data.
  */
 export async function updateEmergencyContactAction(_previous: ActionState, form: FormData): Promise<ActionState> {
-  const session = await requireSession();
+  await requireSession();
   const actor = await currentActor();
   if (!actor) {
     return failure(NO_CAMP);
@@ -34,7 +34,7 @@ export async function updateEmergencyContactAction(_previous: ActionState, form:
   }
 
   try {
-    await getRuntime().services.people.updateEmergencyContact(actor, id, parsed.data, session.user.email);
+    await getRuntime().services.people.updateEmergencyContact(actor, id, parsed.data);
   } catch (error) {
     return expectedFailure(error, 'Could not save the emergency contact.');
   }

@@ -149,12 +149,27 @@ export function seriesForm(form: FormData): PersonParsed<NewSeriesInput> {
         capacity,
         location: field(form, 'location'),
         instructorIds: fieldAll(form, 'instructorIds'),
+        instructorWindows: instructorWindows(form),
         weekdays,
         startsAt: starts ? `${starts.date}T${starts.time}` : '',
         endsAt: ends ? `${ends.date}T${ends.time}` : '',
       }),
     { ageRange: 'maxAge' },
   );
+}
+
+/** Each chosen instructor's access dates, when the form has the date fields. A blank date is no limit. */
+function instructorWindows(form: FormData) {
+  const ids = fieldAll(form, 'instructorIds');
+  if (!ids.some(id => form.has(`accessFrom:${id}`))) {
+    return undefined;
+  }
+
+  return ids.map(personId => ({
+    personId,
+    startsOn: field(form, `accessFrom:${personId}`) || null,
+    endsOn: field(form, `accessUntil:${personId}`) || null,
+  }));
 }
 
 /**

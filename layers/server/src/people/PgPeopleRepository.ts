@@ -1,9 +1,12 @@
+import { headcountRow } from './PgHeadcount';
+import type { CampRole, LocalDate } from '@buxa/domain';
+import type { Headcount } from './PeopleRepository';
 import type { Pool } from 'pg';
 import { errorMessage, withOrg } from '@buxa/db';
 import { isUuid, type Actor } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import { PersonNotFoundError } from './PeopleRepository';
-import { forbidden } from '../shared/http/errors';
+import { conflict, forbidden } from '../shared/http/errors';
 import type {
   EmergencyContactRecord,
   HouseholdLinkRecord,
@@ -20,6 +23,7 @@ import {
   deleteMember,
   getHousehold,
   householdsOf,
+  householdsWith,
   insertHousehold,
   listHouseholds,
   requireHousehold,
@@ -31,7 +35,7 @@ import {
   getPerson,
   listPeople,
   listPeoplePage,
-  peopleByEmail,
+  linkedPeopleOf,
   requirePerson,
   searchPeople,
 } from './PgPersonQueries';
@@ -122,8 +126,16 @@ export class PgPeopleRepository implements PeopleRepository {
     return withOrg(this.pool, userId, orgId, db => getPerson(db, id));
   }
 
-  byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]> {
-    return withOrg(this.pool, userId, orgId, db => peopleByEmail(db, email));
+  hasLogin(userId: string, orgId: string, id: string): Promise<boolean> {
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ login: boolean }>('SELECT buxa_person_has_login($1, $2) AS login', [orgId, id]);
+
+      return rows[0]?.login === true;
+    });
+  }
+
+  linkedTo(userId: string, orgId: string): Promise<PersonRecord[]> {
+    return withOrg(this.pool, userId, orgId, db => linkedPeopleOf(db, orgId));
   }
 
   getMany(userId: string, orgId: string, ids: readonly string[]): Promise<PersonRecord[]> {
@@ -172,6 +184,10 @@ export class PgPeopleRepository implements PeopleRepository {
     return withOrg(this.pool, userId, orgId, db => householdsOf(db, personId));
   }
 
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]> {
+    return withOrg(this.pool, userId, orgId, db => householdsWith(db, personIds));
+  }
+
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord> {
     return withOrg(this.pool, actor.userId, actor.orgId, async db => {
       await requirePerson(db, link.personId);
@@ -206,9 +222,19 @@ export class PgPeopleRepository implements PeopleRepository {
       return requireHousehold(db, householdId);
     });
   }
+
+  headcount(userId: string, orgId: string, today: LocalDate, staffRoles: readonly CampRole[]): Promise<Headcount> {
+    return withOrg(this.pool, userId, orgId, db => headcountRow(db, today, staffRoles));
+  }
 }
 
-/** A database refusal becomes the error the service and the app already understand: 403 for the owner rule, 404 for no person. */
+/** Waiver signatures cannot be changed or removed, so these foreign keys refuse to delete the camper or the signer they name. */
+const SIGNATURE_KEYS = new Set<unknown>(['waiver_signatures_camper_fkey', 'waiver_signatures_signer_fkey']);
+
+/**
+ * A database refusal becomes the error the service and the app already understand: 403 for the owner rule, 404 for no person,
+ * 409 for a signed waiver.
+ */
 function mapEraseError(error: unknown): unknown {
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
   if (code === '42501') {
@@ -216,6 +242,11 @@ function mapEraseError(error: unknown): unknown {
   }
   if (code === 'P0002') {
     return new PersonNotFoundError();
+  }
+  if (code === '23503' && typeof error === 'object' && error !== null && 'constraint' in error) {
+    if (SIGNATURE_KEYS.has(error.constraint)) {
+      return conflict('A signed waiver is on record, so this person cannot be deleted.');
+    }
   }
 
   return error;

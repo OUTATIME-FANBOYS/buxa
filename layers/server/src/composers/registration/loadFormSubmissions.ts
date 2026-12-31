@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Actor } from '@buxa/domain';
 import type { RegistrationForm, RegistrationRow } from '@buxa/contracts';
+import { recordView } from '../../shared/audit/accessLog';
 import { getRuntime } from '../../shared/runtime';
 import { isHttpError } from '../../shared/http/errors';
 import { isRegistrationError } from '../../registration/errors';
@@ -29,6 +30,10 @@ export async function loadFormSubmissions(actor: Actor, sessionId?: string): Pro
       const rows = await service.listSubmissions(actor, form.id);
       const shown = sessionId ? rows.filter(row => row.sessions.some(s => s.sessionId === sessionId)) : rows;
       value.push({ form, rows: shown });
+    }
+    const ids = value.flatMap(entry => entry.rows.map(row => row.id));
+    if (ids.length > 0) {
+      await recordView(getRuntime().services.accessLog, actor, 'registration', ids);
     }
 
     return { ok: true, value };

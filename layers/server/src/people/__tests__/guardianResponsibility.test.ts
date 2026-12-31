@@ -85,4 +85,42 @@ describe('a parent or guardian responsibility, saved with the new person', () =>
     );
     expect(await flagsNow()).toEqual({ isGuardian: false, canPickup: false, relationship: 'Aunt' });
   });
+
+  /** A household member who does not have the parent role yet, so their household mark is off. */
+  async function relative() {
+    const camp = await createCamp();
+    const actor = camp.actor('owner');
+    const created = await camp.people.create(actor, {
+      ...parentForm,
+      roles: ['instructor'],
+      relationship: 'Aunt',
+    });
+    const [household] = await camp.repos.people.householdsOf(actor.userId, actor.orgId, created.id);
+    const flags = async () => {
+      const [h] = await camp.repos.people.householdsOf(actor.userId, actor.orgId, created.id);
+      const m = h.members.find(x => x.personId === created.id);
+
+      return { isGuardian: m?.isGuardian, canPickup: m?.canPickup };
+    };
+
+    return { camp, actor, id: created.id, householdId: household.id, flags };
+  }
+
+  it('adding the parent role marks them a guardian, with no pick-up', async () => {
+    const { camp, actor, id, householdId, flags } = await relative();
+    await camp.people.updateWithHousehold(actor, id, { roles: ['guardian', 'instructor'] }, { householdId });
+    expect(await flags()).toEqual({ isGuardian: true, canPickup: false });
+  });
+
+  it('removing the parent role ends custody and pick-up, also when the form posts no household', async () => {
+    const { camp, actor, id, householdId, flags } = await relative();
+    await camp.people.updateWithHousehold(
+      actor,
+      id,
+      { roles: ['guardian'] },
+      { householdId, responsibility: 'guardian_pickup' },
+    );
+    await camp.people.update(actor, id, { roles: ['instructor'] });
+    expect(await flags()).toEqual({ isGuardian: false, canPickup: false });
+  });
 });

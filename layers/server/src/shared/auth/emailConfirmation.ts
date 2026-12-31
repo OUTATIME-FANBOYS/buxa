@@ -10,7 +10,10 @@ import { z } from 'zod';
 type EmailConfirmation = 'required' | 'not-required' | 'unknown';
 
 /** The part of Supabase's public auth settings this check reads. Anything else in the reply is ignored. */
-const SupabaseAuthSettings = z.object({ mailer_autoconfirm: z.boolean() });
+const SupabaseAuthSettings = z.object({
+  mailer_autoconfirm: z.boolean(),
+  external: z.object({ anonymous_users: z.boolean().optional() }).optional(),
+});
 export type StartupDecision = 'ok' | 'warn' | 'refuse';
 
 export async function readEmailConfirmation(opts: {
@@ -32,20 +35,23 @@ export async function readEmailConfirmation(opts: {
       return 'unknown';
     }
 
-    return settings.data.mailer_autoconfirm ? 'not-required' : 'required';
+    // Anonymous sign-in gives out sessions with no confirmed address, the same as auto-confirm.
+    const open = settings.data.mailer_autoconfirm || settings.data.external?.anonymous_users === true;
+
+    return open ? 'not-required' : 'required';
   } catch {
     return 'unknown';
   }
 }
 
-/** Fail closed where it matters: production must not auto-confirm. A check that could not run only warns, so an outage at Supabase cannot take the API down. */
+/**
+ * Fail closed where it matters: production serves only once the settings are read and require confirmation. The caller does not
+ * remember an `unknown` result, so service resumes as soon as a later check succeeds.
+ */
 export function decideStartup(result: EmailConfirmation, nodeEnv: string): StartupDecision {
   if (result === 'required') {
     return 'ok';
   }
-  if (result === 'not-required') {
-    return nodeEnv === 'production' ? 'refuse' : 'warn';
-  }
 
-  return 'warn';
+  return nodeEnv === 'production' ? 'refuse' : 'warn';
 }

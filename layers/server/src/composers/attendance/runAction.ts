@@ -1,4 +1,5 @@
 import type { ZodType } from 'zod';
+import { DATABASE_BUSY_MESSAGE, isDatabaseTimeout } from '@buxa/db';
 import type { Actor } from '@buxa/domain';
 import { isHttpError } from '../../shared/http/errors';
 import type { ActionOutcome } from '@buxa/shared';
@@ -30,6 +31,9 @@ export async function runAttendanceAction<I, R>(
     if (isHttpError(error) && (error.statusCode === 400 || error.statusCode === 429)) {
       return { kind: 'invalid', message: error.message };
     } // 429: the message says when to try again
+    if (isDatabaseTimeout(error)) {
+      return { kind: 'invalid', message: DATABASE_BUSY_MESSAGE };
+    }
     throw error;
   }
 }

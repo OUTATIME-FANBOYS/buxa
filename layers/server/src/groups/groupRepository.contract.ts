@@ -381,5 +381,37 @@ export function groupRepositoryContract(factory: () => Promise<GroupFixture>): v
       await expect(fx.repo.deleteGroup(fx.actor, group.id)).rejects.toBeInstanceOf(GroupInUseError);
       await expect(fx.repo.deleteRoom(fx.actor, room.id)).rejects.toBeInstanceOf(RoomInUseError);
     });
+
+    it('counts the campers without a camper place in the session by date of birth', async () => {
+      const sessionId = await fx.session('2027-07-05', '2027-07-17');
+      const room = await fx.repo.createRoom(fx.actor, sessionId, { name: 'Lodge 1', location: 'North', capacity: 10 });
+      const group = await fx.repo.createGroup(fx.actor, sessionId, {
+        name: 'Hawks',
+        capacity: 4,
+        ratioCampers: null,
+        ageRange: null,
+      });
+      const placed = await fx.person({ dateOfBirth: '2019-01-01', roles: ['camper'] });
+      await fx.person({ dateOfBirth: '2019-01-01', roles: ['camper'] });
+      await fx.person({ dateOfBirth: '2019-01-01', roles: ['camper'] });
+      await fx.person({ dateOfBirth: '2016-03-01', roles: ['camper'] });
+      await fx.person({ dateOfBirth: '1990-01-01', roles: ['instructor'] });
+      await fx.repo.assign(
+        fx.actor,
+        request({ sessionId, personId: placed, groupId: group.id, roomId: room.id }),
+        rule,
+      );
+
+      const summary = await fx.repo.unplacedByBirthDate(fx.actor, sessionId);
+
+      expect(summary.startsOn).toBe('2027-07-05');
+      expect(summary.birthDates).toHaveLength(2);
+      expect(summary.birthDates).toEqual(
+        expect.arrayContaining([
+          { dateOfBirth: '2019-01-01', campers: 2 },
+          { dateOfBirth: '2016-03-01', campers: 1 },
+        ]),
+      );
+    });
   });
 }

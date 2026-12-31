@@ -18,7 +18,13 @@ export type PermissionCategory = (typeof PERMISSION_CATEGORIES)[number];
 
 /** Every action sits in exactly one category. The type forces a key for each category; the test checks each action once. */
 export const CATEGORY_PERMISSIONS = {
-  Operations: ['attendance:read', 'attendance:record', 'attendance:override', 'attendance:export'],
+  Operations: [
+    'attendance:read',
+    'attendance:record',
+    'attendance:override',
+    'attendance:export',
+    'class_attendance:record',
+  ],
   People: [
     'people:read',
     'people:read_contact',
@@ -27,6 +33,8 @@ export const CATEGORY_PERMISSIONS = {
     'people:update',
     'people:delete',
     'people:authorise_pickup',
+    'people:widen_family_access',
+    'people:change_login_roles',
     'memberships:manage',
     'credentials:manage',
     // Camp messages to a role or a class (migration 0035). Admins and owners only.

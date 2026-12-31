@@ -23,7 +23,14 @@ describe('PersonForm (create): the invite button by role', () => {
     act(() => {
       root.render(
         <UiProvider Dialog={ConfirmDialog}>
-          <PersonForm mode="create" household={null} households={[]} variant="dialog" formId="new-person-form" />
+          <PersonForm
+            canInvite
+            mode="create"
+            household={null}
+            households={[]}
+            variant="dialog"
+            formId="new-person-form"
+          />
         </UiProvider>,
       );
     });

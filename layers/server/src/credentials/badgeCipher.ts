@@ -1,13 +1,15 @@
 import 'server-only';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { parseKeyring, singleKey, type Keyring } from '../shared/crypto/keyring';
 
 /**
- * Encrypts badge tokens at rest (AES-256-GCM). The key is the environment secret BADGE_ENCRYPTION_KEY: 32 random bytes, base64
- * encoded. It is read the first time a badge is sealed or opened, then kept for the life of the process. Nothing here runs at import
+ * Encrypts badge and check-in link tokens at rest (AES-256-GCM). The keys are the environment secret BADGE_ENCRYPTION_KEY: 32
+ * random bytes, base64 encoded, or versioned `version:key` entries while a key is being replaced (see keyring.ts). The first byte
+ * of a stored ciphertext is the key version, and the context (kind, camp, subject) is authenticated, so a sealed value opens only
+ * where it was made. It is read the first time a badge is sealed or opened, then kept for the life of the process. Nothing here runs at import
  * time, so the rest of the app starts and serves without the key. A missing or wrong-sized key is a BadgeKeyError on use only.
  */
 const ALGORITHM = 'aes-256-gcm';
-const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const AUTH_TAG_BYTES = 16;
 
@@ -19,10 +21,18 @@ export interface SealedToken {
 }
 
 export interface BadgeCipher {
-  seal(token: string): SealedToken;
-  /** Throws BadgeOpenError when the ciphertext, IV or tag was changed, or the key is not the one that sealed it. */
-  open(sealed: SealedToken): string;
+  seal(token: string, context: string): SealedToken;
+  /** Throws BadgeOpenError when the value was changed, belongs elsewhere, or its key version is not configured. */
+  open(sealed: SealedToken, context: string): string;
+  /** The token sealed again with the current key, or null when it already is. */
+  reseal(sealed: SealedToken, context: string): SealedToken | null;
 }
+
+/** What a sealed token is bound to. Each kind names the row it sits on: the badge's person, the camp, or the kiosk link's session. */
+export const badgeContext = (orgId: string, personId: string): string => `badge|${orgId}|${personId}`.toLowerCase();
+export const gateLinkContext = (orgId: string): string => `gate-link|${orgId}`.toLowerCase();
+export const kioskLinkContext = (orgId: string, sessionId: string): string =>
+  `kiosk-link|${orgId}|${sessionId}`.toLowerCase();
 
 /** The key is missing or not 32 bytes. An operator fix, not something a person can do. */
 export class BadgeKeyError extends Error {
@@ -46,50 +56,59 @@ export class BadgeOpenError extends Error {
 export const isBadgeKeyError = (error: unknown): error is BadgeKeyError =>
   error instanceof Error && 'kind' in error && error.kind === 'badge-key';
 
-/** Decodes the base64 key from the environment and checks its size. Throws BadgeKeyError. */
-export function parseBadgeKey(encoded: string | undefined): Buffer {
-  if (!encoded) {
-    throw new BadgeKeyError(
-      'BADGE_ENCRYPTION_KEY is not set. Set it to 32 random bytes, base64 encoded, before issuing or showing badges.',
-    );
-  }
-  const key = Buffer.from(encoded, 'base64');
-  if (key.length !== KEY_BYTES) {
-    throw new BadgeKeyError('BADGE_ENCRYPTION_KEY must decode to exactly 32 bytes (base64 of 32 random bytes).');
-  }
-
-  return key;
+/** Decodes the key or keys from the environment and checks their size. Throws BadgeKeyError. */
+export function parseBadgeKey(encoded: string | undefined): Keyring {
+  return parseKeyring('BADGE_ENCRYPTION_KEY', encoded, message => new BadgeKeyError(message));
 }
 
-/** A cipher whose key comes from `loadKey`, called once, the first time it is needed. A failed load is retried next time. */
-export function createBadgeCipher(loadKey: () => Buffer): BadgeCipher {
-  let key: Buffer | null = null;
-  const keyOnce = (): Buffer => {
-    key ??= loadKey();
+/** A cipher whose keys come from `loadKey`, called once, the first time they are needed. A failed load is retried next time. */
+export function createBadgeCipher(loadKey: () => Keyring | Buffer): BadgeCipher {
+  let ring: Keyring | null = null;
+  const keys = (): Keyring => {
+    if (!ring) {
+      const loaded = loadKey();
+      ring = Buffer.isBuffer(loaded) ? singleKey(loaded) : loaded;
+    }
 
-    return key;
+    return ring;
+  };
+
+  const seal = (token: string, context: string): SealedToken => {
+    const { current, keys: all } = keys();
+    const iv = randomBytes(IV_BYTES);
+    const cipher = createCipheriv(ALGORITHM, all.get(current)!, iv);
+    cipher.setAAD(Buffer.from(context));
+    const ciphertext = Buffer.concat([Buffer.from([current]), cipher.update(token, 'utf8'), cipher.final()]);
+
+    return { ciphertext, iv, authTag: cipher.getAuthTag() };
+  };
+
+  const open = (sealed: SealedToken, context: string): string => {
+    try {
+      const key = keys().keys.get(sealed.ciphertext[0]);
+      if (!key) {
+        throw new BadgeOpenError();
+      }
+      const decipher = createDecipheriv(ALGORITHM, key, sealed.iv, { authTagLength: AUTH_TAG_BYTES });
+      decipher.setAAD(Buffer.from(context));
+      decipher.setAuthTag(sealed.authTag);
+
+      return Buffer.concat([decipher.update(sealed.ciphertext.subarray(1)), decipher.final()]).toString('utf8');
+    } catch (error) {
+      if (isBadgeKeyError(error)) {
+        throw error;
+      }
+      throw new BadgeOpenError();
+    }
   };
 
   return {
-    seal(token) {
-      const iv = randomBytes(IV_BYTES);
-      const cipher = createCipheriv(ALGORITHM, keyOnce(), iv);
-      const ciphertext = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
+    seal,
+    open,
+    reseal(sealed, context) {
+      const token = open(sealed, context);
 
-      return { ciphertext, iv, authTag: cipher.getAuthTag() };
-    },
-    open(sealed) {
-      try {
-        const decipher = createDecipheriv(ALGORITHM, keyOnce(), sealed.iv, { authTagLength: AUTH_TAG_BYTES });
-        decipher.setAuthTag(sealed.authTag);
-
-        return Buffer.concat([decipher.update(sealed.ciphertext), decipher.final()]).toString('utf8');
-      } catch (error) {
-        if (isBadgeKeyError(error)) {
-          throw error;
-        }
-        throw new BadgeOpenError();
-      }
+      return sealed.ciphertext[0] === keys().current ? null : seal(token, context);
     },
   };
 }

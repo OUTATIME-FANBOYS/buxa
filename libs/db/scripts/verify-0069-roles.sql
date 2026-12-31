@@ -17,7 +17,7 @@ SELECT m.org_id, m.user_id, u.email, m.role::text AS access,
             FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
            WHERE p.org_id = m.org_id AND p.user_id = m.user_id),
          '{}') AS person_roles,
-       (SELECT count(*) FROM people p JOIN session_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
+       (SELECT count(*) FROM people p JOIN class_day_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
          WHERE p.org_id = m.org_id AND p.user_id = m.user_id) AS assigned_classes,
        (SELECT count(*) FROM member_options o WHERE o.org_id = m.org_id AND o.user_id = m.user_id AND o.enabled) AS options_on
   FROM org_members m
@@ -36,7 +36,7 @@ WITH after AS (
               FROM people p JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id
              WHERE p.org_id = m.org_id AND p.user_id = m.user_id),
            '{}') AS person_roles,
-         (SELECT count(*) FROM people p JOIN session_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
+         (SELECT count(*) FROM people p JOIN class_day_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
            WHERE p.org_id = m.org_id AND p.user_id = m.user_id) AS assigned_classes,
          (SELECT count(*) FROM member_options o WHERE o.org_id = m.org_id AND o.user_id = m.user_id AND o.enabled) AS options_on
     FROM org_members m

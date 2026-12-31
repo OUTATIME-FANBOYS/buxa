@@ -1,4 +1,5 @@
 import 'server-only';
+import { DATABASE_BUSY_MESSAGE, isDatabaseTimeout } from '@buxa/db';
 import { AUTH_CHALLENGE, authenticate } from '../auth/authenticate';
 import type { Session } from '../auth/session';
 import type { Logger } from '../log';
@@ -35,6 +36,11 @@ function failure(error: unknown, requestId: string, log: Logger): Response {
 
     return response;
   }
+  if (isDatabaseTimeout(error)) {
+    log.warn({ err: error }, 'database timeout');
+
+    return Response.json(errorBody(503, DATABASE_BUSY_MESSAGE, requestId), { status: 503 });
+  }
   log.error({ err: error }, 'unhandled error'); // never leak internals to the client
 
   return Response.json(errorBody(500, 'Something went wrong', requestId), { status: 500 });
@@ -58,7 +64,9 @@ async function run(request: Request, work: (base: ApiContext) => Promise<Reply>)
     runtime = getRuntime();
   } catch (error) {
     // configuration is invalid: say so in the server log, tell the client nothing
-    console.error(error instanceof Error ? error.message : error);
+    // loadConfig's messages name the setting that is wrong and never its value, so this one message is safe to write.
+    // eslint-disable-next-line no-console
+    console.error(error instanceof Error ? error.message : 'invalid configuration');
 
     return finish(Response.json(errorBody(500, 'Something went wrong', requestId), { status: 500 }), requestId);
   }
@@ -108,7 +116,11 @@ export const authedRoute =
         ...base,
         session: await authenticate(
           base.request.headers,
-          { verifier: base.runtime.verifier, users: base.runtime.repositories.users },
+          {
+            verifier: base.runtime.verifier,
+            users: base.runtime.repositories.users,
+            requireMfa: base.runtime.config.requireMfa,
+          },
           base.log,
         ),
       }),

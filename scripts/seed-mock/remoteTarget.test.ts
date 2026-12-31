@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hostConfirmed, remoteHost } from './remoteTarget';
+import { hostConfirmed, remoteHost, remotePoolConfig } from './remoteTarget';
 
 describe('remoteHost', () => {
   it('returns the host of a remote database and never the password', () => {
@@ -29,5 +29,13 @@ describe('hostConfirmed', () => {
     expect(hostConfirmed('db.staging.supabase.co\n', 'db.staging.supabase.co')).toBe(true);
     expect(hostConfirmed('db.staging.supabase.co.evil.com', 'db.staging.supabase.co')).toBe(false);
     expect(hostConfirmed('', 'db.staging.supabase.co')).toBe(false);
+  });
+});
+
+describe('remotePoolConfig', () => {
+  it('keeps certificate-checked TLS whatever the URL asks for', () => {
+    const config = remotePoolConfig('postgres://u:p@db.example.test:5432/x?sslmode=disable&ssl=false&sslrootcert=x');
+    expect(config.ssl).toMatchObject({ rejectUnauthorized: true });
+    expect(config.connectionString).not.toMatch(/ssl/);
   });
 });

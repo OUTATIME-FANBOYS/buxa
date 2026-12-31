@@ -84,19 +84,22 @@ export async function listHouseholds(db: Db): Promise<HouseholdRecord[]> {
   return withMembersMany(db, rows);
 }
 
-export async function householdsOf(db: Db, personId: string): Promise<HouseholdRecord[]> {
-  if (!isUuid(personId)) {
+export async function householdsWith(db: Db, personIds: readonly string[]): Promise<HouseholdRecord[]> {
+  const ids = personIds.filter(isUuid);
+  if (ids.length === 0) {
     return [];
   }
   const { rows } = await db.query<HouseholdRow>(
     `SELECT h.id, h.name FROM households h
-      WHERE EXISTS (SELECT 1 FROM household_members hm WHERE hm.household_id = h.id AND hm.person_id = $1)
+      WHERE EXISTS (SELECT 1 FROM household_members hm WHERE hm.household_id = h.id AND hm.person_id = ANY($1::uuid[]))
       ORDER BY h.name, h.id`,
-    [personId],
+    [ids],
   );
 
   return withMembersMany(db, rows);
 }
+
+export const householdsOf = (db: Db, personId: string): Promise<HouseholdRecord[]> => householdsWith(db, [personId]);
 
 export async function insertHousehold(db: Db, orgId: string, name: string): Promise<string> {
   const { rows } = await db.query<{ id: string }>(

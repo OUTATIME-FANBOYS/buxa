@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { renderEmail, type EmailTemplate } from '../renderEmail';
-import { projectInviteEmail } from '../inviteTemplates';
 
 const base: EmailTemplate = {
   subject: 'Your code',
@@ -72,26 +71,5 @@ describe('rendering one email', () => {
 
   it('refuses a button link that is not http or https', () => {
     expect(() => renderEmail({ ...base, button: { label: 'Open', url: 'javascript:alert(1)' } })).toThrow(/http/);
-  });
-});
-
-describe('the project invite email', () => {
-  const expiresAt = new Date('2026-12-23T10:00:00.000Z');
-  const acceptUrl = 'https://buxa.example.test/invites/accept?token=abc123';
-
-  it('keeps the subject and the link and expiry lines of the text part', () => {
-    const email = projectInviteEmail({ acceptUrl, expiresAt });
-
-    expect(email.subject).toBe('You have been invited to a project in Buxa');
-    expect(email.text).toContain(acceptUrl);
-    expect(email.text).toContain(`The link works once and expires on ${expiresAt.toUTCString()}.`);
-    expect(email.text).toContain('You have been invited to a project in a Buxa camp.');
-  });
-
-  it('renders the button with the same link in the HTML part', () => {
-    const email = projectInviteEmail({ acceptUrl, expiresAt });
-
-    expect(email.html).toContain(`href="${acceptUrl}"`);
-    expect(email.html).toContain('Open the project');
   });
 });

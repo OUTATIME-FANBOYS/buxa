@@ -193,10 +193,7 @@ export class PgCredentialRepository implements CredentialRepository {
 
   resolve(userId: string, orgId: string, tokenHash: Buffer): Promise<string | null> {
     return this.scope(userId, orgId, async db => {
-      const { rows } = await db.query<{ person_id: string }>(
-        'SELECT person_id FROM credentials WHERE token_hash = $1 AND revoked_at IS NULL',
-        [tokenHash],
-      );
+      const { rows } = await db.query<{ person_id: string }>('SELECT buxa_badge_holder($1) AS person_id', [tokenHash]);
 
       return rows[0]?.person_id ?? null;
     });

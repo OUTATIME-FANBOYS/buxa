@@ -34,6 +34,18 @@ describe('routes (in-memory repositories)', () => {
     CreatedOrgSchema.parse(await made.json());
   });
 
+  it('refuses a new camp to someone whose only access is below admin', async () => {
+    const t = await idp.token();
+    const org = await makeOrg(t);
+    const { user } = MeSchema.parse(await (await call('GET', '/v1/me', { token: t })).json());
+    requirePresent(
+      store.members.find(m => m.orgId === org && m.userId === user.id),
+      'the owner membership',
+    ).role = 'viewer';
+    const r = await call('POST', '/v1/orgs', { token: t, body: { name: 'Mine', slug: 'mine' } });
+    expect(r.status).toBe(403);
+  });
+
   it('every error response matches the error contract', async () => {
     const t = await idp.token();
     for (const r of [
@@ -97,14 +109,17 @@ describe('routes (in-memory repositories)', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
-  it('turns an unexpected repository failure into a generic 500, logging the cause', async () => {
+  it('turns an unexpected repository failure into a generic 500, logging its code and not its message', async () => {
     const t = await idp.token();
     const org = await makeOrg(t);
-    vi.spyOn(store, 'get').mockRejectedValue(new Error('connection to db-internal-7 lost'));
+    vi.spyOn(store, 'get').mockRejectedValue(
+      Object.assign(new Error('connection to db-internal-7 lost'), { code: 'ECONNRESET' }),
+    );
     const r = await call('GET', '/v1/org', { token: t, org });
     expect(r.status).toBe(500);
     expect(await r.text()).not.toContain('db-internal-7');
-    expect(env.logs.join('')).toContain('db-internal-7');
+    expect(env.logs.join('')).toContain('ECONNRESET');
+    expect(env.logs.join('')).not.toContain('db-internal-7');
   });
 
   it('a different identity cannot claim an existing email', async () => {

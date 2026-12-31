@@ -14,7 +14,13 @@ describe('ROUTES', () => {
       p === ROUTES.askBuxa ||
       p === ROUTES.home ||
       p === ROUTES.signIn ||
+      // Account recovery and the second factor work without a camp.
+      p === ROUTES.forgotPassword ||
+      p === ROUTES.authConfirm ||
+      p === ROUTES.newPassword ||
+      p === ROUTES.twoStep ||
       p === ROUTES.account ||
+      p.startsWith(`${ROUTES.account}/`) ||
       p === ROUTES.parent ||
       p.startsWith(`${ROUTES.parent}/`);
     for (const path of Object.values(ROUTES).filter(p => !outsideCamp(p))) {

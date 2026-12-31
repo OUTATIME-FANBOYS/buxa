@@ -20,6 +20,7 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
   let adminA = '';
   let household = '';
   let person = '';
+  let guardian = '';
   let session = '';
   // The camp-gate check-in takes the parent session (a row of classes), which check_ins and the booked list use; enrolments take the class row (sessions).
   let parentSession = '';
@@ -61,6 +62,16 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
       `INSERT INTO household_members (org_id, household_id, person_id, relationship) VALUES ($1, $2, $3, 'child')`,
       [orgA, household, person],
     );
+    guardian = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone) VALUES ($1, 'Ann', 'Stone', '1985-06-15', '+1 555 0100') RETURNING id`,
+        [orgA],
+      )
+    ).rows[0].id;
+    await pool.query(
+      `INSERT INTO household_members (org_id, household_id, person_id, relationship, is_guardian) VALUES ($1, $2, $3, 'parent', true)`,
+      [orgA, household, guardian],
+    );
     const classId = (
       await pool.query<{ id: string }>(`INSERT INTO sessions (org_id, name) VALUES ($1, 'Art Camp') RETURNING id`, [
         orgA,
@@ -69,13 +80,13 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
     parentSession = classId;
     session = (
       await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at)
+        `INSERT INTO class_days (org_id, session_id, name, capacity, location, starts_at, ends_at)
          VALUES ($1, $2, 'Art Camp', 10, 'Studio', now(), now() + interval '2 hours') RETURNING id`,
         [orgA, classId],
       )
     ).rows[0].id;
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [orgA, session, person],
     );
     deviceHash = sha(`device-${tag}`);
@@ -109,8 +120,8 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
 
   it('a camp cannot see another camp’s device tokens', async () => {
     await pool.query(
-      `INSERT INTO device_tokens (org_id, household_id, token_hash, expires_at) VALUES ($1, $2, $3, now() + interval '1 day')`,
-      [orgA, household, deviceHash],
+      `INSERT INTO device_tokens (org_id, household_id, guardian_person_id, token_hash, expires_at) VALUES ($1, $2, $3, $4, now() + interval '1 day')`,
+      [orgA, household, guardian, deviceHash],
     );
     const inB = await asRequest(staffA, orgB, db => db.query('SELECT id FROM device_tokens'));
     expect(inB.rowCount).toBe(0);
@@ -154,14 +165,14 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
 
   it('a wrong code counts an attempt, and five wrong codes void the code', async () => {
     await asRequest(null, orgA, db =>
-      db.query(`SELECT buxa_gate_issue_code_v1($1, 'gate', $2, 60, 600)`, [household, codeHash]),
+      db.query(`SELECT buxa_gate_issue_code_v2($1, 'gate', $2, 60, 600)`, [guardian, codeHash]),
     );
     const wrong = sha('wrong');
     let outcome = '';
     for (let i = 0; i < 5; i += 1) {
       const { rows } = await asRequest(null, orgA, db =>
-        db.query<{ outcome: string }>(`SELECT outcome FROM buxa_gate_consume_code_v1($1, 'gate', $2, 5)`, [
-          household,
+        db.query<{ outcome: string }>(`SELECT outcome FROM buxa_gate_consume_code_v2($1, 'gate', $2, 5)`, [
+          guardian,
           wrong,
         ]),
       );
@@ -169,8 +180,8 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
     }
     expect(outcome).toBe('void');
     const after = await asRequest(null, orgA, db =>
-      db.query<{ outcome: string }>(`SELECT outcome FROM buxa_gate_consume_code_v1($1, 'gate', $2, 5)`, [
-        household,
+      db.query<{ outcome: string }>(`SELECT outcome FROM buxa_gate_consume_code_v2($1, 'gate', $2, 5)`, [
+        guardian,
         codeHash,
       ]),
     );
@@ -180,7 +191,7 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
   it('the desk consume needs a staff member: a viewer is refused by the database', async () => {
     await expect(
       asRequest(viewerA, orgA, db =>
-        db.query(`SELECT outcome FROM buxa_gate_consume_code_v1($1, 'desk', $2, 5)`, [household, codeHash]),
+        db.query(`SELECT outcome FROM buxa_gate_consume_code_v2($1, 'desk', $2, 5)`, [guardian, codeHash]),
       ),
     ).rejects.toThrow();
   });
@@ -193,8 +204,8 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
     // The device was revoked above, so a fresh one is issued for this household to check in with.
     const fresh = sha(`fresh-${tag}`);
     await pool.query(
-      `INSERT INTO device_tokens (org_id, household_id, token_hash, expires_at) VALUES ($1, $2, $3, now() + interval '1 day')`,
-      [orgA, household, fresh],
+      `INSERT INTO device_tokens (org_id, household_id, guardian_person_id, token_hash, expires_at) VALUES ($1, $2, $3, $4, now() + interval '1 day')`,
+      [orgA, household, guardian, fresh],
     );
     const first = await asRequest(null, null, db =>
       db.query<{ outcome: string }>('SELECT buxa_gate_check_in_v1($1, $2, $3, now()) AS outcome', [

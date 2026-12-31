@@ -7,6 +7,7 @@ import type {
   AssignmentRule,
   GroupRepository,
   PlacementDates,
+  UnplacedByBirthDate,
   UnassignRequest,
   Unassigned,
 } from './GroupRepository';
@@ -17,6 +18,7 @@ import { previewInTransaction } from './PgAssign';
 import {
   listAssignmentRows,
   placementDateRows,
+  unplacedByBirthDateRows,
   listGroupRows,
   listRoomRows,
   requireAssignment,
@@ -109,5 +111,9 @@ export class PgGroupRepository implements GroupRepository {
 
   placementDates(actor: Actor, sessionId: string, personIds: readonly string[]): Promise<PlacementDates> {
     return withOrg(this.pool, actor.userId, actor.orgId, db => placementDateRows(db, sessionId, personIds));
+  }
+
+  unplacedByBirthDate(actor: Actor, sessionId: string): Promise<UnplacedByBirthDate> {
+    return withOrg(this.pool, actor.userId, actor.orgId, db => unplacedByBirthDateRows(db, sessionId));
   }
 }

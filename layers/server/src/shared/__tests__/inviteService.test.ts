@@ -46,14 +46,14 @@ async function refusalOf(work: Promise<unknown>): Promise<{ status: number; mess
 const profile = { firstName: 'Ann', lastName: 'Lee', phone: '+61 400 000 000' };
 
 describe('teacher invites: who may create one', () => {
-  it.each<Role>(['staff', 'admin', 'owner'])('%s may create a teacher invite', async role => {
+  it.each<Role>(['admin', 'owner'])('%s may create a teacher invite', async role => {
     const { service } = setup();
     const issued = await service.createTeacherInvite(actor(role), invitee);
 
     expect(issued.invite.email).toBe('ann@example.test');
   });
 
-  it.each<Role | 'teacher'>(['viewer', 'teacher'])('%s is refused', async role => {
+  it.each<Role | 'teacher'>(['staff', 'viewer', 'teacher'])('%s is refused', async role => {
     const { service, repo } = setup();
     const refused = await refusalOf(service.createTeacherInvite(actor(role), invitee));
 
@@ -63,7 +63,7 @@ describe('teacher invites: who may create one', () => {
 
   it('lists only pending invites of the camp, without tokens', async () => {
     const { service } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
     const listed = await service.listPendingInvites(actor('admin'));
 
     expect(listed.map(i => i.id)).toEqual([issued.invite.id]);
@@ -75,7 +75,7 @@ describe('teacher invites: who may create one', () => {
 describe('teacher invites: what is stored', () => {
   it('stores the token only as its SHA-256 hash, and returns the raw token once', async () => {
     const { service, repo } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
 
     expect(looksLikeInviteToken(issued.token)).toBe(true);
     expect(repo.invites[0]?.tokenHash.equals(hashInviteToken(issued.token))).toBe(true);
@@ -87,16 +87,16 @@ describe('teacher invites: what is stored', () => {
 
   it('stores the name, phone and date of birth the inviter typed', async () => {
     const { service } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
 
     expect(issued.invite).toMatchObject({ name: 'Ann Lee', phone: '+61 400 000 000', dateOfBirth: '1985-06-15' });
   });
 
   it('refuses a missing or invalid phone or date of birth with a field message, and stores nothing', async () => {
     const { service, repo } = setup();
-    const noPhone = await refusalOf(service.createTeacherInvite(actor('staff'), { ...invitee, phone: '' }));
-    const noBirth = await refusalOf(service.createTeacherInvite(actor('staff'), { ...invitee, dateOfBirth: '' }));
-    const badBirth = await refusalOf(service.createTeacherInvite(actor('staff'), { ...invitee, dateOfBirth: 'soon' }));
+    const noPhone = await refusalOf(service.createTeacherInvite(actor('admin'), { ...invitee, phone: '' }));
+    const noBirth = await refusalOf(service.createTeacherInvite(actor('admin'), { ...invitee, dateOfBirth: '' }));
+    const badBirth = await refusalOf(service.createTeacherInvite(actor('admin'), { ...invitee, dateOfBirth: 'soon' }));
 
     expect(noPhone).toEqual({ status: 400, message: 'Enter a phone number with at least 7 digits.' });
     expect(noBirth).toEqual({ status: 400, message: 'Enter the date of birth.' });
@@ -106,13 +106,13 @@ describe('teacher invites: what is stored', () => {
 
   it('audits member.invite with the role and no token, name, email or phone', async () => {
     const { service, repo } = setup();
-    const issued = await service.createTeacherInvite(actor('staff', 'user-staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin', 'user-admin'), invitee);
 
     expect(repo.audit).toEqual([
       {
         action: 'member.invite',
         orgId: ORG,
-        actorId: 'user-staff',
+        actorId: 'user-admin',
         entityId: issued.invite.id,
         data: { role: 'viewer' },
       },
@@ -123,7 +123,7 @@ describe('teacher invites: what is stored', () => {
 describe('teacher invites: accepting', () => {
   it('joins the signed-in person as a teacher and saves their profile to their own row only', async () => {
     const { service, repo } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
     // Another person's profile already exists; a join for Ann must not change it.
     repo.profiles.set('user-other', { firstName: 'Bo', lastName: null, phone: null });
 
@@ -140,7 +140,7 @@ describe('teacher invites: accepting', () => {
 
   it('pre-fills the join from the invite name and phone, and says whether the email matches', async () => {
     const { service } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
 
     expect(await service.previewInvite(ann, issued.token)).toEqual({
       kind: 'ready',
@@ -155,7 +155,7 @@ describe('teacher invites: accepting', () => {
 
   it('refuses a different email, and writes nothing (no membership, no profile, not accepted)', async () => {
     const { service, repo } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
     const refused = await refusalOf(
       service.acceptInvite({ userId: 'user-bo', email: 'bo@example.test' }, issued.token, profile),
     );
@@ -168,7 +168,7 @@ describe('teacher invites: accepting', () => {
 
   it('refuses an expired invite with the one generic message', async () => {
     const { service, setNow } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
     setNow(new Date(START.getTime() + 8 * DAY_MS));
 
     const refused = await refusalOf(service.acceptInvite(ann, issued.token, profile));
@@ -180,7 +180,7 @@ describe('teacher invites: accepting', () => {
 
   it('refuses an invite that was already used, with the same generic message', async () => {
     const { service } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
     await service.acceptInvite(ann, issued.token, profile);
 
     const again = await refusalOf(service.acceptInvite(ann, issued.token, profile));
@@ -197,9 +197,9 @@ describe('teacher invites: accepting', () => {
 
   it('refuses a person who is already in the camp, and changes nothing', async () => {
     const { service, repo } = setup();
-    const first = await service.createTeacherInvite(actor('staff'), invitee);
+    const first = await service.createTeacherInvite(actor('admin'), invitee);
     await service.acceptInvite(ann, first.token, profile);
-    const second = await service.createTeacherInvite(actor('staff'), invitee);
+    const second = await service.createTeacherInvite(actor('admin'), invitee);
 
     const refused = await refusalOf(service.acceptInvite(ann, second.token, { ...profile, firstName: 'Changed' }));
 
@@ -211,7 +211,7 @@ describe('teacher invites: accepting', () => {
 describe('teacher invites: sending again', () => {
   it('replaces the token: the old link stops working and the new one joins', async () => {
     const { service, repo } = setup();
-    const first = await service.createTeacherInvite(actor('staff'), invitee);
+    const first = await service.createTeacherInvite(actor('admin'), invitee);
     const again = await service.resendInvite(actor('admin'), first.invite.id);
 
     expect(again.token).not.toBe(first.token);
@@ -223,7 +223,7 @@ describe('teacher invites: sending again', () => {
 
   it('is refused for a teacher, and for an invite already used', async () => {
     const { service } = setup();
-    const issued = await service.createTeacherInvite(actor('staff'), invitee);
+    const issued = await service.createTeacherInvite(actor('admin'), invitee);
 
     expect((await refusalOf(service.resendInvite(actor('teacher'), issued.invite.id))).status).toBe(403);
     await service.acceptInvite(ann, issued.token, profile);

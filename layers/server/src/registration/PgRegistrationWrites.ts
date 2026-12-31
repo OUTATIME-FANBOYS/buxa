@@ -3,6 +3,9 @@ import type { RegistrationStatus } from '@buxa/domain';
 import { recordAudit } from '../shared/audit/recordAudit';
 import type { Db } from '../people/pgRows';
 import { placementFactsInTx, settleClassesInTx, takeClassPlaceInTx } from './PgRegistrationPlaces';
+import { randomUUID } from 'node:crypto';
+import type { DataCipher } from '../shared/crypto/envelope';
+import { openAnswers, sealAnswers, type StoredAnswerColumns } from './sealedAnswers';
 import { insertDocumentsInTx } from './PgRegistrationFiles';
 import {
   RegistrationFormNoSessionsError,
@@ -222,6 +225,7 @@ function translateFormDeleteError(error: unknown): unknown {
  */
 export async function insertRegistrationInTx(
   db: Db,
+  cipher: DataCipher,
   actor: Actor,
   registration: NewRegistration,
   rule: RegistrationRule,
@@ -254,12 +258,14 @@ export async function insertRegistrationInTx(
     throw new RegistrationRefusedError(decision.reason);
   }
 
-  const inserted = await db.query<{ id: string }>(
-    `INSERT INTO registrations (org_id, form_id, form_version, answers, submitted_by)
-     VALUES ($1, $2, $3, $4::jsonb, $5) RETURNING id`,
-    [actor.orgId, registration.formId, registration.version, JSON.stringify(registration.answers), actor.userId],
+  // The id is chosen here because the sealed answers are bound to it.
+  const id = randomUUID();
+  const answers = sealAnswers(cipher, actor.orgId, id, registration.answers);
+  await db.query(
+    `INSERT INTO registrations (id, org_id, form_id, form_version, answers, answers_sealed, submitted_by)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)`,
+    [id, actor.orgId, registration.formId, registration.version, answers.plain, answers.sealed, actor.userId],
   );
-  const id = inserted.rows[0].id;
   // registration_sessions is no longer written: a registration's sessions are derived from its places (registration_classes).
   for (const purchase of registration.purchases) {
     await recordPurchaseInTx(db, actor, id, purchase);
@@ -294,7 +300,7 @@ export async function insertRegistrationInTx(
   for (const placement of placed) {
     await takeClassPlaceInTx(db, actor, id, { camperId: placement.camperId, classId: placement.classId });
   }
-  await insertDocumentsInTx(db, actor, id, registration.documents);
+  await insertDocumentsInTx(db, actor, cipher, id, registration.documents);
   await recordAudit(db, {
     actor,
     action: 'registration.submit',
@@ -399,20 +405,29 @@ export async function confirmRegistrationInTx(
  * match the camper answers (registrations recorded before classes were chosen have no places). Runs inside the confirmation
  * transaction, so the badges it leads to commit with the confirmation.
  */
-export async function camperIdsInTx(db: Db, registrationId: string): Promise<string[]> {
+export async function camperIdsInTx(db: Db, cipher: DataCipher, registrationId: string): Promise<string[]> {
+  const stored = await db.query<StoredAnswerColumns>(
+    'SELECT id, org_id, answers, answers_sealed FROM registrations WHERE id = $1',
+    [registrationId],
+  );
+  const answers = stored.rows[0]
+    ? (openAnswers(cipher, stored.rows[0]) as { standard?: Record<string, string> })
+    : undefined;
+  const { camperFirstName, camperLastName, camperBirthDate } = answers?.standard ?? {};
+  // An answer that is missing is null, which matches nobody.
   const { rows } = await db.query<{ id: string }>(
     `SELECT rc.person_id AS id FROM registration_classes rc WHERE rc.registration_id = $1
      UNION
      SELECT DISTINCT p.id
        FROM registrations r
        JOIN people p ON p.org_id = r.org_id
-        AND lower(btrim(p.given_name)) = lower(btrim(r.answers #>> '{standard,camperFirstName}'))
-        AND lower(btrim(p.family_name)) = lower(btrim(r.answers #>> '{standard,camperLastName}'))
-        AND to_char(p.date_of_birth, 'YYYY-MM-DD') = r.answers #>> '{standard,camperBirthDate}'
+        AND lower(btrim(p.given_name)) = lower(btrim($2::text))
+        AND lower(btrim(p.family_name)) = lower(btrim($3::text))
+        AND to_char(p.date_of_birth, 'YYYY-MM-DD') = $4::text
         AND p.archived_at IS NULL
        JOIN person_roles pr ON pr.org_id = p.org_id AND pr.person_id = p.id AND pr.role = 'camper'
       WHERE r.id = $1`,
-    [registrationId],
+    [registrationId, camperFirstName ?? null, camperLastName ?? null, camperBirthDate ?? null],
   );
 
   return rows.map(r => r.id);

@@ -111,7 +111,7 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
         [campA, session.rows[0].id],
       );
       const meeting = await db.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, '2026-02-02 09:00+11', '2026-02-02 10:00+11', 'Room 1', 10) RETURNING id`,
         [campA, session.rows[0].id, klass.rows[0].id],
       );
@@ -122,7 +122,7 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
       for (const reg of [regA, regB]) {
         await db.query(
           `INSERT INTO registration_files (org_id, registration_id, field_key, name, content_type, size_bytes, bytes)
-           VALUES ($1, $2, 'medical_form', 'form.pdf', 'application/pdf', 4, '\\x25504446'::bytea)`,
+           VALUES ($1, $2, 'medical_form', 'form.pdf', 'application/pdf', 4, convert_to('BXE1', 'UTF8') || decode(repeat('00', 93), 'hex'))`,
           [campA, reg],
         );
       }
@@ -148,9 +148,9 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
     // A guardian link for a new guardian of household A, issued by staff, with one live and one expired token.
     await withOrg(pool, owner, campA, async db => {
       await db.query(
-        `INSERT INTO people (id, org_id, given_name, family_name, date_of_birth, phone)
-         VALUES ($1, $2, 'New', 'Guardian', '1980-01-01', '+1 555 0102')`,
-        [newGuardianPerson, campA],
+        `INSERT INTO people (id, org_id, given_name, family_name, date_of_birth, phone, email)
+         VALUES ($1, $2, 'New', 'Guardian', '1980-01-01', '+1 555 0102', $3)`,
+        [newGuardianPerson, campA, `pp-${tag}-6@example.test`],
       );
       await db.query(
         `INSERT INTO household_members (org_id, household_id, person_id, relationship, is_guardian, can_pickup)
@@ -186,7 +186,7 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
 
   async function enrol(db: pg.PoolClient, classId: string, meetingId: string, personId: string): Promise<string> {
     const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO enrolments (org_id, class_id, class_meeting_id, person_id, status)
+      `INSERT INTO enrolments (org_id, class_id, class_day_id, person_id, status)
        VALUES (current_org(), $1, $2, $3, 'enrolled') RETURNING id`,
       [classId, meetingId, personId],
     );
@@ -213,7 +213,7 @@ describe.skipIf(!url)('parent portal: guardian access, badge and one-time link (
       [form.rows[0].id],
     );
     await db.query(
-      `INSERT INTO registration_classes (org_id, registration_id, class_id, class_meeting_id, person_id, enrolment_id)
+      `INSERT INTO registration_classes (org_id, registration_id, class_id, class_day_id, person_id, enrolment_id)
        VALUES (current_org(), $1, $2, $3, $4, $5)`,
       [reg.rows[0].id, classId, meetingId, personId, enrolmentId],
     );

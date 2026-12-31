@@ -16,6 +16,16 @@ export interface PersonCard {
   person: PersonSummary;
   onSiteSince: string | null;
   checkOut?: CheckOutChoices;
+  /** The household, from a name search by someone who may see child details; null when there is none. Absent otherwise. */
+  family?: CardFamily | null;
+  /** A camper who has not signed the camp's newest waiver. The desk warns; it does not block. */
+  waiverUnsigned?: boolean;
+}
+
+/** A person's household at the desk: its name, and the other campers in it. */
+export interface CardFamily {
+  name: string;
+  campers: { id: string; givenName: string; familyName: string }[];
 }
 
 /** Answer to "what is this code or name?": one neutral unknown, or a person. */

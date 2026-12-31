@@ -11,7 +11,7 @@ const newHash = (): Buffer => createHash('sha256').update(randomBytes(32)).diges
 
 // These need a real Postgres: DATABASE_URL and a migrated database (CI provides one). They check migration 0038 directly:
 // buxa_accept_invite accepts once and refuses a second use, a different email and an expired invite; the profile function
-// writes only the signed-in person's row; and the invite table is visible to staff and above only.
+// writes only the signed-in person's row; and the invite table is visible to admins and owners only (migration 0010).
 describe.skipIf(!url)('teacher invites (migration 0038)', () => {
   const pool = new pg.Pool({ connectionString: url });
   const tag = Math.random().toString(36).slice(2, 8);
@@ -21,7 +21,7 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
   const wrongEmailHash = newHash();
   const unknownHash = newHash();
   let org = '';
-  let staff = '';
+  let admin = '';
   let ann = '';
   let bo = '';
   let cy = '';
@@ -33,9 +33,9 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
         `invite-${tag}`,
       ])
     ).rows[0].id;
-    staff = (
+    admin = (
       await pool.query<{ id: string }>(
-        `INSERT INTO users(email, name, first_name) VALUES ($1, 'Sam Staff', 'Sam') RETURNING id`,
+        `INSERT INTO users(email, name, first_name) VALUES ($1, 'Sam Admin', 'Sam') RETURNING id`,
         [`sam-${tag}@a.test`],
       )
     ).rows[0].id;
@@ -51,22 +51,22 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
         [`bo-${tag}@b.test`],
       )
     ).rows[0].id;
-    await pool.query<Row>(`INSERT INTO org_members(org_id, user_id, role) VALUES ($1, $2, 'staff')`, [org, staff]);
+    await pool.query<Row>(`INSERT INTO org_members(org_id, user_id, role) VALUES ($1, $2, 'admin')`, [org, admin]);
     await pool.query<Row>(
       `INSERT INTO member_invites(org_id, email, name, role, token_hash, created_by, phone, date_of_birth)
        VALUES ($1, $2, 'Ann Lee', 'viewer', $3, $4, '+1 555 0100', '1985-06-15'), ($1, $5, 'Wrong Person', 'viewer', $6, $4, '+1 555 0100', '1985-06-15')`,
-      [org, annEmail, liveHash, staff, annEmail, wrongEmailHash],
+      [org, annEmail, liveHash, admin, annEmail, wrongEmailHash],
     );
     await pool.query<Row>(
       `INSERT INTO member_invites(org_id, email, name, role, token_hash, created_by, expires_at, phone, date_of_birth)
        VALUES ($1, $2, 'Ann Lee', 'viewer', $3, $4, now() - interval '1 day', '+1 555 0100', '1985-06-15')`,
-      [org, annEmail, expiredHash, staff],
+      [org, annEmail, expiredHash, admin],
     );
   });
 
   afterAll(async () => {
     await pool.query<Row>('DELETE FROM orgs WHERE id = $1', [org]);
-    await pool.query<Row>('DELETE FROM users WHERE id = ANY($1)', [[staff, ann, bo, cy].filter(Boolean)]);
+    await pool.query<Row>('DELETE FROM users WHERE id = ANY($1)', [[admin, ann, bo, cy].filter(Boolean)]);
     await pool.end();
   });
 
@@ -130,7 +130,7 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
     await pool.query<Row>(
       `INSERT INTO member_invites(org_id, email, name, role, token_hash, created_by, phone, date_of_birth)
        VALUES ($1, $2, 'Cy Parent', 'viewer', $3, $4, '+1 555 0102', '1980-02-02')`,
-      [org, cyEmail, cyHash, staff],
+      [org, cyEmail, cyHash, admin],
     );
 
     const joined = await withOrg(pool, cy, null, db =>
@@ -203,20 +203,20 @@ describe.skipIf(!url)('teacher invites (migration 0038)', () => {
     ]);
   });
 
-  it('staff can read the camp’s invites, and a teacher or a stranger sees none', async () => {
-    const asStaff = await withOrg(pool, staff, org, db => db.query<Row>('SELECT id FROM member_invites'));
+  it('an admin can read the camp’s invites, and a teacher or a stranger sees none', async () => {
+    const asAdmin = await withOrg(pool, admin, org, db => db.query<Row>('SELECT id FROM member_invites'));
     const asTeacher = await withOrg(pool, ann, org, db => db.query<Row>('SELECT id FROM member_invites'));
 
-    expect(asStaff.rowCount).toBeGreaterThan(0);
+    expect(asAdmin.rowCount).toBeGreaterThan(0);
     expect(asTeacher.rowCount).toBe(0);
   });
 
   it('the request role cannot delete an invite, and can change only the token and its expiry', async () => {
     await expect(
-      withOrg(pool, staff, org, db => db.query<Row>('DELETE FROM member_invites WHERE org_id = $1', [org])),
+      withOrg(pool, admin, org, db => db.query<Row>('DELETE FROM member_invites WHERE org_id = $1', [org])),
     ).rejects.toThrow(/permission denied/);
     await expect(
-      withOrg(pool, staff, org, db =>
+      withOrg(pool, admin, org, db =>
         db.query<Row>(`UPDATE member_invites SET accepted_at = now() WHERE org_id = $1`, [org]),
       ),
     ).rejects.toThrow(/permission denied/);

@@ -29,6 +29,8 @@ import {
   guardedCamps,
   guardedChildren,
 } from '@buxa/server/guardian/guardianPortal';
+import { childWaiver } from '@buxa/server/waivers/waivers';
+import { WaiverPanel } from './WaiverPanel';
 
 export const metadata: Metadata = { title: 'Child details' };
 
@@ -42,10 +44,10 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ personId: string }>;
-  searchParams: Promise<{ camp?: string }>;
+  searchParams: Promise<{ camp?: string; waiver?: string }>;
 }) {
   const { personId } = await params;
-  const { camp } = await searchParams;
+  const { camp, waiver: waiverResult } = await searchParams;
   // A malformed id would reach a uuid column and answer 500, so it is not found here.
   if (!isUuid(personId)) {
     notFound();
@@ -62,12 +64,13 @@ export default async function Page({
   if (!child) {
     notFound();
   }
-  const [memberships, registrations, checkIns, sessions, siblings] = await Promise.all([
+  const [memberships, registrations, checkIns, sessions, siblings, waiver] = await Promise.all([
     childMemberships(pool, session.user.id, selected.orgId, personId),
     childRegistrations(pool, session.user.id, selected.orgId, personId),
     childCheckIns(pool, session.user.id, selected.orgId, personId),
     childSchedule(pool, session.user.id, selected.orgId, personId),
     guardedChildren(pool, session.user.id, selected.orgId),
+    childWaiver(pool, session.user.id, selected.orgId, personId),
   ]);
 
   let payload: string | null = null;
@@ -217,11 +220,14 @@ export default async function Page({
             ))}
           </section>
 
-          <section className="panel" aria-labelledby="waivers">
-            <h2 id="waivers">Waivers</h2>
-            {/* Status only. Waivers are signed in a separate flow, so this page links to nothing and shows no signature. */}
-            <p className="muted">Waiver status is not shown yet.</p>
-          </section>
+          <WaiverPanel
+            waiver={waiver}
+            campId={selected.orgId}
+            personId={child.id}
+            childName={name}
+            signedOn={dateTime(waiver.signed?.signedAt ?? null)}
+            result={waiverResult}
+          />
 
           <section className="panel" aria-labelledby="attendance">
             <h2 id="attendance">Attendance and check-ins</h2>

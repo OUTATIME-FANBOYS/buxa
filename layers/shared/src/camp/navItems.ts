@@ -1,4 +1,5 @@
-import { holdsAction, type Action, type Actor } from '@buxa/domain';
+import { holdsAction, isVolunteerView, type Action, type Actor } from '@buxa/domain';
+import { agentScreensOn } from '../config/features';
 import { ROUTES, type RoutePath } from '../config/routes';
 
 /**
@@ -23,6 +24,8 @@ export interface NavItem {
    * items: the camp sidebar shows them to everyone, and the instructor sidebar only with the projects.read option.
    */
   instructorRequires?: Action;
+  /** For a volunteer (see `isVolunteerView`), the action that replaces `requires`. */
+  volunteerRequires?: Action;
   /**
    * In the instructor sidebar only, shown only while BUXA_INSTRUCTOR_PORTAL is on (`NavViewer.instructorPortal`). Used by the teacher
    * home, which is part of the portal.
@@ -32,6 +35,8 @@ export interface NavItem {
   portals?: readonly Portal[];
   /** Shown only while the assistant is switched on for this person. */
   assistant?: true;
+  /** Shown only while BUXA_AGENT_SCREENS is on. */
+  agentScreens?: true;
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
 }
@@ -53,6 +58,10 @@ export interface NavViewer {
   actions: readonly Action[];
   /** The assistant is switched on for this person. */
   assistant?: boolean;
+  /** BUXA_AGENT_SCREENS is on. */
+  agentScreens?: boolean;
+  /** The person is in the volunteer view. */
+  volunteer?: boolean;
 }
 
 const DEFAULT_PORTALS: readonly Portal[] = ['camp'];
@@ -60,6 +69,7 @@ const DEFAULT_PORTALS: readonly Portal[] = ['camp'];
 /** The Work items: the camp sidebar shows them to everyone; the instructor sidebar shows them with the projects.read option. */
 const WORK = {
   instructorRequires: 'tasks:read',
+  volunteerRequires: 'tasks:read',
   portals: ['camp', 'instructor'],
 } as const satisfies Partial<NavItem>;
 
@@ -103,6 +113,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         requires: 'registration:read',
         under: ROUTES.sessions,
       },
+      { href: ROUTES.waivers, label: 'Waivers', icon: 'file', requires: 'waivers:manage', under: ROUTES.sessions },
       // Attendance is the parent: the log is its page, and Check-in and On site sit beneath it.
       { href: ROUTES.attendance, label: 'Attendance', icon: 'clipboard-check', requires: 'attendance:read' },
       // Check-in sits under Attendance for staff. An instructor who holds check-in sees it alone, flat, in the instructor sidebar.
@@ -114,7 +125,14 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
         under: ROUTES.attendance,
         portals: ['camp', 'instructor'],
       },
-      { href: ROUTES.onSite, label: 'On site', icon: 'map-pin', requires: 'attendance:read', under: ROUTES.attendance },
+      {
+        href: ROUTES.onSite,
+        label: 'On site',
+        icon: 'map-pin',
+        requires: 'attendance:read',
+        volunteerRequires: 'attendance:record',
+        under: ROUTES.attendance,
+      },
     ],
   },
   {
@@ -132,6 +150,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read' },
       { href: ROUTES.members, label: 'Team access', icon: 'user', requires: 'members:read' },
+      { href: ROUTES.agents, label: 'Agents', icon: 'agent', requires: 'org:update', agentScreens: true },
     ],
   },
 ];
@@ -142,7 +161,9 @@ export const CAMP_NAV: readonly NavItem[] = CAMP_NAV_GROUPS.flatMap(group => gro
 /** Every action a sidebar item requires. The server sends a viewer only these, so the sidebar never sees more than it shows. */
 export const NAV_REQUIRED_ACTIONS: readonly Action[] = [
   ...new Set(
-    CAMP_NAV.flatMap(item => [item.requires, item.instructorRequires].filter((a): a is Action => a !== undefined)),
+    CAMP_NAV.flatMap(item =>
+      [item.requires, item.instructorRequires, item.volunteerRequires].filter((a): a is Action => a !== undefined),
+    ),
   ),
 ];
 
@@ -151,9 +172,10 @@ export const NAV_REQUIRED_ACTIONS: readonly Action[] = [
  * `instructorPortal` is BUXA_INSTRUCTOR_PORTAL, read by the layout (it is an environment setting, so the caller passes it in).
  */
 export const navViewerOf = (
-  actor: Pick<Actor, 'role' | 'instructor' | 'options'> | null,
+  actor: Pick<Actor, 'role' | 'instructor' | 'options' | 'volunteer'> | null,
   instructorPortal = false,
   assistant = false,
+  agentScreens = agentScreensOn(),
 ): NavViewer | null =>
   actor === null
     ? null
@@ -162,22 +184,30 @@ export const navViewerOf = (
         instructorPortal,
         actions: NAV_REQUIRED_ACTIONS.filter(action => holdsAction(actor, action)),
         ...(assistant ? { assistant: true } : {}),
+        ...(agentScreens ? { agentScreens: true } : {}),
+        ...(isVolunteerView(actor) ? { volunteer: true } : {}),
       };
 
 /** The action an item needs in a given sidebar, or `undefined` when it needs none there. */
-const gateOf = (item: NavItem, portal: Portal): Action | undefined =>
-  portal === 'instructor' && item.instructorRequires !== undefined ? item.instructorRequires : item.requires;
+const gateOf = (item: NavItem, portal: Portal, volunteer: boolean): Action | undefined => {
+  if (volunteer && item.volunteerRequires !== undefined) {
+    return item.volunteerRequires;
+  }
+
+  return portal === 'instructor' && item.instructorRequires !== undefined ? item.instructorRequires : item.requires;
+};
 
 /** The items a person may see. `null` means no camp yet: the camp sidebar, with only the items that need no action. */
 export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAMP_NAV): readonly NavItem[] => {
   const portal = viewer?.portal ?? 'camp';
   const visible = items.filter(item => {
-    const gate = gateOf(item, portal);
+    const gate = gateOf(item, portal, viewer?.volunteer === true);
 
     return (
       (item.portals ?? DEFAULT_PORTALS).includes(portal) &&
       (!item.instructorPortalOnly || viewer?.instructorPortal === true) &&
       (!item.assistant || viewer?.assistant === true) &&
+      (!item.agentScreens || viewer?.agentScreens === true) &&
       (gate === undefined || viewer?.actions.includes(gate) === true)
     );
   });

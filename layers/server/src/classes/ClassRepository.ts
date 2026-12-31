@@ -3,6 +3,7 @@ import type { OccurrenceCommand } from '@buxa/domain';
 import type {
   Class,
   Enrolment,
+  InstructorWindow,
   NewSessionInput,
   Series,
   Session,
@@ -57,6 +58,8 @@ export interface SeriesFields {
   capacity: number;
   location: string;
   instructorIds: string[];
+  /** The instructors' access dates, replacing the saved ones. Left out, the saved dates are kept. */
+  instructorWindows?: InstructorWindow[];
 }
 
 /** A new series: its shared fields, its weekdays, its first and last allowed times, and one occurrence per day (see planSeries). */

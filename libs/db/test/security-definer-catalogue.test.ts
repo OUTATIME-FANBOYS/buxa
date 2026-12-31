@@ -16,6 +16,8 @@ const TARGET_ARGUMENTS: Record<string, string[]> = {
   buxa_set_member_option: ['p_user_id'],
   buxa_change_member_role: ['p_user_id'],
   buxa_set_member_expiry: ['p_user_id'],
+  buxa_remove_member: ['p_user_id'],
+  buxa_member_email: ['p_user_id'],
 };
 
 /**
@@ -36,32 +38,52 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     "teacher calendar feed: the camp of a teacher's own token hash, while the holder is still a teacher (migration 0033)",
   buxa_teacher_calendar_feed_classes:
     'teacher calendar feed: only the classes assigned to the one teacher who owns the token hash (migration 0033)',
-  buxa_orgs_with_purgeable_board_rows:
+  buxa_orgs_with_purgeable_project_rows:
     "staff board purge (cron): returns the camp ids that have a board task or column deleted past the retention, and one active owner or admin of each (migration 0008), so the job can run the purge under that camp's row-level security",
   buxa_delete_expired_assistant_data:
     'assistant retention (migration 0042): deletes expired chats and old draft request text, takes no argument, returns nothing, and is called only by the pg_cron job (no web login may run it)',
+  buxa_delete_expired_codes_and_holds:
+    'cleanup (migration 0006): deletes codes and seat holds more than 30 days past expiry or release, takes no argument, returns nothing, and is called only by the pg_cron job (no web login may run it)',
   buxa_public_session: 'public session page: returns only public fields, for a camp that is not archived',
   buxa_public_classes: 'public session page: returns only public class fields, for a camp that is not archived',
   buxa_public_classes_v2: 'public session page: the public class fields, for a camp that is not archived',
   rate_limit_hit: 'rate-limit counter: reads and writes only its own key, no tenant data',
+  buxa_orgs_with_due_reminders:
+    'reminder job (migration 0013): returns camp ids and one owner id per camp with a due reminder, and is called only by the CRON_SECRET route',
   buxa_orgs_with_expired_holds:
     'seat-hold cleanup job (migration 0043): returns camp ids and one member id per camp, takes no argument, and is called only by the CRON_SECRET route',
   buxa_camps_with_open_camper_visits:
     'scheduled 23:00 check-out (migration 0075): returns camp ids, one member id per camp and the camp zone, takes no argument, and is called only by the CRON_SECRET route',
   buxa_gate_resolve_camp_v1:
     'check-in gate (migration 0068): resolved by the gate link token hash, returns the camp name and time zone only, for a camp not archived',
-  buxa_gate_household_for_email_v1:
-    'check-in gate (migration 0068): the household of a guardian email in the camp set by withOrg (current_org), returns the household id only',
-  buxa_gate_issue_device_v1:
-    'check-in gate (migration 0068): a device token only for a code verified in the last five minutes, once, for the same camp and household',
+  buxa_gate_guardian_for_email_v2:
+    'check-in gate (migration 0012): the guardian with that email in the camp set by withOrg (current_org), returns the guardian id only',
+  buxa_gate_guardian_household:
+    'check-in gate (migration 0012): internal. A household one guardian of one camp guards; called only by the gate definers, not granted to the request role',
+  buxa_gate_issue_device_v2:
+    'check-in gate (migration 0012): a device token only for a code verified in the last five minutes, once, for the same camp and guardian',
   buxa_gate_device_v1:
     'check-in gate (migration 0068): the live device for a token hash (not revoked, not expired, camp not archived), returns its ids and expiry only',
   buxa_booked_today:
-    'check-in gate (migration 0068): internal. The children booked today for one household of one camp; called only by the gate definers, not granted to the request role',
+    'check-in gate (migration 0068): internal. The children booked today of one guardian of one camp; called only by the gate definers, not granted to the request role',
+  buxa_guardian_sees_registration:
+    'guardian document rule (migration 0013): true only when the signed-in guardian may see every child on the registration; it asks guardian_can_see_person, which reads the signed-in user',
   buxa_gate_children_v1:
-    'check-in gate (migration 0068): the booked children of the household of a live device, for today in camp time',
+    'check-in gate (migration 0068): the booked children of the guardian of a live device, for today in camp time',
   buxa_gate_check_in_v1:
-    "check-in gate (migration 0068): one child checked in by a live device for the child's own household, booked today; writes attendance.check_in in the same statement",
+    "check-in gate (migration 0068): one child checked in by a live device for its guardian's own child, booked today; writes attendance.check_in in the same statement",
+  buxa_kiosk_link_live:
+    'kiosk (migration 0012): internal. Whether one link still works; not granted to the request role',
+  buxa_kiosk_link_v1: 'kiosk: a live link by the hash of one of its two tokens, returns the camp and session names',
+  buxa_kiosk_issue_code_v1:
+    'kiosk: a code only for a live device of the link camp with a child of its household booked today in the session',
+  buxa_kiosk_redeem_v1:
+    'kiosk: a live code of the tablet link becomes a two-minute grant; wrong entries are limited here',
+  buxa_kiosk_grant: 'kiosk: internal. The live grant of a redeemed code; not granted to the request role',
+  buxa_kiosk_children_v1: 'kiosk: first names and family initials of the granted household, in the link session, today',
+  buxa_kiosk_check_in_v1:
+    'kiosk: one booked child of the granted household checked in; writes attendance.check_in in the same statement',
+  buxa_kiosk_close_v1: 'kiosk: ends one grant, named by the tablet link and the grant hash',
 };
 
 const USER_OR_ACTOR_ARGUMENT = /(user|actor|owner)_?ids?$/i;
@@ -151,7 +173,14 @@ describe.skipIf(!url)('SECURITY DEFINER catalogue (audit 5.3)', () => {
     }
   });
 
-  it('pins the search_path and is not executable by PUBLIC', async () => {
+  it('the request role cannot create temporary tables', async () => {
+    const { rows } = await pool.query<{ temp: boolean }>(
+      `SELECT has_database_privilege('buxa_app', current_database(), 'TEMP') AS temp`,
+    );
+    expect(rows[0].temp).toBe(false);
+  });
+
+  it('pins the search_path, temporary schema last, and is not executable by PUBLIC', async () => {
     const { rows } = await pool.query<{ name: string; config: string[] | null; public_exec: boolean }>(`
       SELECT p.proname AS name,
              p.proconfig AS config,
@@ -163,7 +192,7 @@ describe.skipIf(!url)('SECURITY DEFINER catalogue (audit 5.3)', () => {
          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')`);
     for (const row of rows) {
       expect(row.config, `${row.name} has no pinned search_path`).toEqual(
-        expect.arrayContaining([expect.stringMatching(/^search_path=/)]),
+        expect.arrayContaining([expect.stringMatching(/^search_path=.*pg_temp$/)]),
       );
       expect(row.public_exec, `${row.name} is executable by PUBLIC`).toBe(false);
     }

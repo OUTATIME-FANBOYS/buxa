@@ -455,6 +455,7 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
           capacity: input.capacity,
           location: input.location,
           instructorIds: input.instructorIds,
+          instructorWindows: input.instructorWindows,
           weekdays: plan.series.weekdays,
           seriesStartsAt: plan.series.seriesStartsAt,
           seriesEndsAt: plan.series.seriesEndsAt,
@@ -570,7 +571,11 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
         const others = otherPlaces(await repo.listCampClassSpans(actor.userId, actor.orgId), seriesId);
         assertNoLocationClash({ name: input.name, location: input.location }, [...kept, ...added], others, timeZone);
 
-        return repo.updateSeries(actor, seriesId, fieldsOf(input), schedule);
+        const fields = fieldsOf(input);
+        // Access dates are for those who manage classes. A teacher's edit keeps the saved ones.
+        const saved = detailsOnly ? { ...fields, instructorWindows: undefined } : fields;
+
+        return repo.updateSeries(actor, seriesId, saved, schedule);
       }, timeZone);
     },
 
@@ -725,7 +730,11 @@ export function createClassService({ repo, timezoneOf, clock = systemClock }: Cl
           others,
           timeZone,
         );
-        await requireWithinSession(repo, actor, existing.sessionId, input, timeZone);
+        const session = await requireWithinSession(repo, actor, existing.sessionId, input, timeZone);
+        // A teacher cannot change the ages (refused above), so an older mismatch does not stop their other edits.
+        if (!detailsOnly) {
+          assertClassAgesFitSession(input.ageRange, session);
+        }
 
         return repo.updateClass(actor, classId, toRecord(input));
       }, timeZone);

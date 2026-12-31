@@ -3,10 +3,10 @@ description: 'Sets up Node.js 22 and restores cached node_modules'
 runs:
   using: 'composite'
   steps:
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version: 22
-    - uses: actions/cache/restore@v6
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: node_modules
         key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}

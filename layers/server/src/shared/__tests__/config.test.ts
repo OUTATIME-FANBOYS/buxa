@@ -17,6 +17,7 @@ describe('server config', () => {
       assistantFakeModel: false,
       remindersEnabled: false,
       parentPortal: false,
+      requireMfa: false,
     });
   });
   it('keeps session reminders off unless REMINDERS_ENABLED is 1', () => {
@@ -43,6 +44,11 @@ describe('server config', () => {
     expect(loadConfig({ ...ok, ASSISTANT_CURSOR_KEY: key }).assistantCursorKey).toBe(key);
     expect(() => loadConfig({ ...ok, ASSISTANT_CURSOR_KEY: 'short' })).toThrow(/ASSISTANT_CURSOR_KEY/);
   });
+  it('ignores ENABLE_DEV_OUTBOX in production', () => {
+    const production = { ...ok, NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://x.example.test' };
+    expect(loadConfig({ ...production, ENABLE_DEV_OUTBOX: '1' }).devOutboxEnabled).toBe(false);
+  });
+
   it('turns the dev outbox on only for ENABLE_DEV_OUTBOX=1', () => {
     expect(loadConfig({ ...ok, ENABLE_DEV_OUTBOX: '1' }).devOutboxEnabled).toBe(true);
     expect(loadConfig({ ...ok, ENABLE_DEV_OUTBOX: '0' }).devOutboxEnabled).toBe(false);

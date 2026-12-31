@@ -38,7 +38,7 @@ describe('displayName', () => {
 
 describe('cards and lookups', () => {
   const onSite = [
-    { entry: entry('p-ada', '2026-11-13T08:12:00Z'), person: ada, isMinor: true, pickupOptions: [] },
+    { entry: entry('p-ada', '2026-11-13T08:12:00Z'), person: ada, isMinor: true, pickupOptions: [], earlierDay: false },
   ] as OnSiteEntry[];
 
   it('attaches the arrival time and check-out choices of people on site, and nothing to the rest', () => {
@@ -56,10 +56,19 @@ describe('cards and lookups', () => {
   it('carries the pickup choices of a camper on site, so the scan result can offer the collector list', () => {
     const guardian = { personId: 'p-grace', name: 'Grace Lee', relationship: 'Mother' };
     const camper = [
-      { entry: entry('p-ada', '2026-11-13T08:12:00Z'), person: ada, isMinor: true, pickupOptions: [guardian] },
+      {
+        entry: entry('p-ada', '2026-11-13T08:12:00Z'),
+        person: ada,
+        isMinor: true,
+        pickupOptions: [guardian],
+        earlierDay: false,
+      },
     ] as OnSiteEntry[];
 
-    expect(cardsFor([ada], camper)[0]?.checkOut).toEqual({ isMinor: true, pickupOptions: [guardian] });
+    expect(cardsFor([ada], camper)[0]?.checkOut).toEqual({
+      isMinor: true,
+      pickupOptions: [guardian],
+    });
   });
 
   it('answers a scan of an unknown code with one neutral unknown', () => {
@@ -152,7 +161,13 @@ describe('check-out refusal copy', () => {
 describe('on-site view', () => {
   it('turns an on-site entry into camp-local words', () => {
     const row = toOnSiteRow(
-      { entry: entry('p-ada', '2026-11-13T20:30:00Z'), person: ada, isMinor: true, pickupOptions: [] },
+      {
+        entry: entry('p-ada', '2026-11-13T20:30:00Z'),
+        person: ada,
+        isMinor: true,
+        pickupOptions: [],
+        earlierDay: false,
+      },
       'Asia/Kolkata',
       '24h',
     );
@@ -160,14 +175,31 @@ describe('on-site view', () => {
       personId: 'p-ada',
       name: 'Ada Lovelace',
       arrivedAt: '02:00',
+      place: null,
       isMinor: true,
       pickupOptions: [],
     });
   });
 
+  it('puts the day in front for someone here since before today, and names the session and class', () => {
+    const visit = { ...entry('p-ada', '2026-11-13T08:12:00Z'), sessionName: 'Week 1', className: 'Archery' };
+    const row = toOnSiteRow(
+      { entry: visit, person: ada, isMinor: true, pickupOptions: [], earlierDay: true },
+      'UTC',
+      '24h',
+    );
+    expect(row).toMatchObject({ arrivedAt: 'Fri 13 Nov, 08:12', place: 'Week 1 · Archery' });
+  });
+
   it('keeps an unknown minor status as unknown (null), not as an adult or a child', () => {
     const row = toOnSiteRow(
-      { entry: entry('p-ada', '2026-11-13T08:12:00Z'), person: ada, isMinor: null, pickupOptions: [] },
+      {
+        entry: entry('p-ada', '2026-11-13T08:12:00Z'),
+        person: ada,
+        isMinor: null,
+        pickupOptions: [],
+        earlierDay: false,
+      },
       'Asia/Kolkata',
       '24h',
     );

@@ -7,11 +7,13 @@ const mocks = vi.hoisted(() => ({
   actor: null as Actor | null,
   timeZone: 'UTC',
   exportCsv: vi.fn(),
+  record: vi.fn(),
 }));
 vi.mock('@buxa/server/shared/runtime', () => ({
   getRuntime: () => ({
     services: {
       attendance: { exportCsv: mocks.exportCsv },
+      accessLog: { record: mocks.record },
       orgs: { getCamp: () => settle(() => ({ timezone: mocks.timeZone })) },
     },
   }),
@@ -124,5 +126,13 @@ describe('GET /camp/attendance/export', () => {
   it('rethrows an unexpected error', async () => {
     mocks.exportCsv.mockRejectedValue(new Error('database down'));
     await expect(GET(request('?from=2026-11-10&to=2026-11-12'))).rejects.toThrow('database down');
+  });
+
+  it('records the export before sending it, and sends nothing when it cannot be recorded', async () => {
+    await GET(request(''));
+    expect(mocks.record).toHaveBeenCalledWith(owner, { action: 'export', subject: 'attendance_csv', ids: [] });
+
+    mocks.record.mockRejectedValueOnce(new Error('log down'));
+    await expect(GET(request(''))).rejects.toThrow('log down');
   });
 });

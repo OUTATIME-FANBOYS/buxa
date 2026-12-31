@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ROUTES } from '@buxa/shared/config/routes';
-import { displayName } from '@buxa/shared';
+import { displayName, fmt } from '@buxa/shared';
 import { can, CAMP_ROLE_LABELS, type Actor, type CampRole } from '@buxa/domain';
 import { campClock, loadCampProfile } from '@buxa/server/composers/index.server';
 import { loadVisitHistory, loadSessions } from '@buxa/server/composers/index.server';
@@ -15,6 +15,8 @@ import { MembershipsPanel } from '@/components/components/people';
 import { PersonHeader } from '@/components/components/people';
 import { currentActor } from '@buxa/server/composers/index.server';
 import { loadPerson } from '@buxa/server/composers/index.server';
+import { loadFamilyLink } from '@buxa/server/composers/index.server';
+import { FamilyLinkPanel } from '@/components/components/people';
 
 /**
  * One person. What is shown follows the role: contact details come back null for viewers (and are then left out), link and
@@ -41,6 +43,8 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
     // The camp's sessions for the Add membership pop-up. A viewer, or anyone who may not read sessions, gets none.
     canManage ? loadSessions(actor) : Promise.resolve({ ok: true as const, value: [] }),
   ]);
+  const familyLink =
+    person.roles.includes('guardian') && !person.archived ? await loadFamilyLink(actor, person.id) : null;
   const roleLabel = person.roles.map((role: CampRole) => CAMP_ROLE_LABELS[role]).join(', ');
 
   return (
@@ -56,7 +60,13 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
         actions={
           <>
             {canUpdate && (
-              <EditPersonButton personId={person.id} label="Edit details" variant="primary" initiallyOpen={editOpen} />
+              <EditPersonButton
+                personId={person.id}
+                label="Edit details"
+                variant="primary"
+                initiallyOpen={editOpen}
+                canInvite={can(actor, 'members:invite', { orgId: actor.orgId, newRole: 'viewer' })}
+              />
             )}
             {canArchive && !person.archived && (
               <ArchivePersonButton personId={person.id} personName={`${person.givenName} ${person.familyName}`} />
@@ -85,6 +95,19 @@ export async function PersonScreen({ id, editOpen = false }: { id: string; editO
           />
         )}
         {person.roles.some(isFamilyRole) && <HouseholdPanel personId={person.id} households={person.households} />}
+        {familyLink && (
+          <FamilyLinkPanel
+            personId={person.id}
+            linked={familyLink.linked}
+            missing={familyLink.missing}
+            pending={
+              familyLink.pending && {
+                id: familyLink.pending.id,
+                expiresOn: fmt(familyLink.pending.expiresAt.slice(0, 10), true),
+              }
+            }
+          />
+        )}
         {person.roles.includes('camper') && <EmergencyContactPanel person={person} />}
         {person.hasActiveBadge !== null && (
           <BadgePanel

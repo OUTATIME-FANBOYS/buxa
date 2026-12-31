@@ -44,6 +44,12 @@ An existing staff member does not automatically become an organizer. Each person
 
 An admin or organizer can see classes, rosters and check-in without being an instructor. They do not need the `instructor` level to do so. The instructor rules (assigned classes only, access window, safe fields) apply only to the `instructor` level.
 
+### Inviting people and sign-in access
+
+Only admins and owners (`admin` and `owner` today) invite people to the camp. Staff do not.
+
+Only admins and owners change the person roles of someone who can sign in (a camp login or a family login). A role such as instructor or participant limits what that login sees, so removing it widens access. Staff still add people, edit their details, and change the roles of people with no login. The server and the database both refuse.
+
 ### Deletes
 
 Every delete action is admin only. An organizer can archive or edit, but cannot delete sensitive data (people, camper records, payments, the audit log).
@@ -54,7 +60,7 @@ Every delete action is admin only. An organizer can archive or edit, but cannot 
 
 ## Combined portals and scope
 
-A person has **one access level** plus **any number of family links** (guardian of one or more campers, camper). Their portals are the union of these, so a parent can also be an organizer, instructor or participant, and a camper can also be a participant.
+A person has **one access level** plus **any number of family links** (guardian of one or more campers, camper). Their portals are the union of these, so a parent can also be an organizer, instructor or participant, and a camper can also be a participant. The Parent role and the household guardian mark go together: adding the role marks the person a guardian (unless "not a guardian" is chosen), and removing it ends the custody and pick-up.
 
 ### Scopes
 
@@ -143,6 +149,7 @@ What each level holds by default. Grants can add to `participant` and `instructo
 | Camper records: view                  |  all  |    all    | own campers, safe fields | no          |
 | Check-in and check-out                |  all  |    all    | own campers, in window   | grant       |
 | Class roster                          |  all  |    all    | own classes, in window   | grant       |
+| Class attendance: mark                |  all  |    all    | own classes, on the day  | no          |
 | Tasks and projects                    |  yes  |    yes    | no                       | grant       |
 | Reports                               |  yes  |    yes    | no                       | no          |
 | Own schedule and own classes          |  yes  |    yes    | yes                      | grant       |
@@ -166,20 +173,12 @@ Grants never override the rules above: the age restrictions, expired assignments
 
 ## Instructor access window
 
-An instructor's access is limited at three levels. Each one is checked on every request. The effective access is the **intersection** of all of them.
+An instructor's access is limited by dates. Each limit is checked on every request, and the effective access is the **intersection** of them.
 
-1. **Person assignment:** a start date and an end date for the instructor's overall authorization. Outside these dates, nothing is granted.
-2. **Class assignment:** which classes the instructor may access, with optional working days for each class. An instructor can teach different classes on different days.
-3. **Working days (optional, per class assignment):** the days of the week for that class.
+1. **Person assignment:** the instructor's overall authorization. This is Team access "access ends".
+2. **Class assignment:** which classes the instructor may access, with an optional start date and end date for each. The camp's local day decides, and a missing date means no limit on that side.
 
-For example:
-
-| Assignment | Dates             | Days              |
-| ---------- | ----------------- | ----------------- |
-| Art        | June 1 to June 30 | Monday            |
-| Music      | June 5 to June 25 | Wednesday, Friday |
-
-An instructor can see Art on Mondays from June 1 to June 30, and Music on Wednesdays and Fridays from June 5 to June 25.
+Outside its dates a class drops from the instructor's classes, and its roster and children are hidden. A class's working days are information only: they do not limit access.
 
 An expired assignment stops granting access, but its records are kept. Nothing is deleted.
 
@@ -256,6 +255,12 @@ For comparison, what the code does today:
 
 - Access: `owner`, `admin`, `staff`, `viewer`. Teaching is a `viewer` with the instructor flag and two options.
 - Person roles: `admin_staff`, `organizer`, `instructor`, `participant`, `guardian`, `camper`.
+- Instructor reads (0005): the database shows an instructor only the campers enrolled in the classes they teach (with campers
+  marked on those classes, co-instructors' names, their own record and children), and no registration answers or files. With
+  `instructor.check_in_out` it also shows the guardians who may collect those campers. Row security cannot hide single columns,
+  so the safe-fields allowlist below is still the server's job.
+- Volunteers (#608): a `viewer` whose person holds `participant` (and not `instructor`) sees no records. An adult may check people in and
+  out and see who is on site, without a grant; under 18 may not. `participant.check_in_out` is not built.
 - Sidebar gating uses a portal (camp or instructor) and the actions each item requires (`layers/shared/src/camp/navItems.ts`). The family area has its own sidebar and uses a guardian link, not a role.
 
 ## Decisions

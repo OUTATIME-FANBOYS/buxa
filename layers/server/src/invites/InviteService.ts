@@ -15,11 +15,11 @@ type InvitePreview =
   | { kind: 'already-member'; orgName: string };
 
 /**
- * Teacher invites: a staff member (or admin or owner) invites a teacher by email; the teacher joins with the link. Invites are
+ * Teacher invites: an admin or owner invites a teacher by email; the teacher joins with the link. Invites are
  * for the teacher role only in this build. The raw token is returned once, by create and resend, and is never stored.
  */
 export interface InviteService {
-  /** Needs members:invite (staff, admin, owner). Stores the token's hash and audits `member.invite`. */
+  /** Needs members:invite (admin, owner). Stores the token's hash and audits `member.invite`. */
   createTeacherInvite(actor: Actor, input: InviteTeacherInput): Promise<IssuedInvite>;
   /** Needs members:invite. Replaces the token of a pending invite, so the old link stops working. Audits `member.invite_resend`. */
   resendInvite(actor: Actor, inviteId: string): Promise<IssuedInvite>;

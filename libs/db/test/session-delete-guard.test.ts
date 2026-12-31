@@ -20,7 +20,7 @@ describe.skipIf(!url)('session delete guard (migration 0035)', () => {
 
   const addClass = async (sessionId: string): Promise<void> => {
     await pool.query(
-      `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_days (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, 'Robotics', 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)`,
       [org, sessionId],
     );
@@ -91,7 +91,7 @@ describe.skipIf(!url)('session delete guard (migration 0035)', () => {
       ])
     ).rows[0].id;
     await pool.query(
-      `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_days (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, 'Robotics', 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)`,
       [camp, sessionId],
     );

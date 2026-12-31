@@ -1,3 +1,4 @@
+export * from './AccessEnded';
 export * from './AccountMenu';
 export * from './HeaderTools';
 export * from './ArchivedBanner';

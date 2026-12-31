@@ -1,5 +1,6 @@
 import type { Member } from '@buxa/contracts';
 import {
+  FAMILY_GAP_LABEL,
   HOME_NAME,
   MEMBER_OPTIONS,
   accessAboveRoles,
@@ -48,11 +49,14 @@ export function MembersTable({
   showEmail,
   teacherOptions,
   manage,
+  familyPortalOn = false,
 }: {
   members: readonly Member[];
   showEmail: boolean;
   teacherOptions?: readonly { userId: string; option: MemberOption; on: boolean }[];
   manage?: { currentUserId: string };
+  /** The family portal is switched on. Off, nobody can open it, so it is not listed. */
+  familyPortalOn?: boolean;
 }) {
   const shownOptions = MEMBER_OPTIONS.filter(option => (teacherOptions ?? []).some(t => t.option === option));
   const switches = new Map((teacherOptions ?? []).map(t => [`${t.userId}|${t.option}`, t.on]));
@@ -113,9 +117,14 @@ export function MembersTable({
                 )}
               </td>
               <td>
-                {portalsOf(m.role, m.personRoles as PersonRole[])
+                {portalsOf(m.role, m.personRoles as PersonRole[], familyPortalOn && m.familyMissing.length === 0)
                   .map(home => HOME_NAME[home])
                   .join(', ') || 'None'}
+                {familyPortalOn && m.personRoles.includes('guardian') && m.familyMissing.length > 0 && (
+                  <span className="muted buxa:block">
+                    {`Family needs ${m.familyMissing.map(gap => FAMILY_GAP_LABEL[gap]).join(', ')}`}
+                  </span>
+                )}
               </td>
               {shownOptions.map(option => {
                 const key = `${m.id}|${option}`;

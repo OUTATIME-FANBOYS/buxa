@@ -75,7 +75,7 @@ describe.skipIf(!url)('camp messages: audience and posting (migration 0035)', ()
     );
     classX = klass.rows[0].id;
     const meeting = await pool.query<{ id: string }>(
-      `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, $3, '2026-02-02 09:00+11', '2026-02-02 10:00+11', 'Room 1', 10) RETURNING id`,
       [campA, sessionRow.rows[0].id, classX],
     );
@@ -88,7 +88,7 @@ describe.skipIf(!url)('camp messages: audience and posting (migration 0035)', ()
       campA,
       teacherPerson.rows[0].id,
     ]);
-    await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query(`INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)`, [
       campA,
       meeting.rows[0].id,
       teacherPerson.rows[0].id,

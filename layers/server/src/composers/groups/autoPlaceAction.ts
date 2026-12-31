@@ -8,6 +8,7 @@ import type { GroupService } from '../../groups/GroupService';
 import { getRuntime } from '../../shared/runtime';
 import { isHttpError } from '../../shared/http/errors';
 import { currentActor } from '../common/camp';
+import { TOO_MANY, withinBulkLimit } from '../common/listLimits';
 import { expectedFailure, NO_CAMP } from '../common/failures';
 import { loadSessionGroups } from './loadGroupsPage';
 import { checkOf, placementPeople } from './placements';
@@ -24,6 +25,9 @@ interface PlannedCamper {
  * is written here. Staff are not auto-placed; they go through the place dialog. Needs classes:manage, as placing does.
  */
 export async function suggestAutoPlacementAction(sessionId: string, personIds: string[]): Promise<AutoPlacementState> {
+  if (!withinBulkLimit(personIds)) {
+    return { ok: false, message: TOO_MANY };
+  }
   const actor = await currentActor();
   if (!actor) {
     return { ok: false, message: NO_CAMP };
@@ -136,6 +140,9 @@ export async function applyAutoPlacementAction(
   sessionId: string,
   rows: Array<{ personId: string; groupId: string; roomId: string }>,
 ): Promise<AutoPlaceResult> {
+  if (!withinBulkLimit(rows)) {
+    return { ok: false, message: TOO_MANY, placed: 0, refused: [] };
+  }
   const actor = await currentActor();
   if (!actor) {
     return { ok: false, message: NO_CAMP, placed: 0, refused: [] };
@@ -183,8 +190,8 @@ export async function applyAutoPlacementAction(
 }
 
 /**
- * For each camper, the groups their age fits, asked one camper at a time. Null when the session has no start date (the service
- * refuses) or a read fails, so the caller can say why nothing was suggested.
+ * For each camper, the groups their age fits. Null when the session has no start date (the service refuses), so the caller can say
+ * why nothing was suggested.
  */
 async function fittingGroupsPerCamper(
   actor: Actor,
@@ -192,14 +199,14 @@ async function fittingGroupsPerCamper(
   sessionId: string,
   campers: readonly PlannedCamper[],
 ): Promise<Map<string, string[]> | null> {
-  const result = new Map<string, string[]>();
-  for (const camper of campers) {
-    const fitting = await services.groupsFittingAges(actor, sessionId, [camper.personId]);
-    if (!fitting.ok) {
-      return null;
-    }
-    result.set(camper.personId, fitting.value);
+  if (campers.length === 0) {
+    return new Map();
   }
+  const fitting = await services.groupsFittingEach(
+    actor,
+    sessionId,
+    campers.map(c => c.personId),
+  );
 
-  return result;
+  return fitting.ok ? fitting.value : null;
 }

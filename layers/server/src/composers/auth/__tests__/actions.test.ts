@@ -8,7 +8,10 @@ const env = vi.hoisted(() => {
   return { store: undefined as unknown };
 });
 
-vi.mock('next/headers', () => ({ cookies: () => settle(() => env.store) }));
+vi.mock('next/headers', () => ({
+  cookies: () => settle(() => env.store),
+  headers: () => settle(() => new Headers()),
+}));
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -109,7 +112,7 @@ describe('signIn', () => {
 });
 
 describe('signUp', () => {
-  const fields = { name: 'Maya', email: 'maya@camp.test', password: 'long-enough-1' };
+  const fields = { name: 'Maya', email: 'maya@camp.test', password: 'long-enough-12' };
 
   it('checks each field', async () => {
     const result = await signUp(idle, form({ name: ' ', email: 'x', password: 'short' }));
@@ -118,7 +121,7 @@ describe('signUp', () => {
       fieldErrors: {
         name: 'Tell us what to call you.',
         email: 'Enter a valid email address.',
-        password: 'Use at least 8 characters.',
+        password: 'Use at least 12 characters.',
       },
     });
   });
@@ -162,7 +165,7 @@ describe('signUp', () => {
     });
     expect(await signUp(idle, form(fields))).toMatchObject({
       status: 'error',
-      message: 'Choose a stronger password (at least 8 characters).',
+      message: 'Choose a stronger password: at least 12 characters, and not one that has appeared in a leak.',
     });
   });
 });

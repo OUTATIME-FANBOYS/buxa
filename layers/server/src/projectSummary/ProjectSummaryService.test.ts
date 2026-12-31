@@ -81,6 +81,16 @@ describe('project summary service: generate', () => {
   });
 });
 
+describe('project summary service: who may generate', () => {
+  it('refuses read-only access, and stores nothing', async () => {
+    const { repo, stored } = fakeRepo();
+    const service = createProjectSummaryService({ repo });
+
+    await expect(service.generate(actor({ role: 'viewer' }), PROJECT)).rejects.toMatchObject({ statusCode: 403 });
+    expect(stored).toHaveLength(0);
+  });
+});
+
 describe('project summary service: list', () => {
   it('returns the project summaries, newest first', async () => {
     const { repo } = fakeRepo();

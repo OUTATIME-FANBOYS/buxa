@@ -58,13 +58,13 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
 
     boardId = randomUUID();
     await withOrg(pool, creator, campA, async db => {
-      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Invite board', $3)`, [
+      await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Invite board', $3)`, [
         boardId,
         campA,
         creator,
       ]);
       await db.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
         [campA, boardId, creator],
       );
       const person = await db.query<{ id: string }>(
@@ -74,12 +74,12 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
       );
       personId = person.rows[0].id;
       await db.query(
-        `INSERT INTO project_invites (org_id, board_id, person_id, email, token_hash, created_by)
+        `INSERT INTO project_invites (org_id, project_id, person_id, email, token_hash, created_by)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [campA, boardId, personId, email, hash(token), creator],
       );
       await db.query(
-        `INSERT INTO project_invites (org_id, board_id, person_id, email, token_hash, created_by, expires_at)
+        `INSERT INTO project_invites (org_id, project_id, person_id, email, token_hash, created_by, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6, now() - interval '1 day')`,
         [campA, boardId, personId, email, hash(expiredToken), creator],
       );
@@ -94,7 +94,7 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
     await expect(
       withOrg(pool, staffOther, campA, db =>
         db.query(
-          `INSERT INTO project_invites (org_id, board_id, person_id, email, token_hash, created_by)
+          `INSERT INTO project_invites (org_id, project_id, person_id, email, token_hash, created_by)
            VALUES ($1, $2, $3, $4, $5, $6)`,
           [
             campA,
@@ -111,16 +111,16 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
 
   it('accepting in camp A links the login to the person and adds the project membership', async () => {
     const accepted = await withOrg(pool, invitee, null, db =>
-      db.query<{ org_id: string; board_id: string }>(
-        'SELECT accepted_org_id AS org_id, accepted_board_id AS board_id FROM buxa_accept_project_invite($1)',
+      db.query<{ org_id: string; project_id: string }>(
+        'SELECT accepted_org_id AS org_id, accepted_board_id AS project_id FROM buxa_accept_project_invite($1)',
         [hash(token)],
       ),
     );
-    expect(accepted.rows).toEqual([{ org_id: campA, board_id: boardId }]);
+    expect(accepted.rows).toEqual([{ org_id: campA, project_id: boardId }]);
 
     const person = await pool.query<{ user_id: string | null }>('SELECT user_id FROM people WHERE id = $1', [personId]);
     expect(person.rows[0].user_id).toBe(invitee);
-    const membership = await pool.query(`SELECT role FROM project_members WHERE board_id = $1 AND person_id = $2`, [
+    const membership = await pool.query(`SELECT role FROM project_members WHERE project_id = $1 AND person_id = $2`, [
       boardId,
       invitee,
     ]);
@@ -157,7 +157,7 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
         [campA, freshEmail],
       );
       await db.query(
-        `INSERT INTO project_invites (org_id, board_id, person_id, email, token_hash, created_by)
+        `INSERT INTO project_invites (org_id, project_id, person_id, email, token_hash, created_by)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [campA, boardId, row.rows[0].id, freshEmail, hash(freshToken), creator],
       );
@@ -181,7 +181,7 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
       freshPerson,
     ]);
     expect(link.rows[0].user_id).toBeNull();
-    const membership = await pool.query(`SELECT 1 FROM project_members WHERE board_id = $1 AND person_id = $2`, [
+    const membership = await pool.query(`SELECT 1 FROM project_members WHERE project_id = $1 AND person_id = $2`, [
       boardId,
       intruder,
     ]);
@@ -197,7 +197,7 @@ describe.skipIf(!url)('project invites: person and login link, camp isolation (m
     const wrongEmailToken = randomBytes(32).toString('base64url');
     await withOrg(pool, creator, campA, db =>
       db.query(
-        `INSERT INTO project_invites (org_id, board_id, person_id, email, token_hash, created_by)
+        `INSERT INTO project_invites (org_id, project_id, person_id, email, token_hash, created_by)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [campA, boardId, personId, `someone-${tag}@example.test`, hash(wrongEmailToken), creator],
       ),

@@ -33,6 +33,9 @@ import {
   type RegistrationRow,
 } from '@buxa/contracts';
 import { assertAllowed } from '../shared/auth/authorize';
+import { forbidden } from '../shared/http/errors';
+import { pdfProblem } from './pdfActiveContent';
+import type { FileScanner } from './scanner';
 import {
   readCamper,
   saveParent,
@@ -46,6 +49,7 @@ import type { CredentialService } from '../credentials/CredentialService';
 import type { CredentialRepository } from '../credentials/CredentialRepository';
 import {
   RegistrationClassNotFoundError,
+  RegistrationFileNotCheckedError,
   RegistrationFileNotFoundError,
   RegistrationFormNotFoundError,
   RegistrationInvalidError,
@@ -173,22 +177,23 @@ function fieldErrorsOf(issues: { path: PropertyKey[]; message: string }[]): Reco
 }
 
 /** Checks the attachments of a form. Each one is refused with its message, keyed `attachments`, and nothing is stored. */
-function storeFormFiles(files: readonly UploadedFile[]): StoredFileInput[] {
+function storeFormFiles(files: readonly UploadedFile[], scanner: FileScanner | undefined): Promise<StoredFileInput[]> {
   if (files.length > MAX_FORM_FILES) {
     throw new RegistrationInvalidError({ attachments: `Attach at most ${MAX_FORM_FILES} files at a time.` });
   }
 
-  return checkedFiles(files, 'attachments');
+  return checkedFiles(files, 'attachments', scanner);
 }
 
 /**
  * Checks the files a family sent for the document questions of a form version. A file is for a document question only; any other
  * key is ignored. The answer stores the file id and the review (pending when it arrives). A question left empty stores nothing.
  */
-function storeDocuments(
+async function storeDocuments(
   fields: readonly CustomField[],
   documents: Record<string, UploadedFile>,
-): { documents: NewDocument[]; answers: Record<string, DocumentAnswer> } {
+  scanner: FileScanner | undefined,
+): Promise<{ documents: NewDocument[]; answers: Record<string, DocumentAnswer> }> {
   const questions = fields.filter(f => f.kind === 'document' && documents[f.key] !== undefined);
   const stored: NewDocument[] = [];
   const errors: Record<string, string> = {};
@@ -197,7 +202,7 @@ function storeDocuments(
     if (!file) {
       continue;
     }
-    const checked = checkUpload(file.name, file.bytes);
+    const checked = await acceptUpload(file, scanner);
     if (!checked.ok) {
       errors[`custom.${question.key}`] = checked.message;
       continue;
@@ -214,12 +219,56 @@ function storeDocuments(
   };
 }
 
+/** Checks one file: its name, size and type, no active content in a PDF, and the malware scan when a scanner is configured. */
+async function acceptUpload(
+  file: UploadedFile,
+  scanner: FileScanner | undefined,
+): Promise<{ ok: true; value: Omit<StoredFileInput, 'id'> } | { ok: false; message: string }> {
+  const checked = checkUpload(file.name, file.bytes);
+  if (!checked.ok) {
+    return checked;
+  }
+  const problem = checked.value.contentType === 'application/pdf' ? pdfProblem(checked.value.bytes) : null;
+  if (problem !== null) {
+    const message =
+      problem === 'active-content'
+        ? 'That PDF contains scripts or embedded files. Save it as a plain PDF, or send a photo of it.'
+        : 'That PDF is password protected or cannot be checked. Save it without protection, or send a photo of it.';
+
+    return { ok: false, message };
+  }
+  // A scanner that cannot answer leaves the file pending: it is kept, and not downloadable until a scan passes.
+  const verdict = await scanner?.scan(checked.value.bytes).catch(() => undefined);
+  if (verdict === 'infected') {
+    return { ok: false, message: 'The malware scanner rejected that file. Choose another file.' };
+  }
+
+  return { ok: true, value: { ...checked.value, scanStatus: verdict === 'clean' ? 'clean' : 'pending' } };
+}
+
+/** With a scanner configured, a file that no scan has passed is scanned now, and served only when the scan passes. */
+async function requireClean(file: FileDownload, scanner: FileScanner | undefined): Promise<FileDownload> {
+  if (!scanner || file.scanStatus === 'clean') {
+    return file;
+  }
+  const verdict = await scanner.scan(file.bytes).catch(() => undefined);
+  if (verdict !== 'clean') {
+    throw new RegistrationFileNotCheckedError();
+  }
+
+  return file;
+}
+
 /** Checks files that all go to one field: the first message for the field is kept. */
-function checkedFiles(files: readonly UploadedFile[], field: string): StoredFileInput[] {
+async function checkedFiles(
+  files: readonly UploadedFile[],
+  field: string,
+  scanner: FileScanner | undefined,
+): Promise<StoredFileInput[]> {
   const errors: Record<string, string> = {};
   const stored: StoredFileInput[] = [];
   for (const file of files) {
-    const checked = checkUpload(file.name, file.bytes);
+    const checked = await acceptUpload(file, scanner);
     if (checked.ok) {
       stored.push({ id: randomUUID(), ...checked.value });
     } else {
@@ -269,6 +318,8 @@ export function createRegistrationService(
   people: RegistrantPeople,
   /** The current instant. A purchase's discount is decided by the camp's day at this instant (issue #459). */
   now: Clock = systemClock,
+  /** Undefined when no malware scanner is configured: files are then stored and downloaded without a scan. */
+  scanner?: FileScanner,
 ): RegistrationService {
   return {
     async listForms(actor) {
@@ -287,14 +338,14 @@ export function createRegistrationService(
       assertAllowed(actor, 'registration:manage');
       const parsed = parseFormInput(input);
 
-      return repo.createForm(actor, { ...parsed, season: null }, storeFormFiles(files));
+      return repo.createForm(actor, { ...parsed, season: null }, await storeFormFiles(files, scanner));
     },
 
     async updateForm(actor, formId, input, files = []) {
       assertAllowed(actor, 'registration:manage');
       const parsed = parseFormInput(input);
 
-      return repo.updateForm(actor, formId, { ...parsed, season: null }, storeFormFiles(files));
+      return repo.updateForm(actor, formId, { ...parsed, season: null }, await storeFormFiles(files, scanner));
     },
 
     async deleteForm(actor, formId) {
@@ -323,7 +374,7 @@ export function createRegistrationService(
         throw new RegistrationFileNotFoundError();
       }
 
-      return file;
+      return requireClean(file, scanner);
     },
 
     async downloadDocument(actor, fileId) {
@@ -336,7 +387,7 @@ export function createRegistrationService(
         throw new RegistrationFileNotFoundError();
       }
 
-      return file;
+      return requireClean(file, scanner);
     },
 
     async reviewDocument(actor, fileId, status) {
@@ -397,8 +448,12 @@ export function createRegistrationService(
       const { selections, standard, custom } = parsed.data;
       // Checked before anything is written: a parent or guardian to save needs a first and last name, and a household.
       const parentToSave = parentToSaveFor(camper, standard);
+      // Refused before anything is written: saving these details would add a guardian or change a guardian's email.
+      if (parentToSave && !can(actor, 'people:widen_family_access') && widensFamilyAccess(camper, parentToSave)) {
+        throw forbidden('Only an admin or the owner can add a parent or guardian, or change their email.');
+      }
       const parentBirthDate = parentBirthDateToSave(camper, standard);
-      const uploaded = storeDocuments(published.fields, documents);
+      const uploaded = await storeDocuments(published.fields, documents, scanner);
       const picks = uniquePicks(selections);
       const sessionIds = [...new Set(picks.map(p => p.sessionId))];
       const lookups = await repo.classesInSessions(actor.userId, actor.orgId, sessionIds);
@@ -587,6 +642,10 @@ function parentToSaveFor(camper: CamperOnFile, standard: Record<string, string |
     dateOfBirth: standard.guardianDateOfBirth ?? '',
   };
 }
+
+/** Whether saving these parent details creates a guardian, or changes the email a guardian is reached by. */
+const widensFamilyAccess = (camper: CamperOnFile, parent: ParentSave): boolean =>
+  camper.guardianId === null || (parent.email ?? '').toLowerCase() !== (camper.parent?.email ?? '').toLowerCase();
 
 /**
  * The date of birth to save on a parent who is on file without one, or null when there is nothing to save (the parent has a date of

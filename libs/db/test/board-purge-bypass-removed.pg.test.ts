@@ -34,7 +34,7 @@ describe.skipIf(!url)('board purge has no bypass (migration 0008)', () => {
         WHERE n.nspname = 'public'
           AND p.prosecdef
           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
-          AND p.prosrc ~* 'delete\\s+from\\s+(public\\.)?(boards|board_columns|tasks|subtasks|task_comments|board_activity)\\M'
+          AND p.prosrc ~* 'delete\\s+from\\s+(public\\.)?(boards|project_columns|tasks|subtasks|task_comments|project_activity)\\M'
         ORDER BY p.proname`,
     );
 
@@ -50,11 +50,14 @@ describe.skipIf(!url)('board purge has no bypass (migration 0008)', () => {
          FROM pg_proc p
          JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public'
-          AND p.proname IN ('buxa_orgs_with_purgeable_board_rows', 'buxa_scrub_purged_board_activity')
+          AND p.proname IN ('buxa_orgs_with_purgeable_project_rows', 'buxa_scrub_purged_project_activity')
         ORDER BY p.proname`,
     );
 
-    expect(rows.map(r => r.name)).toEqual(['buxa_orgs_with_purgeable_board_rows', 'buxa_scrub_purged_board_activity']);
+    expect(rows.map(r => r.name)).toEqual([
+      'buxa_orgs_with_purgeable_project_rows',
+      'buxa_scrub_purged_project_activity',
+    ]);
     for (const row of rows) {
       expect(row.public_exec, `${row.name} is executable by PUBLIC`).toBe(false);
       expect(row.app_exec, `${row.name} is not executable by buxa_app`).toBe(true);

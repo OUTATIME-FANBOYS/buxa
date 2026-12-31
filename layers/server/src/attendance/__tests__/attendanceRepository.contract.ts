@@ -238,5 +238,52 @@ export function attendanceRepositoryContract(factory: RepositoryFactory): void {
         isNotOnSite,
       );
     });
+
+    describe('counts', () => {
+      const TODAY = '2027-07-01';
+      const person = async (dateOfBirth: string | null, roles: ('camper' | 'instructor' | 'participant')[]) =>
+        (await fx.repos.people.create(fx.actor, samplePerson({ dateOfBirth, roles }))).id;
+      const days = () =>
+        fx.repos.attendance.visitorsByDay(fx.actor.userId, fx.actor.orgId, {
+          from: '2027-06-30T00:00:00.000Z',
+          to: '2027-07-03T00:00:00.000Z',
+          timeZone: 'Australia/Sydney',
+          today: TODAY,
+        });
+
+      it('counts each visitor once per camp-local day, and minors as isMinor does', async () => {
+        const turnsEighteenTomorrow = await person('2009-07-02', ['participant']);
+        const eighteenToday = await person('2009-07-01', ['camper']);
+        // 09:12 UTC and 12:00 UTC are the same Sydney day; 20:00 UTC is the next one.
+        await arrive(turnsEighteenTomorrow);
+        await leave(turnsEighteenTomorrow);
+        await arrive(turnsEighteenTomorrow, NOON);
+        await arrive(eighteenToday, '2027-07-01T20:00:00.000Z');
+
+        expect(await days()).toEqual([
+          { date: '2027-07-01', count: 1, minors: 1 },
+          { date: '2027-07-02', count: 1, minors: 0 },
+        ]);
+      });
+
+      it('counts the people on site now, their minors and their staff', async () => {
+        const child = await person('2017-01-01', ['camper']);
+        const instructor = await person('1990-01-01', ['instructor']);
+        const gone = await person('2017-01-01', ['camper']);
+        await arrive(child);
+        await arrive(instructor);
+        await arrive(gone);
+        await leave(gone);
+
+        expect(await fx.repos.attendance.onSiteCounts(fx.actor.userId, fx.actor.orgId, TODAY, ['instructor'])).toEqual({
+          total: 2,
+          minors: 1,
+          staff: 1,
+        });
+        expect(
+          await fx.repos.attendance.onSiteCounts(fx.otherActor.userId, fx.otherActor.orgId, TODAY, ['instructor']),
+        ).toEqual({ total: 0, minors: 0, staff: 0 });
+      });
+    });
   });
 }

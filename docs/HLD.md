@@ -17,6 +17,8 @@ flowchart LR
   migrate["Migrations<br/>(production and develop builds)"] -->|owner role| db
 ```
 
+[![Buxa system overview, preview](architecture/system-overview.png)](architecture/system-overview.html)
+
 Buxa does not store passwords. It does not yet call any payment provider. Email delivery for invites and family check-in codes is not configured.
 
 ## 2. Principles
@@ -67,7 +69,7 @@ Each feature in `layers/server` follows the same shape, so a new engineer can re
 
 - **Engine:** PostgreSQL with row-level security on every camp table.
 - **Tenant context:** `withOrg(pool, userId, orgId, fn)` starts a transaction, switches to the application role, and sets the user and camp for the policies. Every application query runs through it.
-- **Security functions:** `current_org()`, `current_user_id()`, `is_member(org)`, `can_see_project(board)`, `can_edit_project(board)` and `is_board_creator(board)` are `SECURITY DEFINER`, so policies can check membership without granting broad read access to the membership table.
+- **Security functions:** `current_org()`, `current_user_id()`, `is_member(org)`, `can_see_project(project)`, `can_edit_project(project)` and `is_project_creator(project)` are `SECURITY DEFINER`, so policies can check membership without granting broad read access to the membership table.
 - **Audit:** the `audit_log` table is written by the service layer in the same transaction as the change, and only admins and owners can read it.
 - **Background work:** scheduled jobs are route handlers under `/api/cron`, guarded by `CRON_SECRET`. The Cloudflare cron worker in `apps/ops/cloudflare-cron` (hourly) and the Vercel cron in `apps/web/vercel.json` (daily) call only `/api/cron/close-visits`. The assistant's retention job runs inside the database through `pg_cron`. **No scheduler in the repo calls the other two**, `/api/cron/purge-deleted-board-rows` (removes soft-deleted staff board rows, one camp at a time) and `/api/cron/release-expired-holds`. See [security.md](security.md), section 9, and [deploy.md](deploy.md).
 
@@ -85,24 +87,37 @@ One login, one home per portal: camp, teacher (`/camp/portal`) and family (`/par
 
 ## 5. Data model (summary)
 
-| Area                   | Main tables                                                                                                             | Notes                                                                                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Tenancy and access     | `orgs`, `users`, `org_members`, `member_options`                                                                        | One row per camp, per login, per camp role. Per-person options per camp.                                             |
-| People                 | `people`, `households`, `household_members`, `person_roles`                                                             | A person is separate from a login; a person may hold several functions.                                              |
-| Memberships and badges | `memberships`, `credentials`                                                                                            | Memberships are date ranges. A badge token is looked up by its hash and also stored encrypted.                       |
-| Attendance             | `check_ins`, `gate_verification_codes`, `camp_gates`, `device_tokens`                                                   | Check-in and check-out per person, with the collector recorded; gate devices.                                        |
-| Sessions and classes   | `sessions`, `classes`, `class_meetings`, `session_instructors`, `enrolments`                                            | A session is the programme a camp sells. A class repeats on weekdays; a class meeting is one dated occurrence of it. |
-| Placement              | `groups`, `rooms`, `assignments`                                                                                        | Groups and rooms inside a session. Each person is placed in one group and one room, as a camper or as staff.         |
-| Registration and seats | `registration_forms`, `registrations`, `registration_sessions`, `seat_holds`, `session_purchases`                       | Forms and their versions, sign-ups, holds and seats. Purchases are planned for phase 8.                              |
-| Communication          | `notifications`, `camp_messages`, `member_invites`, `camp_calendar_tokens`, `member_calendar_tokens`                    | In-app notifications, camp messages (no screen yet), invites and calendar feed tokens.                               |
-| Waivers and reminders  | `waiver_versions`, `waiver_signatures`, `session_reminders`, `reminder_sends`                                           | Waiver versions are immutable once published. Server code only: no screens, and nothing runs reminders.              |
-| Parent portal          | `guardian_logins`, `guardian_link_invites`                                                                              | Links a guardian's login to a person, apart from camp membership. Nothing creates a link yet.                        |
-| Assistant and agents   | `assistant_drafts`, `assistant_chats`, `assistant_messages`, `proposals`, `project_summaries`, `task_child_mentions`    | Drafts wait for a person. `proposals` has no screen yet.                                                             |
-| Abuse protection       | `rate_limits`                                                                                                           | Counts requests per key for the Postgres rate limiter.                                                               |
-| Staff board            | `boards`, `board_columns`, `tasks`, `subtasks`, `task_comments`, `project_members`, `project_invites`, `board_activity` | Soft delete, versions for conflict checks, member access edit or view.                                               |
-| Audit                  | `audit_log`                                                                                                             | Append-only from the app's point of view.                                                                            |
+| Area                   | Main tables                                                                                                                   | Notes                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Tenancy and access     | `orgs`, `users`, `org_members`, `member_options`                                                                              | One row per camp, per login, per camp role. Per-person options per camp.                                                       |
+| People                 | `people`, `households`, `household_members`, `person_roles`                                                                   | A person is separate from a login; a person may hold several functions.                                                        |
+| Memberships and badges | `memberships`, `credentials`                                                                                                  | Memberships are date ranges. A badge token is looked up by its hash and also stored encrypted.                                 |
+| Attendance             | `check_ins`, `gate_verification_codes`, `camp_gates`, `device_tokens`                                                         | Check-in and check-out per person, with the collector recorded; gate devices.                                                  |
+| Sessions and classes   | `sessions`, `classes`, `class_days`, `class_day_instructors`, `class_day_participants`, `class_day_attendance`, `enrolments`  | A session is the programme a camp sells. A class repeats on weekdays; a class day is one date and time of it.                  |
+| Placement              | `groups`, `rooms`, `assignments`                                                                                              | Groups and rooms inside a session. Each person is placed in one group and one room, as a camper or as staff.                   |
+| Registration and seats | `registration_forms`, `registrations`, `registration_sessions`, `seat_holds`, `session_purchases`                             | Forms and their versions, sign-ups, holds and seats. Purchases are planned for phase 8.                                        |
+| Communication          | `notifications`, `camp_messages`, `member_invites`, `camp_calendar_tokens`, `member_calendar_tokens`                          | In-app notifications, camp messages (table only: no app code uses it), invites and calendar feed tokens.                       |
+| Waivers and reminders  | `waiver_versions`, `waiver_signatures`, `session_reminders`, `reminder_sends`                                                 | Waiver versions are immutable once published. Server code only: no screens, and nothing runs reminders.                        |
+| Parent portal          | `guardian_logins`, `guardian_link_invites`                                                                                    | Links a guardian's login to a person, apart from camp membership. Nothing creates a link yet.                                  |
+| Assistant and agents   | `assistant_drafts`, `assistant_chats`, `assistant_messages`, `proposals`, `project_summaries`, `task_child_mentions`          | Drafts wait for a person. `proposals` has no screen yet.                                                                       |
+| Abuse protection       | `rate_limits`                                                                                                                 | Counts requests per key for the Postgres rate limiter.                                                                         |
+| Staff board            | `projects`, `project_columns`, `tasks`, `subtasks`, `task_comments`, `project_members`, `project_invites`, `project_activity` | Soft delete, versions for conflict checks, member access edit or view. `project_invites` is a table only: no app code uses it. |
+| Audit                  | `audit_log`                                                                                                                   | Append-only from the app's point of view.                                                                                      |
 
 The schema is `libs/db/migrations/0001_baseline.sql` plus any later numbered files. The table list above is a summary, not the full schema.
+
+**Kept, but unused.** No app code reads or writes `camp_messages`, `camp_message_reads`, `project_invites`, `camp_calendar_tokens` or `member_calendar_tokens`. They are kept for planned features. Database policies and functions still refer to some of them (for example, removing a team member clears their rows), so they are not dead to the database. Calendar feeds use `calendar_tokens`.
+
+Every table and column is drawn in six diagrams, one per area:
+
+| Area                             | Diagram                                         | Preview                                       |
+| -------------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| Camps and people                 | [HTML](architecture/database-people.html)       | [PNG](architecture/database-people.png)       |
+| Memberships and attendance       | [HTML](architecture/database-attendance.html)   | [PNG](architecture/database-attendance.png)   |
+| Sessions, classes and placement  | [HTML](architecture/database-sessions.html)     | [PNG](architecture/database-sessions.png)     |
+| Registration, seats and waivers  | [HTML](architecture/database-registration.html) | [PNG](architecture/database-registration.png) |
+| Staff board                      | [HTML](architecture/database-board.html)        | [PNG](architecture/database-board.png)        |
+| Assistant, messages and platform | [HTML](architecture/database-platform.html)     | [PNG](architecture/database-platform.png)     |
 
 ## 6. Key flows
 
@@ -179,13 +194,13 @@ A guardian opens a one-time link and signs in; a database function records the l
 
 ## 10. Risks
 
-| Risk                                                 | Effect                                       | Mitigation                                                                       |
-| ---------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
-| Real children's data before the privacy review       | Harm and legal exposure                      | Mock data only; the build and the docs say so.                                   |
-| Model receives a child's details                     | Privacy harm                                 | Names and contact details masked; known gaps are listed in assistant-privacy.md. |
-| Rules drift between the domain code and the database | A check passes in one and fails in the other | Shared contract tests run against both the in-memory and the Postgres adapters.  |
-| A migration edited after it has been applied         | Environments diverge                         | Migrations are append-only; list tests fail on a gap or a missing file.          |
-| Single database for all camps                        | Load from one large camp affects others      | Indexes on camp keys; watch query times before phase 4 seat counts.              |
+| Risk                                                 | Effect                                       | Mitigation                                                                      |
+| ---------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| Real children's data before the privacy review       | Harm and legal exposure                      | Mock data only; the build and the docs say so.                                  |
+| Model receives a child's details                     | Privacy harm                                 | Names and contact details masked; see assistant-privacy.md.                     |
+| Rules drift between the domain code and the database | A check passes in one and fails in the other | Shared contract tests run against both the in-memory and the Postgres adapters. |
+| A migration edited after it has been applied         | Environments diverge                         | Migrations are append-only; list tests fail on a gap or a missing file.         |
+| Single database for all camps                        | Load from one large camp affects others      | Indexes on camp keys; watch query times before phase 4 seat counts.             |
 
 ## 11. Open design questions
 

@@ -107,6 +107,19 @@ export function kanbanRepositoryContract(factory: () => Promise<KanbanFixture>):
       expect(await fx.repo.listCampPeople(fx.otherActor.userId, fx.actor.orgId)).toEqual([]);
     });
 
+    it('can list only the caller and the people named on a project', async () => {
+      const before = await fx.repo.listCampPeople(fx.actor.userId, fx.actor.orgId, true);
+      expect(before.map(p => p.id)).not.toContain(fx.memberId);
+
+      const board = await newBoard();
+      await fx.repo.createTask(fx.actor, board.id, {
+        ...taskInput(columnNamed(board, 'To Do').id),
+        assigneeId: fx.memberId,
+      });
+      const after = await fx.repo.listCampPeople(fx.actor.userId, fx.actor.orgId, true);
+      expect(after.map(p => p.id)).toContain(fx.memberId);
+    });
+
     it('lists a camper mention with the camper’s name, once, and removes it on request', async () => {
       const board = await newBoard();
       const task = await fx.repo.createTask(fx.actor, board.id, taskInput(columnNamed(board, 'To Do').id));

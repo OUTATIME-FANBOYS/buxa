@@ -14,6 +14,7 @@ vi.mock('../../attendance/campActor', () => ({ campActor: h.campActor, campClock
 vi.mock('../../../shared/runtime', () => ({
   getRuntime: () => ({
     services: {
+      accessLog: { record: () => Promise.resolve() },
       classes: { listSessions: h.listSessions, listClasses: h.listClasses },
       attendance: { log: h.log },
       orgs: { getCamp: h.getCamp },

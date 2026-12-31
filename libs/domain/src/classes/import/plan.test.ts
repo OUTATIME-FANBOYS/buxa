@@ -37,6 +37,7 @@ const existing = (
   location: 'Lab 1',
   capacity: 2,
   seatsTaken: 0,
+  instructorIds: [],
   externalKey: null,
   ...over,
 });
@@ -561,5 +562,36 @@ describe('planImport: results', () => {
     for (const problem of p.results[0]?.problems ?? []) {
       expect(fields.has(problem.field)).toBe(true);
     }
+  });
+});
+
+describe('planImport: an instructor cannot be double-booked', () => {
+  const at = (id: string, from: string, to: string, location: string) =>
+    existing({
+      id,
+      classId: 'cls-robotics',
+      className: id,
+      startsAt: `2027-07-05T${from}:00+10:00`,
+      endsAt: `2027-07-05T${to}:00+10:00`,
+      location,
+      externalKey: id,
+      instructorIds: ['ada'],
+    });
+  const moveTo = (starts: string, ends: string) =>
+    row({ external_key: 'B', starts_at: `2027-07-05T${starts}`, ends_at: `2027-07-05T${ends}`, location: 'Lab 2' }, 2);
+  const taught = [at('A', '09:00', '10:00', 'Lab 1'), at('B', '11:00', '12:00', 'Lab 2')];
+
+  it('refuses a move onto the same instructor’s other session, and allows back-to-back', () => {
+    expect(only([moveTo('09:30', '10:30')], taught)[0]).toMatchObject({
+      status: 'refused',
+      problems: [{ field: 'starts_at', message: expect.stringContaining('instructor also teaches A') }],
+    });
+    expect(only([moveTo('10:00', '11:00')], taught)[0]).toMatchObject({ status: 'update' });
+  });
+
+  it('does not refuse a session that keeps its times, even if it already clashes', () => {
+    const clashing = [at('A', '09:00', '10:00', 'Lab 1'), at('B', '09:00', '10:00', 'Lab 2')];
+
+    expect(only([moveTo('09:00', '10:00')], clashing)[0]).toMatchObject({ status: 'update' });
   });
 });

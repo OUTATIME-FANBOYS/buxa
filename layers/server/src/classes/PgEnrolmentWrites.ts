@@ -74,7 +74,7 @@ export async function lockClass(db: Db, classId: string): Promise<LockedSession>
     dates_outside_session: boolean;
   }>(
     `SELECT s.id, s.capacity, s.starts_at, s.ends_at, s.name AS class_name, s.age_min, s.age_max, s.dates_outside_session, p.status AS session_status
-       FROM class_meetings s
+       FROM class_days s
        JOIN sessions p ON p.id = s.session_id AND p.org_id = s.org_id
       WHERE s.id = $1 FOR UPDATE OF s`,
     [classId],
@@ -110,7 +110,7 @@ export async function hasMembershipInTx(db: Db, personId: string, classId: strin
   const { rows } = await db.query<{ has: boolean }>(
     `SELECT EXISTS (
        SELECT 1 FROM memberships m
-         JOIN class_meetings cm ON cm.session_id = m.session_id AND cm.org_id = m.org_id
+         JOIN class_days cm ON cm.session_id = m.session_id AND cm.org_id = m.org_id
         WHERE cm.id = $1 AND m.person_id = $2 AND m.revoked_at IS NULL
      ) AS has`,
     [classId, personId],
@@ -178,7 +178,7 @@ export async function insertEnrolment(
   let id: string;
   try {
     const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, overridden, override_reason)
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status, overridden, override_reason)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [
         actor.orgId,
@@ -231,8 +231,8 @@ export async function cancelInTransaction(
   if (!isUuid(enrolmentId)) {
     throw new EnrolmentNotFoundError();
   }
-  const { rows: live } = await db.query<{ class_meeting_id: string }>(
-    `SELECT class_meeting_id FROM enrolments WHERE id = $1 AND status <> 'cancelled'`,
+  const { rows: live } = await db.query<{ class_day_id: string }>(
+    `SELECT class_day_id FROM enrolments WHERE id = $1 AND status <> 'cancelled'`,
     [enrolmentId],
   );
   if (live.length === 0) {
@@ -240,7 +240,7 @@ export async function cancelInTransaction(
   }
   // The session lock comes before the enrolment row (see PgSeats): the status is read again under it, because a waitlisted
   // row can be promoted by another transaction between the two statements.
-  await lockSession(db, live[0].class_meeting_id);
+  await lockSession(db, live[0].class_day_id);
   const { rows: current } = await db.query<{ status: string }>(
     `SELECT status FROM enrolments WHERE id = $1 AND status <> 'cancelled' FOR UPDATE`,
     [enrolmentId],
@@ -248,9 +248,9 @@ export async function cancelInTransaction(
   if (current.length === 0) {
     throw new EnrolmentNotFoundError();
   }
-  const { rows } = await db.query<{ id: string; class_meeting_id: string; person_id: string }>(
+  const { rows } = await db.query<{ id: string; class_day_id: string; person_id: string }>(
     `UPDATE enrolments SET status = 'cancelled', cancelled_at = now()
-      WHERE id = $1 AND status <> 'cancelled' RETURNING id, class_meeting_id, person_id`,
+      WHERE id = $1 AND status <> 'cancelled' RETURNING id, class_day_id, person_id`,
     [enrolmentId],
   );
   const row = rows[0];
@@ -262,11 +262,11 @@ export async function cancelInTransaction(
     action: 'enrolment.cancel',
     entity: 'enrolment',
     entityId: row.id,
-    data: { sessionId: row.class_meeting_id, camperId: row.person_id, note },
+    data: { sessionId: row.class_day_id, camperId: row.person_id, note },
   });
   // Only a place that was really taken goes to the waitlist; a cancelled waitlist entry frees nothing.
   if (current[0].status === 'enrolled') {
-    await promoteWaitlist(db, row.class_meeting_id, actor);
+    await promoteWaitlist(db, row.class_day_id, actor);
   }
 
   return requireEnrolment(db, row.id);

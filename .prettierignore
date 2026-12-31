@@ -6,6 +6,10 @@ coverage
 .buxa-data
 package-lock.json
 
+# Marketing site: files that Payload generates and may rewrite at any time
+apps/site/src/app/(payload)/
+apps/site/src/payload-types.ts
+
 # Generated architecture diagrams (hand-tuned HTML, not formatted)
 **/docs/diagrams/*.html
 docs/architecture/*.html

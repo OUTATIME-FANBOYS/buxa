@@ -4,6 +4,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # The checks run as ordered chunks. Each chunk has its own name, so a red check points at the cause:
 #   0. changes      which areas the diff touches (web, server, db, docs, ci); decides which chunks run
 #   0b. workflow    ci only: this file parses, "Verify build" exists, and the classifier's own tests pass
@@ -12,6 +15,8 @@ on:
 #   3. unit         packages and apps, no database
 #   4. database     migrations and the Postgres-backed tests, on two Postgres servers
 #   5. build        next build, only after 2 to 4 pass
+#   apps            the website (apps/site) and the scheduler Worker: typecheck, and the website's build
+#   audit           every run: no known high advisory in any of the three lockfiles' production dependencies
 # A chunk that is skipped because nothing it checks changed is not a failure. A chunk that was expected to run and did not
 # succeed is. The decision table lives in .github/scripts/classify-changes.sh.
 # "Verify build" is the umbrella job. Branch protection requires only "Verify build".
@@ -34,9 +39,10 @@ jobs:
       run_unit: ${{ steps.classify.outputs.run_unit }}
       run_database: ${{ steps.classify.outputs.run_database }}
       run_build: ${{ steps.classify.outputs.run_build }}
+      run_apps: ${{ steps.classify.outputs.run_apps }}
       run_workflow: ${{ steps.classify.outputs.run_workflow }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0 }
       # Pull request: the diff against the base branch. Push: the diff against the previous commit (event.before, or HEAD~1
       # for a new branch). Anything else, or a diff that cannot be computed, runs every chunk.
@@ -78,19 +84,19 @@ jobs:
     if: needs.changes.outputs.run_workflow == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 22 }
       - name: Every workflow file parses as YAML
         run: |
           set -o pipefail
           for file in .github/workflows/*.yml; do
-            npx --yes js-yaml@4.3.2 "$file" > /dev/null || { echo "::error file=$file::YAML does not parse"; exit 1; }
+            npx --yes js-yaml@4.3.3 "$file" > /dev/null || { echo "::error file=$file::YAML does not parse"; exit 1; }
           done
       - name: Verify build job still exists (branch protection requires it)
         run: |
           set -o pipefail
-          npx --yes js-yaml@4.3.2 .github/workflows/ci.yml | node -e '
+          npx --yes js-yaml@4.3.3 .github/workflows/ci.yml | node -e '
             const jobs = Object.values(JSON.parse(require("fs").readFileSync(0, "utf8")).jobs);
             if (!jobs.some((job) => job.name === "Verify build")) {
               console.error("::error::No job is named \"Verify build\"");
@@ -107,11 +113,11 @@ jobs:
     if: needs.changes.outputs.run_install == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 22, cache: npm }
       - id: node-modules
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
@@ -125,7 +131,7 @@ jobs:
     if: always() && needs.install.result == 'success' && needs.changes.outputs.run_typecheck == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-cached-node
       - run: npm run typecheck
 
@@ -135,7 +141,7 @@ jobs:
     if: always() && needs.install.result == 'success' && needs.changes.outputs.run_lint == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-cached-node
       - run: npm run lint
       - name: Prettier check
@@ -150,7 +156,7 @@ jobs:
       && needs.lint.result != 'failure' && needs.lint.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-cached-node
       - run: npm run test:unit
 
@@ -181,7 +187,7 @@ jobs:
       # Migrations use only the migration login (the migrate command refuses DATABASE_URL). Locally this is the same superuser.
       MIGRATION_DATABASE_URL: postgres://buxa:buxa@localhost:5433/buxa
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-cached-node
       - name: Run migrations
         run: npm run db:migrate
@@ -218,17 +224,51 @@ jobs:
     env:
       DATABASE_URL: postgres://buxa:buxa@localhost:5433/buxa
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-cached-node
       - name: Build web app (vercel-build)
         run: npx tsx scripts/vercel-build.ts
+
+  apps:
+    name: website and scheduler Worker (typecheck, website build)
+    needs: changes
+    if: needs.changes.outputs.run_apps == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22 }
+      - name: Scheduler Worker
+        working-directory: apps/ops/cloudflare-cron
+        run: npm ci && npm run typecheck
+      - name: Website
+        working-directory: apps/site
+        env:
+          # Build-time placeholders. Nothing connects to a database here.
+          DATABASE_URL: postgres://build:build@localhost:5433/buxa_site
+          PAYLOAD_SECRET: build-only-placeholder
+        run: npm ci && npm run typecheck && npm run build
+
+  audit:
+    name: dependency advisories (npm audit, three lockfiles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22 }
+      - name: No high or critical advisory in production dependencies
+        run: |
+          for dir in . apps/site apps/ops/cloudflare-cron; do
+            echo "== $dir"
+            (cd "$dir" && npm audit --package-lock-only --omit=dev --audit-level=high) || exit 1
+          done
 
   verify:
     name: Verify build
     # Runs even when a chunk was skipped, so the umbrella check always reports. A chunk that was skipped because nothing it
     # checks changed passes. A chunk that failed or was cancelled fails. A chunk that should have run and did not succeed fails.
     if: always()
-    needs: [changes, workflow, install, typecheck, lint, unit, database, build]
+    needs: [changes, workflow, install, typecheck, lint, unit, database, build, apps, audit]
     runs-on: ubuntu-latest
     steps:
       - name: Every chunk that ran succeeded
@@ -249,6 +289,10 @@ jobs:
           DATABASE_RUN: ${{ needs.changes.outputs.run_database }}
           BUILD_RESULT: ${{ needs.build.result }}
           BUILD_RUN: ${{ needs.changes.outputs.run_build }}
+          APPS_RESULT: ${{ needs.apps.result }}
+          APPS_RUN: ${{ needs.changes.outputs.run_apps }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
+          AUDIT_RUN: 'true'
         run: |
           status=0
           # check NAME RESULT SHOULD_RUN
@@ -269,16 +313,49 @@ jobs:
           check unit "$UNIT_RESULT" "$UNIT_RUN"
           check database "$DATABASE_RESULT" "$DATABASE_RUN"
           check build "$BUILD_RESULT" "$BUILD_RUN"
+          check apps "$APPS_RESULT" "$APPS_RUN"
+          check audit "$AUDIT_RESULT" "$AUDIT_RUN"
           if [ "$status" -ne 0 ]; then exit 1; fi
           echo "All chunks that were expected to run passed."
 
-  # Vercel builds only after "Verify build" passes on a push. The hook for each branch is a repository secret.
+  # After "Verify build" passes on a push: apply the migrations, then ask Vercel to build. The GitHub environment (`production` for
+  # main, `staging` for develop) holds the migration login as the secret MIGRATION_DATABASE_URL, behind that environment's
+  # protection rules. Until the secret exists the job leaves migrations to the Vercel build, as before (docs/deploy.md).
   deploy:
-    name: Deploy to Vercel
+    name: Migrate and deploy
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'develop')
     needs: [verify]
     runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    # One migration and deploy at a time for each branch, and never cancelled part way.
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Is the migration login in this environment?
+        id: login
+        env:
+          HAS_LOGIN: ${{ secrets.MIGRATION_DATABASE_URL != '' }}
+          MIGRATIONS_IN_CI: ${{ vars.MIGRATIONS_IN_CI }}
+        run: |
+          echo "present=$HAS_LOGIN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_LOGIN" != true ]; then
+            if [ "$MIGRATIONS_IN_CI" = 1 ]; then echo "::error::MIGRATIONS_IN_CI is 1 but MIGRATION_DATABASE_URL is missing"; exit 1; fi
+            echo "::warning::No MIGRATION_DATABASE_URL in this environment: migrations are left to the Vercel build (docs/deploy.md)."
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: steps.login.outputs.present == 'true'
+        # No cache: the job that holds the migration login installs exactly what the lockfile says.
+        with: { node-version: 22 }
+      - name: Install
+        if: steps.login.outputs.present == 'true'
+        run: npm ci
+      - name: Apply migrations
+        if: steps.login.outputs.present == 'true'
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: npm run db:migrate
       - name: Trigger the Vercel deploy hook for this branch
         env:
           HOOK_URL: ${{ github.ref_name == 'main' && secrets.VERCEL_MAIN_DEPLOY || secrets.VERCEL_DEVELOP_DEPLOY }}

@@ -10,7 +10,9 @@ const h = vi.hoisted(() => ({
   isServiceRefused: vi.fn(),
   requestSessionClient: vi.fn(),
   signUp: vi.fn(),
+  throttled: vi.fn(),
 }));
+vi.mock('../throttle', () => ({ throttled: h.throttled }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
 vi.mock('../../../shared/availability', () => ({ isServiceRefused: h.isServiceRefused }));
 vi.mock('../../../shared/session/nextClient', () => ({ requestSessionClient: h.requestSessionClient }));
@@ -23,12 +25,13 @@ const form = (values: Record<string, string>) => {
 
   return data;
 };
-const valid = { name: 'Ada', email: 'ada@x.io', password: 'longenough' };
+const valid = { name: 'Ada', email: 'ada@x.io', password: 'long-enough-pw' };
 const idle = { status: 'idle' } as const;
 
 describe('signUp action', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    h.throttled.mockResolvedValue(null);
     h.isServiceRefused.mockResolvedValue(false);
     h.requestSessionClient.mockResolvedValue({ auth: { signUp: h.signUp } });
   });
@@ -59,12 +62,17 @@ describe('signUp action', () => {
     expect(await signUp(idle, form(valid))).toEqual({ status: 'success', message: CONFIRM_EMAIL_MESSAGE });
     expect(h.signUp).toHaveBeenCalledWith({
       email: 'ada@x.io',
-      password: 'longenough',
+      password: 'long-enough-pw',
       options: { data: { name: 'Ada' } },
     });
   });
   it('goes straight to the camp when a session is returned', async () => {
     h.signUp.mockResolvedValueOnce({ data: { session: {} }, error: null });
     await expect(signUp(idle, form(valid))).rejects.toThrow(`REDIRECT ${ROUTES.camp}`);
+  });
+  it('stops at the rate limit without asking the identity provider', async () => {
+    h.throttled.mockResolvedValueOnce({ status: 'error', message: 'Too many requests.' });
+    expect(await signUp(idle, form(valid))).toEqual({ status: 'error', message: 'Too many requests.' });
+    expect(h.signUp).not.toHaveBeenCalled();
   });
 });

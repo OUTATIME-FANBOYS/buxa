@@ -13,7 +13,7 @@ const bearerToken = (header: string | null): string => (header?.startsWith('Bear
  */
 export async function authenticate(
   headers: Headers,
-  deps: { verifier?: Verifier; users: UserRepository },
+  deps: { verifier?: Verifier; users: UserRepository; requireMfa?: boolean },
   log: Logger,
 ): Promise<Session> {
   if (!deps.verifier) {
@@ -24,7 +24,12 @@ export async function authenticate(
     throw unauthorized();
   }
 
-  return sessionFromToken(token, { verifier: deps.verifier, users: deps.users }, log);
+  const session = await sessionFromToken(token, { ...deps, verifier: deps.verifier }, log);
+  if (session.secondStepRequired) {
+    throw new HttpError(403, 'Two-step sign-in is required for this account');
+  }
+
+  return session;
 }
 
 /** The challenge to send with a 401, so clients know a bearer token is expected. */

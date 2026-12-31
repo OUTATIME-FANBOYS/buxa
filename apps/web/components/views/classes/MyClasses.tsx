@@ -4,12 +4,14 @@ import { ProfileBadges } from '@/components/components/people/badge';
 import { Pill } from '@/components/elements';
 import { campClock, currentActor, loadMyClasses } from '@buxa/server/composers/index.server';
 import { loadProfileBadges } from '@buxa/server/composers/people/loadProfileBadges';
-import { isInstructorView } from '@buxa/domain';
+import { isInstructorView, toLocalDate } from '@buxa/domain';
 import { formatCampDateTime, formatCampTime } from '@buxa/shared';
+import { classRegisterPath } from '@/config/routes';
+import { Button } from '@/components/atoms';
 
 /**
  * The teacher's own classes, grouped by session: each session's name and dates, then each class with its time range (in camp time),
- * ages and location. Read only. Not a teacher: not found. The list is scoped on the server, so only assigned classes arrive here.
+ * ages and location, and the register once its day has come. Not a teacher: not found. The list is scoped on the server, so only assigned classes arrive here.
  * The teacher's own badge sits at the top, the same section the profile shows; a teacher's children are not on this page.
  */
 export async function MyClasses() {
@@ -26,6 +28,7 @@ export async function MyClasses() {
   const { campName, badges } = await loadProfileBadges();
   // The next class to start, or the one still running: the first whose end is still ahead of now.
   const now = Date.now();
+  const today = toLocalDate(new Date(now), timeZone);
   const next = sessions
     .flatMap(session => session.classes)
     .filter(cls => new Date(cls.endsAt).getTime() > now)
@@ -72,6 +75,9 @@ export async function MyClasses() {
                     <th scope="col">Time</th>
                     <th scope="col">Ages</th>
                     <th scope="col">Location</th>
+                    <th scope="col">
+                      <span className="sr-only">Register</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -86,6 +92,18 @@ export async function MyClasses() {
                         {cls.ageRange.minAge} to {cls.ageRange.maxAge}
                       </td>
                       <td>{cls.location}</td>
+                      <td>
+                        {toLocalDate(new Date(cls.startsAt), timeZone) <= today && (
+                          <Button
+                            variant="glass"
+                            size="sm"
+                            href={classRegisterPath(cls.id)}
+                            aria-label={`Register for ${cls.name}, ${formatCampDateTime(cls.startsAt, timeZone, clockFormat)}`}
+                          >
+                            Register
+                          </Button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

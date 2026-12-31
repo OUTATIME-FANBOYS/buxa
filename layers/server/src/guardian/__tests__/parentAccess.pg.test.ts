@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { migrate, withOrg } from '@buxa/db';
-import { createBadgeCipher, type BadgeCipher } from '../../credentials/badgeCipher';
+import { badgeContext, createBadgeCipher, type BadgeCipher } from '../../credentials/badgeCipher';
 import {
   childBadgePayload,
   childCheckIns,
@@ -32,6 +32,7 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
   let camp = '';
   let owner = '';
   let loginA = '';
+  const signInA = `pa-${tag}-2@example.test`;
   let loginB = '';
   let loginNoLink = '';
   let guardianA = '';
@@ -95,7 +96,7 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
         `INSERT INTO check_ins (org_id, person_id, checked_in_at, method) VALUES (current_org(), $1, '2027-07-10T09:00:00Z', 'qr')`,
         [childB],
       );
-      const sealed = cipher.seal(`token-${tag}-b`);
+      const sealed = cipher.seal(`token-${tag}-b`, badgeContext(camp, childB));
       await db.query(
         `INSERT INTO credentials (org_id, person_id, token_hash, token_ciphertext, token_iv, token_auth_tag)
          VALUES (current_org(), $1, $2, $3, $4, $5)`,
@@ -130,19 +131,19 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
       ).rows[0].id;
       const meeting = (
         await db.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+          `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
            VALUES (current_org(), $1, $2, '2027-07-06T09:00:00Z', '2027-07-06T10:00:00Z', 'Studio 4', 10) RETURNING id`,
           [session, klass],
         )
       ).rows[0].id;
       const enrolment = (
         await db.query<{ id: string }>(
-          `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES (current_org(), $1, $2, $3, 'enrolled') RETURNING id`,
+          `INSERT INTO enrolments (org_id, class_day_id, class_id, person_id, status) VALUES (current_org(), $1, $2, $3, 'enrolled') RETURNING id`,
           [meeting, klass, childB],
         )
       ).rows[0].id;
       await db.query(
-        `INSERT INTO registration_classes (org_id, registration_id, class_id, class_meeting_id, person_id, enrolment_id) VALUES (current_org(), $1, $2, $3, $4, $5)`,
+        `INSERT INTO registration_classes (org_id, registration_id, class_id, class_day_id, person_id, enrolment_id) VALUES (current_org(), $1, $2, $3, $4, $5)`,
         [registration, klass, meeting, childB, enrolment],
       );
     });
@@ -208,19 +209,23 @@ describe.skipIf(!url)('parent portal: household checks on every read and the con
   // The contact write. It takes no person id, so the only person it can change is the guardian's own.
 
   it('updates the signed-in guardian’s own phone and email, and no other family’s', async () => {
-    await updateOwnContact(pool, loginA, camp, { phone: '+1 555 0999', email: 'ada@example.test' });
+    // Another address is refused and changes nothing; the sign-in address is accepted.
+    expect(await updateOwnContact(pool, loginA, camp, { phone: '+1 555 0999', email: 'other@example.test' })).toBe(
+      false,
+    );
+    expect(await updateOwnContact(pool, loginA, camp, { phone: '+1 555 0999', email: signInA })).toBe(true);
 
     const rows = await pool.query<{ id: string; phone: string; email: string | null }>(
       `SELECT id, phone, email FROM people WHERE org_id = $1 AND id = ANY($2::uuid[]) ORDER BY given_name`,
       [camp, [guardianA, guardianB]],
     );
     const byId = new Map(rows.rows.map(r => [r.id, r]));
-    expect(byId.get(guardianA)).toMatchObject({ phone: '+1 555 0999', email: 'ada@example.test' });
+    expect(byId.get(guardianA)).toMatchObject({ phone: '+1 555 0999', email: signInA });
     expect(byId.get(guardianB)).toMatchObject({ phone: '+1 555 0301', email: null });
   });
 
   it('reads the signed-in guardian’s own saved contact details only', async () => {
-    expect(await ownContact(pool, loginA, camp)).toEqual({ phone: '+1 555 0999', email: 'ada@example.test' });
+    expect(await ownContact(pool, loginA, camp)).toEqual({ phone: '+1 555 0999', email: signInA });
     expect(await ownContact(pool, loginB, camp)).toEqual({ phone: '+1 555 0301', email: null });
     expect(await ownContact(pool, loginNoLink, camp)).toBeNull();
   });

@@ -9,6 +9,7 @@ describe('vercel-build script (scripts/vercel-build.ts)', () => {
     delete process.env.VERCEL_GIT_COMMIT_REF;
     delete process.env.DATABASE_URL;
     delete process.env.MIGRATION_DATABASE_URL;
+    delete process.env.MIGRATIONS_IN_CI;
   });
 
   afterEach(() => {
@@ -24,6 +25,12 @@ describe('vercel-build script (scripts/vercel-build.ts)', () => {
   it('throws an error if VERCEL_ENV is production but no migration URL is provided', async () => {
     process.env.VERCEL_ENV = 'production';
     await expect(applyMigrations()).rejects.toThrow('MIGRATION_DATABASE_URL is not set');
+  });
+
+  it('builds production without the migration login when CI applies the migrations', async () => {
+    process.env.VERCEL_ENV = 'production';
+    process.env.MIGRATIONS_IN_CI = '1';
+    await expect(applyMigrations()).resolves.toEqual([]);
   });
 
   it('never uses the runtime DATABASE_URL to migrate', async () => {

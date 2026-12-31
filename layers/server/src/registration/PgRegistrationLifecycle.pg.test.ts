@@ -160,7 +160,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
       });
       expect(refused).toMatchObject({ ok: false, failure: { reason: 'session_not_live' } });
       // The session's classes are kept.
-      expect((await sql(fx, 'SELECT 1 FROM class_meetings WHERE session_id = $1', [fx.sessionId])).rowCount).toBe(4);
+      expect((await sql(fx, 'SELECT 1 FROM class_days WHERE session_id = $1', [fx.sessionId])).rowCount).toBe(4);
 
       const back = await classes.setSessionArchived(admin, fx.sessionId, false);
       expect(back).toMatchObject({ ok: true, value: { status: 'live', archivedAt: null } });
@@ -190,7 +190,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
 
       const done = await classes.deleteSessionWithClasses(admin, fx.sessionId, name);
       expect(done.ok).toBe(true);
-      for (const table of ['sessions WHERE id', 'class_meetings WHERE session_id', 'groups WHERE session_id']) {
+      for (const table of ['sessions WHERE id', 'class_days WHERE session_id', 'groups WHERE session_id']) {
         expect((await sql(fx, `SELECT 1 FROM ${table} = $1`, [fx.sessionId])).rowCount).toBe(0);
       }
       expect(
@@ -270,7 +270,7 @@ describe.skipIf(!url)('session and registration lifecycle in Postgres', () => {
     it('withdrawing a confirmed registration cancels its enrolments, and the place it gave back is taken by the next child', async () => {
       const { fx, formId, staff } = await campWithForm();
       // Archery has one place: Ada takes it and is confirmed; withdrawing her gives it back.
-      await sql(fx, 'UPDATE class_meetings SET capacity = 1 WHERE id = $1', [fx.classes.archery]);
+      await sql(fx, 'UPDATE class_days SET capacity = 1 WHERE id = $1', [fx.classes.archery]);
       await submit(formId, staff, [pick(fx.children.ada, fx.sessionId)]);
       const adaRow = (await rowsOf(staff, formId)).find(r => r.classes[0].camperId === fx.children.ada);
       expect(adaRow).toBeDefined();

@@ -1,5 +1,6 @@
 import { NewOrgInputSchema, TimeZoneSchema } from '@buxa/contracts';
-import { DEFAULT_TIMEZONE } from '@buxa/domain';
+import { DEFAULT_TIMEZONE, canCreateCamp } from '@buxa/domain';
+import { forbidden } from '@buxa/server/shared/http/errors';
 import { parseBody, readJson } from '@buxa/server/shared/http/parse';
 import { authedRoute, created } from '@buxa/server/shared/http/route';
 import { RATE_RULES, enforceRateLimit } from '@buxa/server/shared/rateLimit/limiter';
@@ -14,6 +15,13 @@ const ApiNewOrgInputSchema = NewOrgInputSchema.extend({ timezone: TimeZoneSchema
 
 /** Start a camp; the caller becomes its owner. Limited per person (RATE_RULES.createCamp). */
 export const POST = authedRoute(async ({ request, session, runtime }) => {
+  // The rule the camp form applies: owners and admins may start a camp, and anyone may start their first. The API has no selected
+  // camp, so holding that access in any camp counts.
+  const camp =
+    session.memberships.find(m => m.role === 'owner' || m.role === 'admin') ?? session.memberships[0] ?? null;
+  if (!canCreateCamp({ camp }, session.memberships.length > 0)) {
+    throw forbidden('Your role cannot do this');
+  }
   await enforceRateLimit(runtime.rateLimiter, RATE_RULES.createCamp, session.user.id);
   const input = parseBody(ApiNewOrgInputSchema, await readJson(request));
 

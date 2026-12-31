@@ -1,4 +1,4 @@
-import { badRequest, conflict, notFound } from './http/errors';
+import { badRequest, conflict, forbidden, notFound } from './http/errors';
 import { isBadgeConflict } from '../credentials/CredentialRepository';
 import { isMembershipNotFound } from '../memberships/MembershipRepository';
 import { isHouseholdNotFound, isPersonNotFound } from '../people/PeopleRepository';
@@ -25,6 +25,9 @@ export function translateRepositoryError(error: unknown): unknown {
   if (isOrgNotFound(error)) {
     return notFound('Camp not found');
   }
+  if (isFamilyAccessRefusal(error)) {
+    return forbidden('Only an admin or the owner can make this change to a family.');
+  }
   if (isUniqueViolationOf(error, 'people_org_email_key')) {
     return conflict('Someone in this camp already has that email address.');
   }
@@ -34,6 +37,13 @@ export function translateRepositoryError(error: unknown): unknown {
 
   return error;
 }
+
+/** The database's refusal to create or widen a guardian's view (migration 0011). */
+const isFamilyAccessRefusal = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'constraint' in error &&
+  error.constraint === 'family_access_needs_admin';
 
 /** A unique violation (23505) of the named index. */
 const isUniqueViolationOf = (error: unknown, constraint: string): boolean =>

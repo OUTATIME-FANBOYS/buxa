@@ -19,3 +19,6 @@ vi.mock('next/headers', () => ({
 if (typeof HTMLCanvasElement !== 'undefined') {
   HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
 }
+
+/* Registration answers and documents are encrypted before they are stored. A fixed test key, never a real one. */
+process.env.DATA_ENCRYPTION_KEY = Buffer.alloc(32, 5).toString('base64');

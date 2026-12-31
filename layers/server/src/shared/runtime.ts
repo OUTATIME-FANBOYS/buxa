@@ -5,7 +5,8 @@ import { createRemoteJWKSet } from 'jose';
 import { decideStartup, readEmailConfirmation, type StartupDecision } from './auth/emailConfirmation';
 import { createVerifier, type Verifier } from './auth/verifier';
 import { loadConfig, type Config } from './config';
-import { createLogger, type Logger } from './log';
+import { createLogger, errorName, type Logger } from './log';
+import { after } from 'next/server';
 import { createMemoryRateLimiter, createPgRateLimiter, type RateLimiter } from './rateLimit/limiter';
 import type { Clock } from './clock';
 import { createPgRepositories, type Repositories } from './repositories';
@@ -23,6 +24,7 @@ import { createOrgService, type OrgService } from '../orgs/orgs';
 import { createPeopleService } from '../people/createPeopleService';
 import { createRegistrationService, type RegistrationService } from '../registration/RegistrationService';
 import { systemClock } from './clock';
+import { shareReads } from './readScope';
 import { type AttendanceService } from '../attendance/AttendanceService';
 import { type CredentialService } from '../credentials/CredentialService';
 import { type MembershipService } from '../memberships/MembershipService';
@@ -31,9 +33,13 @@ import { createInviteService } from '../invites/createInviteService';
 import { type InviteService } from '../invites/InviteService';
 import { createGateService } from '../gate/createGateService';
 import type { GateService } from '../gate/GateService';
+import { createKioskService } from '../gate/createKioskService';
+import type { KioskService } from '../gate/KioskService';
 import { createCodeSender, createMemoryCodeSender, type CodeSender } from '../gate/codeSender';
 import { selectInviteEmailSender } from '../invites/email/InviteEmailSender';
 import { createKanbanService, type KanbanService } from '../kanban/KanbanService';
+import type { AccessLog } from './audit/accessLog';
+import { createClamavScanner, type FileScanner } from '../registration/scanner';
 import { createProjectSummaryService, type ProjectSummaryService } from '../projectSummary/ProjectSummaryService';
 import { createCampAssistant, createGatewayModel, FakeAssistantModel, type CampAssistant } from '../assistant';
 
@@ -48,8 +54,8 @@ export interface Runtime {
   /** Shared request limits (see rateLimit/limiter.ts). Counted in Postgres, so every instance agrees. */
   rateLimiter: RateLimiter;
   /**
-   * Resolves once the start-up safety check has run. 'refuse' means the app must not serve: Supabase auto-confirms sign-ups in
-   * production, so anyone could register with an address they do not own.
+   * Resolves once the safety check has run. 'refuse' means the app must not serve: in production, Supabase must be shown to
+   * require a confirmed address. A check that could not run is tried again on the next read.
    */
   startupCheck: Promise<StartupDecision>;
 }
@@ -69,16 +75,20 @@ export interface Services {
   seatHolds: SeatHoldService;
   calendar: CalendarService;
   publicSessions: PublicSessionService;
-  /** Teacher invites: a staff member invites a teacher by email, and the teacher joins with the link. */
+  /** Teacher invites: an admin or owner invites a teacher by email, and the teacher joins with the link. */
   invites: InviteService;
   /** Check-in with a family's email: the gate, the desk and the camp's link (layers/server/src/gate). */
   gate: GateService;
+  /** The tablet check-in kiosk: a link per session and 4-digit codes. */
+  kiosk: KioskService;
   /** The staff board (tasks:* permissions). Every change is checked here before the repository stores it. */
   kanban: KanbanService;
   /** The camp assistant. Off until the owner turns it on for the camp (docs/specs/agents.md). No model until one is connected. */
   assistant: CampAssistant;
   /** The project summary agent: a stored weekly summary per project, read-only for tasks (docs/agents/AI-AGENTS.md). */
   projectSummary: ProjectSummaryService;
+  /** Who viewed, downloaded or exported children's records (ids only). */
+  accessLog: AccessLog;
 }
 
 export interface RuntimeOptions {
@@ -101,8 +111,12 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
   const config = loadConfig(options.env ?? process.env);
   const log = createLogger(config.logLevel, options.logSink);
   const pool = new pg.Pool(poolConfigFor(config.databaseUrl, { max: config.dbPoolMax, connectionTimeoutMillis: 5000 }));
-  const repositories = options.repositories ?? createPgRepositories(pool);
+  const repositories = shareReads(options.repositories ?? createPgRepositories(pool));
   const rateLimiter = options.rateLimiter ?? createPgRateLimiter(pool);
+  const scanner = config.clamavAddress ? createClamavScanner(config.clamavAddress) : undefined;
+  if (!scanner) {
+    log.info('No malware scanner is configured (CLAMAV_ADDRESS): uploaded files are not scanned.');
+  }
   const base = config.supabaseUrl?.replace(/\/+$/, '');
 
   const verifier: Verifier | undefined =
@@ -116,7 +130,9 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
             })
           : undefined));
 
-  const startupCheck = (async (): Promise<StartupDecision> => {
+  // One check at a time. A result that could not be read is forgotten, so the next request asks again.
+  let checking: Promise<StartupDecision> | undefined;
+  const checkStartup = async (): Promise<StartupDecision> => {
     if (!base || options.verifier !== undefined) {
       return 'ok';
     }
@@ -124,20 +140,22 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
       ? await readEmailConfirmation({ supabaseUrl: base, publishableKey: config.supabasePublishableKey })
       : 'unknown';
     const decision = decideStartup(confirmation, config.env);
-    if (decision === 'refuse') {
-      log.fatal(
-        'Supabase is set to auto-confirm sign-ups. Turn on "Confirm email" (Authentication > Providers > Email) before running in production.',
-      );
-    }
-    if (decision === 'warn') {
+    if (confirmation === 'unknown') {
+      checking = undefined;
       log.warn(
         { confirmation },
         'could not verify that Supabase requires email confirmation; check Authentication > Providers > Email',
       );
+    } else if (decision !== 'ok') {
+      log[decision === 'refuse' ? 'fatal' : 'warn'](
+        'Supabase is set to auto-confirm sign-ups or to allow anonymous sign-ins. Turn on "Confirm email" and turn off anonymous sign-ins (Authentication).',
+      );
     }
 
     return decision;
-  })();
+  };
+  const startupCheck = (): Promise<StartupDecision> => (checking ??= checkStartup());
+  void startupCheck();
 
   return {
     config,
@@ -159,6 +177,7 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
             transport: selectInviteEmailSender(options.env ?? process.env),
           }),
         limiter: rateLimiter,
+        log,
       },
       {
         childData: config.assistantChildData,
@@ -166,8 +185,11 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
         fakeModel: config.assistantFakeModel,
         gatewayModel: config.assistantModel,
       },
+      scanner,
     ),
-    startupCheck,
+    get startupCheck() {
+      return startupCheck();
+    },
   };
 }
 
@@ -179,6 +201,7 @@ export function createServices(
   assistantOptions: { childData: boolean; cursorKey?: string; fakeModel?: boolean; gatewayModel?: string } = {
     childData: false,
   },
+  scanner?: FileScanner,
 ): Services {
   const { orgs, people, memberships, credentials, attendance, classes } = repositories;
   const peopleService = createPeopleService({ people, memberships, credentials, attendance, classes, orgs, clock });
@@ -220,6 +243,7 @@ export function createServices(
         }),
       peopleService,
       clock,
+      scanner,
     ),
     calendar: createCalendarService({ repo: repositories.calendar }),
     publicSessions: createPublicSessionService({ repo: repositories.publicSessions }),
@@ -231,9 +255,27 @@ export function createServices(
       sender: gateDeps.sender,
       limiter: gateDeps.limiter,
       clock,
+      // Sent after the reply (see createGateService). Outside a request, such as in a script, it just runs.
+      defer: task => {
+        const run = () =>
+          task().catch(error => gateDeps.log?.error({ error: errorName(error) }, 'gate code request failed'));
+        try {
+          after(run);
+        } catch {
+          void run();
+        }
+      },
+    }),
+    kiosk: createKioskService({
+      kiosk: repositories.kiosk,
+      pepper: gateDeps.pepper,
+      cipher: badgeCipher,
+      limiter: gateDeps.limiter,
+      clock,
     }),
     kanban: createKanbanService({ repo: repositories.kanban }),
     projectSummary: createProjectSummaryService({ repo: repositories.projectSummaries }),
+    accessLog: repositories.accessLog,
   };
 
   return {
@@ -274,6 +316,8 @@ interface GateDeps {
   pepper: string | null;
   sender: CodeSender;
   limiter: RateLimiter;
+  /** Where a failed code request is logged; it fails after the reply, so no caller sees it. */
+  log?: Logger;
 }
 
 /** For tests and tools that build services without a runtime: no pepper (the gate answers 503) and a sender that keeps messages. */

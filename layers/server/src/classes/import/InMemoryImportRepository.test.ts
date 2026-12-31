@@ -75,6 +75,7 @@ describe('InMemoryImportRepository: atomic confirm', () => {
       location: 'Lab 1',
       capacity: 2,
       seatsTaken: 0,
+      instructorIds: [],
       externalKey: 'OLD',
     };
     repo.seedSession(ORG, existing);

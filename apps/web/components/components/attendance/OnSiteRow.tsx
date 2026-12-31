@@ -20,8 +20,7 @@ interface Props {
 }
 
 /**
- * One person on site: name, a Minor mark, the check-in time and the check-out time. The list only holds people nobody has checked out yet,
- * so the check-out time is a dash until a check-out completes. Staff open the check-out form in a dialog.
+ * One person on site: name, a Minor mark, the check-in time and the session. Staff open the check-out form in a dialog.
  */
 export function OnSiteRow({ row, canRecord, canOverride }: Props) {
   const router = useRouter();
@@ -58,7 +57,7 @@ export function OnSiteRow({ row, canRecord, canOverride }: Props) {
       </div>
       <div className="onsite-times">
         <p>Checked in: {row.arrivedAt}</p>
-        <p>Checked out: —</p>
+        <p>{row.place ?? 'No session'}</p>
       </div>
       {canRecord && (
         <Button

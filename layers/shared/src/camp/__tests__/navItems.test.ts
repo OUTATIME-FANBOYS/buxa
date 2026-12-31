@@ -28,9 +28,9 @@ describe('the sidebar groups', () => {
   it('lists the items of each group in order', () => {
     expect(CAMP_NAV_GROUPS.map(group => group.items.map(item => item.label))).toEqual([
       ['Home', 'Home', 'Ask Buxa'],
-      ['Sessions', 'My classes', 'Students', 'Registration', 'Attendance', 'Check-in', 'On site'],
+      ['Sessions', 'My classes', 'Students', 'Registration', 'Waivers', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
-      ['People', 'Team access'],
+      ['People', 'Team access', 'Agents'],
     ]);
   });
 
@@ -90,7 +90,9 @@ describe('navFor', () => {
     // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
     // Stats needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
-      const expected = CAMP_NAV.filter(item => !item.assistant && shownTo(role, item)).map(item => item.href);
+      const expected = CAMP_NAV.filter(item => !item.assistant && !item.agentScreens && shownTo(role, item)).map(
+        item => item.href,
+      );
       expect(hrefs(role)).toEqual(expected);
     }
     expect(hrefs('staff')).not.toContain(ROUTES.stats);
@@ -98,9 +100,9 @@ describe('navFor', () => {
     expect(hrefs('owner')).toContain(ROUTES.stats);
     const attendance: string[] = [ROUTES.checkIn, ROUTES.onSite, ROUTES.attendance, ROUTES.registration];
     expect(hrefs('viewer')).toEqual(
-      CAMP_NAV.filter(item => !item.assistant && shownTo('viewer', item) && !attendance.includes(item.href)).map(
-        item => item.href,
-      ),
+      CAMP_NAV.filter(
+        item => !item.assistant && !item.agentScreens && shownTo('viewer', item) && !attendance.includes(item.href),
+      ).map(item => item.href),
     );
   });
 
@@ -212,5 +214,18 @@ describe('the Ask Buxa entry', () => {
     expect(items(true)[1]?.under).toBeUndefined();
     const teacher = navFor(navViewerOf({ role: 'viewer', instructor: true }, false, true));
     expect(teacher.find(item => item.label === 'Ask Buxa')?.under).toBeUndefined();
+  });
+});
+
+describe('the volunteer sidebar (#608)', () => {
+  const hrefs = (volunteer: 'check_in' | 'no_check_in') =>
+    navFor(navViewerOf({ role: 'viewer', volunteer })).map(item => item.href);
+
+  it('is Home, Check-in and On site', () => {
+    expect(hrefs('check_in')).toEqual([ROUTES.camp, ROUTES.checkIn, ROUTES.onSite]);
+  });
+
+  it('is Home alone for a volunteer who may not check in', () => {
+    expect(hrefs('no_check_in')).toEqual([ROUTES.camp]);
   });
 });

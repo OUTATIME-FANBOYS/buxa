@@ -51,12 +51,13 @@ export function ScanPanel({ disabled, onCode }: Props) {
           ref={toggle}
           type="button"
           size="lg"
+          icon="scan"
           className="btn-camera"
           disabled={disabled}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
         >
-          Scan with camera
+          Scan badges
         </Button>
       ) : (
         <p role="status">This browser cannot use the camera to scan a badge. Find the name on the page instead.</p>

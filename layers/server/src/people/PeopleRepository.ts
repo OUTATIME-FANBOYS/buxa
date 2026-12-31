@@ -105,7 +105,17 @@ export const isHouseholdNotFound = (e: unknown): e is HouseholdNotFoundError =>
  * (Postgres through withOrg and row-level security). An id from another organisation behaves as if it does not exist.
  * Contract tests in `server/people/__tests__/peopleRepository.contract.ts` run against every adapter.
  */
+/** Camp totals over people who are not archived. `membership` counts each person once, by the status personAccess gives. */
+export interface Headcount {
+  people: number;
+  /** People holding any of the roles asked for. */
+  staff: number;
+  membership: { valid: number; notStarted: number; expired: number; none: number };
+}
+
 export interface PeopleRepository {
+  /** Counts in one read, without loading the people. `today` is the camp's day. */
+  headcount(userId: string, orgId: string, today: LocalDate, staffRoles: readonly CampRole[]): Promise<Headcount>;
   /** Audits `person.create`, and `household.create` / `household.update` when it joins a household (same transaction). */
   create(actor: Actor, input: NewPersonRecord, household?: PersonHouseholdLink): Promise<PersonRecord>;
   /** Audits `person.update`. Throws PersonNotFoundError. */
@@ -117,11 +127,13 @@ export interface PeopleRepository {
   /** Deletes the person; the linked rows (memberships, enrolments, check-ins, badges, household links) go with it. Owner only. Audits `person.delete`. Throws PersonNotFoundError. */
   erase(actor: Actor, id: string): Promise<void>;
   get(userId: string, orgId: string, id: string): Promise<PersonRecord | null>;
+  /** Whether the person can sign in: a camp login or a family (guardian) login. */
+  hasLogin(userId: string, orgId: string, id: string): Promise<boolean>;
   /**
-   * The camp's people whose email is this one (case-insensitive), archived people left out. A signed-in person finds their own
-   * record this way: there is no link from a user to a person, so the email is the link (see the badge rules in CredentialService).
+   * The camp's people the signed-in user is linked to: their member link (people.user_id) or family sign-in. Never found by
+   * matching an email address. Archived people left out.
    */
-  byEmail(userId: string, orgId: string, email: string): Promise<PersonRecord[]>;
+  linkedTo(userId: string, orgId: string): Promise<PersonRecord[]>;
   getMany(userId: string, orgId: string, ids: readonly string[]): Promise<PersonRecord[]>;
   /** Ordered by family name, then given name. Archived people only with `includeArchived`. */
   list(userId: string, orgId: string, filter: PersonFilter): Promise<PersonRecord[]>;
@@ -144,6 +156,8 @@ export interface PeopleRepository {
   listHouseholds(userId: string, orgId: string): Promise<HouseholdRecord[]>;
   /** Every household the person belongs to. */
   householdsOf(userId: string, orgId: string, personId: string): Promise<HouseholdRecord[]>;
+  /** Every household any of these people belongs to, ordered by name then id. One query however many people. */
+  householdsWith(userId: string, orgId: string, personIds: readonly string[]): Promise<HouseholdRecord[]>;
   /** Adds or replaces the link. Audits `household.update`. Throws PersonNotFoundError or HouseholdNotFoundError. */
   link(actor: Actor, link: HouseholdLinkRecord): Promise<HouseholdRecord>;
   /** Audits `household.update`. */

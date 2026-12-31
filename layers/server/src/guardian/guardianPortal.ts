@@ -2,12 +2,17 @@ import type { Pool } from 'pg';
 import { withOrg } from '@buxa/db';
 import { credentialPayload } from '@buxa/domain';
 import { hashInviteToken, looksLikeInviteToken } from '../invites/inviteToken';
-import type { BadgeCipher, SealedToken } from '../credentials/badgeCipher';
+import { badgeContext, type BadgeCipher, type SealedToken } from '../credentials/badgeCipher';
 
 /*
  * The parent portal's data access (docs/specs/parent-portal.md). Every read runs through withOrg as the parent's
  * login, so row-level security decides which children a parent sees. These functions add no access rule of their own: a parent
  * who is not a guardian gets empty results.
+ */
+
+/*
+ * Every read of a child names guardian_can_see_person itself. Row-level security alone is not enough: a parent who also works at the
+ * camp passes the staff policies, which show every person in it.
  */
 
 interface GuardedCamp {
@@ -79,6 +84,26 @@ export async function guardedCamps(pool: Pool, userId: string): Promise<GuardedC
   });
 }
 
+/** What a signed-in visitor is asked to confirm, or null when the link cannot be used. Reads only. */
+export async function previewGuardianLink(
+  pool: Pool,
+  userId: string,
+  token: string,
+): Promise<{ campName: string; emailMatches: boolean } | null> {
+  if (!looksLikeInviteToken(token)) {
+    return null;
+  }
+
+  return withOrg(pool, userId, null, async db => {
+    const { rows } = await db.query<{ camp_name: string; email_matches: boolean }>(
+      'SELECT camp_name, email_matches FROM buxa_preview_guardian_link_v1($1)',
+      [hashInviteToken(token)],
+    );
+
+    return rows[0] ? { campName: rows[0].camp_name, emailMatches: rows[0].email_matches } : null;
+  });
+}
+
 /**
  * Accepts a one-time link. Returns the camp and the guardian's person id, or null for a malformed token. A link that is used,
  * expired, cancelled or unknown throws the database's message, which the page shows as "no longer valid".
@@ -107,7 +132,7 @@ export async function guardedChildren(pool: Pool, userId: string, campId: string
   return withOrg(pool, userId, campId, async db => {
     const { rows } = await db.query<{ id: string; given_name: string; family_name: string; date_of_birth: string }>(
       `SELECT id, given_name, family_name, date_of_birth::text AS date_of_birth
-         FROM people WHERE archived_at IS NULL ORDER BY family_name, given_name`,
+         FROM people WHERE archived_at IS NULL AND guardian_can_see_person(id) ORDER BY family_name, given_name`,
     );
 
     return rows.map(row => ({
@@ -138,7 +163,7 @@ export async function childDetail(
     }>(
       `SELECT id, given_name, family_name, date_of_birth::text AS date_of_birth,
               emergency_contact_name, emergency_contact_phone, emergency_contact_relationship
-         FROM people WHERE id = $1 AND archived_at IS NULL`,
+         FROM people WHERE id = $1 AND archived_at IS NULL AND guardian_can_see_person(id)`,
       [childId],
     );
     const row = person.rows[0];
@@ -173,7 +198,7 @@ export async function childMemberships(
   return withOrg(pool, userId, campId, async db => {
     const { rows } = await db.query<{ plan: string; starts_on: string; ends_on: string; revoked_at: Date | null }>(
       `SELECT plan, starts_on::text AS starts_on, ends_on::text AS ends_on, revoked_at
-         FROM memberships WHERE person_id = $1 ORDER BY starts_on DESC`,
+         FROM memberships WHERE person_id = $1 AND guardian_can_see_person($1) ORDER BY starts_on DESC`,
       [childId],
     );
 
@@ -192,7 +217,7 @@ export async function childRegistrations(
     const regs = await db.query<{ id: string; status: string; created_at: Date }>(
       `SELECT DISTINCT r.id, r.status, r.created_at
          FROM registrations r JOIN registration_classes rc ON rc.registration_id = r.id AND rc.org_id = r.org_id
-        WHERE rc.person_id = $1 ORDER BY r.created_at DESC`,
+        WHERE rc.person_id = $1 AND guardian_can_see_person($1) ORDER BY r.created_at DESC`,
       [childId],
     );
     const out: ChildRegistration[] = [];
@@ -237,7 +262,7 @@ export async function childBadgePayload(
   if (!sealed) {
     return null;
   }
-  const token = cipher.open(sealed);
+  const token = cipher.open(sealed, badgeContext(campId, childId));
 
   return credentialPayload(token);
 }
@@ -250,7 +275,7 @@ export async function childCheckIns(
 ): Promise<ChildCheckIn[]> {
   return withOrg(pool, userId, campId, async db => {
     const { rows } = await db.query<{ checked_in_at: Date; checked_out_at: Date | null }>(
-      `SELECT checked_in_at, checked_out_at FROM check_ins WHERE person_id = $1
+      `SELECT checked_in_at, checked_out_at FROM check_ins WHERE person_id = $1 AND guardian_can_see_person($1)
         ORDER BY checked_in_at DESC LIMIT 100`,
       [childId],
     );
@@ -263,8 +288,9 @@ export async function childCheckIns(
 }
 
 /**
- * The sessions a child is enrolled in, soonest first: the class each belongs to and when and where it meets. Row-level security
- * (sessions_guardian_read, enrolments_guardian_read) limits the rows to the guardian's own households.
+ * The class days a child is scheduled in (class_day_participants), soonest first: the class each belongs to and when and where it
+ * meets. A place that is no longer enrolled is left out. Row-level security (class_day_participants_guardian_read,
+ * enrolments_guardian_read) limits the rows to the guardian's own households.
  */
 export async function childSchedule(
   pool: Pool,
@@ -281,14 +307,15 @@ export async function childSchedule(
       ends_at: Date;
     }>(
       `SELECT se.name AS session_name, c.name AS class_name, m.location, m.starts_at, m.ends_at
-         FROM enrolments e
-         JOIN class_meetings m ON m.id = e.class_meeting_id AND m.org_id = e.org_id
+         FROM class_day_participants mp
+         JOIN enrolments e ON e.id = mp.enrolment_id AND e.org_id = mp.org_id
+         JOIN class_days m ON m.id = mp.class_day_id AND m.org_id = mp.org_id
          JOIN classes c ON c.id = m.class_id AND c.org_id = e.org_id
          JOIN sessions se ON se.id = c.session_id AND se.org_id = e.org_id
-        WHERE e.person_id = $1 AND e.status = 'enrolled' AND e.cancelled_at IS NULL
+        WHERE mp.person_id = $1 AND guardian_can_see_person($1) AND e.status = 'enrolled' AND e.cancelled_at IS NULL
           AND m.cancelled_at IS NULL AND m.status <> 'cancelled'
         ORDER BY m.starts_at
-        LIMIT 200`,
+        LIMIT 1000`,
       [childId],
     );
 
@@ -323,15 +350,25 @@ export async function ownContact(
 /**
  * Updates the signed-in guardian's own phone and email in one camp. The database (buxa_guardian_update_own_contact_v1)
  * finds the guardian's own person from the login and the camp, and checks the guardian link before it writes. No person id is passed in,
- * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database.
+ * so a guardian cannot change anyone else's details. A login with no guardian link is refused by the database. False when the new
+ * email is not the address this login signed in with: an address is only changed to one that is confirmed.
  */
 export async function updateOwnContact(
   pool: Pool,
   userId: string,
   campId: string,
   input: OwnContactInput,
-): Promise<void> {
-  await withOrg(pool, userId, campId, db =>
-    db.query('SELECT buxa_guardian_update_own_contact_v1($1, $2)', [input.phone, input.email]),
-  );
+): Promise<boolean> {
+  try {
+    await withOrg(pool, userId, campId, db =>
+      db.query('SELECT buxa_guardian_update_own_contact_v1($1, $2)', [input.phone, input.email]),
+    );
+  } catch (error) {
+    if ((error as { constraint?: unknown }).constraint === 'guardian_email_unverified') {
+      return false;
+    }
+    throw error;
+  }
+
+  return true;
 }

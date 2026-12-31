@@ -5,9 +5,13 @@ import { createCredentialService } from '../../credentials/createCredentialServi
 import { createCamp, thrown, TEST_BADGE_KEY, type Camp } from './support';
 
 /** A signed-in user with a camp membership, so the service sees an actor and a session email. */
-async function signedIn(camp: Camp, email: string, role: Role): Promise<Actor> {
+async function signedIn(camp: Camp, email: string, role: Role, personId?: string): Promise<Actor> {
   const user = await camp.store.upsertFromIdentity({ authId: `auth-${email}`, email, name: email });
   camp.store.members.push({ orgId: camp.orgId, userId: user.id, role });
+
+  if (personId) {
+    camp.link(user.id, personId);
+  }
 
   return { userId: user.id, orgId: camp.orgId, role };
 }
@@ -27,7 +31,7 @@ async function household(camp: Camp) {
   });
   const [lee] = await camp.repos.people.householdsOf(admin.userId, camp.orgId, guardian.id);
   const child = await camp.people.create(admin, {
-    dateOfBirth: '1985-06-15',
+    dateOfBirth: '2015-06-15',
     phone: '+1 555 0100',
     givenName: 'Cal',
     familyName: 'Lee',
@@ -49,13 +53,25 @@ async function household(camp: Camp) {
 }
 
 describe('badge show, reprint and reissue', () => {
+  it('refuses a user whose email matches a record they are not linked to (403)', async () => {
+    const camp = await createCamp();
+    const { guardian, child } = await household(camp);
+    await camp.credentials.issue(camp.actor('admin'), child.id);
+    const sameAsChild = await signedIn(camp, 'cal@example.org', 'viewer');
+    const sameAsGuardian = await signedIn(camp, 'guardian@example.org', 'viewer');
+
+    expect((await thrown(() => camp.credentials.show(sameAsChild, child.id))).statusCode).toBe(403);
+    expect((await thrown(() => camp.credentials.show(sameAsGuardian, child.id))).statusCode).toBe(403);
+    expect((await thrown(() => camp.credentials.show(sameAsGuardian, guardian.id))).statusCode).toBe(403);
+  });
+
   it('shows the same code that was issued, to an admin, for any person', async () => {
     const camp = await createCamp();
     const admin = camp.actor('admin');
     const { child } = await household(camp);
     const issued = await camp.credentials.issue(admin, child.id);
 
-    const shown = await camp.credentials.show(admin, child.id, 'admin@example.org');
+    const shown = await camp.credentials.show(admin, child.id);
     expect(shown).toEqual({ kind: 'shown', payload: issued.payload });
   });
 
@@ -64,21 +80,17 @@ describe('badge show, reprint and reissue', () => {
     const { child } = await household(camp);
     await camp.credentials.issue(camp.actor('admin'), child.id);
 
-    expect(
-      (await thrown(() => camp.credentials.show(camp.actor('staff'), child.id, 'staff@example.org'))).statusCode,
-    ).toBe(403);
-    expect(
-      (await thrown(() => camp.credentials.show(camp.actor('viewer'), child.id, 'viewer@example.org'))).statusCode,
-    ).toBe(403);
+    expect((await thrown(() => camp.credentials.show(camp.actor('staff'), child.id))).statusCode).toBe(403);
+    expect((await thrown(() => camp.credentials.show(camp.actor('viewer'), child.id))).statusCode).toBe(403);
   });
 
   it('lets a signed-in person show their own badge', async () => {
     const camp = await createCamp();
     const { child } = await household(camp);
     const issued = await camp.credentials.issue(camp.actor('admin'), child.id);
-    const cal = await signedIn(camp, 'cal@example.org', 'viewer');
+    const cal = await signedIn(camp, 'cal@example.org', 'viewer', child.id);
 
-    expect(await camp.credentials.show(cal, child.id, 'cal@example.org')).toEqual({
+    expect(await camp.credentials.show(cal, child.id)).toEqual({
       kind: 'shown',
       payload: issued.payload,
     });
@@ -88,26 +100,24 @@ describe('badge show, reprint and reissue', () => {
     const camp = await createCamp();
     const { guardian, child, unrelated } = await household(camp);
     const issued = await camp.credentials.issue(camp.actor('admin'), child.id);
-    const gina = await signedIn(camp, 'guardian@example.org', 'viewer');
-    const una = await signedIn(camp, 'una@example.org', 'viewer');
+    const gina = await signedIn(camp, 'guardian@example.org', 'viewer', guardian.id);
+    const una = await signedIn(camp, 'una@example.org', 'viewer', unrelated.id);
 
-    expect(await camp.credentials.show(gina, child.id, 'guardian@example.org')).toEqual({
+    expect(await camp.credentials.show(gina, child.id)).toEqual({
       kind: 'shown',
       payload: issued.payload,
     });
     // A guardian's own badge is theirs to show too.
     await camp.credentials.issue(camp.actor('admin'), guardian.id);
-    expect((await camp.credentials.show(gina, guardian.id, 'guardian@example.org')).kind).toBe('shown');
+    expect((await camp.credentials.show(gina, guardian.id)).kind).toBe('shown');
 
     // Someone outside the household is refused, for the child and for an unrelated person's badge.
     await camp.credentials.issue(camp.actor('admin'), unrelated.id);
-    expect((await thrown(() => camp.credentials.show(una, child.id, 'una@example.org'))).statusCode).toBe(403);
-    expect((await thrown(() => camp.credentials.show(una, guardian.id, 'una@example.org'))).statusCode).toBe(403);
-    expect((await thrown(() => camp.credentials.show(gina, unrelated.id, 'guardian@example.org'))).statusCode).toBe(
-      403,
-    );
+    expect((await thrown(() => camp.credentials.show(una, child.id))).statusCode).toBe(403);
+    expect((await thrown(() => camp.credentials.show(una, guardian.id))).statusCode).toBe(403);
+    expect((await thrown(() => camp.credentials.show(gina, unrelated.id))).statusCode).toBe(403);
     // Showing your own badge is allowed even with no household: the unrelated participant may show theirs.
-    expect((await camp.credentials.show(una, unrelated.id, 'una@example.org')).kind).toBe('shown');
+    expect((await camp.credentials.show(una, unrelated.id)).kind).toBe('shown');
   });
 
   it('a child is not a guardian: the child cannot show a sibling or the guardian', async () => {
@@ -115,10 +125,10 @@ describe('badge show, reprint and reissue', () => {
     const { guardian, child } = await household(camp);
     await camp.credentials.issue(camp.actor('admin'), guardian.id);
     await camp.credentials.issue(camp.actor('admin'), child.id);
-    const cal = await signedIn(camp, 'cal@example.org', 'viewer');
+    const cal = await signedIn(camp, 'cal@example.org', 'viewer', child.id);
 
-    expect((await thrown(() => camp.credentials.show(cal, guardian.id, 'cal@example.org'))).statusCode).toBe(403);
-    expect((await camp.credentials.show(cal, child.id, 'cal@example.org')).kind).toBe('shown');
+    expect((await thrown(() => camp.credentials.show(cal, guardian.id))).statusCode).toBe(403);
+    expect((await camp.credentials.show(cal, child.id)).kind).toBe('shown');
   });
 
   it('audits every show as badge.view, with the actor, the person and the credential, and never the code', async () => {
@@ -126,7 +136,7 @@ describe('badge show, reprint and reissue', () => {
     const admin = camp.actor('admin');
     const { child } = await household(camp);
     const issued = await camp.credentials.issue(admin, child.id);
-    await camp.credentials.show(admin, child.id, 'admin@example.org');
+    await camp.credentials.show(admin, child.id);
 
     const view = camp.audit().find(entry => entry.action === 'badge.view');
     expect(view).toMatchObject({
@@ -149,7 +159,7 @@ describe('badge show, reprint and reissue', () => {
     });
     expect(camp.audit().map(entry => entry.action)).toContain('badge.reprint');
 
-    const gina = await signedIn(camp, 'guardian@example.org', 'viewer');
+    const gina = await signedIn(camp, 'guardian@example.org', 'viewer', guardian.id);
     expect((await thrown(() => camp.credentials.reprint(gina, child.id))).statusCode).toBe(403);
     expect((await thrown(() => camp.credentials.reprint(camp.actor('staff'), child.id))).statusCode).toBe(403);
     expect(guardian.id).not.toBe(child.id);
@@ -162,7 +172,7 @@ describe('badge show, reprint and reissue', () => {
     const first = await camp.credentials.issue(admin, child.id);
     const second = await camp.credentials.issue(admin, child.id);
 
-    expect(await camp.credentials.show(admin, child.id, 'admin@example.org')).toEqual({
+    expect(await camp.credentials.show(admin, child.id)).toEqual({
       kind: 'shown',
       payload: second.payload,
     });
@@ -179,15 +189,13 @@ describe('badge show, reprint and reissue', () => {
     // A badge with no sealed copy, as the repository stored them before this change.
     await camp.repos.credentials.issue(admin, child.id, Buffer.alloc(32, 1), '2027-07-10T12:00:00.000Z');
 
-    expect(await camp.credentials.show(admin, child.id, 'admin@example.org')).toEqual({ kind: 'reissue' });
+    expect(await camp.credentials.show(admin, child.id)).toEqual({ kind: 'reissue' });
   });
 
   it('answers 404 when the person has no active badge', async () => {
     const camp = await createCamp();
     const { child } = await household(camp);
-    expect(
-      (await thrown(() => camp.credentials.show(camp.actor('admin'), child.id, 'admin@example.org'))).statusCode,
-    ).toBe(404);
+    expect((await thrown(() => camp.credentials.show(camp.actor('admin'), child.id))).statusCode).toBe(404);
   });
 
   it('refuses to issue with a clear 503 when the badge key is missing, and revokes nothing', async () => {
@@ -217,15 +225,15 @@ describe('badge show, reprint and reissue', () => {
     const admin = camp.actor('admin');
     const { guardian, child } = await household(camp);
     await camp.credentials.issue(admin, child.id);
-    const gina = await signedIn(camp, 'guardian@example.org', 'viewer');
-    const cal = await signedIn(camp, 'cal@example.org', 'viewer');
+    const gina = await signedIn(camp, 'guardian@example.org', 'viewer', guardian.id);
+    const cal = await signedIn(camp, 'cal@example.org', 'viewer', child.id);
 
-    const forGuardian = await camp.credentials.badgesFor(gina, 'guardian@example.org');
+    const forGuardian = await camp.credentials.badgesFor(gina);
     expect(forGuardian.map(b => [b.personId, b.self, b.hasActiveBadge])).toEqual([
       [guardian.id, true, false],
       [child.id, false, true],
     ]);
-    expect((await camp.credentials.badgesFor(cal, 'cal@example.org')).map(b => b.personId)).toEqual([child.id]);
-    expect(await camp.credentials.badgesFor(admin, 'admin@example.org')).toEqual([]);
+    expect((await camp.credentials.badgesFor(cal)).map(b => b.personId)).toEqual([child.id]);
+    expect(await camp.credentials.badgesFor(admin)).toEqual([]);
   });
 });

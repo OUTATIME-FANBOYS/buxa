@@ -8,6 +8,13 @@ import type { SessionTab } from '../camp/sessionTabs';
 export const ROUTES = {
   home: '/',
   signIn: '/sign-in',
+  // Account recovery and the second factor. All sit outside the camp area (docs/auth.md).
+  forgotPassword: '/forgot-password',
+  // Where the link in a password or confirmation email lands.
+  authConfirm: '/auth/confirm',
+  newPassword: '/new-password',
+  twoStep: '/two-step',
+  changePassword: '/account/password',
   // The signed-in person's own profile (name, clock format, email, appearance). Needs a session only, not a camp.
   account: '/account',
   camp: '/camp',
@@ -28,6 +35,8 @@ export const ROUTES = {
   sessions: '/camp/sessions',
   // A teacher's own classes, grouped by session. Read only; teachers only (anyone else gets not found).
   myClasses: '/camp/my-classes',
+  // The register for one class day (see classRegisterPath).
+  classRegister: '/camp/class-register',
   // A teacher's students: the campers enrolled in its classes, with whether each is on site. Needs the check-in option; teachers only.
   students: '/camp/students',
   // The instructor portal (behind BUXA_INSTRUCTOR_PORTAL, off by default; see config/features.ts): a teacher's sessions and each
@@ -40,6 +49,8 @@ export const ROUTES = {
   // Registration: forms that cover sessions. Reading submissions needs registration:read; building a form needs
   // registration:manage; taking a registration needs registration:submit.
   registration: '/camp/registration',
+  // The camp's waiver: publishing versions and seeing who signed. Needs waivers:manage.
+  waivers: '/camp/waivers',
   // Work: tasks kept in this browser (the kanban demo), shown in the same shell.
   tasks: '/camp/tasks',
   projects: '/camp/projects',
@@ -53,6 +64,7 @@ export const ROUTES = {
   help: '/camp/help',
   // The guardian's area: their children, the schedule and attendance across them, all read only. Needs a session and a guardian
   // link, not a camp membership. The link page is also under /parent, so the invite address keeps working.
+  agents: '/camp/agents',
   assistant: '/camp/assistant',
   assistantActivity: '/camp/settings/activity',
   // The full-page chat. `assistant` above is its settings and activity page.
@@ -70,6 +82,10 @@ export const personPath = (id: string): string => `${ROUTES.people}/${encodeURIC
 
 /** One class's roster in the instructor portal: names and ages. */
 export const portalRosterPath = (classId: string): string => `${ROUTES.portal}/classes/${encodeURIComponent(classId)}`;
+
+/** The attendance register for one class day. */
+export const classRegisterPath = (meetingId: string): string =>
+  `${ROUTES.classRegister}/${encodeURIComponent(meetingId)}`;
 
 /** One session: its classes and their enrolments. */
 export const sessionPath = (sessionId: string): string => `${ROUTES.sessions}/${encodeURIComponent(sessionId)}`;
@@ -94,6 +110,7 @@ export const registrationDocumentPath = (fileId: string): string =>
 /** The page where staff take a registration for a family, on a published form. */
 
 /** A session's groups and rooms page (phase 4). Needs classes:manage to change them; everyone reads them. */
+export const remindersPath = (sessionId: string): string => `${sessionPath(sessionId)}/reminders`;
 export const groupsPath = (sessionId: string): string => `${sessionPath(sessionId)}/groups`;
 
 /** A session's placement board: the groups with their members, the campers not placed yet, and the place and auto-place actions. Needs classes:manage to change. */

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { can, holdsAction } from '@buxa/domain';
 import { loadMembers, loadTeacherOptions, campContext } from '@buxa/server/composers/index.server';
+import { getRuntime } from '@buxa/server/shared/runtime';
 import { TeamAccess } from '@/components/components/camp';
 
 export async function Members() {
@@ -24,6 +25,7 @@ export async function Members() {
         teacherOptions={teacherOptions}
         canManage={canManage}
         currentUserId={actor.userId}
+        familyPortalOn={getRuntime().config.parentPortal}
       />
     </div>
   );

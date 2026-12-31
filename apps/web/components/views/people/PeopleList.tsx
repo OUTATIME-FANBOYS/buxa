@@ -11,6 +11,8 @@ import { AddPersonButton } from '@/components/components/people/forms';
 import type { Actor } from '@buxa/domain';
 import type { ListParams } from '@buxa/shared';
 
+const mayInvite = (actor: Actor) => can(actor, 'members:invite', { orgId: actor.orgId, newRole: 'viewer' });
+
 const countLine = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 
 /**
@@ -28,6 +30,7 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
   const params = readListParams(searchParams);
   const canAdd = can(actor, 'people:create');
   const canEdit = can(actor, 'people:update');
+  const canInvite = mayInvite(actor);
   // The header button and the Add pop-up's household picker only appear on the People tab.
   // ?add=person opens the Add person pop-up on the People tab (the link from a registration form); ?household= joins it to that family.
   const addOpen = canAdd && tab === 'people' && searchParams.add === 'person';
@@ -42,7 +45,9 @@ export async function PeopleList({ searchParams }: { searchParams: Record<string
         </div>
         <div className="page-actions">
           <PeopleTabs active={tab} />
-          {canAdd && tab === 'people' && <AddPersonButton reveal initialOpen={addOpen} householdId={householdId} />}
+          {canAdd && tab === 'people' && (
+            <AddPersonButton reveal initialOpen={addOpen} householdId={householdId} canInvite={canInvite} />
+          )}
         </div>
       </header>
       {tab === 'households' ? (
@@ -91,7 +96,7 @@ async function PeopleListTab({
                     ? 'Add the first child, parent or staff member to start the camp list.'
                     : 'Nobody has been added to the camp yet.'
                 }
-                action={canAdd && <AddPersonButton />}
+                action={canAdd && <AddPersonButton canInvite={mayInvite(actor)} />}
               />
             )
           ) : (
@@ -102,6 +107,7 @@ async function PeopleListTab({
                 staffView={can(actor, 'people:read_contact')}
                 canEdit={canEdit}
                 canDelete={can(actor, 'data:erase')}
+                canInvite={mayInvite(actor)}
               />
               <PeoplePagination
                 params={params}

@@ -48,6 +48,8 @@ export function useCheckIn(actions: CheckInActions) {
         ...(sessionId ? { sessionId } : {}),
       });
       dispatch({ type: 'answered', outcome });
+
+      return outcome;
     },
     [actions],
   );

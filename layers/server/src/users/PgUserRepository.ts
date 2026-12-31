@@ -127,6 +127,16 @@ export class PgUserRepository implements UserRepository {
     });
   }
 
+  volunteerKindOf(userId: string, orgId: string): Promise<Actor['volunteer'] | null> {
+    return withOrg(this.pool, userId, orgId, async db => {
+      const { rows } = await db.query<{ kind: Actor['volunteer'] | null }>('SELECT buxa_volunteer_kind($1) AS kind', [
+        orgId,
+      ]);
+
+      return rows[0]?.kind ?? null;
+    });
+  }
+
   memberOptionsIn(viewerId: string, orgId: string): Promise<{ userId: string; option: MemberOption }[]> {
     return withOrg(this.pool, viewerId, orgId, async db => {
       const { rows } = await db.query<{ user_id: string; option_key: MemberOption }>(

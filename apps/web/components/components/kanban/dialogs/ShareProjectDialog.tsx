@@ -44,7 +44,9 @@ export function ShareProjectDialog({
   const onProject = new Set(members.map(m => m.personId));
   const typed = query.trim();
   const searching = canManage && typed !== '';
-  const matches = searching ? s.people.filter(p => p.name.toLowerCase().includes(typed.toLowerCase())).slice(0, 6) : [];
+  const matches = searching
+    ? s.people.filter(p => !p.removed && p.name.toLowerCase().includes(typed.toLowerCase())).slice(0, 6)
+    : [];
   const inviteEmail = searching && matches.length === 0 && EMAIL.test(typed) ? typed : null;
 
   /** Runs one save and shows the server's reason when it refuses. */

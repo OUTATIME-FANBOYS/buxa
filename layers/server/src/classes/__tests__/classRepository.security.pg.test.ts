@@ -43,9 +43,9 @@ describe.skipIf(!url)('classes on Postgres: request role and camp isolation', ()
   describe('the request role cannot hard-delete', () => {
     it.each([
       ['sessions', 'DELETE FROM sessions WHERE id = $1', () => parentId],
-      ['class_meetings', 'DELETE FROM class_meetings WHERE id = $1', () => classId],
+      ['class_days', 'DELETE FROM class_days WHERE id = $1', () => classId],
       ['enrolments', 'DELETE FROM enrolments WHERE id = $1', () => enrolmentId],
-      ['session_instructors', 'DELETE FROM session_instructors WHERE class_meeting_id = $1', () => classId],
+      ['class_day_instructors', 'DELETE FROM class_day_instructors WHERE class_day_id = $1', () => classId],
     ])('DELETE on %s is refused with insufficient privilege', async (_table, sql, id) => {
       await expect(asCampA(sql, [id()])).rejects.toMatchObject({ code: '42501' });
     });
@@ -75,7 +75,7 @@ describe.skipIf(!url)('classes on Postgres: request role and camp isolation', ()
     });
 
     it('sees no rows at all in the tables under its own role', async () => {
-      for (const table of ['sessions', 'class_meetings', 'enrolments', 'session_instructors']) {
+      for (const table of ['sessions', 'class_days', 'enrolments', 'class_day_instructors']) {
         const n = await withOrg(
           pool,
           fx.otherActor.userId,

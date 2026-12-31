@@ -16,13 +16,13 @@ describe('PeoplePagination', () => {
   it('disables Previous on the first page and links Next to the second', () => {
     const html = renderToStaticMarkup(<PeoplePagination {...base} page={1} />);
     expect(control(html, 'Previous page').disabled).toBe(true);
-    expect(control(html, 'Next page')).toEqual({ disabled: false, href: '/camp/people?page=2&q=Lee&role=camper' });
+    expect(control(html, 'Next page')).toEqual({ disabled: false, href: '/camp/people?page=2&role=camper' });
   });
 
   it('disables Next on the last page and links Previous back to the one before', () => {
     const html = renderToStaticMarkup(<PeoplePagination {...base} page={6} from={126} to={143} />);
     expect(control(html, 'Next page').disabled).toBe(true);
-    expect(control(html, 'Previous page')).toEqual({ disabled: false, href: '/camp/people?page=5&q=Lee&role=camper' });
+    expect(control(html, 'Previous page')).toEqual({ disabled: false, href: '/camp/people?page=5&role=camper' });
   });
 
   it('enables both buttons on a middle page', () => {

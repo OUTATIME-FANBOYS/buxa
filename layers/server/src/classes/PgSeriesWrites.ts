@@ -37,6 +37,7 @@ export async function insertSeries(db: Db, actor: Actor, sessionId: string, inpu
     throw new SessionNotFoundError();
   }
   const seriesId = rows[0].id;
+  await writeInstructorWindows(db, actor, seriesId, input);
   for (const occurrence of input.occurrences) {
     await insertClass(db, actor, sessionId, dayRecord(input, occurrence), seriesId);
   }
@@ -50,6 +51,30 @@ export async function insertSeries(db: Db, actor: Actor, sessionId: string, inpu
 
   return seriesId;
 }
+
+/**
+ * Replaces the instructors' access dates on a series. An instructor with no date, or not on the series, gets no row. Left out,
+ * the saved dates stay.
+ */
+async function writeInstructorWindows(db: Db, actor: Actor, seriesId: string, fields: SeriesFields): Promise<void> {
+  if (fields.instructorWindows === undefined) {
+    return;
+  }
+  await db.query('DELETE FROM class_instructor_windows WHERE class_id = $1 AND org_id = $2', [seriesId, actor.orgId]);
+  for (const w of fields.instructorWindows) {
+    if (fields.instructorIds.includes(w.personId) && (w.startsOn !== null || w.endsOn !== null)) {
+      await db.query(
+        `INSERT INTO class_instructor_windows (org_id, class_id, person_id, starts_on, ends_on)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [actor.orgId, seriesId, w.personId, w.startsOn, w.endsOn],
+      );
+    }
+  }
+}
+
+/** The dates as the audit log records them: who, from, until. */
+const accessDatesOf = (windows: NonNullable<SeriesFields['instructorWindows']>): string[] =>
+  windows.map(w => `${w.personId} ${w.startsOn ?? ''}..${w.endsOn ?? ''}`);
 
 /** One day of a series as a class record: the series' shared fields with the day's own times. */
 function dayRecord(fields: SeriesFields, day: { startsAt: string; endsAt: string }): ClassRecord {
@@ -86,7 +111,7 @@ export async function updateSeriesRow(
   const instructors = await requireInstructors(db, input.instructorIds);
   // The days the series keeps, and the days a reschedule adds, must not overlap a class in the new location. Removed days take no place.
   const { rows: active } = await db.query<{ id: string; starts_at: Date; ends_at: Date }>(
-    `SELECT id, starts_at, ends_at FROM class_meetings WHERE class_id = $1 AND org_id = $2 AND status = 'active'`,
+    `SELECT id, starts_at, ends_at FROM class_days WHERE class_id = $1 AND org_id = $2 AND status = 'active'`,
     [seriesId, actor.orgId],
   );
   const removed = new Set(schedule?.removeIds ?? []);
@@ -104,16 +129,17 @@ export async function updateSeriesRow(
     [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
   await db.query(
-    `UPDATE class_meetings
+    `UPDATE class_days
         SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7
       WHERE class_id = $1 AND org_id = $2`,
     [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
+  await writeInstructorWindows(db, actor, seriesId, input);
   if (schedule) {
     await applySchedule(db, actor, seriesId, input, schedule);
   }
   const { rows: days } = await db.query<{ id: string }>(
-    'SELECT id FROM class_meetings WHERE class_id = $1 AND org_id = $2 ORDER BY starts_at, id',
+    'SELECT id FROM class_days WHERE class_id = $1 AND org_id = $2 ORDER BY starts_at, id',
     [seriesId, actor.orgId],
   );
   for (const day of days) {
@@ -128,6 +154,7 @@ export async function updateSeriesRow(
       name: input.name,
       capacity: input.capacity,
       instructorIds: instructors,
+      ...(input.instructorWindows && { accessDates: accessDatesOf(input.instructorWindows) }),
       days: days.length,
     },
   });

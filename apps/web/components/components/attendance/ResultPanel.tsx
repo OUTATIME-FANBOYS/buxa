@@ -14,18 +14,31 @@ import { attendanceDisplayName } from '@buxa/shared';
 import type { CheckInState } from '@buxa/shared';
 import type { ClockFormat } from '@buxa/domain';
 import { Button } from '@/components/atoms';
+import { Avatar } from '@/components/elements';
 
 interface Props {
   state: CheckInState;
   timeZone: string;
   clockFormat: ClockFormat;
   canOverride: boolean;
+  /** Family members ticked to come in too. */
+  ticked?: readonly string[];
+  onTick?: (personId: string, on: boolean) => void;
   onCheckIn: (card: PersonCard, method: CheckInMethod, overrideReason?: string) => void;
   onClear: () => void;
 }
 
 /** The result for the current state: nothing, a neutral unknown, an error, the person with their one action, a refusal, or the confirmation. */
-export function ResultPanel({ state, timeZone, clockFormat, canOverride, onCheckIn, onClear }: Props) {
+export function ResultPanel({
+  state,
+  timeZone,
+  clockFormat,
+  canOverride,
+  ticked = [],
+  onTick,
+  onCheckIn,
+  onClear,
+}: Props) {
   const primary = useRef<HTMLButtonElement>(null);
   // Picking a name by mouse or keyboard puts focus on the action; a scan leaves focus where it is.
   const pickedBySearch = state.phase === 'ready' && state.method === 'search';
@@ -89,16 +102,36 @@ export function ResultPanel({ state, timeZone, clockFormat, canOverride, onCheck
       return (
         <div className="stack">
           <PersonCardView card={card} timeZone={timeZone} clockFormat={clockFormat}>
+            {card.family && card.family.campers.length > 0 && (
+              <fieldset className="also-arriving">
+                <legend>Also arriving?</legend>
+                {card.family.campers.map(camper => (
+                  <label key={camper.id}>
+                    <input
+                      type="checkbox"
+                      checked={ticked.includes(camper.id)}
+                      disabled={!canSubmit}
+                      onChange={e => onTick?.(camper.id, e.target.checked)}
+                    />
+                    <Avatar user={{ name: `${camper.givenName} ${camper.familyName}` }} size={32} />
+                    <span>{`${camper.givenName} ${camper.familyName}`}</span>
+                    <span className="muted small">Camper · same family</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <Button
               variant="primary"
               ref={primary}
               type="button"
               size="lg"
+              icon="check"
               disabled={!canSubmit}
               onClick={() => onCheckIn(card, state.method)}
             >
-              {busy ? 'Checking in…' : 'Check in'}
+              {busy ? 'Checking in…' : `Check in ${card.person.givenName}`}
             </Button>
+            {pickedBySearch && <p className="muted small result-hint">Press Enter to check in</p>}
           </PersonCardView>
           {copy && <Notice tone="crit" title={copy.title} body={copy.body} />}
           {state.phase === 'failed' && <Notice tone="crit" title="Not checked in" body={state.message} />}

@@ -44,7 +44,7 @@ export async function readMembers(db: PoolClient, boardId: string): Promise<Proj
     `SELECT pm.person_id, u.name, pm.role, pm.added_at
        FROM project_members pm
        JOIN users u ON u.id = pm.person_id
-      WHERE pm.board_id = $1
+      WHERE pm.project_id = $1
       ORDER BY (pm.role = 'creator') DESC, pm.added_at, pm.person_id`,
     [boardId],
   );
@@ -69,7 +69,7 @@ export async function insertPickedMembers(
   }
   try {
     await db.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, added_by)
+      `INSERT INTO project_members (org_id, project_id, person_id, role, added_by)
        SELECT $1, $2, d.person_id, d.role, $3
          FROM unnest($4::uuid[], $5::text[]) AS d(person_id, role)`,
       [actor.orgId, boardId, actor.userId, picked.map(m => m.personId), picked.map(m => m.role)],
@@ -94,7 +94,7 @@ export async function addMemberRow(
   }
   try {
     await db.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, added_by, added_at)
+      `INSERT INTO project_members (org_id, project_id, person_id, role, added_by, added_at)
        VALUES ($1, $2, $3, 'member', $4, clock_timestamp())`,
       [actor.orgId, boardId, personId, actor.userId],
     );
@@ -119,7 +119,7 @@ export async function removeMemberRow(db: PoolClient, actor: Actor, boardId: str
     throw new ProjectMemberRefusedError(decision.reason);
   }
   const name = await nameOf(db, personId);
-  await db.query(`DELETE FROM project_members WHERE board_id = $1 AND person_id = $2`, [boardId, personId]);
+  await db.query(`DELETE FROM project_members WHERE project_id = $1 AND person_id = $2`, [boardId, personId]);
   await logActivity(db, actor, boardId, { verb: 'removed from project', detail: name });
 }
 
@@ -145,7 +145,7 @@ export async function setMemberAccessRow(
     return;
   }
   const name = await nameOf(db, personId);
-  await db.query(`UPDATE project_members SET access = $3 WHERE board_id = $1 AND person_id = $2`, [
+  await db.query(`UPDATE project_members SET access = $3 WHERE project_id = $1 AND person_id = $2`, [
     boardId,
     personId,
     access,
@@ -165,7 +165,7 @@ async function requireVisibleMembers(db: PoolClient, boardId: string): Promise<D
     throw new BoardNotFoundError();
   }
   const rows = await db.query<{ person_id: string; role: DomainMember['role']; access: ProjectAccess }>(
-    `SELECT person_id, role, access FROM project_members WHERE board_id = $1`,
+    `SELECT person_id, role, access FROM project_members WHERE project_id = $1`,
     [boardId],
   );
 

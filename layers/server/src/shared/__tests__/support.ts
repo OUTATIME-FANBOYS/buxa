@@ -33,6 +33,8 @@ export interface Camp {
   at(iso: string): void;
   /** A signed-in actor with the given role, already a member of this camp. */
   actor(role: TestRole): Actor;
+  /** Links a signed-in user to a person, as accepting an invite does. */
+  link(userId: string, personId: string): void;
   /** The audit log, oldest first. */
   audit(): InMemoryStore['audit'];
 }
@@ -112,6 +114,13 @@ export async function createCamp(timeZone = 'UTC', start = '2027-07-10T12:00:00Z
       return role === 'teacher'
         ? { userId, orgId: org.id, role: 'viewer', instructor: true }
         : { userId, orgId: org.id, role: accessOf(role) };
+    },
+    link(userId, personId) {
+      const person = store.database.people.get(personId);
+      if (!person) {
+        throw new Error('No such person');
+      }
+      person.userId = userId;
     },
     audit: () => store.audit,
   };

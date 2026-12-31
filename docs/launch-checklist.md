@@ -1,14 +1,14 @@
 # Launch checklist: before the holding page is turned off
 
-The owner's checklist for turning off the holding page (`BUXA_HOLDING_PAGE=on`, Production scope only, see `docs/deploy.md`). Work top to bottom. Each step ends with a check you can run. Until every step is done, leave `BUXA_HOLDING_PAGE=on` in Production.
+The owner's checklist for turning off the holding page (in Production it stays on unless `BUXA_HOLDING_PAGE` is `off`, see `docs/deploy.md`). Work top to bottom. Each step ends with a check you can run. Until every step is done, do not set `BUXA_HOLDING_PAGE=off` in Production.
 
 Related issues: [#423](https://github.com/OUTATIME-FANBOYS/buxa/issues/423) (separate production from staging), [#424](https://github.com/OUTATIME-FANBOYS/buxa/issues/424) (this checklist), [#421](https://github.com/OUTATIME-FANBOYS/buxa/issues/421) (scheduler for the 23:00 check-out), [#425](https://github.com/OUTATIME-FANBOYS/buxa/issues/425) (browser walkthrough of the Phase 4 screens).
 
 ## a. A separate production database (issue #423)
 
 - [ ] Create a new Supabase project for real camp data. Do not reuse the staging project.
-- [ ] Set `MIGRATION_DATABASE_URL` to the migration login of that project, **Production scope only**.
-      Check: `vercel env ls` (or the Vercel dashboard) lists `MIGRATION_DATABASE_URL` for Production and for no other environment.
+- [ ] Save the migration login of that project as the secret `MIGRATION_DATABASE_URL` in the GitHub environment `production`, not in Vercel (`docs/deploy.md`, "Moving migrations to CI").
+      Check: `vercel env ls` (or the Vercel dashboard) lists `MIGRATION_DATABASE_URL` for no environment.
 - [ ] Check that Preview's `DATABASE_URL` points at the staging project, not at the production one.
 
 ## b. Production runtime values (all Production scope)
@@ -19,6 +19,10 @@ Each value is a production value, not a copy of the staging one. Set it in Verce
       Check: `curl -s https://<address>/ready` answers `{"status":"ready"}`.
 - [ ] `BADGE_ENCRYPTION_KEY`: 32 random bytes, base64 encoded, not reused from another environment.
       Check: a badge can be issued and shown on the production build.
+- [ ] `DATA_ENCRYPTION_KEY`: 32 random bytes, base64 encoded, different from the badge key, with a copy kept safely.
+      Check: a registration with a document can be saved and opened.
+- [ ] `CLAMAV_ADDRESS`: a private ClamAV daemon, before families' files are accepted.
+      Check: the server log no longer warns that no scanner is configured.
 - [ ] Sign-in values `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the production project's values.
       Check: the sign-in page loads on the production build (step e).
 - [ ] `GATE_PEPPER`: at least 32 characters.
@@ -55,5 +59,5 @@ The holding page hides sign-in while it is on, so run this step only after step 
 
 ## f. Remove the holding page from Production
 
-- [ ] Remove `BUXA_HOLDING_PAGE` from Production, or set it to anything other than `on`, then redeploy Production (a variable change takes effect on the next deploy).
+- [ ] Set `BUXA_HOLDING_PAGE` to `off` in Production, then redeploy Production (a variable change takes effect on the next deploy).
       Check: `curl -sI https://<address>/sign-in` has no `location` header that contains `notice=building`, and the home address shows the sign-in page, not the holding page.

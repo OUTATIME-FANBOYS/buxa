@@ -7,8 +7,8 @@ The database and sign-in are Supabase. Staging uses **mock data only**.
 
 - Pages and API routes run on Vercel Functions; the browser gets a strict Content-Security-Policy (a fresh nonce per request, set by `apps/web/proxy.ts`),
   no framing, HSTS and the other headers in `apps/web/config/security.ts`.
-- `apps/web/vercel.json` sets the build command: `scripts/vercel-build.ts`. It applies database migrations first on a **production** build and on a preview build of the staging branch (`develop`), then runs `next build`.
-  A failed migration fails the build, so the previous deployment keeps serving. Pull-request previews never touch the schema.
+- Migrations are applied by the CI job **Migrate and deploy**, before it asks Vercel to build. `apps/web/vercel.json` sets the build command, `scripts/vercel-build.ts`, which runs `next build`; while Vercel still holds `MIGRATION_DATABASE_URL` it also applies pending migrations on a **production** build and on a preview build of the staging branch (`develop`).
+  A failed migration stops the deploy, so the previous deployment keeps serving. Pull-request previews never touch the schema.
 
 Check the production build on your machine first:
 
@@ -18,20 +18,24 @@ npm run build && npm start        # http://localhost:3000, uses apps/web/.env.lo
 
 ## Settings (Vercel → Project → Settings → Environment Variables)
 
-| Variable                                                           | Environments                                  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                     | Production, Preview                           | Supabase **session pooler** URI for the **restricted runtime login** (see "Database logins"). The only database URL the web app reads. Never the migration login.                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `MIGRATION_DATABASE_URL`                                           | **Production only**                           | The **migration login** (the one that may bypass row-level security). Read only by the migrate command. The web app never reads it. Target: not set here at all (see "Database logins", step 4).                                                                                                                                                                                                                                                                                                                                                                                 |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | all                                           | Public values from Supabase. Publishable key only. The browser and the server read the same two.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `BADGE_ENCRYPTION_KEY`                                             | Production and Preview (marked **Sensitive**) | A secret: 32 random bytes, base64 encoded. Encrypts badge codes at rest so a badge can be shown again. **Required** wherever badges are issued or shown; without it those actions answer with a configuration message, and the rest of the app still runs. Generate it on your machine (for example `openssl rand -base64 32`), paste it into Vercel's form only, and never reuse a value across environments. A new key is not compatible with badges issued under the old key: after a change, reissue each badge. Without it, confirming a registration fails and rolls back. |
-| `AI_GATEWAY_API_KEY`, `ASSISTANT_MODEL`                            | Production and Preview (key **Sensitive**)    | Ask Buxa. Without the key the assistant says no model is connected. The model defaults to the value in `layers/server/src/shared/config.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `ASSISTANT_CURSOR_KEY`                                             | optional (**Sensitive**)                      | Signs the assistant's next-page cursors. Unset, no next page is offered.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `PARENT_PORTAL`, `BUXA_INSTRUCTOR_PORTAL`                          | optional                                      | `1` turns on the family portal; `on` turns on the teacher portal. Both off by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `GATE_PEPPER`                                                      | optional (**Sensitive**)                      | At least 32 characters. Needed for family check-in by email; without it the gate answers 503.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `DB_POOL_MAX`                                                      | all (optional)                                | Connections per function instance (default 10). Use a small number such as `5`: many instances may run at once.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `LOG_LEVEL`                                                        | all (optional)                                | Default `info`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `CRON_SECRET`                                                      | Production and Preview (marked **Sensitive**) | Bearer token that Vercel Cron sends to `/api/cron/*`. 16 characters or more. With none set, the cron routes answer 503 and do nothing. See the scheduled job sections below.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `BUXA_HOLDING_PAGE`                                                | **Production only**                           | Set to `on` to show the holding page on the home address and redirect every other address to it. Any other value, or unset, runs the app normally. Never set it in Preview. See `apps/web/config/holdingPage.ts`.                                                                                                                                                                                                                                                                                                                                                                |
+| Variable                                                           | Environments                                  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                     | Production, Preview                           | Supabase **session pooler** URI for the **restricted runtime login** (see "Database logins"). The only database URL the web app reads. Never the migration login.                                                                                                                                                                                                                                                                                                                                                                                     |
+| `MIGRATION_DATABASE_URL`                                           | **Production only**                           | The **migration login** (the one that may bypass row-level security). Read only by the migrate command. The web app never reads it. Target: not set here at all (see "Database logins", step 4).                                                                                                                                                                                                                                                                                                                                                      |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | all                                           | Public values from Supabase. Publishable key only. The browser and the server read the same two.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `BADGE_ENCRYPTION_KEY`                                             | Production and Preview (marked **Sensitive**) | A secret: 32 random bytes, base64 encoded. Encrypts badge codes at rest so a badge can be shown again. **Required** wherever badges are issued or shown; without it those actions answer with a configuration message, and the rest of the app still runs. Generate it on your machine (for example `openssl rand -base64 32`), paste it into Vercel's form only, and never reuse a value across environments. To replace it without reissuing badges, see "Replacing an encryption key". Without it, confirming a registration fails and rolls back. |
+| `DATA_ENCRYPTION_KEY`                                              | Production and Preview (**Sensitive**)        | A secret: 32 random bytes, base64. Encrypts family documents and registration answers. **Required** for registration; losing it loses that data. Never reuse it or the badge key.                                                                                                                                                                                                                                                                                                                                                                     |
+| `CLAMAV_ADDRESS`                                                   | optional                                      | `host:port` of a private ClamAV daemon. Unset, uploads are not scanned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `AI_GATEWAY_API_KEY`, `ASSISTANT_MODEL`                            | Production and Preview (key **Sensitive**)    | Ask Buxa. Without the key the assistant says no model is connected. The model defaults to the value in `layers/server/src/shared/config.ts`.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ASSISTANT_CURSOR_KEY`                                             | optional (**Sensitive**)                      | Signs the assistant's next-page cursors. Unset, no next page is offered.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `PARENT_PORTAL`, `BUXA_INSTRUCTOR_PORTAL`                          | optional                                      | `1` turns on the family portal; `on` turns on the teacher portal. Both off by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `GATE_PEPPER`                                                      | optional (**Sensitive**)                      | At least 32 characters. Needed for family check-in by email; without it the gate answers 503.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `DB_POOL_MAX`                                                      | all (optional)                                | Connections per function instance (default 10). Use a small number such as `5`: many instances may run at once.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `MIGRATIONS_IN_CI`                                                 | **Production**                                | `1` once the CI job applies migrations, so that a production build succeeds without the migration login.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `APP_URL`                                                          | Production (optional elsewhere)               | The app's own address, for example `https://base.buxa.app`. Invite, family and check-in links are built from it. Unset, they use the address the request was sent to.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `LOG_LEVEL`                                                        | all (optional)                                | Default `info`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `CRON_SECRET`                                                      | Production and Preview (marked **Sensitive**) | Bearer token that Vercel Cron sends to `/api/cron/*`. 16 characters or more. With none set, the cron routes answer 503 and do nothing. See the scheduled job sections below.                                                                                                                                                                                                                                                                                                                                                                          |
+| `BUXA_HOLDING_PAGE`                                                | **Production only**                           | Production shows the holding page on the home address, and redirects every other address to it, unless this is exactly `off`. Elsewhere the page shows only for `on`. Never set it in Preview. See `apps/web/config/holdingPage.ts`.                                                                                                                                                                                                                                                                                                                  |
 
 If you connected the Supabase integration, **remove `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_JWT_SECRET`** from the project's variables. This app never uses them, and a secret that is not there cannot leak.
 The integration may also add `NEXT_PUBLIC_SUPABASE_ANON_KEY`; our name is `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, so set that one explicitly.
@@ -42,7 +46,7 @@ Paste secrets only into Vercel's form, never into the repo or a chat.
 ## Database requirements
 
 - Postgres 15 or newer. Row-level security is how tenants are kept apart, so it is not optional.
-- Migrations are the `.sql` files in `libs/db/migrations`, applied in filename order. The history is one baseline, `0001_baseline.sql`, which holds the whole schema after the old migrations `0001` to `0075` (see "Squashed history" below). The next migration is `0002`. Do not add a migration under a number that is already used.
+- Migrations are the `.sql` files in `libs/db/migrations`, applied in filename order. The history is one baseline, `0001_baseline.sql`, which holds the whole schema after the old migrations `0001` to `0075` (see "Squashed history" below). `0002` and `0003_phase7.sql` follow it (see "Phase 7 in one file" below), so the next migration is `0004`. Do not add a migration under a number that is already used.
   There are two logins. They must be different, and the web app must only ever hold the restricted one.
   The names: `buxa_app` is a `NOLOGIN` role that the baseline creates; tenant queries switch to it. `buxa_runtime` is the runtime login the operator creates (see "Operator steps"). The migration login is whatever login `MIGRATION_DATABASE_URL` names. On Supabase it may be the owner role (`postgres`), which `docs/security.md` (section 7.5) describes as a permanent limit.
 
@@ -85,7 +89,7 @@ Do these **in this order**. Before step 3, the new release refuses to serve tena
 
    Then sign in and open a camp page.
 
-4. **Take `MIGRATION_DATABASE_URL` out of the web environment** (target state). It belongs only to the deploy job's secret store (see "Deploy job and secrets" below). Until that is done, Production still holds the migration URL, which the web app does not read, but which a Vercel function could read.
+4. **Take `MIGRATION_DATABASE_URL` out of the web environment.** Follow "Moving migrations to CI" below.
 
 **If `/ready` answers `503 unrestricted_login`:**
 
@@ -96,16 +100,28 @@ Do these **in this order**. Before step 3, the new release refuses to serve tena
 
 The code path is covered by `layers/server/src/users/__tests__/runtimeLogin.pg.test.ts`, which runs the sign-in and organisation repositories through a login with these attributes. `libs/db/test/login-privileges.pg.test.ts` tests the check itself against real logins, with and without `BYPASSRLS`, and through a membership.
 
-### Deploy job and secrets
+### Moving migrations to CI (owner steps)
 
-- The migration login lives in **one secret**, used only by the job that applies migrations. Today that job is the Vercel production build (`scripts/vercel-build.ts`), so until it moves, the value is also in Vercel's Production variables. The target is a GitHub environment secret (for example `MIGRATION_DATABASE_URL` in a protected `production` environment) read only by a `npm run db:migrate` step in the deploy workflow, with the Vercel production build no longer applying migrations. That change touches `scripts/vercel-build.ts`, `apps/web/vercel.json` and `.github/workflows/ci.yml`, and it is not made yet.
-- Do not copy the migration URL into the web environment, a `.env` file under `apps/web`, a log, a chat or a repository. Pull-request previews never have it; only the `develop` branch's Preview environment does.
-- The migration secret must not be in any environment the web app runs in. If you change how migrations run, check that `vercel env ls` (or the Vercel dashboard) no longer lists it for Production.
+The migration login belongs to the job that applies migrations, and nowhere the web app runs. The job is **Migrate and deploy** in `.github/workflows/ci.yml`. It runs in the GitHub environment `production` for `main` and `staging` for `develop`.
+
+Until you do these steps nothing changes: the job finds no secret, warns, and the Vercel build keeps applying migrations. Do them in this order, `staging` first.
+
+1. GitHub → Settings → Environments → create `production` and `staging`. For each, set **Deployment branches** to its branch only (`main`, `develop`). For `production`, add **Required reviewers**.
+2. In each environment add the secret `MIGRATION_DATABASE_URL`: the migration login of that environment's database (session pooler URI).
+3. Push to the branch, approve the run, and check that the job's **Apply migrations** step ran and ended with `Up to date` or `Applied: ...`. Do not go on until it has.
+4. In each environment add the variable `MIGRATIONS_IN_CI` = `1`. The job then fails, instead of warning, if the secret goes missing.
+5. Vercel → Environment Variables: add `MIGRATIONS_IN_CI` = `1` for Production, then delete `MIGRATION_DATABASE_URL` from every environment (Production and Preview). Redeploy.
+6. Change the migration login's password, and update the two GitHub secrets. The old value was readable by the web app.
+7. Optional: move `VERCEL_MAIN_DEPLOY` and `VERCEL_DEVELOP_DEPLOY` from repository secrets into the matching environments, under the same names.
+
+Check: `vercel env ls` lists `MIGRATION_DATABASE_URL` for no environment.
+
+Do not copy the migration URL into the web environment, a `.env` file under `apps/web`, a log, a chat or a repository.
 
 - Use Supabase's **Session pooler** connection string (Project Settings → Database → Connection string). Vercel connects over IPv4, and the direct
   connection is IPv6-only on the free plan; session mode also supports the advisory lock migrations use.
 - **URL form:** `postgresql://<user>:<password>@<pooler host>:<port>/<database>` (`postgres://` works too). The app refuses any other scheme. Never paste the URL into the repo, a chat or a log.
-- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `libs/db/src/supabaseRootCa.ts`. The same certificate is in `libs/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any `sslmode` in the URL is removed, so it cannot weaken that check. Local databases use no TLS.
+- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `libs/db/src/supabaseRootCa.ts`. The same certificate is in `libs/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any TLS parameter in the URL (`sslmode`, `ssl` and the certificate ones) is removed, so it cannot weaken that check. Local databases use no TLS.
 - CI runs the database and server tests as a non-superuser to catch anything that only works for a superuser.
 
 ### Network rules (operator steps; nothing here is automated)
@@ -119,23 +135,39 @@ The rules are: **the database accepts connections only from the deploy job and f
 
 ## How a deploy works
 
-1. Push or merge to `develop` (staging) or `main`. CI runs first (`.github/workflows/ci.yml`). After **Verify build** passes on a push, the **Deploy to Vercel** job calls the Vercel deploy hook for that branch. The hooks are the repository secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`; a missing secret fails the job. Pull requests do not call the hook.
+1. Push or merge to `develop` (staging) or `main`. CI runs first (`.github/workflows/ci.yml`). After **Verify build** passes on a push, the **Migrate and deploy** job applies pending migrations and then calls the Vercel deploy hook for that branch (`VERCEL_DEVELOP_DEPLOY`, `VERCEL_MAIN_DEPLOY`); a missing hook fails the job. Pull requests do neither.
 2. Vercel builds `apps/web` (the Root Directory) with `scripts/vercel-build.ts`. The repository sets no ignored build step (`apps/web/vercel.json` has no `ignoreCommand`). Any rule that skips builds would have to be set in the Vercel project, and none is set in the repository.
-3. A **production** build applies pending migrations first (each migration is one transaction, so nothing is half-applied), then builds the app. So does a preview build of `develop`, when its environment has `MIGRATION_DATABASE_URL` (set it in Vercel for **Preview, branch `develop` only**; without it the build warns and migrates nothing). Pull-request previews and other builds never touch the schema. Staging and production are separate Supabase instances, so the `develop` credential must be the **staging** database's migration login, never production's: a `develop` build then migrates staging only, and production migrates when `main` builds.
+3. Each migration is one transaction, so nothing is half-applied. Staging and production are separate Supabase instances, so the `staging` environment's secret is the **staging** database's migration login, never production's.
 4. Pull requests get a **preview** deployment at their own address, against the database Preview's `DATABASE_URL` names, never migrating it: a PR that adds a migration will not see its new tables in the preview until it is merged. Test those locally.
 5. After a deploy, check `<address>/ready` (expect `{"status":"ready"}`), then sign in.
 
 ## Squashed history (`0001_baseline.sql`)
 
-`0001_baseline.sql` is the schema of the v0.6.0 release in one file. It replaced the earlier baseline and the migrations `0002` to `0044`, and was generated by `pg_dump` from a database that had them applied. The next migration is `0002`.
+`0001_baseline.sql` is the schema of the v0.6.0 release in one file. It replaced the earlier baseline and the migrations `0002` to `0044`, and was generated by `pg_dump` from a database that had them applied.
 
 - **Databases at v0.6.0 keep their data.** The file keeps its name, so a database that already ran the 44 files skips it.
 - **A database that stopped earlier is refused** by the migrate command. Check out the `v0.6.0` tag, run `npm run db:migrate` against it, then upgrade, or rebuild it.
 - Migration numbers in the headings below, and in comments in the code, name files that no longer exist. What they added is in the baseline.
 
+## Phase 7 in one file (`0003_phase7.sql`)
+
+The migrations `0003` to `0016` that were written during Phase 7 are joined, in order and unchanged, into `0003_phase7.sql`. None of them had reached `develop` or `main`, so staging and production apply the one file.
+
+A local database that already ran any of the old files must not run it. Either rebuild the database, or bring it up to `0016` from a commit that still has those files and then record the new name: `INSERT INTO schema_migrations(name) VALUES ('0003_phase7.sql');`
+
 ## Badge encryption key (migration 0041)
 
 Migration `0041` adds an encrypted copy of each active badge's token (`credentials.token_ciphertext`, `token_iv`, `token_auth_tag`). The key that seals them is `BADGE_ENCRYPTION_KEY`, read only by the server when a badge is issued or shown (`layers/server/src/credentials/badgeCipher.ts`). Set it in Production and in Preview, and mark it Sensitive in Vercel's form, before the first badge is issued there. Badges issued before `0041` have no copy: the camp reissues them to show them. Do not put the value in a repository, a log or a chat.
+
+## Replacing an encryption key
+
+For `DATA_ENCRYPTION_KEY` or `BADGE_ENCRYPTION_KEY`, keep the old key in a password manager until the last step.
+
+1. Set the variable to `2:<new key>,1:<old key>` (the next number each time) and redeploy. New values use the new key.
+2. From your machine, with both variables and `MIGRATION_DATABASE_URL` set, run `npm run keys:rotate`. It can be run again.
+3. Set the variable to `2:<new key>` alone and redeploy.
+
+A leaked key also needs the badge, camp-link and kiosk-link tokens replaced, since rotation keeps the same tokens. `GATE_PEPPER` has no version: changing it ends every check-in link, code and device.
 
 ## Preferred name removal (migration 0044)
 
@@ -146,11 +178,7 @@ Migration `0044` clears every stored preferred name and drops `people.preferred_
 `GET /api/cron/release-expired-holds` releases the expired seat holds in every camp and promotes the waitlists. Expired holds already stop counting on their own, so the job only tidies the table. It is safe to run twice.
 
 - **Secret:** `CRON_SECRET`, a random value of 16 characters or more (for example `openssl rand -base64 32`). Set it in Production and Preview, marked **Sensitive**. Vercel Cron sends it as `Authorization: Bearer <CRON_SECRET>`. With no secret set the route answers 503 and does nothing; a wrong or missing header gets 401.
-- **Schedule:** not in `apps/web/vercel.json` yet (that file lists only the 23:00 job below). To schedule it, add this to `apps/web/vercel.json` or set it in the project's Cron Jobs settings. A five-minute schedule needs a plan that allows it; on a plan that allows only daily runs use `0 3 * * *`.
-
-```json
-"crons": [{ "path": "/api/cron/release-expired-holds", "schedule": "*/5 * * * *" }]
-```
+- **Schedule:** the Cloudflare Worker in `apps/ops/cloudflare-cron` calls it hourly, once deployed. `apps/web/vercel.json` also runs it once a day, which every plan allows.
 
 The job runs as one member of each camp that has expired holds, because row-level security shows a camp's rows only to its members. Its audit entries carry no user (the system). The camp list comes from `buxa_orgs_with_expired_holds()`, a definer function that returns only ids.
 
@@ -172,6 +200,32 @@ SELECT cron.schedule('buxa-assistant-retention', '30 12 * * *', 'SELECT public.b
 
 `cron.job_run_details` shows each run. That the migration login may schedule the job on Supabase has not been verified.
 
+## Scheduled job: expired codes and seat holds (migration 0006)
+
+`public.buxa_delete_expired_codes_and_holds()` deletes check-in codes (`gate_verification_codes`, `kiosk_codes`) that expired more than 30 days ago, and seat holds released or expired more than 30 days ago. A hold that a registration points to is kept. The database runs it daily at 12:45 UTC through `pg_cron`, like the Ask Buxa job above. Check it with `SELECT jobname, schedule, active FROM cron.job WHERE jobname = 'buxa-expired-cleanup';`. If there is no row, enable Cron and run, as the migration login:
+
+```sql
+SELECT cron.schedule('buxa-expired-cleanup', '45 12 * * *', 'SELECT public.buxa_delete_expired_codes_and_holds()');
+```
+
+Without `pg_cron` nothing is deleted. `npm run db:check` reports `cleanup_overdue` when old rows pile up.
+
+## Database timeouts
+
+Every tenant transaction (`withOrg`) sets `statement_timeout` 15s, `lock_timeout` 5s and `idle_in_transaction_session_timeout` 30s for itself only, so it works through a session or a transaction pooler and does not affect migrations. A request that hits one is answered with "The database was busy" (503 from the API).
+
+A few single statements run outside a tenant transaction (the request limiter, the scheduled jobs' camp lists, `/ready`). To limit those too, set the same values on the runtime login. A role setting applies to new connections, and not to the migration login:
+
+```sql
+ALTER ROLE buxa_runtime SET statement_timeout = '15s';
+ALTER ROLE buxa_runtime SET lock_timeout = '5s';
+ALTER ROLE buxa_runtime SET idle_in_transaction_session_timeout = '30s';
+```
+
+## Consistency check
+
+`npm run db:check` reads the database with `MIGRATION_DATABASE_URL` in a read-only transaction and prints counts and ids of states the app should not leave behind (over-full classes, groups and rooms, campers never checked out, camps with no owner and others). On a hosted database it also reports `retention_job_missing` when either daily deletion job is not scheduled; run it after every first migration of a database. It changes nothing and exits 1 when it finds a problem.
+
 ## Scheduled job: 23:00 check-out of campers (migration 0075)
 
 `GET /api/cron/close-visits` closes, in every camp, the open visits of people with the camper role at 23:00 camp time on the day each visit started (never before its check-in). It writes an `attendance.auto_check_out` audit entry per visit, and one notification per owner and admin of a camp that had visits closed, so they can correct times in the attendance log. Staff visits stay open. It is safe to run twice.
@@ -182,10 +236,12 @@ SELECT cron.schedule('buxa-assistant-retention', '30 12 * * *', 'SELECT public.b
 
 ## Scheduled job: staff board purge (migration 0008)
 
+`GET /api/cron/send-reminders` sends the session reminders that are due, one camp at a time as one of its owners. It does nothing unless `REMINDERS_ENABLED` is `1`, and it never sends one reminder to one parent twice. `apps/web/vercel.json` runs it once a day at 12:00 UTC, so a reminder goes out on the first run after midnight camp time on its day. Real email needs `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`; without them nothing leaves the server, and in production the job leaves reminders scheduled.
+
 `GET /api/cron/purge-deleted-board-rows` removes the staff board tasks and columns deleted more than 30 days ago, one camp at a time, each under that camp's row-level security (see `docs/security.md`, section 9). It writes one `board.purge` audit row per camp per run, with counts only.
 
 - **Secret:** `CRON_SECRET`, the same variable as the jobs above. With none set the route answers 503 and purges nothing; a missing or wrong bearer token gets 401.
-- **Schedule:** none. The route is not in `apps/web/vercel.json`, and preview runs are manual: call it with `Authorization: Bearer <CRON_SECRET>` from a machine that holds the secret, and read the counts in the response. Scheduling it is a later decision.
+- **Schedule:** daily in `apps/web/vercel.json` and hourly from the Cloudflare Worker. Preview runs are manual: call it with `Authorization: Bearer <CRON_SECRET>` and read the counts in the response.
 - **Migration:** 0008 drops the owner-level purge (0005, never released) and adds `buxa_orgs_with_purgeable_board_rows()`, a definer function that returns only the camps with a task or column past the retention, with one owner or admin id each.
 
 ## Phase 3 migrations (0023 to 0040)
@@ -215,7 +271,7 @@ Migrations `0023` to `0040` add registration forms and registrations, session pr
 4. **Region.** Settings → Functions → pick the region closest to your Supabase project, to keep database round trips short.
 5. **Supabase, sign-in links.** Authentication → URL Configuration: set **Site URL** to the Vercel address, and add `https://*.vercel.app/**` (or your team's preview pattern) to Redirect URLs so preview sign-ups work.
 6. **Optional hardening.** Supabase → Settings → Data API: turn it off. Migration `0005` already removes its access to our tables.
-7. **Deploy hooks.** In the Vercel project, Settings → Git → Deploy Hooks: create one hook for `develop` and one for `main`. Save the two URLs as the GitHub repository secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`. The URLs are secrets: paste them only into GitHub's form.
+7. **Deploy hooks.** In the Vercel project, Settings → Git → Deploy Hooks: create one hook for `develop` and one for `main`. Save the two URLs as the GitHub secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`. The URLs are secrets: paste them only into GitHub's form. Then follow "Moving migrations to CI".
 
 **Not yet verified on Vercel itself:** the Root Directory and outside-source settings above, and the build command. Tested locally: all three build modes (preview skips migrations, production applies them first, production without a credential fails before building) and the production server with the full browser flows. The first deploy is the real check.
 
