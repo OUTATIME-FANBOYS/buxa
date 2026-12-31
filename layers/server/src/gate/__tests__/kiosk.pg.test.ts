@@ -59,9 +59,15 @@ describe.skipIf(!url)('tablet check-in kiosk', () => {
        VALUES ($1, $2, 'Stone', '2014-02-01', '+1 555 0100') RETURNING id`,
       [org, given],
     );
+    const guardian = await one(
+      `INSERT INTO people (org_id, given_name, family_name, date_of_birth, phone)
+       VALUES ($1, 'Parent', 'Stone', '1985-02-01', '+1 555 0100') RETURNING id`,
+      [org],
+    );
     await pool.query(
-      `INSERT INTO household_members (org_id, household_id, person_id, relationship) VALUES ($1, $2, $3, 'child')`,
-      [org, household, child],
+      `INSERT INTO household_members (org_id, household_id, person_id, relationship, is_guardian)
+       VALUES ($1, $2, $3, 'child', false), ($1, $2, $4, 'parent', true)`,
+      [org, household, child, guardian],
     );
     await pool.query(
       `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
@@ -69,9 +75,9 @@ describe.skipIf(!url)('tablet check-in kiosk', () => {
     );
     const deviceToken = gateToken();
     const device = await one(
-      `INSERT INTO device_tokens (org_id, household_id, token_hash, expires_at)
-       VALUES ($1, $2, $3, now() + interval '1 day') RETURNING id`,
-      [org, household, hashGateSecret(PEPPER, 'device', deviceToken)],
+      `INSERT INTO device_tokens (org_id, household_id, guardian_person_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, $4, now() + interval '1 day') RETURNING id`,
+      [org, household, guardian, hashGateSecret(PEPPER, 'device', deviceToken)],
     );
 
     return { household, child, device, deviceToken };

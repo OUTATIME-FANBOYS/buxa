@@ -5,7 +5,8 @@ import { createRemoteJWKSet } from 'jose';
 import { decideStartup, readEmailConfirmation, type StartupDecision } from './auth/emailConfirmation';
 import { createVerifier, type Verifier } from './auth/verifier';
 import { loadConfig, type Config } from './config';
-import { createLogger, type Logger } from './log';
+import { createLogger, errorName, type Logger } from './log';
+import { after } from 'next/server';
 import { createMemoryRateLimiter, createPgRateLimiter, type RateLimiter } from './rateLimit/limiter';
 import type { Clock } from './clock';
 import { createPgRepositories, type Repositories } from './repositories';
@@ -164,6 +165,7 @@ export function createRuntime(options: RuntimeOptions = {}): Runtime {
             transport: selectInviteEmailSender(options.env ?? process.env),
           }),
         limiter: rateLimiter,
+        log,
       },
       {
         childData: config.assistantChildData,
@@ -236,6 +238,16 @@ export function createServices(
       sender: gateDeps.sender,
       limiter: gateDeps.limiter,
       clock,
+      // Sent after the reply (see createGateService). Outside a request, such as in a script, it just runs.
+      defer: task => {
+        const run = () =>
+          task().catch(error => gateDeps.log?.error({ error: errorName(error) }, 'gate code request failed'));
+        try {
+          after(run);
+        } catch {
+          void run();
+        }
+      },
     }),
     kiosk: createKioskService({
       kiosk: repositories.kiosk,
@@ -286,6 +298,8 @@ interface GateDeps {
   pepper: string | null;
   sender: CodeSender;
   limiter: RateLimiter;
+  /** Where a failed code request is logged; it fails after the reply, so no caller sees it. */
+  log?: Logger;
 }
 
 /** For tests and tools that build services without a runtime: no pepper (the gate answers 503) and a sender that keeps messages. */

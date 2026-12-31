@@ -31,12 +31,20 @@ export const RATE_RULES = {
   readyByAddress: { name: 'ready.address', limit: 30, windowSeconds: 60 },
   /** Check-in codes asked for from one client address (the gate). */
   gateCodeByAddress: { name: 'gate.code.address', limit: 20, windowSeconds: 600 },
-  /** Check-in codes asked for by one email, whether or not it is on file. Keyed by a peppered hash of the email. */
-  gateCodeByEmail: { name: 'gate.code.email', limit: 5, windowSeconds: 3600 },
+  /** Check-in codes asked for by one email from one address, on file or not. Keyed by a peppered hash of the email. */
+  gateCodeByEmailAndAddress: { name: 'gate.code.email-address', limit: 5, windowSeconds: 3600 },
+  /** The same from every address together: looser, so one address cannot use up a family's budget. */
+  gateCodeByEmail: { name: 'gate.code.email', limit: 20, windowSeconds: 3600 },
+  /** Codes the desk asks for, for one email. Staff only, so it has its own budget. */
+  gateCodeByDesk: { name: 'gate.code.desk', limit: 10, windowSeconds: 3600 },
   /** Code entries from one client address. */
   gateVerifyByAddress: { name: 'gate.verify.address', limit: 30, windowSeconds: 600 },
-  /** Code entries for one email, whether or not it is on file. */
+  /** Code entries for one email from one address: under the five wrong tries that void a code. */
+  gateVerifyByEmailAndAddress: { name: 'gate.verify.email-address', limit: 4, windowSeconds: 600 },
+  /** Code entries for one email from every address together. */
   gateVerifyByEmail: { name: 'gate.verify.email', limit: 20, windowSeconds: 600 },
+  /** Code entries at the desk for one email. */
+  gateVerifyByDesk: { name: 'gate.verify.desk', limit: 20, windowSeconds: 600 },
   /** Kiosk codes asked for by one confirmed phone. */
   kioskCodeByDevice: { name: 'kiosk.code.device', limit: 10, windowSeconds: 600 },
   /** Every kiosk code entry from one address, right or wrong. Only bounds flooding: wrong entries have their own, tighter limits. */

@@ -112,7 +112,11 @@ function setup(options: { withPepper?: boolean } = {}): Harness {
     },
   ];
   const sender = createMemoryCodeSender();
-  const service = createGateService({
+  const pending: Promise<void>[] = [];
+  const inner = createGateService({
+    defer: task => {
+      pending.push(task().catch(() => {}));
+    },
     gate: repo,
     pepper: options.withPepper === false ? null : PEPPER,
     cipher: createBadgeCipher(() => Buffer.alloc(32, 7)),
@@ -120,6 +124,18 @@ function setup(options: { withPepper?: boolean } = {}): Harness {
     limiter: createMemoryRateLimiter(() => now.getTime()),
     clock: () => now,
   });
+  // A code request answers before it sends; the tests read what was sent, so each request here waits for that too.
+  const sent = async <T>(reply: Promise<T>): Promise<T> => {
+    const value = await reply;
+    await Promise.all(pending);
+
+    return value;
+  };
+  const service: GateService = {
+    ...inner,
+    requestGateCode: (input, address) => sent(inner.requestGateCode(input, address)),
+    requestDeskCode: (actor, input) => sent(inner.requestDeskCode(actor, input)),
+  };
 
   return {
     service,
@@ -220,7 +236,7 @@ describe('verifying a code at the gate', () => {
     for (let i = 0; i < 5; i += 1) {
       await h.service.verifyGate(
         { token: h.token, email: 'ann@example.test', code: right === '000000' ? '111111' : '000000' },
-        '203.0.113.1',
+        `198.51.100.${i}`,
       );
     }
     const after = await h.service.verifyGate({ token: h.token, email: 'ann@example.test', code: right }, '203.0.113.1');
@@ -426,5 +442,83 @@ describe('a kiosk’s QR code opens the phone flow for one session', () => {
       'not_booked',
     );
     expect(await h.service.gateCheckIn({ token: QR_ART, deviceToken, personId: MIA, sessionId: SESSION })).toBe('ok');
+  });
+});
+
+describe('a code request tells nothing by how it answers', () => {
+  it('answers without waiting for the message, and a failed send is not the caller’s to see', async () => {
+    const token = gateToken();
+    const repo = new InMemoryGateRepository(
+      {
+        camps: [{ orgId: ORG, name: 'Camp Pine', timezone: 'UTC', linkHash: hashGateSecret(PEPPER, 'link', token) }],
+        households: [{ id: HOUSEHOLD, orgId: ORG, name: 'Stone', guardianEmail: 'ann@example.test', booked: [] }],
+        members: {},
+      },
+      () => START,
+    );
+    let sends = 0;
+    const service = createGateService({
+      gate: repo,
+      pepper: PEPPER,
+      cipher: createBadgeCipher(() => Buffer.alloc(32, 7)),
+      // A provider that never answers.
+      sender: {
+        send: () => {
+          sends += 1;
+
+          return new Promise<void>(() => {});
+        },
+      },
+      limiter: createMemoryRateLimiter(),
+      clock: () => START,
+    });
+
+    const known = await service.requestGateCode({ token, email: 'ann@example.test' }, '203.0.113.1');
+    const unknown = await service.requestGateCode({ token, email: 'nobody@example.test' }, '203.0.113.1');
+
+    expect(known).toBe(unknown);
+    await new Promise(resolve => setImmediate(resolve));
+    expect(sends).toBe(1);
+  });
+});
+
+describe('one address cannot use up a family’s codes', () => {
+  it('limits requests by email and address, leaving the family and the desk their own', async () => {
+    const h = setup();
+    const ask = (address: string) => h.service.requestGateCode({ token: h.token, email: 'ann@example.test' }, address);
+    for (let i = 0; i < 5; i += 1) {
+      await ask('198.51.100.7');
+    }
+    expect(await statusOf(ask('198.51.100.7'))).toBe(429);
+
+    await expect(ask('203.0.113.9')).resolves.toBe(GATE_CODE_REQUEST_ANSWER);
+    await expect(h.service.requestDeskCode(staff('staff'), { email: 'ann@example.test' })).resolves.toBe(
+      GATE_CODE_REQUEST_ANSWER,
+    );
+  });
+
+  it('stops one address before its wrong tries can void a code', async () => {
+    const h = setup();
+    const code = await codeFor(h, 'ann@example.test');
+    const wrong = code === '000000' ? '111111' : '000000';
+    const guess = () =>
+      h.service.verifyGate({ token: h.token, email: 'ann@example.test', code: wrong }, '198.51.100.7');
+    for (let i = 0; i < 4; i += 1) {
+      await guess();
+    }
+    expect(await statusOf(guess())).toBe(429);
+
+    const own = await h.service.verifyGate({ token: h.token, email: 'ann@example.test', code }, '203.0.113.9');
+    expect(own.kind).toBe('ok');
+  });
+});
+
+describe('a new camp link', () => {
+  it('ends every confirmed phone', async () => {
+    const h = setup();
+    const device = await verifiedDevice(h);
+    const token = await h.service.rotateLink(staff('admin'));
+
+    expect((await h.service.gateStatus({ token, deviceToken: device })).kind).toBe('no-device');
   });
 });

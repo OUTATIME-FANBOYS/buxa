@@ -17,7 +17,7 @@ import {
 import { assertAllowed } from '../shared/auth/authorize';
 import type { BadgeCipher } from '../credentials/badgeCipher';
 import { badRequest, forbidden, HttpError, notFound } from '../shared/http/errors';
-import { enforceRateLimit, RATE_RULES, type RateLimiter } from '../shared/rateLimit/limiter';
+import { enforceRateLimit, RATE_RULES, type RateLimiter, type RateRule } from '../shared/rateLimit/limiter';
 import type { Clock } from '../shared/clock';
 import { codeHashFor, emailIdentity, gateCode, gateToken, hashGateSecret } from './gateSecrets';
 import type { CodePurpose, GateCamp, GateRepository, GateScope } from './GateRepository';
@@ -32,6 +32,11 @@ interface GateServiceDeps {
   sender: CodeSender;
   limiter: RateLimiter;
   clock: Clock;
+  /**
+   * Runs work after the reply. A code request looks up and sends this way, so its answer and timing are the same whether or
+   * not the email is on file.
+   */
+  defer?: (task: () => Promise<void>) => void;
 }
 
 /** Only the three roles that may work the desk (attendance:record for staff and above). A teacher is refused even with a class. */
@@ -76,6 +81,8 @@ export function createGateService(deps: GateServiceDeps): GateService {
 
 function liveGateService(deps: GateServiceDeps & { pepper: string }): GateService {
   const { gate, cipher, sender, limiter, clock, pepper } = deps;
+  // A failure after the reply is not the caller's to see.
+  const defer = deps.defer ?? ((task: () => Promise<void>) => void task().catch(() => {}));
 
   /** A link token that is not shaped like one is refused before any database read. */
   const campFor = async (token: string): Promise<GateCamp | null> => {
@@ -94,15 +101,15 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
    * answer whatever happens here.
    */
   async function sendCode(scope: GateScope, email: string, purpose: CodePurpose, campName: string): Promise<void> {
-    const householdId = await gate.householdForEmail(scope, email);
-    if (householdId === null) {
+    const guardianId = await gate.guardianForEmail(scope, email);
+    if (guardianId === null) {
       return;
     }
     const code = gateCode();
     const outcome = await gate.issueCode(scope, {
-      householdId,
+      guardianId,
       purpose,
-      codeHash: codeHashFor(pepper, householdId, code),
+      codeHash: codeHashFor(pepper, guardianId, code),
       cooldownSeconds: GATE_CODE_COOLDOWN_SECONDS,
       ttlSeconds: GATE_CODE_MINUTES * 60,
     });
@@ -112,31 +119,39 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
     await sender.send({ to: email, code, campName, purpose, expiresInMinutes: GATE_CODE_MINUTES });
   }
 
-  /** Checks a code for the email. Returns the household and code when it matched, and nothing else. */
+  /** Checks a code for the email. Returns the guardian and code when it matched, and nothing else. */
   async function checkCode(
     scope: GateScope,
     email: string,
     purpose: CodePurpose,
     code: string,
-  ): Promise<{ householdId: string; codeId: string } | null> {
-    const householdId = await gate.householdForEmail(scope, email);
-    // An unknown email still goes through the same write, against a hash no household has, so the audit row is the same.
+  ): Promise<{ guardianId: string; codeId: string } | null> {
+    const guardianId = await gate.guardianForEmail(scope, email);
+    // An unknown email still goes through the same write, against a hash no guardian has, so the audit row is the same.
     const codeHash =
-      householdId === null
-        ? hashGateSecret(pepper, 'code', `none\u0000${code}`)
-        : codeHashFor(pepper, householdId, code);
+      guardianId === null ? hashGateSecret(pepper, 'code', `none\u0000${code}`) : codeHashFor(pepper, guardianId, code);
     const { outcome, codeId } = await gate.consumeCode(scope, {
-      householdId,
+      guardianId,
       purpose,
       codeHash,
       maxAttempts: GATE_MAX_ATTEMPTS,
     });
-    if (outcome !== 'ok' || householdId === null || codeId === null) {
+    if (outcome !== 'ok' || guardianId === null || codeId === null) {
       return null;
     }
 
-    return { householdId, codeId };
+    return { guardianId, codeId };
   }
+
+  /*
+   * The tight limits are per email and address, so someone at one address cannot use up a family's budget; a looser limit per
+   * email still bounds the total. The desk, which needs a staff sign-in, has its own budget.
+   */
+  const limitByEmail = async (tight: RateRule, loose: RateRule, email: string, address: string): Promise<void> => {
+    const identity = emailIdentity(pepper, email);
+    await enforceRateLimit(limiter, tight, `${identity}\u0000${address}`);
+    await enforceRateLimit(limiter, loose, identity);
+  };
 
   const requireDesk = (actor: Actor, action: 'attendance:record'): void => {
     assertAllowed(actor, action);
@@ -157,8 +172,8 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       }
       const email = normaliseGateEmail(input.email);
       await enforceRateLimit(limiter, RATE_RULES.gateCodeByAddress, address);
-      await enforceRateLimit(limiter, RATE_RULES.gateCodeByEmail, emailIdentity(pepper, email));
-      await sendCode({ orgId: camp.orgId, userId: null }, email, 'gate', camp.name);
+      await limitByEmail(RATE_RULES.gateCodeByEmailAndAddress, RATE_RULES.gateCodeByEmail, email, address);
+      defer(() => sendCode({ orgId: camp.orgId, userId: null }, email, 'gate', camp.name));
 
       return GATE_CODE_REQUEST_ANSWER;
     },
@@ -170,7 +185,7 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       }
       const email = normaliseGateEmail(input.email);
       await enforceRateLimit(limiter, RATE_RULES.gateVerifyByAddress, address);
-      await enforceRateLimit(limiter, RATE_RULES.gateVerifyByEmail, emailIdentity(pepper, email));
+      await limitByEmail(RATE_RULES.gateVerifyByEmailAndAddress, RATE_RULES.gateVerifyByEmail, email, address);
       const scope: GateScope = { orgId: camp.orgId, userId: null };
       const matched = await checkCode(scope, email, 'gate', input.code);
       if (!matched) {
@@ -179,7 +194,7 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
       const deviceToken = gateToken();
       const issued = await gate.issueDevice(scope, {
         codeId: matched.codeId,
-        householdId: matched.householdId,
+        guardianId: matched.guardianId,
         tokenHash: tokenHashOf(pepper, deviceToken),
       });
       if (!issued) {
@@ -229,10 +244,10 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
     async requestDeskCode(actor, input: DeskRequestCodeInput) {
       requireDesk(actor, 'attendance:record');
       const email = normaliseGateEmail(input.email);
-      await enforceRateLimit(limiter, RATE_RULES.gateCodeByEmail, emailIdentity(pepper, email));
+      await enforceRateLimit(limiter, RATE_RULES.gateCodeByDesk, emailIdentity(pepper, email));
       const camp = await gate.campOf(scopeOf(actor));
       if (camp) {
-        await sendCode(scopeOf(actor), email, 'desk', camp.name);
+        defer(() => sendCode(scopeOf(actor), email, 'desk', camp.name));
       }
 
       return GATE_CODE_REQUEST_ANSWER;
@@ -241,15 +256,15 @@ function liveGateService(deps: GateServiceDeps & { pepper: string }): GateServic
     async verifyDesk(actor, input: DeskVerifyInput): Promise<DeskVerifyResult> {
       requireDesk(actor, 'attendance:record');
       const email = normaliseGateEmail(input.email);
-      await enforceRateLimit(limiter, RATE_RULES.gateVerifyByEmail, emailIdentity(pepper, email));
+      await enforceRateLimit(limiter, RATE_RULES.gateVerifyByDesk, emailIdentity(pepper, email));
       const scope = scopeOf(actor);
       const matched = await checkCode(scope, email, 'desk', input.code);
       if (!matched) {
         return { kind: 'refused', message: GATE_CODE_REFUSED };
       }
-      const children = await gate.childrenForDesk(scope, matched.householdId);
+      const children = await gate.childrenForDesk(scope, matched.guardianId);
 
-      return { kind: 'ok', householdId: matched.householdId, children };
+      return { kind: 'ok', guardianId: matched.guardianId, children };
     },
 
     listDevices(actor) {

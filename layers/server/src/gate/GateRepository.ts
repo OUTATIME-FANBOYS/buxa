@@ -67,29 +67,29 @@ export interface GateRepository {
   sessionLinkForHash(phoneHash: Buffer): Promise<GateCamp | null>;
   /** The camp the scope names, for the desk's message. */
   campOf(scope: GateScope): Promise<GateCamp | null>;
-  /** The household of a guardian who gave this email on a registration in the camp, or null. */
-  householdForEmail(scope: GateScope, email: string): Promise<string | null>;
-  /** Starts a code for a household. Refused while a code for it was sent within the cool-down. Voids earlier unused codes of the same purpose. */
+  /** The current guardian whose record holds this email in the camp (their person id), or null. */
+  guardianForEmail(scope: GateScope, email: string): Promise<string | null>;
+  /** Starts a code for a guardian. Refused while one of the same purpose was sent within the cool-down. Voids earlier unused codes of that purpose. */
   issueCode(
     scope: GateScope,
-    input: { householdId: string; purpose: CodePurpose; codeHash: Buffer; cooldownSeconds: number; ttlSeconds: number },
+    input: { guardianId: string; purpose: CodePurpose; codeHash: Buffer; cooldownSeconds: number; ttlSeconds: number },
   ): Promise<IssueCodeOutcome>;
-  /** Checks a submitted code. `householdId` null means the email is not on file: it is audited and refused. */
+  /** Checks a submitted code. `guardianId` null means the email is not on file: it is audited and refused. */
   consumeCode(
     scope: GateScope,
-    input: { householdId: string | null; purpose: CodePurpose; codeHash: Buffer; maxAttempts: number },
+    input: { guardianId: string | null; purpose: CodePurpose; codeHash: Buffer; maxAttempts: number },
   ): Promise<{ outcome: ConsumeCodeOutcome; codeId: string | null }>;
   /** Issues the device token for a code verified just now. Null when the code is not one that may issue a device. */
   issueDevice(
     scope: GateScope,
-    input: { codeId: string; householdId: string; tokenHash: Buffer },
+    input: { codeId: string; guardianId: string; tokenHash: Buffer },
   ): Promise<{ deviceId: string; expiresAt: Date } | null>;
   /** The live device for a token hash, or null. */
   deviceForTokenHash(tokenHash: Buffer): Promise<GateDevice | null>;
-  /** The children of a device's household booked today. */
+  /** The children the device's guardian guards now who are booked today. */
   childrenForDevice(tokenHash: Buffer): Promise<GateChild[]>;
-  /** The children of a household booked today, for staff at the desk. The database checks the staff role. */
-  childrenForDesk(scope: GateScope, householdId: string): Promise<GateChild[]>;
+  /** The guardian's children booked today, for staff at the desk. The database checks the staff role. */
+  childrenForDesk(scope: GateScope, guardianId: string): Promise<GateChild[]>;
   /** Checks one child in through a device. Writes attendance.check_in for that child in the same statement. */
   checkInFromDevice(
     tokenHash: Buffer,
@@ -101,6 +101,6 @@ export interface GateRepository {
   revokeDevice(scope: GateScope, deviceId: string, at: Date): Promise<boolean>;
   /** The sealed link token of the camp, or null before one was made. Admins and owners only. */
   readLink(scope: GateScope): Promise<SealedLink | null>;
-  /** Stores a new link token (its hash and sealed copy), replacing the old one, and audits the rotation. */
+  /** Stores a new link token (its hash and sealed copy), replacing the old one, revokes the camp's phones and audits the rotation. */
   rotateLink(scope: GateScope, input: { linkHash: Buffer; sealed: SealedToken; at: Date }): Promise<void>;
 }

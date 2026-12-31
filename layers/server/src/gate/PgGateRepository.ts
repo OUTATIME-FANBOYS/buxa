@@ -96,25 +96,25 @@ export class PgGateRepository implements GateRepository {
     });
   }
 
-  householdForEmail(scope: GateScope, email: string): Promise<string | null> {
+  guardianForEmail(scope: GateScope, email: string): Promise<string | null> {
     return withOrg(this.pool, scope.userId, scope.orgId, async db => {
-      const { rows } = await db.query<{ household: string | null }>(
-        'SELECT buxa_gate_household_for_email_v1($1) AS household',
+      const { rows } = await db.query<{ guardian: string | null }>(
+        'SELECT buxa_gate_guardian_for_email_v2($1) AS guardian',
         [email],
       );
 
-      return rows[0]?.household ?? null;
+      return rows[0]?.guardian ?? null;
     });
   }
 
   issueCode(
     scope: GateScope,
-    input: { householdId: string; purpose: CodePurpose; codeHash: Buffer; cooldownSeconds: number; ttlSeconds: number },
+    input: { guardianId: string; purpose: CodePurpose; codeHash: Buffer; cooldownSeconds: number; ttlSeconds: number },
   ): Promise<IssueCodeOutcome> {
     return withOrg(this.pool, scope.userId, scope.orgId, async db => {
       const { rows } = await db.query<{ outcome: IssueCodeOutcome }>(
-        'SELECT buxa_gate_issue_code_v1($1, $2, $3, $4, $5) AS outcome',
-        [input.householdId, input.purpose, input.codeHash, input.cooldownSeconds, input.ttlSeconds],
+        'SELECT buxa_gate_issue_code_v2($1, $2, $3, $4, $5) AS outcome',
+        [input.guardianId, input.purpose, input.codeHash, input.cooldownSeconds, input.ttlSeconds],
       );
 
       return rows[0]?.outcome ?? 'refused';
@@ -123,12 +123,12 @@ export class PgGateRepository implements GateRepository {
 
   consumeCode(
     scope: GateScope,
-    input: { householdId: string | null; purpose: CodePurpose; codeHash: Buffer; maxAttempts: number },
+    input: { guardianId: string | null; purpose: CodePurpose; codeHash: Buffer; maxAttempts: number },
   ): Promise<{ outcome: ConsumeCodeOutcome; codeId: string | null }> {
     return withOrg(this.pool, scope.userId, scope.orgId, async db => {
       const { rows } = await db.query<{ outcome: ConsumeCodeOutcome; code_id: string | null }>(
-        'SELECT outcome, code_id FROM buxa_gate_consume_code_v1($1, $2, $3, $4)',
-        [input.householdId, input.purpose, input.codeHash, input.maxAttempts],
+        'SELECT outcome, code_id FROM buxa_gate_consume_code_v2($1, $2, $3, $4)',
+        [input.guardianId, input.purpose, input.codeHash, input.maxAttempts],
       );
       const row = rows[0];
 
@@ -138,14 +138,14 @@ export class PgGateRepository implements GateRepository {
 
   async issueDevice(
     scope: GateScope,
-    input: { codeId: string; householdId: string; tokenHash: Buffer },
+    input: { codeId: string; guardianId: string; tokenHash: Buffer },
   ): Promise<{ deviceId: string; expiresAt: Date } | null> {
     // The refusal is raised inside the transaction, so it is caught outside withOrg: the rollback then runs cleanly.
     try {
       return await withOrg(this.pool, scope.userId, scope.orgId, async db => {
         const { rows } = await db.query<{ device_id: string; expires_at: Date }>(
-          'SELECT device_id, expires_at FROM buxa_gate_issue_device_v1($1, $2, $3)',
-          [input.codeId, input.householdId, input.tokenHash],
+          'SELECT device_id, expires_at FROM buxa_gate_issue_device_v2($1, $2, $3)',
+          [input.codeId, input.guardianId, input.tokenHash],
         );
         const row = rows[0];
 
@@ -193,11 +193,11 @@ export class PgGateRepository implements GateRepository {
     });
   }
 
-  childrenForDesk(scope: GateScope, householdId: string): Promise<GateChild[]> {
+  childrenForDesk(scope: GateScope, guardianId: string): Promise<GateChild[]> {
     return withOrg(this.pool, scope.userId, scope.orgId, async db => {
       const { rows } = await db.query<ChildRow>(
-        'SELECT person_id, given_name, family_name, session_id, session_name, on_site FROM buxa_desk_children_v1($1) ORDER BY given_name, session_name',
-        [householdId],
+        'SELECT person_id, given_name, family_name, session_id, session_name, on_site FROM buxa_desk_children_v2($1) ORDER BY given_name, session_name',
+        [guardianId],
       );
 
       return rows.map(toChild);

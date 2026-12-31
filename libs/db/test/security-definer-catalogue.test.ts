@@ -56,18 +56,20 @@ const NO_SIGNED_IN_USER: Record<string, string> = {
     'scheduled 23:00 check-out (migration 0075): returns camp ids, one member id per camp and the camp zone, takes no argument, and is called only by the CRON_SECRET route',
   buxa_gate_resolve_camp_v1:
     'check-in gate (migration 0068): resolved by the gate link token hash, returns the camp name and time zone only, for a camp not archived',
-  buxa_gate_household_for_email_v1:
-    'check-in gate (migration 0068): the household of a guardian email in the camp set by withOrg (current_org), returns the household id only',
-  buxa_gate_issue_device_v1:
-    'check-in gate (migration 0068): a device token only for a code verified in the last five minutes, once, for the same camp and household',
+  buxa_gate_guardian_for_email_v2:
+    'check-in gate (migration 0012): the guardian with that email in the camp set by withOrg (current_org), returns the guardian id only',
+  buxa_gate_guardian_household:
+    'check-in gate (migration 0012): internal. A household one guardian of one camp guards; called only by the gate definers, not granted to the request role',
+  buxa_gate_issue_device_v2:
+    'check-in gate (migration 0012): a device token only for a code verified in the last five minutes, once, for the same camp and guardian',
   buxa_gate_device_v1:
     'check-in gate (migration 0068): the live device for a token hash (not revoked, not expired, camp not archived), returns its ids and expiry only',
   buxa_booked_today:
-    'check-in gate (migration 0068): internal. The children booked today for one household of one camp; called only by the gate definers, not granted to the request role',
+    'check-in gate (migration 0068): internal. The children booked today of one guardian of one camp; called only by the gate definers, not granted to the request role',
   buxa_gate_children_v1:
-    'check-in gate (migration 0068): the booked children of the household of a live device, for today in camp time',
+    'check-in gate (migration 0068): the booked children of the guardian of a live device, for today in camp time',
   buxa_gate_check_in_v1:
-    "check-in gate (migration 0068): one child checked in by a live device for the child's own household, booked today; writes attendance.check_in in the same statement",
+    "check-in gate (migration 0068): one child checked in by a live device for its guardian's own child, booked today; writes attendance.check_in in the same statement",
   buxa_kiosk_link_live:
     'kiosk (migration 0012): internal. Whether one link still works; not granted to the request role',
   buxa_kiosk_link_v1: 'kiosk: a live link by the hash of one of its two tokens, returns the camp and session names',
