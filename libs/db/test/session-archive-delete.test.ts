@@ -31,7 +31,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
   const addClass = async (orgId: string, sessionId: string, label: string): Promise<string> =>
     (
       await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_days (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, 8, 12, '2027-07-05T09:00:00+10:00', '2027-07-05T12:00:00+10:00', 'Lab ' || gen_random_uuid(), 12)
          RETURNING id`,
         [orgId, sessionId, label],
@@ -99,7 +99,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
 
       expect(result.rows.map(r => r.deleted_class_id).sort()).toEqual([first, second].sort());
       expect(await count('sessions WHERE id = $1', [sessionId])).toBe(0);
-      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(0);
+      expect(await count('class_days WHERE session_id = $1', [sessionId])).toBe(0);
     });
 
     it('lets the owner delete too', async () => {
@@ -115,7 +115,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       await expect(deleteWithClassesAs(staff, org, sessionId)).rejects.toMatchObject({ code: '42501' });
       await expect(deleteWithClassesAs(viewer, org, sessionId)).rejects.toMatchObject({ code: '42501' });
       expect(await count('sessions WHERE id = $1', [sessionId])).toBe(1);
-      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(1);
+      expect(await count('class_days WHERE session_id = $1', [sessionId])).toBe(1);
     });
 
     it('refuses a session whose class has an enrolment, and keeps the enrolment', async () => {
@@ -128,7 +128,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
         )
       ).rows[0].id;
       await pool.query(
-        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+        `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
         [org, classId, person],
       );
 
@@ -138,7 +138,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
         message: 'This session has enrolments, archive it instead',
       });
       expect(await count('sessions WHERE id = $1', [sessionId])).toBe(1);
-      expect(await count('enrolments WHERE class_meeting_id = $1', [classId])).toBe(1);
+      expect(await count('enrolments WHERE class_day_id = $1', [classId])).toBe(1);
     });
   });
 
@@ -176,7 +176,7 @@ describe.skipIf(!url)('sessions: archive, unique names and delete with classes (
       expect((await publicPage()).rows).toHaveLength(0);
       expect((await publicClasses()).rows).toHaveLength(0);
       // The classes are kept while the session is archived.
-      expect(await count('class_meetings WHERE session_id = $1', [sessionId])).toBe(1);
+      expect(await count('class_days WHERE session_id = $1', [sessionId])).toBe(1);
 
       await withOrg(pool, campOwner, camp, db =>
         db.query('UPDATE sessions SET archived_at = NULL WHERE id = $1 AND org_id = $2', [sessionId, camp]),

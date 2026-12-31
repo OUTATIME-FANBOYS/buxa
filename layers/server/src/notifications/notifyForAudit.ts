@@ -37,9 +37,9 @@ export async function notifyForAudit(db: Pick<PoolClient, 'query'>, event: Notif
   // A class's teachers are the logins linked to its instructors (people.user_id).
   const teachers = rule.assignedTeachers
     ? await db.query<{ user_id: string }>(
-        `SELECT p.user_id FROM session_instructors si
+        `SELECT p.user_id FROM class_day_instructors si
            JOIN people p ON p.org_id = si.org_id AND p.id = si.person_id
-          WHERE si.org_id = $1 AND si.class_meeting_id = $2 AND p.user_id IS NOT NULL`,
+          WHERE si.org_id = $1 AND si.class_day_id = $2 AND p.user_id IS NOT NULL`,
         [event.orgId, event.entityId],
       )
     : null;

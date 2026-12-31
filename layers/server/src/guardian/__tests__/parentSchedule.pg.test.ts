@@ -5,7 +5,7 @@ import { migrate, withOrg } from '@buxa/db';
 import { childSchedule } from '../guardianPortal';
 
 /*
- * The guardian's schedule: the class meetings a child is scheduled in (meeting_participants), read through row-level security as the
+ * The guardian's schedule: the class meetings a child is scheduled in (class_day_participants), read through row-level security as the
  * restricted app role. Enrolling in a class schedules every day of it.
  * A guardian linked to the child's household sees them; a login with no guardian link sees none. Runs against the database in
  * DATABASE_URL, and is skipped without one.
@@ -84,14 +84,14 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
       // is not enrolled in.
       laterMeeting = (
         await db.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+          `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
            VALUES (current_org(), $1, $2, '2027-07-06T09:00:00Z', '2027-07-06T10:00:00Z', 'Studio 2', 10) RETURNING id`,
           [session, klass],
         )
       ).rows[0].id;
       earlierMeeting = (
         await db.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+          `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
            VALUES (current_org(), $1, $2, '2027-07-05T09:00:00Z', '2027-07-05T10:00:00Z', 'Studio 3', 10) RETURNING id`,
           [session, klass2],
         )
@@ -101,19 +101,19 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
         [earlierMeeting, klass2],
       ] as const) {
         await db.query(
-          `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES (current_org(), $1, $2, $3, 'enrolled')`,
+          `INSERT INTO enrolments (org_id, class_day_id, class_id, person_id, status) VALUES (current_org(), $1, $2, $3, 'enrolled')`,
           [meeting, cls, child],
         );
       }
       // Added after the enrolment: the child is scheduled in it too.
       await db.query(
-        `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
          VALUES (current_org(), $1, $2, '2027-07-07T09:00:00Z', '2027-07-07T10:00:00Z', 'Studio 2', 10)`,
         [session, klass],
       );
       // A class nobody is enrolled in: it must not appear for the child.
       await db.query(
-        `INSERT INTO class_meetings (org_id, session_id, name, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_days (org_id, session_id, name, starts_at, ends_at, location, capacity)
          VALUES (current_org(), $1, 'Archery', '2027-07-08T09:00:00Z', '2027-07-08T10:00:00Z', 'Field', 10)`,
         [session],
       );
@@ -150,7 +150,7 @@ describe.skipIf(!url)('guardian schedule: enrolled class meetings', () => {
   it('drops the days of a place that is cancelled', async () => {
     await pool.query(
       `UPDATE enrolments SET status = 'cancelled', cancelled_at = now()
-        WHERE person_id = $1 AND class_meeting_id = $2`,
+        WHERE person_id = $1 AND class_day_id = $2`,
       [child, earlierMeeting],
     );
 

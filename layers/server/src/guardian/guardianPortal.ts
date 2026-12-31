@@ -268,8 +268,8 @@ export async function childCheckIns(
 }
 
 /**
- * The class days a child is scheduled in (meeting_participants), soonest first: the class each belongs to and when and where it
- * meets. A place that is no longer enrolled is left out. Row-level security (meeting_participants_guardian_read,
+ * The class days a child is scheduled in (class_day_participants), soonest first: the class each belongs to and when and where it
+ * meets. A place that is no longer enrolled is left out. Row-level security (class_day_participants_guardian_read,
  * enrolments_guardian_read) limits the rows to the guardian's own households.
  */
 export async function childSchedule(
@@ -287,9 +287,9 @@ export async function childSchedule(
       ends_at: Date;
     }>(
       `SELECT se.name AS session_name, c.name AS class_name, m.location, m.starts_at, m.ends_at
-         FROM meeting_participants mp
+         FROM class_day_participants mp
          JOIN enrolments e ON e.id = mp.enrolment_id AND e.org_id = mp.org_id
-         JOIN class_meetings m ON m.id = mp.meeting_id AND m.org_id = mp.org_id
+         JOIN class_days m ON m.id = mp.class_day_id AND m.org_id = mp.org_id
          JOIN classes c ON c.id = m.class_id AND c.org_id = e.org_id
          JOIN sessions se ON se.id = c.session_id AND se.org_id = e.org_id
         WHERE mp.person_id = $1 AND guardian_can_see_person($1) AND e.status = 'enrolled' AND e.cancelled_at IS NULL

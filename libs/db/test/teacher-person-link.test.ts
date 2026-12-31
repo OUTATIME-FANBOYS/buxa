@@ -4,7 +4,7 @@ import { migrate, withOrg } from '../src';
 import { memberOf } from './support';
 import type { Row } from '../types';
 
-// Phase 4 (migration 0051): a class's teachers are its instructors (session_instructors, keyed by person). A teacher's login is
+// Phase 4 (migration 0051): a class's teachers are its instructors (class_day_instructors, keyed by person). A teacher's login is
 // linked to its roster person (people.user_id). These need a real Postgres.
 const url = process.env.DATABASE_URL;
 describe.skipIf(!url)('teacher login linked to a roster person (row-level security)', () => {
@@ -67,7 +67,7 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
 
       return (
         await pool.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+          `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
            VALUES ($1, $2, now(), now() + interval '1 hour', 'Lake', 10, 8, 1) RETURNING id`,
           [org, parent],
         )
@@ -75,7 +75,7 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
     };
     classA = await sessionFor(campA, `A ${tag}`);
     classB = await sessionFor(campB, `B ${tag}`);
-    await pool.query<Row>(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query<Row>(`INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)`, [
       campA,
       classA,
       personA,
@@ -87,7 +87,7 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
         [campB, `bea-${tag}@t.test`, teacherB],
       )
     ).rows[0].id;
-    await pool.query<Row>(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query<Row>(`INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)`, [
       campB,
       classB,
       personB,
@@ -107,14 +107,14 @@ describe.skipIf(!url)('teacher login linked to a roster person (row-level securi
 
   it('a teacher reads the instructor rows of its own camp only', async () => {
     await withOrg(pool, teacherA, campA, async db => {
-      const rows = await db.query<{ class_meeting_id: string }>('SELECT class_meeting_id FROM session_instructors');
-      expect(rows.rows.map(r => r.class_meeting_id)).toEqual([classA]);
+      const rows = await db.query<{ class_day_id: string }>('SELECT class_day_id FROM class_day_instructors');
+      expect(rows.rows.map(r => r.class_day_id)).toEqual([classA]);
     });
   });
 
   it('a teacher linked in camp A cannot see camp B instructors', async () => {
     await withOrg(pool, teacherA, campB, async db => {
-      const rows = await db.query<Row>('SELECT 1 FROM session_instructors');
+      const rows = await db.query<Row>('SELECT 1 FROM class_day_instructors');
       expect(rows.rows).toEqual([]);
     });
   });

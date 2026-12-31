@@ -74,13 +74,13 @@ describe.skipIf(!url)('agent proposals: lifecycle, camp isolation and agent rule
     );
     board = randomUUID();
     await withOrg(pool, u.owner, campA, async db => {
-      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Agent board', $3)`, [
+      await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Agent board', $3)`, [
         board,
         campA,
         u.owner,
       ]);
       await db.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
         [campA, board, u.owner],
       );
     });

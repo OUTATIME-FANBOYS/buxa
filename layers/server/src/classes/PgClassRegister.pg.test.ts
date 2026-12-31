@@ -43,18 +43,18 @@ describe.skipIf(!url)('class register on Postgres', () => {
     const session = await one(`INSERT INTO sessions (org_id, name) VALUES ($1, 'Summer') RETURNING id`, [camp]);
     const addDay = (offset: number, classId: string | null) =>
       one(
-        `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+        `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
          VALUES ($1, $2, $3, date_trunc('day', now(), 'UTC') + make_interval(days => $4, hours => 12),
                  date_trunc('day', now(), 'UTC') + make_interval(days => $4, hours => 13), 'Lake', 10) RETURNING id`,
         [camp, session, classId, offset],
       );
     yesterday = await addDay(-1, null);
-    today = await addDay(0, await one('SELECT class_id AS id FROM class_meetings WHERE id = $1', [yesterday]));
+    today = await addDay(0, await one('SELECT class_id AS id FROM class_days WHERE id = $1', [yesterday]));
     staff = { userId: await user('staff', 'staff'), orgId: camp, role: 'staff' };
     instructor = { userId: await user('teacher', 'viewer'), orgId: camp, role: 'viewer', instructor: true };
     const teacher = await person('Tess', 'instructor', instructor.userId);
     for (const meeting of [yesterday, today]) {
-      await pool.query('INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)', [
+      await pool.query('INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)', [
         camp,
         meeting,
         teacher,
@@ -64,7 +64,7 @@ describe.skipIf(!url)('class register on Postgres', () => {
       const camper = await person(name, 'camper');
       campers.push(camper);
       await pool.query(
-        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, enrolled_at)
+        `INSERT INTO enrolments (org_id, class_day_id, person_id, status, enrolled_at)
          VALUES ($1, $2, $3, 'enrolled', now() - interval '7 days')`,
         [camp, today, camper],
       );

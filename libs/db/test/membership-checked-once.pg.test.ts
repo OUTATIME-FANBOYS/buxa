@@ -95,15 +95,15 @@ describe.skipIf(!url)('membership checked once per query', () => {
   it('no rule on a table read in bulk checks membership once per row', async () => {
     const tables = [
       ...TABLES,
-      'meeting_participants',
+      'class_day_participants',
       'household_members',
       'enrolments',
-      'class_meetings',
+      'class_days',
       'classes',
       'org_members',
       'households',
       'sessions',
-      'session_instructors',
+      'class_day_instructors',
       'registration_forms',
       'registration_form_versions',
       'registrations',

@@ -103,7 +103,7 @@ describe.skipIf(!url)('session plans on Postgres', () => {
       withOrg(pool, fx.actor.userId, fx.orgA, async db => {
         const { rows } = await db.query<{ sessions: string; series: string; days: string; made: string }>(
           `SELECT (SELECT count(*) FROM sessions) AS sessions, (SELECT count(*) FROM classes) AS series,
-                  (SELECT count(*) FROM class_meetings) AS days,
+                  (SELECT count(*) FROM class_days) AS days,
                   (SELECT count(*) FROM audit_log WHERE action NOT LIKE 'assistant.%') AS made`,
         );
 

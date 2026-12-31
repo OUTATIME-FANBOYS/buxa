@@ -34,7 +34,7 @@ const toRecord = (row: ReminderRow): ReminderRecord => ({
 
 /** The campers enrolled in a class of the session. */
 const ENROLLED = `SELECT e.person_id FROM public.enrolments e
-  JOIN public.class_meetings m ON m.org_id = e.org_id AND m.id = e.class_meeting_id
+  JOIN public.class_days m ON m.org_id = e.org_id AND m.id = e.class_day_id
  WHERE e.org_id = $1 AND m.session_id = $2 AND e.status = 'enrolled'`;
 
 export class PgReminderRepository implements ReminderRepository {

@@ -85,11 +85,9 @@ describe('insertClass (the time range)', () => {
   });
 
   it('skips the instructor link when there are no instructors, and audits the class', async () => {
-    const { client, seen } = fakeDb(sql =>
-      sql.includes('INSERT INTO class_meetings') ? [{ id: classId }] : undefined,
-    );
+    const { client, seen } = fakeDb(sql => (sql.includes('INSERT INTO class_days') ? [{ id: classId }] : undefined));
     await insertClass(client, actor, sessionId, classInput);
-    expect(seen.some(s => s.sql.includes('INSERT INTO session_instructors'))).toBe(false);
+    expect(seen.some(s => s.sql.includes('INSERT INTO class_day_instructors'))).toBe(false);
     const audit = seen.find(s => s.sql.includes('audit_log'));
     expect(audit?.params).toContain('class.create');
   });
@@ -104,10 +102,10 @@ describe('updateClassRow', () => {
 
   it('replaces the instructors through the function, and audits the update', async () => {
     const { client, seen } = fakeDb(sql => {
-      if (sql.startsWith('UPDATE class_meetings')) {
+      if (sql.startsWith('UPDATE class_days')) {
         return [{ id: classId }];
       }
-      if (sql.includes('FOR UPDATE') && sql.includes('FROM class_meetings')) {
+      if (sql.includes('FOR UPDATE') && sql.includes('FROM class_days')) {
         return [{ id: classId }];
       }
 

@@ -49,7 +49,7 @@ describe.skipIf(!url)('deleting a class series on Postgres', () => {
   });
 
   const countDays = async (seriesId: string): Promise<number> =>
-    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM class_meetings WHERE class_id = $1', [seriesId]))
+    (await pool.query<{ n: number }>('SELECT count(*)::int AS n FROM class_days WHERE class_id = $1', [seriesId]))
       .rows[0].n;
 
   const countSeries = async (seriesId: string): Promise<number> =>

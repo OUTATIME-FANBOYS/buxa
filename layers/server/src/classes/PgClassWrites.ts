@@ -359,7 +359,7 @@ export async function setOccurrenceStatusRow(
     starts_at: Date;
     ends_at: Date;
   }>(
-    'SELECT session_id, class_id, status, name, location, starts_at, ends_at FROM class_meetings WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT session_id, class_id, status, name, location, starts_at, ends_at FROM class_days WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [occurrenceId, actor.orgId],
   );
   if (rows.length === 0) {
@@ -371,7 +371,7 @@ export async function setOccurrenceStatusRow(
       throw new OccurrenceRefusedError('already_cancelled');
     }
     await db.query(
-      "UPDATE class_meetings SET status = 'cancelled', cancelled_at = now(), cancel_reason = $3 WHERE id = $1 AND org_id = $2",
+      "UPDATE class_days SET status = 'cancelled', cancelled_at = now(), cancel_reason = $3 WHERE id = $1 AND org_id = $2",
       [occurrenceId, actor.orgId, command.reason],
     );
     await recordAudit(db, {
@@ -396,7 +396,7 @@ export async function setOccurrenceStatusRow(
     current.class_id,
   );
   await db.query(
-    "UPDATE class_meetings SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1 AND org_id = $2",
+    "UPDATE class_days SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = $1 AND org_id = $2",
     [occurrenceId, actor.orgId],
   );
   await recordAudit(db, {
@@ -421,7 +421,7 @@ export async function insertClass(
 ): Promise<string> {
   // A day written with no series (seriesId null) gets its own one-day series from the trigger; a series write passes it.
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO class_meetings (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, class_id)
+    `INSERT INTO class_days (org_id, session_id, name, age_min, age_max, starts_at, ends_at, location, capacity, class_id)
      SELECT $1, p.id, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10::uuid
        FROM sessions p WHERE p.id = $2
      RETURNING id`,
@@ -445,7 +445,7 @@ export async function insertClass(
   const instructors = await requireInstructors(db, input.instructorIds);
   if (instructors.length > 0) {
     await db.query(
-      'INSERT INTO session_instructors (org_id, class_meeting_id, person_id) SELECT $1, $2, unnest($3::uuid[])',
+      'INSERT INTO class_day_instructors (org_id, class_day_id, person_id) SELECT $1, $2, unnest($3::uuid[])',
       [actor.orgId, id, instructors],
     );
   }
@@ -468,7 +468,7 @@ export async function insertClass(
 export async function updateClassRow(db: Db, actor: Actor, classId: string, input: ClassRecord): Promise<void> {
   // The row is locked first, and a class outside the camp is refused before anything is written.
   const { rows: current } = await db.query<{ id: string }>(
-    'SELECT id FROM class_meetings WHERE id = $1 AND org_id = $2 FOR UPDATE',
+    'SELECT id FROM class_days WHERE id = $1 AND org_id = $2 FOR UPDATE',
     [classId, actor.orgId],
   );
   if (current.length === 0) {
@@ -477,7 +477,7 @@ export async function updateClassRow(db: Db, actor: Actor, classId: string, inpu
   // The service refuses a class outside its session's dates before this runs, so a saved class is inside them and its flag is cleared
   // here, in the same statement.
   await db.query(
-    `UPDATE class_meetings
+    `UPDATE class_days
         SET name = $3, age_min = $4, age_max = $5, starts_at = $6::timestamptz, ends_at = $7::timestamptz,
             location = $8, capacity = $9, dates_outside_session = false
       WHERE id = $1 AND org_id = $2`,

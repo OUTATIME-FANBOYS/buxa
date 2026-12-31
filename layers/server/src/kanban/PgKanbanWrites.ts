@@ -53,7 +53,7 @@ import {
 interface ColumnRecord {
   id: string;
   version: number;
-  board_id: string;
+  project_id: string;
   name: string;
   kind: Column['kind'];
   position: number;
@@ -62,7 +62,7 @@ interface ColumnRecord {
 interface TaskRecord {
   id: string;
   version: number;
-  board_id: string;
+  project_id: string;
   column_id: string;
   title: string;
   description: string;
@@ -92,7 +92,7 @@ export async function logActivity(
   task: ActivityTask = NO_TASK,
 ): Promise<void> {
   await db.query(
-    `INSERT INTO board_activity (org_id, board_id, task_id, task_title, actor_id, verb, detail, at, column_id)
+    `INSERT INTO project_activity (org_id, project_id, task_id, task_title, actor_id, verb, detail, at, column_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), $8)`,
     [actor.orgId, boardId, task.taskId, task.taskTitle, actor.userId, line.verb, line.detail, line.columnId ?? null],
   );
@@ -103,17 +103,17 @@ export async function insertBoard(db: PoolClient, actor: Actor, input: BoardInpu
   // policy calls can_see_project, which reads boards inside the same statement and cannot see the row being inserted.
   const boardId = randomUUID();
   await db.query(
-    `INSERT INTO boards (id, org_id, name, description, deadline, created_by) VALUES ($1, $2, $3, $4, $5, $6)`,
+    `INSERT INTO projects (id, org_id, name, description, deadline, created_by) VALUES ($1, $2, $3, $4, $5, $6)`,
     [boardId, actor.orgId, input.name, input.description, input.deadline, actor.userId],
   );
   // The creator's membership row comes first: an owner sees (and so may write to) the board only as a member, and the columns and the
-  // activity line below need that. The database lets this one row through before the board has any member (is_board_creator).
+  // activity line below need that. The database lets this one row through before the board has any member (is_project_creator).
   await db.query(
-    `INSERT INTO project_members (org_id, board_id, person_id, role, added_by) VALUES ($1, $2, $3, 'creator', $3)`,
+    `INSERT INTO project_members (org_id, project_id, person_id, role, added_by) VALUES ($1, $2, $3, 'creator', $3)`,
     [actor.orgId, boardId, actor.userId],
   );
   await db.query(
-    `INSERT INTO board_columns (org_id, board_id, name, kind, position)
+    `INSERT INTO project_columns (org_id, project_id, name, kind, position)
      SELECT $1, $2, d.name, d.kind, d.position FROM unnest($3::text[], $4::text[], $5::int[]) AS d(name, kind, position)`,
     [
       actor.orgId,
@@ -158,12 +158,10 @@ export async function updateBoardRow(
   if (lines.length === 0) {
     return;
   }
-  await db.query(`UPDATE boards SET name = $2, description = $3, deadline = $4, version = version + 1 WHERE id = $1`, [
-    boardId,
-    name,
-    description,
-    deadline,
-  ]);
+  await db.query(
+    `UPDATE projects SET name = $2, description = $3, deadline = $4, version = version + 1 WHERE id = $1`,
+    [boardId, name, description, deadline],
+  );
   for (const line of lines) {
     await logActivity(db, actor, boardId, line);
   }
@@ -177,7 +175,7 @@ export async function deleteBoardRow(db: PoolClient, boardId: string, input: Boa
   if (row.version !== input.expectedVersion) {
     throw new BoardVersionConflictError(row.version, await requireBoardView(db, boardId));
   }
-  const { rowCount } = await db.query(`DELETE FROM boards WHERE id = $1`, [boardId]);
+  const { rowCount } = await db.query(`DELETE FROM projects WHERE id = $1`, [boardId]);
   if (rowCount !== 1) {
     throw new BoardNotFoundError();
   }
@@ -188,8 +186,8 @@ export async function insertColumn(db: PoolClient, actor: Actor, boardId: string
     throw new BoardNotFoundError();
   }
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO board_columns (org_id, board_id, name, kind, position)
-     VALUES ($1, $2, $3, $4, (SELECT COALESCE(MAX(position), 0) + 1 FROM board_columns WHERE board_id = $2))
+    `INSERT INTO project_columns (org_id, project_id, name, kind, position)
+     VALUES ($1, $2, $3, $4, (SELECT COALESCE(MAX(position), 0) + 1 FROM project_columns WHERE project_id = $2))
      RETURNING id`,
     [actor.orgId, boardId, input.name, input.kind],
   );
@@ -217,7 +215,7 @@ export async function updateColumnRow(
   if (name === column.name && kind === column.kind) {
     return;
   }
-  await db.query(`UPDATE board_columns SET name = $2, kind = $3, version = version + 1 WHERE id = $1`, [
+  await db.query(`UPDATE project_columns SET name = $2, kind = $3, version = version + 1 WHERE id = $1`, [
     columnId,
     name,
     kind,
@@ -231,14 +229,14 @@ export async function updateColumnRow(
     );
   }
   if (name !== column.name) {
-    await logActivity(db, actor, column.board_id, {
+    await logActivity(db, actor, column.project_id, {
       verb: 'renamed column',
       detail: `from “${column.name}”`,
       columnId,
     });
   }
   if (kind !== column.kind) {
-    await logActivity(db, actor, column.board_id, {
+    await logActivity(db, actor, column.project_id, {
       verb: 'changed the kind of column',
       detail: `${name}, ${kind}`,
       columnId,
@@ -256,7 +254,7 @@ export async function moveColumnRow(
   columnId: string,
   input: ColumnMoveInput,
 ): Promise<void> {
-  const boardId = (await requireColumn(db, columnId)).board_id;
+  const boardId = (await requireColumn(db, columnId)).project_id;
   await lockBoardRow(db, boardId);
   const column = await requireColumn(db, columnId, { lock: true });
   if (column.version !== input.expectedVersion) {
@@ -268,14 +266,14 @@ export async function moveColumnRow(
   }
   if (beforeColumnId !== null) {
     const target = await requireColumn(db, beforeColumnId);
-    if (target.board_id !== column.board_id) {
+    if (target.project_id !== column.project_id) {
       throw new ColumnNotFoundError();
     }
   }
   const order = (
     await db.query<{ id: string }>(
-      `SELECT id FROM board_columns WHERE board_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
-      [column.board_id],
+      `SELECT id FROM project_columns WHERE project_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
+      [column.project_id],
     )
   ).rows.map(r => r.id);
   const next = columnOrderAfterMove(order, columnId, beforeColumnId);
@@ -283,10 +281,10 @@ export async function moveColumnRow(
     return;
   }
   for (const [i, id] of next.entries()) {
-    await db.query(`UPDATE board_columns SET position = $2 WHERE id = $1 AND position <> $2`, [id, i + 1]);
+    await db.query(`UPDATE project_columns SET position = $2 WHERE id = $1 AND position <> $2`, [id, i + 1]);
   }
-  await db.query(`UPDATE board_columns SET version = version + 1 WHERE id = $1`, [columnId]);
-  await logActivity(db, actor, column.board_id, { verb: 'moved column', detail: column.name, columnId });
+  await db.query(`UPDATE project_columns SET version = version + 1 WHERE id = $1`, [columnId]);
+  await logActivity(db, actor, column.project_id, { verb: 'moved column', detail: column.name, columnId });
 }
 
 /**
@@ -307,7 +305,7 @@ export async function deleteColumnRow(
     throw new KanbanValidationError('Move the tasks to a different column.');
   }
   const target = await requireColumn(db, input.moveToColumnId);
-  if (target.board_id !== column.board_id) {
+  if (target.project_id !== column.project_id) {
     throw new ColumnNotFoundError();
   }
   await lockColumnPlacement(db, target.id);
@@ -322,8 +320,8 @@ export async function deleteColumnRow(
       WHERE t.id = m.id`,
     [columnId, target.id, target.kind],
   );
-  await db.query(`UPDATE board_columns SET deleted_at = now(), version = version + 1 WHERE id = $1`, [columnId]);
-  await logActivity(db, actor, column.board_id, {
+  await db.query(`UPDATE project_columns SET deleted_at = now(), version = version + 1 WHERE id = $1`, [columnId]);
+  await logActivity(db, actor, column.project_id, {
     verb: 'deleted column',
     detail: `${column.name}, tasks moved to ${target.name}`,
     columnId,
@@ -333,8 +331,8 @@ export async function deleteColumnRow(
 /** Brings a soft-deleted column back to the end of its board. Refused after the restore window. */
 export async function restoreColumnRow(db: PoolClient, actor: Actor, columnId: string): Promise<void> {
   const row = (
-    await db.query<{ board_id: string; name: string; deleted_at: Date }>(
-      `SELECT board_id, name, deleted_at FROM board_columns WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`,
+    await db.query<{ project_id: string; name: string; deleted_at: Date }>(
+      `SELECT project_id, name, deleted_at FROM project_columns WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`,
       [columnId],
     )
   ).rows[0];
@@ -345,13 +343,13 @@ export async function restoreColumnRow(db: PoolClient, actor: Actor, columnId: s
     throw new KanbanValidationError(EXPIRED_RESTORE);
   }
   await db.query(
-    `UPDATE board_columns
+    `UPDATE project_columns
         SET deleted_at = NULL, version = version + 1,
-            position = (SELECT COALESCE(MAX(position), 0) + 1 FROM board_columns WHERE board_id = $2)
+            position = (SELECT COALESCE(MAX(position), 0) + 1 FROM project_columns WHERE project_id = $2)
       WHERE id = $1`,
-    [columnId, row.board_id],
+    [columnId, row.project_id],
   );
-  await logActivity(db, actor, row.board_id, { verb: 'restored column', detail: row.name, columnId });
+  await logActivity(db, actor, row.project_id, { verb: 'restored column', detail: row.name, columnId });
 }
 
 export async function insertTask(
@@ -364,13 +362,13 @@ export async function insertTask(
     throw new BoardNotFoundError();
   }
   const column = await requireColumn(db, input.columnId);
-  if (column.board_id !== boardId) {
+  if (column.project_id !== boardId) {
     throw new ColumnNotFoundError();
   }
   await assertCampMember(db, actor, input.assigneeId);
   await lockColumnPlacement(db, column.id);
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO tasks (org_id, board_id, column_id, title, description, priority, assignee_id, start_on, due_on,
+    `INSERT INTO tasks (org_id, project_id, column_id, title, description, priority, assignee_id, start_on, due_on,
                         position, archived, completed_at, created_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
              (SELECT COALESCE(MAX(position), 0) + 1 FROM tasks WHERE column_id = $3 AND deleted_at IS NULL), false,
@@ -420,7 +418,7 @@ export async function updateTaskRow(
   }
   const current = await requireColumn(db, task.column_id);
   const target = await requireColumn(db, patch.columnId ?? task.column_id);
-  if (target.board_id !== task.board_id) {
+  if (target.project_id !== task.project_id) {
     throw new ColumnNotFoundError();
   }
   // An unchanged assignee is not a new assignment: a finished task keeps someone who has since been removed.
@@ -489,7 +487,7 @@ export async function updateTaskRow(
     ],
   );
   for (const line of lines) {
-    await logActivity(db, actor, task.board_id, line, { taskId, taskTitle: after.title });
+    await logActivity(db, actor, task.project_id, line, { taskId, taskTitle: after.title });
   }
 }
 
@@ -500,7 +498,7 @@ export async function updateTaskRow(
 export async function deleteTaskRow(db: PoolClient, actor: Actor, taskId: string): Promise<void> {
   const task = await requireTask(db, taskId);
   await db.query(`UPDATE tasks SET deleted_at = now(), version = version + 1 WHERE id = $1`, [taskId]);
-  await logActivity(db, actor, task.board_id, { verb: 'deleted', detail: '' }, { taskId, taskTitle: task.title });
+  await logActivity(db, actor, task.project_id, { verb: 'deleted', detail: '' }, { taskId, taskTitle: task.title });
 }
 
 /**
@@ -509,8 +507,8 @@ export async function deleteTaskRow(db: PoolClient, actor: Actor, taskId: string
  */
 export async function restoreTaskRow(db: PoolClient, actor: Actor, taskId: string): Promise<void> {
   const row = (
-    await db.query<{ board_id: string; column_id: string; title: string; deleted_at: Date }>(
-      `SELECT board_id, column_id, title, deleted_at FROM tasks WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`,
+    await db.query<{ project_id: string; column_id: string; title: string; deleted_at: Date }>(
+      `SELECT project_id, column_id, title, deleted_at FROM tasks WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`,
       [taskId],
     )
   ).rows[0];
@@ -536,7 +534,7 @@ export async function restoreTaskRow(db: PoolClient, actor: Actor, taskId: strin
     taskId,
     placed?.position ?? 1,
   ]);
-  await logActivity(db, actor, row.board_id, { verb: 'restored task', detail: '' }, { taskId, taskTitle: row.title });
+  await logActivity(db, actor, row.project_id, { verb: 'restored task', detail: '' }, { taskId, taskTitle: row.title });
 }
 
 export async function insertComment(
@@ -550,7 +548,13 @@ export async function insertComment(
     `INSERT INTO task_comments (org_id, task_id, author_id, body) VALUES ($1, $2, $3, $4) RETURNING id`,
     [actor.orgId, taskId, actor.userId, input.body],
   );
-  await logActivity(db, actor, task.board_id, { verb: 'commented on', detail: '' }, { taskId, taskTitle: task.title });
+  await logActivity(
+    db,
+    actor,
+    task.project_id,
+    { verb: 'commented on', detail: '' },
+    { taskId, taskTitle: task.title },
+  );
 
   return rows[0].id;
 }
@@ -569,7 +573,7 @@ export async function insertSubtask(
   await logActivity(
     db,
     actor,
-    task.board_id,
+    task.project_id,
     { verb: 'added a subtask to', detail: `“${input.title}”` },
     { taskId, taskTitle: task.title },
   );
@@ -601,7 +605,7 @@ export async function toggleSubtaskRow(
   await logActivity(
     db,
     actor,
-    task.board_id,
+    task.project_id,
     { verb: done ? 'checked off a subtask on' : 'unchecked a subtask on', detail: `“${found.title}”` },
     { taskId, taskTitle: task.title },
   );
@@ -624,7 +628,7 @@ async function lockBoardRow(
 ): Promise<{ version: number; name: string; description: string; deadline: string | null }> {
   const row = (
     await db.query<{ version: number; name: string; description: string; deadline: string | null }>(
-      `SELECT version, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline FROM boards WHERE id = $1 FOR UPDATE`,
+      `SELECT version, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline FROM projects WHERE id = $1 FOR UPDATE`,
       [boardId],
     )
   ).rows[0];
@@ -664,7 +668,7 @@ async function requireColumn(
 ): Promise<ColumnRecord> {
   const row = (
     await db.query<ColumnRecord>(
-      `SELECT id, version, board_id, name, kind, position FROM board_columns WHERE id = $1 AND deleted_at IS NULL${
+      `SELECT id, version, project_id, name, kind, position FROM project_columns WHERE id = $1 AND deleted_at IS NULL${
         options.lock ? ' FOR UPDATE' : ''
       }`,
       [columnId],
@@ -681,7 +685,7 @@ async function requireColumn(
 async function requireTask(db: PoolClient, taskId: string): Promise<TaskRecord & { title: string }> {
   const row = (
     await db.query<TaskRecord & { title: string }>(
-      `SELECT id, version, board_id, column_id, title, description, priority, assignee_id,
+      `SELECT id, version, project_id, column_id, title, description, priority, assignee_id,
               to_char(start_on, 'YYYY-MM-DD') AS start, to_char(due_on, 'YYYY-MM-DD') AS due,
               position, archived, completed_at
          FROM tasks WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,

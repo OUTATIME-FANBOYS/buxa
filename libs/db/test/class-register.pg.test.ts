@@ -45,7 +45,7 @@ describe.skipIf(!url)('class register (database rules)', () => {
   };
   const addDay = async (offset: number): Promise<string> => {
     const id = await one(
-      `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, $3, date_trunc('day', now(), 'UTC') + make_interval(days => $4, hours => 12),
                date_trunc('day', now(), 'UTC') + make_interval(days => $4, hours => 13), $5, 10) RETURNING id`,
       [camp, session, classId || null, offset, `Room ${offset}`],
@@ -55,20 +55,20 @@ describe.skipIf(!url)('class register (database rules)', () => {
     return id;
   };
   const enrol = async (personId: string, status = 'enrolled'): Promise<string> =>
-    one(`INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, $4) RETURNING id`, [
+    one(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, $4) RETURNING id`, [
       camp,
       days[0],
       personId,
       status,
     ]);
   const scheduled = async (personId: string): Promise<string[]> => {
-    const { rows } = await pool.query<{ meeting_id: string }>(
-      'SELECT meeting_id FROM meeting_participants WHERE org_id = $1 AND person_id = $2',
+    const { rows } = await pool.query<{ class_day_id: string }>(
+      'SELECT class_day_id FROM class_day_participants WHERE org_id = $1 AND person_id = $2',
       [camp, personId],
     );
 
     return Object.keys(days)
-      .filter(offset => rows.some(r => r.meeting_id === days[offset]))
+      .filter(offset => rows.some(r => r.class_day_id === days[offset]))
       .sort((a, b) => Number(a) - Number(b));
   };
   const run = async (userId: string, sql: string, params: unknown[]): Promise<number | 'denied'> => {
@@ -84,9 +84,9 @@ describe.skipIf(!url)('class register (database rules)', () => {
   const mark = (userId: string, offset: number, status = 'present') =>
     run(
       userId,
-      `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status, recorded_by)
+      `INSERT INTO class_day_attendance (org_id, class_day_id, person_id, status, recorded_by)
        VALUES ($1, $2, $3, $4, current_user_id())
-       ON CONFLICT (org_id, meeting_id, person_id) DO UPDATE SET status = EXCLUDED.status, recorded_by = EXCLUDED.recorded_by`,
+       ON CONFLICT (org_id, class_day_id, person_id) DO UPDATE SET status = EXCLUDED.status, recorded_by = EXCLUDED.recorded_by`,
       [camp, days[offset], camper, status],
     );
 
@@ -95,7 +95,7 @@ describe.skipIf(!url)('class register (database rules)', () => {
     camp = await one(`INSERT INTO orgs (name, slug, timezone) VALUES ('Reg', $1, 'UTC') RETURNING id`, [`reg-${tag}`]);
     session = await one(`INSERT INTO sessions (org_id, name) VALUES ($1, 'Summer') RETURNING id`, [camp]);
     const first = await addDay(-1);
-    classId = await one('SELECT class_id AS id FROM class_meetings WHERE id = $1', [first]);
+    classId = await one('SELECT class_id AS id FROM class_days WHERE id = $1', [first]);
     await addDay(0);
     await addDay(1);
     owner = await user('owner', 'owner');
@@ -106,7 +106,7 @@ describe.skipIf(!url)('class register (database rules)', () => {
     instructorPerson = await person('instructor', instructor);
     await person('instructor', other);
     for (const meeting of Object.values(days)) {
-      await pool.query('INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)', [
+      await pool.query('INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)', [
         camp,
         meeting,
         instructorPerson,
@@ -115,7 +115,7 @@ describe.skipIf(!url)('class register (database rules)', () => {
     camper = await person('camper');
     // In the class since before its first day.
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, enrolled_at)
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status, enrolled_at)
        VALUES ($1, $2, $3, 'enrolled', now() - interval '7 days')`,
       [camp, days[0], camper],
     );
@@ -142,13 +142,13 @@ describe.skipIf(!url)('class register (database rules)', () => {
   it('refuses another instructor and a plain viewer', async () => {
     for (const userId of [other, viewer]) {
       expect(await mark(userId, 0, 'excused')).toBe('denied');
-      expect(await run(userId, 'DELETE FROM meeting_attendance WHERE meeting_id = $1', [days[0]])).toBe(0);
+      expect(await run(userId, 'DELETE FROM class_day_attendance WHERE class_day_id = $1', [days[0]])).toBe(0);
     }
   });
 
   it('refuses a mark in another name', async () => {
     expect(
-      await run(staff, 'UPDATE meeting_attendance SET recorded_by = $2 WHERE meeting_id = $1', [days[0], owner]),
+      await run(staff, 'UPDATE class_day_attendance SET recorded_by = $2 WHERE class_day_id = $1', [days[0], owner]),
     ).toBe('denied');
   });
 
@@ -166,7 +166,7 @@ describe.skipIf(!url)('class register (database rules)', () => {
   });
 
   it('lets no one write participants directly', async () => {
-    expect(await run(owner, 'DELETE FROM meeting_participants WHERE meeting_id = $1', [days[0]])).toBe('denied');
+    expect(await run(owner, 'DELETE FROM class_day_participants WHERE class_day_id = $1', [days[0]])).toBe('denied');
   });
 
   it('schedules a camper who joins mid-session from that day, also for days added later', async () => {
@@ -180,7 +180,7 @@ describe.skipIf(!url)('class register (database rules)', () => {
 
     // A day moved before the join day leaves the schedule.
     await pool.query(
-      `UPDATE class_meetings SET starts_at = starts_at - interval '10 days', ends_at = ends_at - interval '10 days'
+      `UPDATE class_days SET starts_at = starts_at - interval '10 days', ends_at = ends_at - interval '10 days'
         WHERE id = $1`,
       [days[2]],
     );

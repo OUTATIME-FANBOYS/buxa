@@ -7,7 +7,7 @@ import { memberOf } from './support';
 const url = process.env.DATABASE_URL;
 
 /** Class, session and enrolment tables. Each one must refuse another organisation's rows, in both directions. */
-const TENANT_TABLES = ['sessions', 'class_meetings', 'enrolments'] as const;
+const TENANT_TABLES = ['sessions', 'class_days', 'enrolments'] as const;
 
 interface Seeded {
   person: string;
@@ -44,14 +44,14 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       ).rows[0].id;
       const session = (
         await db.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+          `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T12:00:00Z', 'Hall 1', 2, 8, 1) RETURNING id`,
           [org, classId],
         )
       ).rows[0].id;
       const enrolment = (
         await db.query<{ id: string }>(
-          `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
+          `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled') RETURNING id`,
           [org, session, person],
         )
       ).rows[0].id;
@@ -107,7 +107,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         withOrg(pool, ownerA, orgA, db =>
           db.query(
-            `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+            `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T10:00:00Z', 'X', 1, 1, 1)`,
             [orgB, b.classId],
           ),
@@ -115,10 +115,11 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       ).rejects.toThrow(/row-level security/);
       await expect(
         withOrg(pool, ownerA, orgA, db =>
-          db.query(
-            `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
-            [orgB, b.session, b.person],
-          ),
+          db.query(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
+            orgB,
+            b.session,
+            b.person,
+          ]),
         ),
       ).rejects.toThrow(/row-level security/);
     });
@@ -156,7 +157,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
     it('org A cannot move its own row into org B', async () => {
       await expect(
         withOrg(pool, ownerA, orgA, db =>
-          db.query(`UPDATE class_meetings SET org_id = $1 WHERE id = $2`, [orgB, a.session]),
+          db.query(`UPDATE class_days SET org_id = $1 WHERE id = $2`, [orgB, a.session]),
         ),
       ).rejects.toThrow(/row-level security/);
     });
@@ -166,24 +167,24 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
         expect(withOrg(pool, ownerA, orgA, db => db.query(sql, params))).rejects.toMatchObject({ code: '23503' });
       // A session in A that points at B's class.
       await fk(
-        `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
                 VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T10:00:00Z', 'X', 1, 1, 1)`,
         [orgA, b.classId],
       );
       // An enrolment in A that points at B's session.
-      await fk(`INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
+      await fk(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
         orgA,
         b.session,
         a.person,
       ]);
       // An enrolment in A that points at B's person.
-      await fk(`INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
+      await fk(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
         orgA,
         a.session,
         b.person,
       ]);
       // Moving A's enrolment onto B's session.
-      await fk(`UPDATE enrolments SET class_meeting_id = $2 WHERE id = $1`, [a.enrolment, b.session]);
+      await fk(`UPDATE enrolments SET class_day_id = $2 WHERE id = $1`, [a.enrolment, b.session]);
     });
   });
 
@@ -194,7 +195,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'waitlisted')`,
+            `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'waitlisted')`,
             [orgA, a.session, a.person],
           ),
         ),
@@ -206,10 +207,11 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
         db.query(`UPDATE enrolments SET status = 'cancelled', cancelled_at = now() WHERE id = $1`, [a.enrolment]),
       );
       await asA(db =>
-        db.query(
-          `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
-          [orgA, a.session, a.person],
-        ),
+        db.query(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
+          orgA,
+          a.session,
+          a.person,
+        ]),
       );
     });
 
@@ -217,7 +219,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+            `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, '2027-07-05T12:00:00Z', '2027-07-05T09:00:00Z', 'X', 1, 1, 1)`,
             [orgA, a.classId],
           ),
@@ -226,7 +228,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+            `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T09:00:00Z', 'X', 1, 1, 1)`,
             [orgA, a.classId],
           ),
@@ -252,7 +254,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+            `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T10:00:00Z', 'X', 1, 0, 1)`,
             [orgA, a.classId],
           ),
@@ -261,7 +263,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+            `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, '2027-07-05T09:00:00Z', '2027-07-05T10:00:00Z', 'X', 1, 1, 0)`,
             [orgA, a.classId],
           ),
@@ -272,7 +274,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
     it('enrolment status is one of the three known values', async () => {
       await expect(
         asA(db =>
-          db.query(`INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'paid')`, [
+          db.query(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'paid')`, [
             orgA,
             a.session,
             a.person,
@@ -283,7 +285,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
 
     it('cancelled_at is set exactly when the enrolment is cancelled', async () => {
       // The live enrolment for a.person in a.session (re-created by the test above) is still 'enrolled'.
-      const live = `(SELECT id FROM enrolments WHERE class_meeting_id = $1 AND person_id = $2 AND status = 'enrolled')`;
+      const live = `(SELECT id FROM enrolments WHERE class_day_id = $1 AND person_id = $2 AND status = 'enrolled')`;
       await expect(
         asA(db => db.query(`UPDATE enrolments SET status = 'cancelled' WHERE id = ${live}`, [a.session, a.person])),
       ).rejects.toMatchObject({ code: '23514' });
@@ -296,7 +298,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, overridden) VALUES ($1, $2, $3, 'enrolled', true)`,
+            `INSERT INTO enrolments (org_id, class_day_id, person_id, status, overridden) VALUES ($1, $2, $3, 'enrolled', true)`,
             [orgA, a.session, a.person],
           ),
         ),
@@ -304,7 +306,7 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
       await expect(
         asA(db =>
           db.query(
-            `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status, overridden, override_reason)
+            `INSERT INTO enrolments (org_id, class_day_id, person_id, status, overridden, override_reason)
          VALUES ($1, $2, $3, 'enrolled', true, '   ')`,
             [orgA, a.session, a.person],
           ),
@@ -327,31 +329,34 @@ describe.skipIf(!url)('phase 2 schema: isolation, constraints and grants', () =>
         ),
       );
       await asA(db =>
-        db.query(
-          `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
-          [orgA, a.session, other.rows[0].id],
-        ),
+        db.query(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
+          orgA,
+          a.session,
+          other.rows[0].id,
+        ]),
       );
       await expect(
         asA(db =>
-          db.query(
-            `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
-            [orgA, a.session, third.rows[0].id],
-          ),
+          db.query(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`, [
+            orgA,
+            a.session,
+            third.rows[0].id,
+          ]),
         ),
       ).rejects.toMatchObject({ code: '23514', constraint: 'enrolments_capacity' });
       // A waitlisted row does not take a place.
       await asA(db =>
-        db.query(
-          `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'waitlisted')`,
-          [orgA, a.session, third.rows[0].id],
-        ),
+        db.query(`INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'waitlisted')`, [
+          orgA,
+          a.session,
+          third.rows[0].id,
+        ]),
       );
     });
 
     it('lowering capacity below the number enrolled is refused', async () => {
       await expect(
-        asA(db => db.query(`UPDATE class_meetings SET capacity = 1 WHERE id = $1`, [a.session])),
+        asA(db => db.query(`UPDATE class_days SET capacity = 1 WHERE id = $1`, [a.session])),
       ).rejects.toMatchObject({ code: '23514', constraint: 'sessions_capacity_floor' });
     });
   });

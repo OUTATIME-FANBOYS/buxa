@@ -52,13 +52,13 @@ describe.skipIf(!url)('proposal service on Postgres', () => {
       [camp, owner, admin, staff],
     );
     board = randomUUID();
-    await pool.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Svc board', $3)`, [
+    await pool.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Svc board', $3)`, [
       board,
       camp,
       owner,
     ]);
     await pool.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+      `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
       [camp, board, owner],
     );
     // The camp owner switches agents on; the database refuses anyone else.

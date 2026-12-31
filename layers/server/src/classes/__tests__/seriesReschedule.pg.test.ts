@@ -69,7 +69,7 @@ describe.skipIf(!url)('editing the days of a class series on Postgres', () => {
   const dayStarts = async (seriesId: string): Promise<string[]> =>
     (
       await pool.query<{ starts: string }>(
-        `SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS starts FROM class_meetings WHERE class_id = $1 ORDER BY starts_at`,
+        `SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS starts FROM class_days WHERE class_id = $1 ORDER BY starts_at`,
         [seriesId],
       )
     ).rows.map(r => r.starts);

@@ -310,7 +310,7 @@ async function totalsOf(pool: pg.Pool, orgId: string): Promise<ClassCounts> {
   );
   // A class's teachers are its instructors whose person is linked to the teacher's login (migration 0051).
   const assignments = await pool.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM session_instructors si
+    `SELECT count(*)::int AS n FROM class_day_instructors si
        JOIN people p ON p.org_id = si.org_id AND p.id = si.person_id AND p.user_id IS NOT NULL
        JOIN sessions s ON s.id = si.session_id AND s.org_id = si.org_id
       WHERE si.org_id = $1 AND s.name = ANY($2)`,
@@ -456,7 +456,7 @@ export async function seedClasses(
       throw new Error(`No class ${plan.name} to assign the teacher to.`);
     }
     const linked = await pool.query(
-      'INSERT INTO session_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+      'INSERT INTO class_day_instructors (org_id, session_id, person_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
       [orgId, classId, teacherPersonId],
     );
     created += linked.rowCount ?? 0;

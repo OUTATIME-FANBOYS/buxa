@@ -18,7 +18,7 @@ const SESSIONS = `
   SELECT s.id, s.name,
          (now() AT TIME ZONE o.timezone)::date <= COALESCE(
            s.ends_on,
-           (SELECT max((m.ends_at AT TIME ZONE o.timezone)::date) FROM class_meetings m
+           (SELECT max((m.ends_at AT TIME ZONE o.timezone)::date) FROM class_days m
              WHERE m.org_id = s.org_id AND m.session_id = s.id AND m.status = 'active'),
            (now() AT TIME ZONE o.timezone)::date) AS open
     FROM sessions s JOIN orgs o ON o.id = s.org_id

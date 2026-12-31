@@ -43,20 +43,20 @@ describe.skipIf(!url)('member removal (migration 0005)', () => {
        VALUES ($1, 'Test', 'Staff', '555-0100-000', '1990-01-01', $2)`,
       [org, staff],
     );
-    board = await id(`INSERT INTO boards(org_id, name) VALUES ($1, 'Board')`, [org]);
+    board = await id(`INSERT INTO projects(org_id, name) VALUES ($1, 'Board')`, [org]);
     const column = await id(
-      `INSERT INTO board_columns(org_id, board_id, name, kind, position) VALUES ($1, $2, 'To do', 'open', 1)`,
+      `INSERT INTO project_columns(org_id, project_id, name, kind, position) VALUES ($1, $2, 'To do', 'open', 1)`,
       [org, board],
     );
     const task = (title: string, done: boolean) =>
       id(
-        `INSERT INTO tasks(org_id, board_id, column_id, title, position, assignee_id, completed_at)
+        `INSERT INTO tasks(org_id, project_id, column_id, title, position, assignee_id, completed_at)
          VALUES ($1, $2, $3, $4, 1, $5, CASE WHEN $6 THEN now() END)`,
         [org, board, column, title, staff, done],
       );
     openTask = await task('Open', false);
     doneTask = await task('Done', true);
-    await pool.query(`INSERT INTO project_members(org_id, board_id, person_id, role) VALUES ($1, $2, $3, 'member')`, [
+    await pool.query(`INSERT INTO project_members(org_id, project_id, person_id, role) VALUES ($1, $2, $3, 'member')`, [
       org,
       board,
       staff,
@@ -115,7 +115,7 @@ describe.skipIf(!url)('member removal (migration 0005)', () => {
       withOrg(pool, owner, org, db => db.query('SELECT buxa_set_member_expiry($1, $2, NULL)', [org, staff])),
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      pool.query(`INSERT INTO project_members(org_id, board_id, person_id, role) VALUES ($1, $2, $3, 'member')`, [
+      pool.query(`INSERT INTO project_members(org_id, project_id, person_id, role) VALUES ($1, $2, $3, 'member')`, [
         org,
         board,
         staff,

@@ -74,7 +74,7 @@ export async function createRegistrationFixture(
       capacity: number,
     ): Promise<string> => {
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, name, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_days (org_id, session_id, name, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, $3, $4, $5, $6, $7, 8, 1) RETURNING id`,
         [orgId, sessionId, name, startsAt, endsAt, location, capacity],
       );

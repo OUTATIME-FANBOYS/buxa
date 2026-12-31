@@ -52,18 +52,18 @@ describe.skipIf(!url)('project summaries: visibility and camp isolation (migrati
     // The owner creates the project. The editor (edit) and the viewer (view) are members. The outsider is camp staff, not a member.
     boardId = randomUUID();
     await withOrg(pool, ownerA, campA, async db => {
-      await db.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Summer registration', $3)`, [
+      await db.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Summer registration', $3)`, [
         boardId,
         campA,
         ownerA,
       ]);
       await db.query(
-        `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+        `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
         [campA, boardId, ownerA],
       );
     });
     await pool.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit'), ($1, $2, $4, 'member', 'view')`,
+      `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'member', 'edit'), ($1, $2, $4, 'member', 'view')`,
       [campA, boardId, editor, viewer],
     );
 

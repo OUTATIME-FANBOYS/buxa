@@ -126,13 +126,13 @@ describe.skipIf(!url)('parent portal: a guardian changing an id in the page, the
       ).rows[0].id;
       const meeting = (
         await db.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
+          `INSERT INTO class_days (org_id, session_id, class_id, starts_at, ends_at, location, capacity)
            VALUES (current_org(), $1, $2, '2027-07-06T09:00:00Z', '2027-07-06T10:00:00Z', 'Studio 4', 10) RETURNING id`,
           [session, klass],
         )
       ).rows[0].id;
       await db.query(
-        `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES (current_org(), $1, $2, $3, 'enrolled')`,
+        `INSERT INTO enrolments (org_id, class_day_id, class_id, person_id, status) VALUES (current_org(), $1, $2, $3, 'enrolled')`,
         [meeting, klass, childB],
       );
     });

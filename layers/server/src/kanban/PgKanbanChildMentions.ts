@@ -18,7 +18,7 @@ export async function readChildMentions(db: PoolClient, boardId: string): Promis
        FROM task_child_mentions m
        JOIN tasks t ON t.org_id = m.org_id AND t.id = m.task_id
        JOIN people p ON p.org_id = m.org_id AND p.id = m.person_id
-      WHERE t.board_id = $1 AND t.deleted_at IS NULL
+      WHERE t.project_id = $1 AND t.deleted_at IS NULL
       ORDER BY m.created_at, m.person_id`,
     [boardId],
   );

@@ -64,7 +64,7 @@ async function readInputRows(db: PoolClient, projectId: string): Promise<Summary
       `SELECT b.name,
               to_char((now() AT TIME ZONE o.timezone)::date, 'YYYY-MM-DD') AS today,
               o.timezone
-         FROM boards b
+         FROM projects b
          JOIN orgs o ON o.id = b.org_id
         WHERE b.id = $1 AND public.can_see_project(b.id)`,
       [projectId],
@@ -76,7 +76,7 @@ async function readInputRows(db: PoolClient, projectId: string): Promise<Summary
 
   const columns = (
     await db.query<ColumnNameRow>(
-      `SELECT name FROM board_columns WHERE board_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
+      `SELECT name FROM project_columns WHERE project_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
       [projectId],
     )
   ).rows;
@@ -89,15 +89,15 @@ async function readInputRows(db: PoolClient, projectId: string): Promise<Summary
               (t.completed_at IS NOT NULL OR c.kind = 'done') AS done,
               COALESCE(
                 (SELECT to_char((a.at AT TIME ZONE $2)::date, 'YYYY-MM-DD')
-                   FROM board_activity a
-                  WHERE a.board_id = t.board_id AND a.task_id = t.id AND a.verb = 'moved' AND a.column_id = t.column_id
+                   FROM project_activity a
+                  WHERE a.project_id = t.project_id AND a.task_id = t.id AND a.verb = 'moved' AND a.column_id = t.column_id
                   ORDER BY a.at DESC
                   LIMIT 1),
                 to_char((t.created_at AT TIME ZONE $2)::date, 'YYYY-MM-DD')
               ) AS column_since
          FROM tasks t
-         JOIN board_columns c ON c.org_id = t.org_id AND c.id = t.column_id
-        WHERE t.board_id = $1 AND t.archived = false AND t.deleted_at IS NULL
+         JOIN project_columns c ON c.org_id = t.org_id AND c.id = t.column_id
+        WHERE t.project_id = $1 AND t.archived = false AND t.deleted_at IS NULL
         ORDER BY t.position, t.id`,
       [projectId, project.timezone],
     )
@@ -108,9 +108,9 @@ async function readInputRows(db: PoolClient, projectId: string): Promise<Summary
       `SELECT to_char((a.at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS moved_on,
               a.task_title,
               COALESCE(c.name, regexp_replace(a.detail, '^to ', '')) AS to_column
-         FROM board_activity a
-         LEFT JOIN board_columns c ON c.org_id = a.org_id AND c.id = a.column_id
-        WHERE a.board_id = $1
+         FROM project_activity a
+         LEFT JOIN project_columns c ON c.org_id = a.org_id AND c.id = a.column_id
+        WHERE a.project_id = $1
           AND a.verb = 'moved'
           AND (a.at AT TIME ZONE $2)::date >= ($3::date - ${MOVE_LOOKBACK_DAYS})
         ORDER BY a.at DESC

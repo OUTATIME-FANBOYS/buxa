@@ -69,13 +69,13 @@ describe.skipIf(!url)('check-in with a family email: row-level security and the 
     parentSession = classId;
     session = (
       await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at)
+        `INSERT INTO class_days (org_id, session_id, name, capacity, location, starts_at, ends_at)
          VALUES ($1, $2, 'Art Camp', 10, 'Studio', now(), now() + interval '2 hours') RETURNING id`,
         [orgA, classId],
       )
     ).rows[0].id;
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [orgA, session, person],
     );
     deviceHash = sha(`device-${tag}`);

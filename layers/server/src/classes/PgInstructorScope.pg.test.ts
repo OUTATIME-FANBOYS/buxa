@@ -5,7 +5,7 @@ import { PgClassRepository } from './PgClassRepository';
 import { instructorScopeOf } from './instructorScope';
 
 // The assigned-classes scope against real Postgres, as the request role. A teacher sees a class when its linked person (people.user_id)
-// is one of the class's instructors (session_instructors, migration 0051). Camp A: the teacher's linked person instructs sessionA.
+// is one of the class's instructors (class_day_instructors, migration 0051). Camp A: the teacher's linked person instructs sessionA.
 const url = process.env.DATABASE_URL;
 describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
   const pool = new pg.Pool({ connectionString: url });
@@ -51,7 +51,7 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
     ).rows[0].id;
     sessionA = (
       await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
          VALUES ($1, $2, now(), now() + interval '1 hour', 'Lake', 10, 8, 1) RETURNING id`,
         [orgA, parentA],
       )
@@ -73,13 +73,13 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         [orgA],
       )
     ).rows[0].id;
-    await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query(`INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)`, [
       orgA,
       sessionA,
       teacherPersonA,
     ]);
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [orgA, sessionA, personA],
     );
   });
@@ -116,12 +116,12 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
         children: (await db.query('SELECT 1 FROM people WHERE id = $1', [personA])).rowCount,
         roster: (await db.query('SELECT 1 FROM enrolments WHERE person_id = $1', [personA])).rowCount,
         self: (await db.query('SELECT 1 FROM people WHERE user_id = $1', [teacherA])).rowCount,
-        scheduled: (await db.query('SELECT 1 FROM meeting_participants WHERE person_id = $1', [personA])).rowCount,
+        scheduled: (await db.query('SELECT 1 FROM class_day_participants WHERE person_id = $1', [personA])).rowCount,
       }));
     const record = () =>
       withOrg(pool, teacherA, orgA, db =>
         db.query(
-          `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status) VALUES ($1, $2, $3, 'present')`,
+          `INSERT INTO class_day_attendance (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'present')`,
           [orgA, sessionA, personA],
         ),
       );
@@ -129,8 +129,8 @@ describe.skipIf(!url)('teacher scope on Postgres (row-level security)', () => {
       pool.query(
         `INSERT INTO class_instructor_windows (org_id, class_id, person_id, ends_on)
          SELECT si.org_id, cm.class_id, si.person_id, $2::date
-           FROM session_instructors si JOIN class_meetings cm ON cm.id = si.class_meeting_id
-          WHERE si.class_meeting_id = $1
+           FROM class_day_instructors si JOIN class_days cm ON cm.id = si.class_day_id
+          WHERE si.class_day_id = $1
          ON CONFLICT (class_id, person_id) DO UPDATE SET ends_on = EXCLUDED.ends_on`,
         [sessionA, endsOn],
       );

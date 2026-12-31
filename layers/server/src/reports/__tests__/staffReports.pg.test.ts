@@ -127,8 +127,8 @@ describe.skipIf(!url)('staff reports: totals match the database (Postgres)', () 
               count(e.id) FILTER (WHERE e.status = 'enrolled')::int AS enrolled,
               count(e.id) FILTER (WHERE e.status = 'waitlisted')::int AS waitlisted
          FROM sessions p
-         LEFT JOIN class_meetings m ON m.session_id = p.id AND m.status = 'active'
-         LEFT JOIN enrolments e ON e.class_meeting_id = m.id
+         LEFT JOIN class_days m ON m.session_id = p.id AND m.status = 'active'
+         LEFT JOIN enrolments e ON e.class_day_id = m.id
         WHERE p.org_id = $1 GROUP BY p.id, p.name`,
     );
     const { rows, csv } = await reports.enrolmentBySession(staff);
@@ -175,7 +175,7 @@ describe.skipIf(!url)('staff reports: totals match the database (Postgres)', () 
       `SELECT m.name, p.name AS session_name, m.capacity,
               (SELECT count(*)::int FROM enrolments e WHERE e.class_id = m.class_id AND e.status = 'enrolled') AS enrolled,
               (SELECT count(*)::int FROM enrolments e WHERE e.class_id = m.class_id AND e.status = 'waitlisted') AS waitlisted
-         FROM class_meetings m JOIN sessions p ON p.id = m.session_id
+         FROM class_days m JOIN sessions p ON p.id = m.session_id
         WHERE m.org_id = $1 AND m.status = 'active'`,
     );
     const { rows, csv } = await reports.capacityByClass(staff);
@@ -209,9 +209,9 @@ describe.skipIf(!url)('staff reports: totals match the database (Postgres)', () 
     ]);
 
     await pool.query(
-      `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status)
-       SELECT mp.org_id, mp.meeting_id, mp.person_id, 'present' FROM meeting_participants mp
-         JOIN class_meetings m ON m.id = mp.meeting_id WHERE mp.org_id = $1 AND m.name = 'Painting'`,
+      `INSERT INTO class_day_attendance (org_id, class_day_id, person_id, status)
+       SELECT mp.org_id, mp.class_day_id, mp.person_id, 'present' FROM class_day_participants mp
+         JOIN class_days m ON m.id = mp.class_day_id WHERE mp.org_id = $1 AND m.name = 'Painting'`,
       [fx.orgA],
     );
     const painting = (await classAttendanceReport(pool, staff, all)).rows.find(r => r.className === 'Painting');

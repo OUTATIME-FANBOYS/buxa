@@ -96,13 +96,13 @@ describe.skipIf(!url)('one instructor cannot teach two classes at once (Postgres
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query('ALTER TABLE session_instructors DISABLE TRIGGER session_instructors_overlap');
-      await client.query('INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)', [
+      await client.query('ALTER TABLE class_day_instructors DISABLE TRIGGER class_day_instructors_overlap');
+      await client.query('INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)', [
         fx.orgA,
         second.id,
         ada,
       ]);
-      await client.query('ALTER TABLE session_instructors ENABLE TRIGGER session_instructors_overlap');
+      await client.query('ALTER TABLE class_day_instructors ENABLE TRIGGER class_day_instructors_overlap');
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');

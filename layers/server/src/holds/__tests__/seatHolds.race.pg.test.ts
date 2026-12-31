@@ -35,7 +35,7 @@ async function placesTaken(fx: ClassFixture, classId: string): Promise<number> {
 async function activeHolds(fx: ClassFixture, classId: string): Promise<number> {
   return withOrg(fx.pool, fx.actor.userId, fx.orgA, async db => {
     const { rows } = await db.query<{ n: number }>(
-      `SELECT count(*)::int AS n FROM seat_holds WHERE class_meeting_id = $1 AND released_at IS NULL AND expires_at > now()`,
+      `SELECT count(*)::int AS n FROM seat_holds WHERE class_day_id = $1 AND released_at IS NULL AND expires_at > now()`,
       [classId],
     );
 

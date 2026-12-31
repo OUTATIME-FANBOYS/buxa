@@ -111,7 +111,7 @@ export async function updateSeriesRow(
   const instructors = await requireInstructors(db, input.instructorIds);
   // The days the series keeps, and the days a reschedule adds, must not overlap a class in the new location. Removed days take no place.
   const { rows: active } = await db.query<{ id: string; starts_at: Date; ends_at: Date }>(
-    `SELECT id, starts_at, ends_at FROM class_meetings WHERE class_id = $1 AND org_id = $2 AND status = 'active'`,
+    `SELECT id, starts_at, ends_at FROM class_days WHERE class_id = $1 AND org_id = $2 AND status = 'active'`,
     [seriesId, actor.orgId],
   );
   const removed = new Set(schedule?.removeIds ?? []);
@@ -129,7 +129,7 @@ export async function updateSeriesRow(
     [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
   );
   await db.query(
-    `UPDATE class_meetings
+    `UPDATE class_days
         SET name = $3, age_min = $4, age_max = $5, capacity = $6, location = $7
       WHERE class_id = $1 AND org_id = $2`,
     [seriesId, actor.orgId, input.name, input.ageRange.minAge, input.ageRange.maxAge, input.capacity, input.location],
@@ -139,7 +139,7 @@ export async function updateSeriesRow(
     await applySchedule(db, actor, seriesId, input, schedule);
   }
   const { rows: days } = await db.query<{ id: string }>(
-    'SELECT id FROM class_meetings WHERE class_id = $1 AND org_id = $2 ORDER BY starts_at, id',
+    'SELECT id FROM class_days WHERE class_id = $1 AND org_id = $2 ORDER BY starts_at, id',
     [seriesId, actor.orgId],
   );
   for (const day of days) {

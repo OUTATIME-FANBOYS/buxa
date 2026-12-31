@@ -133,7 +133,7 @@ export const AttendanceFilterSchema = z
   .refine(v => v.to >= v.from, { message: 'The end date cannot be before the start date.', path: ['to'] });
 export type AttendanceFilter = z.infer<typeof AttendanceFilterSchema>;
 
-/** The marks on a class register (meeting_attendance.status). */
+/** The marks on a class register (class_day_attendance.status). */
 export const CLASS_MARKS = ['present', 'absent', 'excused'] as const;
 export type ClassMark = (typeof CLASS_MARKS)[number];
 

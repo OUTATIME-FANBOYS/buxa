@@ -48,22 +48,22 @@ const SERIES_SELECT = `
          (SELECT count(*)::int FROM enrolments e WHERE e.class_id = cs.id AND e.status = 'waitlisted') AS waitlisted,
          COALESCE((SELECT json_agg(json_build_object('id', i.id::text, 'name', trim(i.given_name || ' ' || i.family_name))
                                     ORDER BY i.given_name, i.family_name, i.id)
-                     FROM session_instructors si JOIN people i ON i.id = si.person_id
-                    WHERE si.class_meeting_id = first_day.id), '[]'::json) AS instructors,
+                     FROM class_day_instructors si JOIN people i ON i.id = si.person_id
+                    WHERE si.class_day_id = first_day.id), '[]'::json) AS instructors,
          COALESCE((SELECT json_agg(json_build_object('personId', w.person_id::text, 'startsOn', w.starts_on, 'endsOn', w.ends_on)
                                     ORDER BY w.person_id)
                      FROM class_instructor_windows w WHERE w.class_id = cs.id), '[]'::json) AS instructor_windows
     FROM classes cs
     JOIN sessions p ON p.id = cs.session_id AND p.org_id = cs.org_id
     JOIN orgs o ON o.id = cs.org_id
-    JOIN LATERAL (SELECT s.id, s.starts_at, s.ends_at FROM class_meetings s
+    JOIN LATERAL (SELECT s.id, s.starts_at, s.ends_at FROM class_days s
                    WHERE s.class_id = cs.id ORDER BY s.starts_at, s.id LIMIT 1) first_day ON true
-    JOIN LATERAL (SELECT s.starts_at FROM class_meetings s
+    JOIN LATERAL (SELECT s.starts_at FROM class_days s
                    WHERE s.class_id = cs.id ORDER BY s.starts_at DESC, s.id DESC LIMIT 1) last_day ON true
     JOIN LATERAL (SELECT count(*)::int AS occurrence_count,
                          count(*) FILTER (WHERE s.status = 'active')::int AS active_count
-                    FROM class_meetings s WHERE s.class_id = cs.id) counts ON true
-    JOIN LATERAL (SELECT s.id FROM class_meetings s WHERE s.class_id = cs.id
+                    FROM class_days s WHERE s.class_id = cs.id) counts ON true
+    JOIN LATERAL (SELECT s.id FROM class_days s WHERE s.class_id = cs.id
                    ORDER BY (s.status = 'active') DESC, s.starts_at, s.id LIMIT 1) anchor ON true`;
 
 function toSeries(row: SeriesRow): Series {

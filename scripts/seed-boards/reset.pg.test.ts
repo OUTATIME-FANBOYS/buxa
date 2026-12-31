@@ -58,8 +58,8 @@ async function countRows(pool: pg.Pool, orgId: string) {
             count(*) FILTER (WHERE x.seed_marker = $2)::int AS seeded,
             count(*) FILTER (WHERE x.seed_marker IS NULL)::int AS other
        FROM (
-         SELECT 'boards' AS table_name, seed_marker FROM boards WHERE org_id = $1
-         UNION ALL SELECT 'board_columns', seed_marker FROM board_columns WHERE org_id = $1
+         SELECT 'boards' AS table_name, seed_marker FROM projects WHERE org_id = $1
+         UNION ALL SELECT 'project_columns', seed_marker FROM project_columns WHERE org_id = $1
          UNION ALL SELECT 'tasks', seed_marker FROM tasks WHERE org_id = $1
          UNION ALL SELECT 'subtasks', seed_marker FROM subtasks WHERE org_id = $1
          UNION ALL SELECT 'task_comments', seed_marker FROM task_comments WHERE org_id = $1
@@ -71,7 +71,7 @@ async function countRows(pool: pg.Pool, orgId: string) {
 
   const byTable: Record<string, { seeded: number; other: number }> = {
     boards: { seeded: 0, other: 0 },
-    board_columns: { seeded: 0, other: 0 },
+    project_columns: { seeded: 0, other: 0 },
     tasks: { seeded: 0, other: 0 },
     subtasks: { seeded: 0, other: 0 },
     task_comments: { seeded: 0, other: 0 },
@@ -123,7 +123,7 @@ describe.skipIf(!url || !migrationUrl)('board seed and reset on Postgres (seed m
     expect(rows.boards).toEqual({ seeded: SEED_BOARDS.length, other: 0 });
     expect(rows.tasks.seeded).toBe(SEED_BOARDS.reduce((n, b) => n + b.tasks.length, 0));
     expect(rows.tasks.other).toBe(0);
-    expect(rows.board_columns).toEqual({ seeded: SEED_BOARDS.length * 5, other: 0 });
+    expect(rows.project_columns).toEqual({ seeded: SEED_BOARDS.length * 5, other: 0 });
   });
 
   it('refuses to seed again while the seeded boards exist', async () => {
@@ -181,7 +181,7 @@ describe.skipIf(!url || !migrationUrl)('board seed and reset on Postgres (seed m
     expect(after.boards).toEqual({ seeded: 2, other: 1 });
     expect(after.task_comments).toEqual({ seeded: 0, other: otherBefore.task_comments.other });
     expect(after.tasks.other).toBe(otherBefore.tasks.other);
-    expect(after.board_columns.other).toBe(otherBefore.board_columns.other);
+    expect(after.project_columns.other).toBe(otherBefore.project_columns.other);
 
     // The rows a person wrote are all still there, with their text.
     const { rows: kept } = await owner.query<{ title: string }>(
@@ -208,8 +208,8 @@ describe.skipIf(!url || !migrationUrl)('board seed and reset on Postgres (seed m
     const after = await countRows(owner, camp.orgId);
     expect(after.boards).toEqual({ seeded: 0, other: 1 });
     expect(after.tasks.seeded).toBe(0);
-    expect(after.board_columns).toEqual({ seeded: 0, other: 5 });
-    const { rows } = await owner.query<{ id: string }>('SELECT id FROM boards WHERE org_id = $1', [camp.orgId]);
+    expect(after.project_columns).toEqual({ seeded: 0, other: 5 });
+    const { rows } = await owner.query<{ id: string }>('SELECT id FROM projects WHERE org_id = $1', [camp.orgId]);
     expect(rows.map(r => r.id)).toEqual([own.id]);
   });
 });

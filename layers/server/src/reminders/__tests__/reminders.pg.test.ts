@@ -48,7 +48,7 @@ describe.skipIf(!url)('reminders: the job sends each message once', () => {
       [camp, session],
     );
     const meeting = await one(
-      `INSERT INTO class_meetings (org_id, session_id, class_id, name, starts_at, ends_at, location, capacity)
+      `INSERT INTO class_days (org_id, session_id, class_id, name, starts_at, ends_at, location, capacity)
        VALUES ($1, $2, $3, 'Trail', '2027-03-01T09:00:00+11', '2027-03-01T10:00:00+11', 'Field', 10) RETURNING id`,
       [camp, session, series],
     );
@@ -67,7 +67,7 @@ describe.skipIf(!url)('reminders: the job sends each message once', () => {
       [camp, household, guardian, child],
     );
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status) VALUES ($1, $2, $3, $4, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, class_id, person_id, status) VALUES ($1, $2, $3, $4, 'enrolled')`,
       [camp, meeting, series, child],
     );
   });

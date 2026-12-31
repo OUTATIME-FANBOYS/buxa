@@ -140,13 +140,13 @@ describe.skipIf(!url)('camp archive and delete (0013)', () => {
     ).rows[0].id;
     const session = (
       await pool.query<{ id: string }>(
-        `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+        `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
        VALUES ($1, $2, now(), now() + interval '1 hour', 'Studio', 10, 8, 1) RETURNING id`,
         [camp, klass],
       )
     ).rows[0].id;
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [camp, session, person],
     );
 
@@ -167,7 +167,7 @@ describe.skipIf(!url)('camp archive and delete (0013)', () => {
       credentials: 0,
       check_ins: 0,
       sessions: 0,
-      class_meetings: 0,
+      class_days: 0,
       enrolments: 0,
       audit: 0,
     });
@@ -189,7 +189,7 @@ async function countCampRows(pool: pg.Pool, camp: string): Promise<Record<string
     ['credentials', 'org_id'],
     ['check_ins', 'org_id'],
     ['sessions', 'org_id'],
-    ['class_meetings', 'org_id'],
+    ['class_days', 'org_id'],
     ['enrolments', 'org_id'],
     ['audit_log', 'org_id'],
   ];

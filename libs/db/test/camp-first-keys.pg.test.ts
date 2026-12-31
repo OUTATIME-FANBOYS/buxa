@@ -51,6 +51,8 @@ describe.skipIf(!url)('camp-first keys: upgrading a database that holds data', (
     // Record it as done so the first run stops short of it.
     await pool.query('CREATE TABLE schema_migrations (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now())');
     await pool.query('INSERT INTO schema_migrations(name) VALUES ($1)', [MIGRATION]);
+    // The later rename is never run here: this test reads the schema as the Phase 7 migration left it, under its old names.
+    await pool.query(`INSERT INTO schema_migrations(name) VALUES ('0004_one_name_each.sql')`);
     await migrate(pool);
 
     org = await one(`INSERT INTO orgs (name, slug) VALUES ('Keys camp', $1) RETURNING id`, [`keys-${tag}`]);

@@ -98,7 +98,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         session.id,
         sessionInput(9, 12, { ageRange: { minAge: 0, maxAge: 120 } }),
       );
-      const nulls = await pool.query('SELECT age_min, age_max FROM class_meetings WHERE id = $1', [cls.id]);
+      const nulls = await pool.query('SELECT age_min, age_max FROM class_days WHERE id = $1', [cls.id]);
       expect(nulls.rows[0]).toEqual({ age_min: 0, age_max: 120 });
       expect((await fx.repo.getClass(fx.actor.userId, fx.orgA, cls.id))?.ageRange).toEqual({ minAge: 0, maxAge: 120 });
     });
@@ -221,7 +221,7 @@ describe.skipIf(!url)('ClassRepository on Postgres', () => {
         instructorIds: [second],
       });
       const links = await pool.query<{ person_id: string }>(
-        'SELECT person_id FROM session_instructors WHERE class_meeting_id = $1',
+        'SELECT person_id FROM class_day_instructors WHERE class_day_id = $1',
         [cls.id],
       );
       expect(links.rows.map(r => r.person_id)).toEqual([second]);

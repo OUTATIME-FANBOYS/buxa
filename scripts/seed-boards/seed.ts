@@ -147,7 +147,7 @@ export async function resolveCamp(
 
 /** Whether any board already carries the seed marker. */
 export async function seededBoardCount(owner: pg.Pool): Promise<number> {
-  const { rows } = await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM boards WHERE seed_marker = $1', [
+  const { rows } = await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM projects WHERE seed_marker = $1', [
     SEED_MARKER,
   ]);
 
@@ -261,40 +261,40 @@ export async function tagSeedRows(
       }
     };
     await tag(
-      'UPDATE boards SET seed_marker = $1 WHERE org_id = $2 AND id = ANY($3::uuid[]) AND seed_marker IS NULL',
+      'UPDATE projects SET seed_marker = $1 WHERE org_id = $2 AND id = ANY($3::uuid[]) AND seed_marker IS NULL',
       expected.boards,
       'boards',
     );
     await tag(
-      'UPDATE board_columns SET seed_marker = $1 WHERE org_id = $2 AND board_id = ANY($3::uuid[]) AND seed_marker IS NULL',
+      'UPDATE project_columns SET seed_marker = $1 WHERE org_id = $2 AND project_id = ANY($3::uuid[]) AND seed_marker IS NULL',
       expected.columns,
       'columns',
     );
     await tag(
-      'UPDATE tasks SET seed_marker = $1 WHERE org_id = $2 AND board_id = ANY($3::uuid[]) AND seed_marker IS NULL',
+      'UPDATE tasks SET seed_marker = $1 WHERE org_id = $2 AND project_id = ANY($3::uuid[]) AND seed_marker IS NULL',
       expected.tasks,
       'tasks',
     );
     await tag(
       `UPDATE subtasks SET seed_marker = $1
         WHERE org_id = $2 AND seed_marker IS NULL
-          AND task_id IN (SELECT id FROM tasks WHERE org_id = $2 AND board_id = ANY($3::uuid[]) AND seed_marker = $1)`,
+          AND task_id IN (SELECT id FROM tasks WHERE org_id = $2 AND project_id = ANY($3::uuid[]) AND seed_marker = $1)`,
       expected.subtasks,
       'subtasks',
     );
     await tag(
       `UPDATE task_comments SET seed_marker = $1
         WHERE org_id = $2 AND seed_marker IS NULL
-          AND task_id IN (SELECT id FROM tasks WHERE org_id = $2 AND board_id = ANY($3::uuid[]) AND seed_marker = $1)`,
+          AND task_id IN (SELECT id FROM tasks WHERE org_id = $2 AND project_id = ANY($3::uuid[]) AND seed_marker = $1)`,
       expected.comments,
       'comments',
     );
     await client.query(
-      'UPDATE board_activity SET seed_marker = $1 WHERE org_id = $2 AND board_id = ANY($3::uuid[]) AND seed_marker IS NULL',
+      'UPDATE project_activity SET seed_marker = $1 WHERE org_id = $2 AND project_id = ANY($3::uuid[]) AND seed_marker IS NULL',
       [SEED_MARKER, orgId, boardIds],
     );
     await client.query(
-      'UPDATE project_members SET seed_marker = $1 WHERE org_id = $2 AND board_id = ANY($3::uuid[]) AND seed_marker IS NULL',
+      'UPDATE project_members SET seed_marker = $1 WHERE org_id = $2 AND project_id = ANY($3::uuid[]) AND seed_marker IS NULL',
       [SEED_MARKER, orgId, boardIds],
     );
     await client.query('COMMIT');

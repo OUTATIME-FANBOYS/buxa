@@ -45,7 +45,7 @@ export async function resetBoardSeed(owner: pg.Pool, options: { dryRun: boolean 
       // Activity lines first: they point at tasks (ON DELETE SET NULL), so the seed's own lines go before the tasks they name.
       activity: await count(
         client,
-        'WITH d AS (DELETE FROM board_activity WHERE seed_marker = $1 RETURNING 1) SELECT count(*)::int AS n FROM d',
+        'WITH d AS (DELETE FROM project_activity WHERE seed_marker = $1 RETURNING 1) SELECT count(*)::int AS n FROM d',
       ),
       comments: await count(
         client,
@@ -63,7 +63,7 @@ export async function resetBoardSeed(owner: pg.Pool, options: { dryRun: boolean 
             WHERE t.seed_marker = $1
               AND NOT EXISTS (SELECT 1 FROM task_comments c WHERE c.task_id = t.id)
               AND NOT EXISTS (SELECT 1 FROM subtasks s WHERE s.task_id = t.id)
-              AND NOT EXISTS (SELECT 1 FROM board_activity a WHERE a.task_id = t.id)
+              AND NOT EXISTS (SELECT 1 FROM project_activity a WHERE a.task_id = t.id)
            RETURNING 1)
          SELECT count(*)::int AS n FROM d`,
       ),
@@ -75,10 +75,10 @@ export async function resetBoardSeed(owner: pg.Pool, options: { dryRun: boolean 
       columns: await count(
         client,
         `WITH d AS (
-           DELETE FROM board_columns bc
+           DELETE FROM project_columns bc
             WHERE bc.seed_marker = $1
               AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.column_id = bc.id)
-              AND NOT EXISTS (SELECT 1 FROM board_activity a WHERE a.column_id = bc.id)
+              AND NOT EXISTS (SELECT 1 FROM project_activity a WHERE a.column_id = bc.id)
            RETURNING 1)
          SELECT count(*)::int AS n FROM d`,
       ),
@@ -86,20 +86,20 @@ export async function resetBoardSeed(owner: pg.Pool, options: { dryRun: boolean 
       boards: await count(
         client,
         `WITH d AS (
-           DELETE FROM boards b
+           DELETE FROM projects b
             WHERE b.seed_marker = $1
-              AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.board_id = b.id)
-              AND NOT EXISTS (SELECT 1 FROM board_columns bc WHERE bc.board_id = b.id)
-              AND NOT EXISTS (SELECT 1 FROM board_activity a WHERE a.board_id = b.id)
-              AND NOT EXISTS (SELECT 1 FROM project_members pm WHERE pm.board_id = b.id)
+              AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.project_id = b.id)
+              AND NOT EXISTS (SELECT 1 FROM project_columns bc WHERE bc.project_id = b.id)
+              AND NOT EXISTS (SELECT 1 FROM project_activity a WHERE a.project_id = b.id)
+              AND NOT EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = b.id)
            RETURNING 1)
          SELECT count(*)::int AS n FROM d`,
       ),
     };
     const kept = {
       tasks: await count(client, 'SELECT count(*)::int AS n FROM tasks WHERE seed_marker = $1'),
-      columns: await count(client, 'SELECT count(*)::int AS n FROM board_columns WHERE seed_marker = $1'),
-      boards: await count(client, 'SELECT count(*)::int AS n FROM boards WHERE seed_marker = $1'),
+      columns: await count(client, 'SELECT count(*)::int AS n FROM project_columns WHERE seed_marker = $1'),
+      boards: await count(client, 'SELECT count(*)::int AS n FROM projects WHERE seed_marker = $1'),
     };
     await client.query(options.dryRun ? 'ROLLBACK' : 'COMMIT');
 

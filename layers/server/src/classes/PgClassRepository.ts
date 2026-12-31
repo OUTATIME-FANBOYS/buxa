@@ -275,7 +275,7 @@ export class PgClassRepository implements ClassRepository {
         class_id: string | null;
       }>(
         `SELECT s.starts_at, s.ends_at, s.name AS class_name, s.location, s.class_id
-           FROM class_meetings s WHERE s.status = 'active' ORDER BY s.starts_at`,
+           FROM class_days s WHERE s.status = 'active' ORDER BY s.starts_at`,
       );
 
       return rows.map(r => ({
@@ -319,7 +319,7 @@ export class PgClassRepository implements ClassRepository {
       return await withOrg(this.pool, actor.userId, actor.orgId, async db => {
         await requireClassExists(db, classId);
         const { rows: own } = await db.query<{ class_id: string }>(
-          'SELECT class_id FROM class_meetings WHERE id = $1 AND org_id = $2',
+          'SELECT class_id FROM class_days WHERE id = $1 AND org_id = $2',
           [classId, actor.orgId],
         );
         await lockLocationAndCheck(
@@ -396,18 +396,18 @@ export class PgClassRepository implements ClassRepository {
       // An instructor's classes are the classes its linked person (people.user_id) is an instructor of. The joins
       // check the instructor view (viewer access and the instructor person role), so anyone else has no classes here. A class
       // whose access dates do not include the camp's today is left out (buxa_assignment_open).
-      const { rows } = await db.query<{ class_meeting_id: string }>(
-        `SELECT si.class_meeting_id
+      const { rows } = await db.query<{ class_day_id: string }>(
+        `SELECT si.class_day_id
            FROM people p
            JOIN org_members m ON m.org_id = p.org_id AND m.user_id = p.user_id AND m.role = 'viewer'
            JOIN person_roles r ON r.org_id = p.org_id AND r.person_id = p.id AND r.role = 'instructor'
-           JOIN session_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
-           JOIN class_meetings cm ON cm.org_id = si.org_id AND cm.id = si.class_meeting_id
+           JOIN class_day_instructors si ON si.org_id = p.org_id AND si.person_id = p.id
+           JOIN class_days cm ON cm.org_id = si.org_id AND cm.id = si.class_day_id
           WHERE p.user_id = $1 AND buxa_assignment_open(p.org_id, cm.class_id, p.id)`,
         [teacherId],
       );
 
-      return rows.map(r => r.class_meeting_id);
+      return rows.map(r => r.class_day_id);
     });
   }
 
@@ -439,7 +439,7 @@ export class PgClassRepository implements ClassRepository {
 
     return withOrg(this.pool, userId, orgId, async db => {
       const { rows } = await db.query<{ person_id: string }>(
-        `SELECT DISTINCT person_id FROM enrolments WHERE class_meeting_id = ANY($1::uuid[]) AND status = 'enrolled'`,
+        `SELECT DISTINCT person_id FROM enrolments WHERE class_day_id = ANY($1::uuid[]) AND status = 'enrolled'`,
         [ids],
       );
 

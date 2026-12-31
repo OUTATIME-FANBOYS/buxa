@@ -44,7 +44,7 @@ describe.skipIf(!url)('instructor roster on Postgres', () => {
     const meeting = async (location: string) =>
       (
         await pool.query<{ id: string }>(
-          `INSERT INTO class_meetings (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
+          `INSERT INTO class_days (org_id, session_id, starts_at, ends_at, location, capacity, ratio_campers, ratio_instructors)
            VALUES ($1, $2, '2027-07-10T09:00:00Z', '2027-07-10T12:00:00Z', $3, 10, 8, 1) RETURNING id`,
           [orgId, parent, location],
         )
@@ -64,7 +64,7 @@ describe.skipIf(!url)('instructor roster on Postgres', () => {
       orgId,
       teacherPerson,
     ]);
-    await pool.query(`INSERT INTO session_instructors (org_id, class_meeting_id, person_id) VALUES ($1, $2, $3)`, [
+    await pool.query(`INSERT INTO class_day_instructors (org_id, class_day_id, person_id) VALUES ($1, $2, $3)`, [
       orgId,
       mineId,
       teacherPerson,
@@ -76,7 +76,7 @@ describe.skipIf(!url)('instructor roster on Postgres', () => {
       [otherId, moId],
     ]) {
       await pool.query(
-        `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+        `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
         [orgId, classId, camperId],
       );
     }

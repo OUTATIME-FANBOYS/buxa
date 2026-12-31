@@ -20,14 +20,14 @@ interface BoardRow {
 interface ColumnRow {
   id: string;
   version: number;
-  board_id: string;
+  project_id: string;
   name: string;
   kind: Column['kind'];
 }
 interface TaskRow {
   id: string;
   version: number;
-  board_id: string;
+  project_id: string;
   column_id: string;
   title: string;
   description: string;
@@ -55,7 +55,7 @@ interface CommentRow {
 }
 interface ActivityRow {
   id: string;
-  board_id: string;
+  project_id: string;
   task_id: string | null;
   task_title: string | null;
   actor_id: string | null;
@@ -66,37 +66,37 @@ interface ActivityRow {
 
 const BOARD_COLUMNS = `id, version, name, description, to_char(deadline, 'YYYY-MM-DD') AS deadline, created_at`;
 /** The live columns of a board, in order. A soft-deleted column is not read. */
-const COLUMN_COLUMNS = `id, version, board_id, name, kind`;
-const TASK_COLUMNS = `t.id, t.version, t.board_id, t.column_id, t.title, t.description, t.priority, t.assignee_id,
+const COLUMN_COLUMNS = `id, version, project_id, name, kind`;
+const TASK_COLUMNS = `t.id, t.version, t.project_id, t.column_id, t.title, t.description, t.priority, t.assignee_id,
   to_char(t.start_on, 'YYYY-MM-DD') AS start, to_char(t.due_on, 'YYYY-MM-DD') AS due, t.archived,
   t.completed_at, t.created_by, t.created_at`;
 
 /** The boards the user can see, oldest first, each with its columns in order. */
 export async function readBoards(db: PoolClient): Promise<Board[]> {
-  const boards = (await db.query<BoardRow>(`SELECT ${BOARD_COLUMNS} FROM boards ORDER BY created_at, id`)).rows;
+  const boards = (await db.query<BoardRow>(`SELECT ${BOARD_COLUMNS} FROM projects ORDER BY created_at, id`)).rows;
   const columns = (
     await db.query<ColumnRow>(
-      `SELECT ${COLUMN_COLUMNS} FROM board_columns WHERE deleted_at IS NULL ORDER BY board_id, position, id`,
+      `SELECT ${COLUMN_COLUMNS} FROM project_columns WHERE deleted_at IS NULL ORDER BY project_id, position, id`,
     )
   ).rows;
 
   return boards.map(b =>
     boardOf(
       b,
-      columns.filter(c => c.board_id === b.id),
+      columns.filter(c => c.project_id === b.id),
     ),
   );
 }
 
 /** One board, or undefined when it is missing or not visible to the user. */
 export async function readBoard(db: PoolClient, boardId: string): Promise<Board | undefined> {
-  const board = (await db.query<BoardRow>(`SELECT ${BOARD_COLUMNS} FROM boards WHERE id = $1`, [boardId])).rows[0];
+  const board = (await db.query<BoardRow>(`SELECT ${BOARD_COLUMNS} FROM projects WHERE id = $1`, [boardId])).rows[0];
   if (!board) {
     return undefined;
   }
   const columns = (
     await db.query<ColumnRow>(
-      `SELECT ${COLUMN_COLUMNS} FROM board_columns WHERE board_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
+      `SELECT ${COLUMN_COLUMNS} FROM project_columns WHERE project_id = $1 AND deleted_at IS NULL ORDER BY position, id`,
       [boardId],
     )
   ).rows;
@@ -107,7 +107,7 @@ export async function readBoard(db: PoolClient, boardId: string): Promise<Board 
 /** One live column, or undefined when it is missing, soft-deleted or not visible to the user. */
 export async function readColumn(db: PoolClient, columnId: string): Promise<Column | undefined> {
   const row = (
-    await db.query<ColumnRow>(`SELECT ${COLUMN_COLUMNS} FROM board_columns WHERE id = $1 AND deleted_at IS NULL`, [
+    await db.query<ColumnRow>(`SELECT ${COLUMN_COLUMNS} FROM project_columns WHERE id = $1 AND deleted_at IS NULL`, [
       columnId,
     ])
   ).rows[0];
@@ -117,7 +117,7 @@ export async function readColumn(db: PoolClient, columnId: string): Promise<Colu
 
 /** The live tasks of a board, in column order then position (then id, so ties are stable), with their subtasks and comments. */
 export async function readTasks(db: PoolClient, boardId: string): Promise<Task[]> {
-  return loadTasks(db, `t.board_id = $1 AND t.deleted_at IS NULL`, [boardId], `c.position, t.position, t.id`);
+  return loadTasks(db, `t.project_id = $1 AND t.deleted_at IS NULL`, [boardId], `c.position, t.position, t.id`);
 }
 
 /** One live task with its subtasks and comments. Throws TaskNotFoundError when it is missing, deleted or not visible. */
@@ -147,8 +147,8 @@ export async function readCampPeople(db: PoolClient): Promise<CampPerson[]> {
 export async function readActivity(db: PoolClient, boardId: string): Promise<ActivityItem[]> {
   const rows = (
     await db.query<ActivityRow>(
-      `SELECT id, board_id, task_id, task_title, actor_id, verb, detail, at
-         FROM board_activity WHERE board_id = $1 ORDER BY at DESC, id DESC LIMIT ${ACTIVITY_LIMIT}`,
+      `SELECT id, project_id, task_id, task_title, actor_id, verb, detail, at
+         FROM project_activity WHERE project_id = $1 ORDER BY at DESC, id DESC LIMIT ${ACTIVITY_LIMIT}`,
       [boardId],
     )
   ).rows;
@@ -157,7 +157,7 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
     id: r.id,
     at: toIso(r.at),
     actorId: r.actor_id,
-    boardId: r.board_id,
+    boardId: r.project_id,
     taskId: r.task_id,
     taskTitle: r.task_title,
     verb: r.verb,
@@ -173,7 +173,7 @@ export async function readActivity(db: PoolClient, boardId: string): Promise<Act
 export async function readBoardChanges(db: PoolClient, boardId: string): Promise<BoardChanges> {
   const row = (
     await db.query<{ changed_at: Date | null; revision: string }>(
-      `SELECT changed_at, revision::text AS revision FROM boards WHERE id = $1`,
+      `SELECT changed_at, revision::text AS revision FROM projects WHERE id = $1`,
       [boardId],
     )
   ).rows[0];
@@ -188,7 +188,7 @@ async function loadTasks(db: PoolClient, where: string, params: unknown[], order
   const rows = (
     await db.query<TaskRow>(
       `SELECT ${TASK_COLUMNS}, c.position AS column_position
-         FROM tasks t JOIN board_columns c ON c.id = t.column_id
+         FROM tasks t JOIN project_columns c ON c.id = t.column_id
         WHERE ${where} ORDER BY ${order}`,
       params,
     )
@@ -243,7 +243,7 @@ function taskOf(r: TaskRow, subtasks: SubtaskRow[], comments: CommentRow[]): Tas
   return {
     id: r.id,
     version: r.version,
-    boardId: r.board_id,
+    boardId: r.project_id,
     columnId: r.column_id,
     title: r.title,
     description: r.description,

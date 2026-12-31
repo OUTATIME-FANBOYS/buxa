@@ -43,7 +43,7 @@ describe.skipIf(!url)('tablet check-in kiosk', () => {
   async function makeSession(name: string): Promise<{ session: string; meeting: string }> {
     const session = await one('INSERT INTO sessions (org_id, name) VALUES ($1, $2) RETURNING id', [org, name]);
     const meeting = await one(
-      `INSERT INTO class_meetings (org_id, session_id, name, capacity, location, starts_at, ends_at)
+      `INSERT INTO class_days (org_id, session_id, name, capacity, location, starts_at, ends_at)
        VALUES ($1, $2, $3, 20, $3, now(), now() + interval '2 hours') RETURNING id`,
       [org, session, name],
     );
@@ -64,7 +64,7 @@ describe.skipIf(!url)('tablet check-in kiosk', () => {
       [org, household, child],
     );
     await pool.query(
-      `INSERT INTO enrolments (org_id, class_meeting_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
+      `INSERT INTO enrolments (org_id, class_day_id, person_id, status) VALUES ($1, $2, $3, 'enrolled')`,
       [org, meeting, child],
     );
     const deviceToken = gateToken();

@@ -40,13 +40,13 @@ describe.skipIf(!url)('project visibility: owners see every project (migration 0
     ]);
     // A project only the staff member is on. The owner is not a member.
     boardId = randomUUID();
-    await pool.query(`INSERT INTO boards (id, org_id, name, created_by) VALUES ($1, $2, 'Staff project', $3)`, [
+    await pool.query(`INSERT INTO projects (id, org_id, name, created_by) VALUES ($1, $2, 'Staff project', $3)`, [
       boardId,
       orgId,
       staff,
     ]);
     await pool.query(
-      `INSERT INTO project_members (org_id, board_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
+      `INSERT INTO project_members (org_id, project_id, person_id, role, access) VALUES ($1, $2, $3, 'creator', 'edit')`,
       [orgId, boardId, staff],
     );
   });
@@ -58,7 +58,9 @@ describe.skipIf(!url)('project visibility: owners see every project (migration 0
 
   const visibleTo = (userId: string) =>
     withOrg(pool, userId, orgId, async db => {
-      const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM boards WHERE id = $1', [boardId]);
+      const { rows } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM projects WHERE id = $1', [
+        boardId,
+      ]);
 
       return rows[0].n;
     });

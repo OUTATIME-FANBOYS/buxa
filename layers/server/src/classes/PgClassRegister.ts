@@ -50,11 +50,11 @@ async function readRegister(db: PoolClient, actor: Actor, meetingId: string): Pr
             m.starts_at AS "startsAt", m.ends_at AS "endsAt",
             (m.starts_at AT TIME ZONE o.timezone)::date = (now() AT TIME ZONE o.timezone)::date AS "isToday",
             (m.starts_at AT TIME ZONE o.timezone)::date < (now() AT TIME ZONE o.timezone)::date AS "isPast",
-            EXISTS (SELECT 1 FROM session_instructors si
+            EXISTS (SELECT 1 FROM class_day_instructors si
                       JOIN people p ON p.org_id = si.org_id AND p.id = si.person_id
-                     WHERE si.org_id = m.org_id AND si.class_meeting_id = m.id AND p.user_id = current_user_id()
+                     WHERE si.org_id = m.org_id AND si.class_day_id = m.id AND p.user_id = current_user_id()
                        AND buxa_assignment_open(m.org_id, m.class_id, p.id)) AS assigned
-       FROM class_meetings m
+       FROM class_days m
        JOIN classes c ON c.org_id = m.org_id AND c.id = m.class_id
        JOIN sessions s ON s.org_id = c.org_id AND s.id = c.session_id
        JOIN orgs o ON o.id = m.org_id
@@ -75,12 +75,12 @@ async function readRegister(db: PoolClient, actor: Actor, meetingId: string): Pr
             $2::boolean AND NOT EXISTS (
               SELECT 1 FROM check_ins v WHERE v.org_id = mp.org_id AND v.person_id = mp.person_id AND v.checked_out_at IS NULL
             ) AS "notCheckedIn"
-       FROM meeting_participants mp
+       FROM class_day_participants mp
        JOIN enrolments e ON e.org_id = mp.org_id AND e.id = mp.enrolment_id
        JOIN people p ON p.org_id = mp.org_id AND p.id = mp.person_id
-       LEFT JOIN meeting_attendance a
-         ON a.org_id = mp.org_id AND a.meeting_id = mp.meeting_id AND a.person_id = mp.person_id
-      WHERE mp.org_id = current_org() AND mp.meeting_id = $1 AND (e.status = 'enrolled' OR a.status IS NOT NULL)
+       LEFT JOIN class_day_attendance a
+         ON a.org_id = mp.org_id AND a.class_day_id = mp.class_day_id AND a.person_id = mp.person_id
+      WHERE mp.org_id = current_org() AND mp.class_day_id = $1 AND (e.status = 'enrolled' OR a.status IS NOT NULL)
       ORDER BY p.given_name, p.family_name, p.id`,
     [meetingId, day.isToday],
   );
@@ -130,9 +130,9 @@ export async function markClassAttendance(
         continue;
       }
       await db.query(
-        `INSERT INTO meeting_attendance (org_id, meeting_id, person_id, status, recorded_by)
+        `INSERT INTO class_day_attendance (org_id, class_day_id, person_id, status, recorded_by)
          VALUES (current_org(), $1, $2, $3, current_user_id())
-         ON CONFLICT (org_id, meeting_id, person_id)
+         ON CONFLICT (org_id, class_day_id, person_id)
          DO UPDATE SET status = EXCLUDED.status, recorded_by = EXCLUDED.recorded_by, recorded_at = now()`,
         [meetingId, personId, status],
       );

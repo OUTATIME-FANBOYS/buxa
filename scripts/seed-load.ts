@@ -211,16 +211,16 @@ async function seed(db: pg.Client, owner: string): Promise<void> {
        FROM lc CROSS JOIN unnest(ARRAY[0, 1, 2, 3, 4, 7, 8, 9, 10, 11]) AS d`,
   );
   await run(
-    `INSERT INTO class_meetings (id, org_id, session_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
+    `INSERT INTO class_days (id, org_id, session_id, class_id, name, age_min, age_max, starts_at, ends_at, location, capacity)
      SELECT id, $1, session_id, class_id, name, 5, 14, starts_at, starts_at + interval '90 minutes', location, capacity FROM lm`,
   );
   await run(
-    `INSERT INTO session_instructors (org_id, class_meeting_id, person_id)
+    `INSERT INTO class_day_instructors (org_id, class_day_id, person_id)
      SELECT $1::uuid, lm.id, p.id FROM lm CROSS JOIN generate_series(0, 1) AS extra
        JOIN lp p ON p.i = ${FIRST_INSTRUCTOR} + ((lm.c - 1) * 2 + extra) % ${INSTRUCTORS}`,
   );
   await run(
-    `INSERT INTO session_instructors (org_id, class_meeting_id, person_id)
+    `INSERT INTO class_day_instructors (org_id, class_day_id, person_id)
      SELECT $1::uuid, id, $2::uuid FROM lm WHERE c % ${CLASSES_PER_SESSION} = 3`,
     selfId,
   );
@@ -238,11 +238,11 @@ async function seed(db: pg.Client, owner: string): Promise<void> {
        FROM picks`,
   );
   await run(
-    `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status)
+    `INSERT INTO enrolments (org_id, class_day_id, class_id, person_id, status)
      SELECT $1::uuid, lm.id, le.class_id, le.person_id, le.status FROM le JOIN lm ON lm.class_id = le.class_id AND lm.d = 0`,
   );
   await run(
-    `INSERT INTO enrolments (org_id, class_meeting_id, class_id, person_id, status)
+    `INSERT INTO enrolments (org_id, class_day_id, class_id, person_id, status)
      SELECT $1::uuid, lm.id, lm.class_id, m.person_id, 'enrolled'
        FROM household_members m JOIN lm ON lm.c = 3 * ${CLASSES_PER_SESSION} + 3 AND lm.d = 0
       WHERE m.org_id = $1 AND m.household_id = $2 AND NOT m.is_guardian`,
@@ -251,7 +251,7 @@ async function seed(db: pg.Client, owner: string): Promise<void> {
   await run(
     `INSERT INTO memberships (org_id, person_id, plan, starts_on, ends_on, session_id)
      SELECT $1::uuid, e.person_id, 'Session pass', s.starts_on, s.ends_on, s.id
-       FROM enrolments e JOIN class_meetings m ON m.id = e.class_meeting_id JOIN sessions s ON s.id = m.session_id
+       FROM enrolments e JOIN class_days m ON m.id = e.class_day_id JOIN sessions s ON s.id = m.session_id
       WHERE e.org_id = $1 AND e.status = 'enrolled'`,
   );
 
@@ -277,21 +277,21 @@ async function seed(db: pg.Client, owner: string): Promise<void> {
     `CREATE TEMP TABLE lb ON COMMIT DROP AS SELECT b, gen_random_uuid() AS id FROM generate_series(1, ${BOARDS}) AS b`,
   );
   await run(
-    `INSERT INTO boards (id, org_id, name, description, deadline, created_by)
+    `INSERT INTO projects (id, org_id, name, description, deadline, created_by)
      SELECT id, $1, 'Load project ' || b, 'Mock project for load testing', current_date + b * 14, $2::uuid FROM lb`,
     me.id,
   );
   await db.query(
     `CREATE TEMP TABLE lk ON COMMIT DROP AS
-     SELECT lb.b, lb.id AS board_id, gen_random_uuid() AS id, k.name, k.kind, k.position
+     SELECT lb.b, lb.id AS project_id, gen_random_uuid() AS id, k.name, k.kind, k.position
        FROM lb CROSS JOIN (VALUES ('To do', 'open', 0), ('In progress', 'active', 1), ('Done', 'done', 2)) AS k(name, kind, position)`,
   );
   await run(
-    `INSERT INTO board_columns (id, org_id, board_id, name, kind, position)
-     SELECT id, $1, board_id, name, kind, position FROM lk`,
+    `INSERT INTO project_columns (id, org_id, project_id, name, kind, position)
+     SELECT id, $1, project_id, name, kind, position FROM lk`,
   );
   await run(
-    `INSERT INTO project_members (org_id, board_id, person_id, role, added_by, access)
+    `INSERT INTO project_members (org_id, project_id, person_id, role, added_by, access)
      SELECT $1::uuid, lb.id, $2::uuid, 'creator', $2::uuid, 'edit' FROM lb
      UNION ALL
      SELECT $1::uuid, lb.id, ll.user_id, 'member', $2::uuid, 'edit' FROM lb
@@ -299,9 +299,9 @@ async function seed(db: pg.Client, owner: string): Promise<void> {
     me.id,
   );
   await run(
-    `INSERT INTO tasks (org_id, board_id, column_id, title, description, priority, assignee_id, start_on, due_on, position,
+    `INSERT INTO tasks (org_id, project_id, column_id, title, description, priority, assignee_id, start_on, due_on, position,
                         completed_at, created_by)
-     SELECT $1::uuid, lk.board_id, lk.id, 'Task ' || n || ' for project ' || lk.b, 'Mock task description.',
+     SELECT $1::uuid, lk.project_id, lk.id, 'Task ' || n || ' for project ' || lk.b, 'Mock task description.',
             (ARRAY['low', 'medium', 'high', 'critical'])[1 + n % 4],
             CASE WHEN n % 20 = 0 THEN $2::uuid ELSE ll.user_id END,
             current_date - 10, current_date + n % 30 - 7, n,
@@ -319,10 +319,10 @@ const COUNTS = [
   'households',
   'sessions',
   'classes',
-  'class_meetings',
+  'class_days',
   'enrolments',
   'check_ins',
-  'boards',
+  'projects',
   'tasks',
 ];
 
