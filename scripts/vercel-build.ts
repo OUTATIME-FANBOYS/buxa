@@ -1,8 +1,10 @@
 /**
  * Vercel's build command for this project (see apps/web/vercel.json).
  *
- * A PRODUCTION build applies pending database migrations first. That happens before the new version can serve, and a failure fails the
- * build, so the previous deployment keeps serving. A build of the STAGING branch (`develop`) does the same when it has a migration
+ * Migrations belong to the CI "Migrate and deploy" job (.github/workflows/ci.yml), so that this project need not hold the migration
+ * login. Set MIGRATIONS_IN_CI=1 in Vercel once that job applies them: a production build then succeeds with no credential. While
+ * MIGRATION_DATABASE_URL is still set here, a PRODUCTION build applies pending migrations first, and a failure fails the build, so
+ * the previous deployment keeps serving. A build of the STAGING branch (`develop`) does the same when it has a migration
  * credential, so staging never runs new code on an old schema. Every other PREVIEW build (a pull request) never touches the schema.
  */
 import { spawnSync } from 'node:child_process';
@@ -18,7 +20,7 @@ const env = (name: string) => process.env[name]?.trim() || undefined;
 export const STAGING_BRANCH = 'develop';
 
 /**
- * Whether this build applies migrations. `required`: a missing credential fails the build (production). `when-configured`: the
+ * Whether this build applies migrations. `required`: a missing credential fails the build (production), unless CI applies them. `when-configured`: the
  * staging branch migrates when its environment carries the credential, and says so loudly when it does not. `skip`: pull-request
  * previews and everything else, which run unreviewed code and never get the credential.
  */
@@ -43,6 +45,11 @@ export async function applyMigrations(): Promise<string[]> {
     console.warn(
       `Migrations: NOT applied. The ${STAGING_BRANCH} build has no MIGRATION_DATABASE_URL, so staging may run on an old schema (docs/deploy.md).`,
     );
+
+    return [];
+  }
+  if (mode === 'required' && !env('MIGRATION_DATABASE_URL') && env('MIGRATIONS_IN_CI') === '1') {
+    console.log('Migrations: applied by the CI job before this build, not here.');
 
     return [];
   }

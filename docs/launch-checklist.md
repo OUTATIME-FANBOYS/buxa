@@ -7,8 +7,8 @@ Related issues: [#423](https://github.com/OUTATIME-FANBOYS/buxa/issues/423) (sep
 ## a. A separate production database (issue #423)
 
 - [ ] Create a new Supabase project for real camp data. Do not reuse the staging project.
-- [ ] Set `MIGRATION_DATABASE_URL` to the migration login of that project, **Production scope only**.
-      Check: `vercel env ls` (or the Vercel dashboard) lists `MIGRATION_DATABASE_URL` for Production and for no other environment.
+- [ ] Save the migration login of that project as the secret `MIGRATION_DATABASE_URL` in the GitHub environment `production`, not in Vercel (`docs/deploy.md`, "Moving migrations to CI").
+      Check: `vercel env ls` (or the Vercel dashboard) lists `MIGRATION_DATABASE_URL` for no environment.
 - [ ] Check that Preview's `DATABASE_URL` points at the staging project, not at the production one.
 
 ## b. Production runtime values (all Production scope)

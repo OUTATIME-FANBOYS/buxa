@@ -7,8 +7,8 @@ The database and sign-in are Supabase. Staging uses **mock data only**.
 
 - Pages and API routes run on Vercel Functions; the browser gets a strict Content-Security-Policy (a fresh nonce per request, set by `apps/web/proxy.ts`),
   no framing, HSTS and the other headers in `apps/web/config/security.ts`.
-- `apps/web/vercel.json` sets the build command: `scripts/vercel-build.ts`. It applies database migrations first on a **production** build and on a preview build of the staging branch (`develop`), then runs `next build`.
-  A failed migration fails the build, so the previous deployment keeps serving. Pull-request previews never touch the schema.
+- Migrations are applied by the CI job **Migrate and deploy**, before it asks Vercel to build. `apps/web/vercel.json` sets the build command, `scripts/vercel-build.ts`, which runs `next build`; while Vercel still holds `MIGRATION_DATABASE_URL` it also applies pending migrations on a **production** build and on a preview build of the staging branch (`develop`).
+  A failed migration stops the deploy, so the previous deployment keeps serving. Pull-request previews never touch the schema.
 
 Check the production build on your machine first:
 
@@ -31,6 +31,7 @@ npm run build && npm start        # http://localhost:3000, uses apps/web/.env.lo
 | `PARENT_PORTAL`, `BUXA_INSTRUCTOR_PORTAL`                          | optional                                      | `1` turns on the family portal; `on` turns on the teacher portal. Both off by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `GATE_PEPPER`                                                      | optional (**Sensitive**)                      | At least 32 characters. Needed for family check-in by email; without it the gate answers 503.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `DB_POOL_MAX`                                                      | all (optional)                                | Connections per function instance (default 10). Use a small number such as `5`: many instances may run at once.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `MIGRATIONS_IN_CI`                                                 | **Production**                                | `1` once the CI job applies migrations, so that a production build succeeds without the migration login.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `APP_URL`                                                          | Production (optional elsewhere)               | The app's own address, for example `https://base.buxa.app`. Invite, family and check-in links are built from it. Unset, they use the address the request was sent to.                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `LOG_LEVEL`                                                        | all (optional)                                | Default `info`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `CRON_SECRET`                                                      | Production and Preview (marked **Sensitive**) | Bearer token that Vercel Cron sends to `/api/cron/*`. 16 characters or more. With none set, the cron routes answer 503 and do nothing. See the scheduled job sections below.                                                                                                                                                                                                                                                                                                                                                                          |
@@ -88,7 +89,7 @@ Do these **in this order**. Before step 3, the new release refuses to serve tena
 
    Then sign in and open a camp page.
 
-4. **Take `MIGRATION_DATABASE_URL` out of the web environment** (target state). It belongs only to the deploy job's secret store (see "Deploy job and secrets" below). Until that is done, Production still holds the migration URL, which the web app does not read, but which a Vercel function could read.
+4. **Take `MIGRATION_DATABASE_URL` out of the web environment.** Follow "Moving migrations to CI" below.
 
 **If `/ready` answers `503 unrestricted_login`:**
 
@@ -99,11 +100,23 @@ Do these **in this order**. Before step 3, the new release refuses to serve tena
 
 The code path is covered by `layers/server/src/users/__tests__/runtimeLogin.pg.test.ts`, which runs the sign-in and organisation repositories through a login with these attributes. `libs/db/test/login-privileges.pg.test.ts` tests the check itself against real logins, with and without `BYPASSRLS`, and through a membership.
 
-### Deploy job and secrets
+### Moving migrations to CI (owner steps)
 
-- The migration login lives in **one secret**, used only by the job that applies migrations. Today that job is the Vercel production build (`scripts/vercel-build.ts`), so until it moves, the value is also in Vercel's Production variables. The target is a GitHub environment secret (for example `MIGRATION_DATABASE_URL` in a protected `production` environment) read only by a `npm run db:migrate` step in the deploy workflow, with the Vercel production build no longer applying migrations. That change touches `scripts/vercel-build.ts`, `apps/web/vercel.json` and `.github/workflows/ci.yml`, and it is not made yet.
-- Do not copy the migration URL into the web environment, a `.env` file under `apps/web`, a log, a chat or a repository. Pull-request previews never have it; only the `develop` branch's Preview environment does.
-- The migration secret must not be in any environment the web app runs in. If you change how migrations run, check that `vercel env ls` (or the Vercel dashboard) no longer lists it for Production.
+The migration login belongs to the job that applies migrations, and nowhere the web app runs. The job is **Migrate and deploy** in `.github/workflows/ci.yml`. It runs in the GitHub environment `production` for `main` and `staging` for `develop`.
+
+Until you do these steps nothing changes: the job finds no secret, warns, and the Vercel build keeps applying migrations. Do them in this order, `staging` first.
+
+1. GitHub → Settings → Environments → create `production` and `staging`. For each, set **Deployment branches** to its branch only (`main`, `develop`). For `production`, add **Required reviewers**.
+2. In each environment add the secret `MIGRATION_DATABASE_URL`: the migration login of that environment's database (session pooler URI).
+3. Push to the branch, approve the run, and check that the job's **Apply migrations** step ran and ended with `Up to date` or `Applied: ...`. Do not go on until it has.
+4. In each environment add the variable `MIGRATIONS_IN_CI` = `1`. The job then fails, instead of warning, if the secret goes missing.
+5. Vercel → Environment Variables: add `MIGRATIONS_IN_CI` = `1` for Production, then delete `MIGRATION_DATABASE_URL` from every environment (Production and Preview). Redeploy.
+6. Change the migration login's password, and update the two GitHub secrets. The old value was readable by the web app.
+7. Optional: move `VERCEL_MAIN_DEPLOY` and `VERCEL_DEVELOP_DEPLOY` from repository secrets into the matching environments, under the same names.
+
+Check: `vercel env ls` lists `MIGRATION_DATABASE_URL` for no environment.
+
+Do not copy the migration URL into the web environment, a `.env` file under `apps/web`, a log, a chat or a repository.
 
 - Use Supabase's **Session pooler** connection string (Project Settings → Database → Connection string). Vercel connects over IPv4, and the direct
   connection is IPv6-only on the free plan; session mode also supports the advisory lock migrations use.
@@ -122,9 +135,9 @@ The rules are: **the database accepts connections only from the deploy job and f
 
 ## How a deploy works
 
-1. Push or merge to `develop` (staging) or `main`. CI runs first (`.github/workflows/ci.yml`). After **Verify build** passes on a push, the **Deploy to Vercel** job calls the Vercel deploy hook for that branch. The hooks are the repository secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`; a missing secret fails the job. Pull requests do not call the hook.
+1. Push or merge to `develop` (staging) or `main`. CI runs first (`.github/workflows/ci.yml`). After **Verify build** passes on a push, the **Migrate and deploy** job applies pending migrations and then calls the Vercel deploy hook for that branch (`VERCEL_DEVELOP_DEPLOY`, `VERCEL_MAIN_DEPLOY`); a missing hook fails the job. Pull requests do neither.
 2. Vercel builds `apps/web` (the Root Directory) with `scripts/vercel-build.ts`. The repository sets no ignored build step (`apps/web/vercel.json` has no `ignoreCommand`). Any rule that skips builds would have to be set in the Vercel project, and none is set in the repository.
-3. A **production** build applies pending migrations first (each migration is one transaction, so nothing is half-applied), then builds the app. So does a preview build of `develop`, when its environment has `MIGRATION_DATABASE_URL` (set it in Vercel for **Preview, branch `develop` only**; without it the build warns and migrates nothing). Pull-request previews and other builds never touch the schema. Staging and production are separate Supabase instances, so the `develop` credential must be the **staging** database's migration login, never production's: a `develop` build then migrates staging only, and production migrates when `main` builds.
+3. Each migration is one transaction, so nothing is half-applied. Staging and production are separate Supabase instances, so the `staging` environment's secret is the **staging** database's migration login, never production's.
 4. Pull requests get a **preview** deployment at their own address, against the database Preview's `DATABASE_URL` names, never migrating it: a PR that adds a migration will not see its new tables in the preview until it is merged. Test those locally.
 5. After a deploy, check `<address>/ready` (expect `{"status":"ready"}`), then sign in.
 
@@ -262,7 +275,7 @@ Migrations `0023` to `0040` add registration forms and registrations, session pr
 4. **Region.** Settings → Functions → pick the region closest to your Supabase project, to keep database round trips short.
 5. **Supabase, sign-in links.** Authentication → URL Configuration: set **Site URL** to the Vercel address, and add `https://*.vercel.app/**` (or your team's preview pattern) to Redirect URLs so preview sign-ups work.
 6. **Optional hardening.** Supabase → Settings → Data API: turn it off. Migration `0005` already removes its access to our tables.
-7. **Deploy hooks.** In the Vercel project, Settings → Git → Deploy Hooks: create one hook for `develop` and one for `main`. Save the two URLs as the GitHub repository secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`. The URLs are secrets: paste them only into GitHub's form.
+7. **Deploy hooks.** In the Vercel project, Settings → Git → Deploy Hooks: create one hook for `develop` and one for `main`. Save the two URLs as the GitHub secrets `VERCEL_DEVELOP_DEPLOY` and `VERCEL_MAIN_DEPLOY`. The URLs are secrets: paste them only into GitHub's form. Then follow "Moving migrations to CI".
 
 **Not yet verified on Vercel itself:** the Root Directory and outside-source settings above, and the build command. Tested locally: all three build modes (preview skips migrations, production applies them first, production without a credential fails before building) and the production server with the full browser flows. The first deploy is the real check.
 

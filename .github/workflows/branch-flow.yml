@@ -3,6 +3,7 @@ name: Branch flow
 on:
   pull_request:
     branches: [main]
+permissions: {}
 jobs:
   only-from-develop:
     runs-on: ubuntu-latest
