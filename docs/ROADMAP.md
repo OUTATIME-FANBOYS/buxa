@@ -74,7 +74,7 @@ Waivers, reminders, the rest of team access (remove a member, volunteer check-in
 
 ## Phase 7 carry-over from phase 6
 
-Status (30 December 2026): built on the Phase 7 branches: waivers (staff publish, families sign, the check-in desk warns), session reminders (off unless `REMINDERS_ENABLED=1`; needs an email provider to send), member removal, volunteer check-in, the ended-access message, staff permissions, the Organizer-access rule, and a security review of the portals (`docs/security.md`). Still open: the instructor access window (#551) and the owner's decisions on the review's open items.
+Status (30 December 2026): built on the Phase 7 branches: waivers (staff publish, families sign, the check-in desk warns), session reminders (off unless `REMINDERS_ENABLED=1`; needs an email provider to send), member removal, volunteer check-in, the ended-access message, staff permissions, the Organizer-access rule, instructor access dates, and a security review of the portals (`docs/security.md`). Still open: the owner's decisions on the review's open items.
 
 ## Phase 7: camp subdomains and custom domains
 
