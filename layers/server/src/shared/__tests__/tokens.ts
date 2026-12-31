@@ -10,6 +10,8 @@ export interface TokenOptions {
   audience?: string;
   expiresIn?: string;
   signWith?: CryptoKey;
+  /** Extra claims, such as `aal` and `amr`. */
+  claims?: Record<string, unknown>;
 }
 
 /** A throwaway identity provider: real signed tokens and a matching verifier, with no network and no Supabase. */
@@ -25,6 +27,7 @@ export async function createTestIdentityProvider() {
     return new SignJWT({
       email: options.email ?? `${sub.slice(0, 8)}@camp.test`,
       user_metadata: { name: 'Test Person' },
+      ...options.claims,
     })
       .setProtectedHeader({ alg: 'ES256', kid: 'k1' })
       .setSubject(sub)
