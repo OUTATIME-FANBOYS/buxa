@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => ({ redirect: h.redirect }));
 vi.mock('../../../shared/availability', () => ({ isServiceRefused: h.isServiceRefused }));
+vi.mock('../../../shared/session/endSession', () => ({ endSession: h.signOut }));
 vi.mock('../../../shared/session/nextClient', () => ({ requestSessionClient: h.requestSessionClient }));
 vi.mock('../../../shared/session/index', () => ({ getSession: h.getSession }));
 vi.mock('../../home/landingPath', () => ({ landingPath: h.landingPath }));

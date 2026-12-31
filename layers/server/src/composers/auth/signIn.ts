@@ -5,6 +5,7 @@ import { explicitNext } from '@buxa/shared/invites/invitePath';
 import { text } from '@buxa/shared';
 import { failure, type ActionState } from '@buxa/shared';
 import { isServiceRefused } from '../../shared/availability';
+import { endSession } from '../../shared/session/endSession';
 import { requestSessionClient } from '../../shared/session/nextClient';
 import { parseSignIn } from '@buxa/shared';
 import { MAINTENANCE_MESSAGE, describeSignInError } from '@buxa/shared';
@@ -37,7 +38,7 @@ export async function signIn(_previous: ActionState, formData: FormData): Promis
   // let into a camp area that cannot load. An invite link is exempt: accepting it can be what gives them access again.
   const ended = next === null && session !== null ? await endedAccessMessage(session) : null;
   if (ended !== null) {
-    await client.auth.signOut();
+    await endSession(client);
 
     return failure(ended);
   }
