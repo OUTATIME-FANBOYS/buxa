@@ -15,3 +15,12 @@ export function isInstructorPortalOn(value: string | undefined): boolean {
 
 /** The portal's switch, read on the server. Off unless the environment sets it to "on". */
 export const instructorPortalOn = (): boolean => isInstructorPortalOn(process.env[INSTRUCTOR_PORTAL_ENV]);
+
+/*
+ * The agent screens (#507) are design screens on sample data: nothing runs and nothing is saved. OFF unless exactly "on", so no
+ * camp sees them by accident.
+ */
+
+export const AGENT_SCREENS_ENV = 'BUXA_AGENT_SCREENS';
+
+export const agentScreensOn = (): boolean => process.env[AGENT_SCREENS_ENV] === 'on';

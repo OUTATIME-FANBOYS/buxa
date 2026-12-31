@@ -1,4 +1,5 @@
 import { holdsAction, isVolunteerView, type Action, type Actor } from '@buxa/domain';
+import { agentScreensOn } from '../config/features';
 import { ROUTES, type RoutePath } from '../config/routes';
 
 /**
@@ -34,6 +35,8 @@ export interface NavItem {
   portals?: readonly Portal[];
   /** Shown only while the assistant is switched on for this person. */
   assistant?: true;
+  /** Shown only while BUXA_AGENT_SCREENS is on. */
+  agentScreens?: true;
   /** The item is a child of the item at this address: the sidebar shows it indented, just below its parent. */
   under?: RoutePath;
 }
@@ -55,6 +58,8 @@ export interface NavViewer {
   actions: readonly Action[];
   /** The assistant is switched on for this person. */
   assistant?: boolean;
+  /** BUXA_AGENT_SCREENS is on. */
+  agentScreens?: boolean;
   /** The person is in the volunteer view. */
   volunteer?: boolean;
 }
@@ -145,6 +150,7 @@ export const CAMP_NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { href: ROUTES.people, label: 'People', icon: 'users', requires: 'people:read' },
       { href: ROUTES.members, label: 'Team access', icon: 'user', requires: 'members:read' },
+      { href: ROUTES.agents, label: 'Agents', icon: 'agent', requires: 'org:update', agentScreens: true },
     ],
   },
 ];
@@ -169,6 +175,7 @@ export const navViewerOf = (
   actor: Pick<Actor, 'role' | 'instructor' | 'options' | 'volunteer'> | null,
   instructorPortal = false,
   assistant = false,
+  agentScreens = agentScreensOn(),
 ): NavViewer | null =>
   actor === null
     ? null
@@ -177,6 +184,7 @@ export const navViewerOf = (
         instructorPortal,
         actions: NAV_REQUIRED_ACTIONS.filter(action => holdsAction(actor, action)),
         ...(assistant ? { assistant: true } : {}),
+        ...(agentScreens ? { agentScreens: true } : {}),
         ...(isVolunteerView(actor) ? { volunteer: true } : {}),
       };
 
@@ -199,6 +207,7 @@ export const navFor = (viewer: NavViewer | null, items: readonly NavItem[] = CAM
       (item.portals ?? DEFAULT_PORTALS).includes(portal) &&
       (!item.instructorPortalOnly || viewer?.instructorPortal === true) &&
       (!item.assistant || viewer?.assistant === true) &&
+      (!item.agentScreens || viewer?.agentScreens === true) &&
       (gate === undefined || viewer?.actions.includes(gate) === true)
     );
   });
