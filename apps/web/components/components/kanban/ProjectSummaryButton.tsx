@@ -83,7 +83,9 @@ export function ProjectSummaryButton({
         aria-haspopup="dialog"
         onClick={() => {
           setOpen(true);
-          generate();
+          if (!readOnly) {
+            generate();
+          }
         }}
       >
         <span className="button-reveal__label">Summary</span>
