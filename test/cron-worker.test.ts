@@ -5,7 +5,10 @@ import vercel from '../apps/web/vercel.json';
 const WORKER = '../apps/ops/cloudflare-cron/src/index';
 type Worker = { default: { scheduled(controller: unknown, env: object): Promise<void> } };
 const scheduled = async (url: string) =>
-  ((await import(/* @vite-ignore */ WORKER)) as Worker).default.scheduled({}, { CAMP_URL: url, CRON_SECRET: 'test-only' });
+  ((await import(/* @vite-ignore */ WORKER)) as Worker).default.scheduled(
+    {},
+    { CAMP_URL: url, CRON_SECRET: 'test-only' },
+  );
 
 const RETENTION_ROUTES = ['/api/cron/purge-deleted-board-rows', '/api/cron/release-expired-holds'];
 
