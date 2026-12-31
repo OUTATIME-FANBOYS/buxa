@@ -2,15 +2,18 @@ import 'server-only';
 import { headers } from 'next/headers';
 
 /**
- * The address the invite link is built from: the scheme and host the browser used to reach this app. A proxy's forwarded
- * headers win when present. The link is shown only to the person who sent the invite, so the origin is never trusted for
- * anything else.
+ * The address that invite, family and check-in links are built from. APP_URL, when set, is the only source. Without it the
+ * address is the Host the request was sent to; a forwarded host is never used, because a caller can set that header.
  */
-export async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const host =
-    (h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000').split(',')[0]?.trim() ?? 'localhost:3000';
-  const proto = (h.get('x-forwarded-proto') ?? 'http').split(',')[0]?.trim() ?? 'http';
+export function originFrom(h: Pick<Headers, 'get'>, appUrl: string | undefined): string {
+  if (appUrl) {
+    return new URL(appUrl).origin;
+  }
+  const proto = h.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https' ? 'https' : 'http';
 
-  return `${proto}://${host}`;
+  return `${proto}://${h.get('host') ?? 'localhost:3000'}`;
+}
+
+export async function requestOrigin(): Promise<string> {
+  return originFrom(await headers(), process.env.APP_URL?.trim());
 }
