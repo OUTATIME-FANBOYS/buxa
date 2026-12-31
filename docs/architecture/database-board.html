@@ -5299,21 +5299,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <path data-er-trunk="" data-composition-points="725,250;725,584" d="M 725 250 L 725 584" class="a-default" stroke-width="1.5"/>
 
         <!-- Relationship paths (before entities for correct z-order) -->
-        <path data-edge-from="board_columns" data-edge-to="boards" data-edge-key="0" data-edge-id="board_columns-boards" data-er-ends="many one" data-composition-points="391,148;312.5,148;312.5,120;296.5,120" d="M 391 148 L 312.5 148 M 312.5 120 L 296.5 120" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="tasks" data-edge-to="boards" data-edge-key="1" data-edge-id="tasks-boards" data-er-ends="many one" data-composition-points="741,420;280.5,420;280.5,296" d="M 741 420 L 288.5 420 Q 280.5 420 280.5 412 L 280.5 296" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="tasks" data-edge-to="board_columns" data-edge-key="2" data-edge-id="tasks-board_columns" data-er-ends="many one" data-composition-points="741,202;651,202" d="M 741 202 L 651 202" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="project_columns" data-edge-to="projects" data-edge-key="0" data-edge-id="project_columns-projects" data-er-ends="many one" data-composition-points="391,148;312.5,148;312.5,120;296.5,120" d="M 391 148 L 312.5 148 M 312.5 120 L 296.5 120" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="tasks" data-edge-to="projects" data-edge-key="1" data-edge-id="tasks-projects" data-er-ends="many one" data-composition-points="741,420;280.5,420;280.5,296" d="M 741 420 L 288.5 420 Q 280.5 420 280.5 412 L 280.5 296" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="tasks" data-edge-to="project_columns" data-edge-key="2" data-edge-id="tasks-project_columns" data-er-ends="many one" data-composition-points="741,202;651,202" d="M 741 202 L 651 202" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
         <path data-edge-from="subtasks" data-edge-to="tasks" data-edge-key="3" data-edge-id="subtasks-tasks" data-er-ends="many one" data-composition-points="1118.5,128;1024,128" d="M 1118.5 128 L 1024 128" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
         <path data-edge-from="task_comments" data-edge-to="tasks" data-edge-key="4" data-edge-id="task_comments-tasks" data-er-ends="many one" data-composition-points="301,594;325,594;325,274;741,274" d="M 301 594 L 317 594 Q 325 594 325 586 L 325 282 Q 325 274 333 274 L 741 274" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
         <path data-edge-from="task_child_mentions" data-edge-to="tasks" data-edge-key="5" data-edge-id="task_child_mentions-tasks" data-er-ends="many one" data-composition-points="651,584;725,584;725,250;741,250" d="M 651 584 L 725 584 M 725 250 L 741 250" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="board_activity" data-edge-to="boards" data-edge-key="6" data-edge-id="board_activity-boards" data-er-ends="many one" data-composition-points="882.5,762;882.5,786;320.5,786;320.5,168;296.5,168" d="M 882.5 762 L 882.5 778 Q 882.5 786 874.5 786 L 328.5 786 Q 320.5 786 320.5 778 L 320.5 176 Q 320.5 168 312.5 168 L 296.5 168" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="board_activity" data-edge-to="tasks" data-edge-key="7" data-edge-id="board_activity-tasks" data-er-ends="many one optional" data-composition-points="882.5,506;882.5,436" d="M 882.5 506 L 882.5 436" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-optional-end)"/>
-        <path data-edge-from="project_members" data-edge-to="boards" data-edge-key="8" data-edge-id="project_members-boards" data-er-ends="many one" data-composition-points="1114,604;1063.25,604;1063.25,775;19,775;19,299;320.5,299;320.5,168;296.5,168" d="M 1114 604 L 1071.25 604 Q 1063.25 604 1063.25 612 L 1063.25 767 Q 1063.25 775 1055.25 775 L 27 775 Q 19 775 19 767 L 19 307 Q 19 299 27 299 L 312.5 299 Q 320.5 299 320.5 291 L 320.5 176 Q 320.5 168 312.5 168 L 296.5 168" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="project_invites" data-edge-to="boards" data-edge-key="9" data-edge-id="project_invites-boards" data-er-ends="many one" data-composition-points="166.5,832;166.5,695;19,695;19,320;166.5,320;166.5,296" d="M 166.5 832 L 166.5 703 Q 166.5 695 158.5 695 L 27 695 Q 19 695 19 687 L 19 328 Q 19 320 27 320 L 158.5 320 Q 166.5 320 166.5 312 L 166.5 296" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="project_summaries" data-edge-to="boards" data-edge-key="10" data-edge-id="project_summaries-boards" data-er-ends="many one" data-composition-points="391,920;343.75,920;343.75,216;296.5,216" d="M 391 920 L 351.75 920 Q 343.75 920 343.75 912 L 343.75 224 Q 343.75 216 335.75 216 L 296.5 216" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="project_activity" data-edge-to="projects" data-edge-key="6" data-edge-id="project_activity-projects" data-er-ends="many one" data-composition-points="882.5,762;882.5,786;320.5,786;320.5,168;296.5,168" d="M 882.5 762 L 882.5 778 Q 882.5 786 874.5 786 L 328.5 786 Q 320.5 786 320.5 778 L 320.5 176 Q 320.5 168 312.5 168 L 296.5 168" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="project_activity" data-edge-to="tasks" data-edge-key="7" data-edge-id="project_activity-tasks" data-er-ends="many one optional" data-composition-points="882.5,506;882.5,436" d="M 882.5 506 L 882.5 436" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-optional-end)"/>
+        <path data-edge-from="project_members" data-edge-to="projects" data-edge-key="8" data-edge-id="project_members-projects" data-er-ends="many one" data-composition-points="1114,604;1063.25,604;1063.25,775;19,775;19,299;320.5,299;320.5,168;296.5,168" d="M 1114 604 L 1071.25 604 Q 1063.25 604 1063.25 612 L 1063.25 767 Q 1063.25 775 1055.25 775 L 27 775 Q 19 775 19 767 L 19 307 Q 19 299 27 299 L 312.5 299 Q 320.5 299 320.5 291 L 320.5 176 Q 320.5 168 312.5 168 L 296.5 168" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="project_invites" data-edge-to="projects" data-edge-key="9" data-edge-id="project_invites-projects" data-er-ends="many one" data-composition-points="166.5,832;166.5,695;19,695;19,320;166.5,320;166.5,296" d="M 166.5 832 L 166.5 703 Q 166.5 695 158.5 695 L 27 695 Q 19 695 19 687 L 19 328 Q 19 320 27 320 L 158.5 320 Q 166.5 320 166.5 312 L 166.5 296" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="project_summaries" data-edge-to="projects" data-edge-key="10" data-edge-id="project_summaries-projects" data-er-ends="many one" data-composition-points="391,920;343.75,920;343.75,216;296.5,216" d="M 391 920 L 351.75 920 Q 343.75 920 343.75 912 L 343.75 224 Q 343.75 216 335.75 216 L 296.5 216" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-start="url(#er-many-start)" marker-end="url(#er-one-end)"/>
 
         <!-- Entities -->
-        <g id="node-boards" data-node-id="boards" data-node-label="boards" tabindex="0" role="button" aria-label="Focus boards, Entity" aria-pressed="false" data-node-kind="database" data-node-context="Entity" class="er-hue-database">
-          <title>boards · Entity</title>
+        <g id="node-projects" data-node-id="projects" data-node-label="projects" tabindex="0" role="button" aria-label="Focus projects, Entity" aria-pressed="false" data-node-kind="database" data-node-context="Entity" class="er-hue-database">
+          <title>projects · Entity</title>
           <rect x="36.5" y="40" width="260" height="256" rx="8" class="c-mask"/>
           <rect x="36.5" y="40" width="260" height="256" rx="8" class="c-database er-table" data-animate="node" style="--step:1" stroke-width="1.2"/>
           <path class="er-table-header" d="M 44.5 40 H 288.5 A 8 8 0 0 1 296.5 48 V 70 H 36.5 V 48 A 8 8 0 0 1 44.5 40 Z"/>
@@ -5322,7 +5322,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="166.5" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">boards</text>
+          <text data-node-label="" x="166.5" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">projects</text>
           <line x1="36.5" y1="70" x2="296.5" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-detail="context" data-er-row="0">
             <line x1="36.5" y1="70" x2="296.5" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
@@ -5403,8 +5403,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
         </g>
 
-        <g id="node-board_columns" data-node-id="board_columns" data-node-label="board_columns" tabindex="0" role="button" aria-label="Focus board_columns, Entity" aria-pressed="false" data-node-kind="database" data-node-context="Entity" class="er-hue-database">
-          <title>board_columns · Entity</title>
+        <g id="node-project_columns" data-node-id="project_columns" data-node-label="project_columns" tabindex="0" role="button" aria-label="Focus project_columns, Entity" aria-pressed="false" data-node-kind="database" data-node-context="Entity" class="er-hue-database">
+          <title>project_columns · Entity</title>
           <rect x="391" y="40" width="260" height="216" rx="8" class="c-mask"/>
           <rect x="391" y="40" width="260" height="216" rx="8" class="c-database er-table" data-animate="node" style="--step:0" stroke-width="1.2"/>
           <path class="er-table-header" d="M 399 40 H 643 A 8 8 0 0 1 651 48 V 70 H 391 V 48 A 8 8 0 0 1 399 40 Z"/>
@@ -5413,7 +5413,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="521" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">board_columns</text>
+          <text data-node-label="" x="521" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">project_columns</text>
           <line x1="391" y1="70" x2="651" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-detail="context" data-er-row="0">
             <line x1="391" y1="70" x2="651" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
@@ -5433,7 +5433,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <line x1="391" y1="110" x2="651" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
 
             <rect x="401" y="115" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text data-detail="context" x="412" y="125" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text data-detail="context" x="433" y="125" class="t-primary" font-size="11">board_id</text>
+            <text data-detail="context" x="433" y="125" class="t-primary" font-size="11">project_id</text>
             <text data-detail="context" x="639" y="125" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
           </g>
           <g data-detail="context" data-er-row="3">
@@ -5510,7 +5510,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <line x1="741" y1="110" x2="1024" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
 
             <rect x="751" y="115" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text data-detail="context" x="762" y="125" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text data-detail="context" x="783" y="125" class="t-primary" font-size="11">board_id</text>
+            <text data-detail="context" x="783" y="125" class="t-primary" font-size="11">project_id</text>
             <text data-detail="context" x="1012" y="125" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
           </g>
           <g data-detail="context" data-er-row="3">
@@ -5802,8 +5802,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
         </g>
 
-        <g id="node-board_activity" data-node-id="board_activity" data-node-label="board_activity" tabindex="0" role="button" aria-label="Focus board_activity, Entity" aria-pressed="false" data-node-kind="database" data-node-context="Entity" class="er-hue-database">
-          <title>board_activity · Entity</title>
+        <g id="node-project_activity" data-node-id="project_activity" data-node-label="project_activity" tabindex="0" role="button" aria-label="Focus project_activity, Entity" aria-pressed="false" data-node-kind="database" data-node-context="Entity" class="er-hue-database">
+          <title>project_activity · Entity</title>
           <rect x="752.5" y="506" width="260" height="256" rx="8" class="c-mask"/>
           <rect x="752.5" y="506" width="260" height="256" rx="8" class="c-database er-table" data-animate="node" style="--step:6" stroke-width="1.2"/>
           <path class="er-table-header" d="M 760.5 506 H 1004.5 A 8 8 0 0 1 1012.5 514 V 536 H 752.5 V 514 A 8 8 0 0 1 760.5 506 Z"/>
@@ -5812,7 +5812,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="882.5" y="525" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">board_activity</text>
+          <text data-node-label="" x="882.5" y="525" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">project_activity</text>
           <line x1="752.5" y1="536" x2="1012.5" y2="536" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-detail="context" data-er-row="0">
             <line x1="752.5" y1="536" x2="1012.5" y2="536" class="c-grid er-row-rule" stroke-width="0.5"/>
@@ -5832,7 +5832,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <line x1="752.5" y1="576" x2="1012.5" y2="576" class="c-grid er-row-rule" stroke-width="0.5"/>
 
             <rect x="762.5" y="581" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text data-detail="context" x="773.5" y="591" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text data-detail="context" x="794.5" y="591" class="t-primary" font-size="11">board_id</text>
+            <text data-detail="context" x="794.5" y="591" class="t-primary" font-size="11">project_id</text>
             <text data-detail="context" x="1000.5" y="591" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
           </g>
           <g data-detail="context" data-er-row="3">
@@ -5916,7 +5916,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <line x1="1114" y1="556" x2="1383" y2="556" class="c-grid er-row-rule" stroke-width="0.5"/>
             <rect x="1118" y="557" width="261" height="18" rx="4" class="er-zebra"/>
             <rect x="1124" y="561" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text data-detail="context" x="1135" y="571" class="t-database" font-size="9" font-weight="600">PK</text><rect x="1149" y="561" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text data-detail="context" x="1160" y="571" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text data-detail="context" x="1176" y="571" class="t-primary er-name-pk" font-size="11">board_id</text>
+            <text data-detail="context" x="1176" y="571" class="t-primary er-name-pk" font-size="11">project_id</text>
             <text data-detail="context" x="1371" y="571" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
           </g>
           <g data-detail="context" data-er-row="2">
@@ -5993,7 +5993,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <line x1="36.5" y1="902" x2="296.5" y2="902" class="c-grid er-row-rule" stroke-width="0.5"/>
 
             <rect x="46.5" y="907" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text data-detail="context" x="57.5" y="917" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text data-detail="context" x="78.5" y="917" class="t-primary" font-size="11">board_id</text>
+            <text data-detail="context" x="78.5" y="917" class="t-primary" font-size="11">project_id</text>
             <text data-detail="context" x="284.5" y="917" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
           </g>
           <g data-detail="context" data-er-row="3">
@@ -6336,7 +6336,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>org_id on a table points to orgs; those links are not drawn</li>
           <li>→ name after a type: a key to a table in another diagram</li>
-          <li>session_instructors lists who teaches a class meeting, despite its name</li>
+          <li>class_day_instructors lists who teaches each class day</li>
         </ul>
       </div>
     </div>

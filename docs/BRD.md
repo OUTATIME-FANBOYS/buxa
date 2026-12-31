@@ -131,10 +131,16 @@ These rules hold in every phase. The product must enforce them, not rely on peop
 
 ## 10. Glossary
 
-- **Camp:** one organisation running sessions, its own data kept apart from other camps.
-- **Household:** a set of people linked to each other as guardians and children.
-- **Membership:** a dated permission for a person to attend or be a member.
-- **Session:** a date range that holds classes.
-- **Class:** a time range inside a session, with its own ages, camp size and location.
-- **Project:** a staff board (a Kanban board) with members and columns.
+One word for one thing. The table name is given where the database holds it.
+
+- **Camp:** one organisation running sessions, its own data kept apart from other camps. Screens say "camp"; the database and code say `org` ([ADR 0004](adr/0004-org-in-code-camp-on-screen.md)).
+- **Session:** a dated block that holds classes (`sessions`).
+- **Class:** what a camper enrols in, over several days (`classes`).
+- **Class day:** one date and time of a class (`class_days`).
+- **Project:** the staff space that holds tasks (`projects`). "Board" means only the column view of a project's tasks.
+- **Household:** a set of people linked to each other as guardians and children (`households`).
+- **Member:** never used alone. A **team member** holds a role in the camp (`org_members`). A **household member** is a person in a household (`household_members`). A **project member** is a person with access to a project (`project_members`).
+- **Membership:** only the camper's dated pass to attend (`memberships`).
 - **Badge:** a code a person presents at check-in.
+
+**The code does not match yet.** The TypeScript type `Class` is a class day and the type `Series` is a class, so fields such as `seriesId` point at a class. The type `Membership` in `libs/contracts/src/index.ts` is a login's role in a camp, not the camper's pass. Renaming these is separate work.

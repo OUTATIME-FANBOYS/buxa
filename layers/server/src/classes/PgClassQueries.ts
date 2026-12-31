@@ -7,8 +7,9 @@ import { ClassNotFoundError, EnrolmentNotFoundError, SessionNotFoundError } from
  * Reads for sessions, classes and enrolments, and the row-to-record mapping. Every query runs inside withOrg, so row-level
  * security decides what is visible; the org is never in the SQL. Instants are formatted as ISO strings by the mappers.
  *
- * Table names are historical: the `classes` table holds the sessions (the parents), and the `sessions`
- * table holds the classes (the time-range rows). Enrolments point at the `sessions` table.
+ * The `sessions` table holds the sessions, `classes` holds what a camper enrols in, and `class_days` holds each date and time
+ * of a class. The TypeScript names lag behind: a `Class` here is a class day, and a `Series` is a class (docs/BRD.md section 10).
+ * An enrolment names both its class and a class day.
  */
 
 /** A session (parent) row. Dates are text YYYY-MM-DD, or NULL when no class has been given a time yet. */

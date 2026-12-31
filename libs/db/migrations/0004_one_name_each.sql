@@ -1,6 +1,7 @@
 -- One word for each thing. A class day is one date and time of a class (it was a "class meeting"); a project is what the
 -- staff board belongs to (it was a "board"). Only names change: no row is added, removed or rewritten.
 -- Sessions and classes already had the right names. Old code cannot run against these, so app and database deploy together.
+-- drop-approved: v0.7.0 (renames: v0.7.0 is the first release that uses the new names, and v0.6 code cannot run against them)
 
 ALTER TABLE boards RENAME TO projects;
 ALTER TABLE board_columns RENAME TO project_columns;
