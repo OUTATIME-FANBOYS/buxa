@@ -57,6 +57,7 @@ Vitest is the unit test runner for the whole repo, including `apps/web`, `layers
 - `libs/db/test/migration-numbering.test.ts` fails the build on a duplicate or a gap in the numbers.
 - Expand, then contract. The old release keeps running while a migration runs, so a migration must not drop a function, column, table, policy or trigger that the running release still calls. Add the new object first, move the code, and drop the old one in a later release.
 - `libs/db/test/migration-drops.test.ts` fails the build on a new drop. If a drop is truly safe, say which release stopped using the object: `-- drop-approved: <release>`.
+- Keys of new tables: a tenant table's primary key starts with `org_id` (`(org_id, id)`, or `org_id` and then the link columns). A new table's own `id` is a time-ordered UUIDv7, so inserts land together in the index instead of being scattered as with `gen_random_uuid()`. PostgreSQL 16 has no `uuidv7()` and no table needs one yet, so the first migration that adds such a table also adds that SQL function (no extension). The IDs of existing tables do not change. Do not use a UUIDv7 as a token or secret: it shows when the row was made.
 
 ## Release
 

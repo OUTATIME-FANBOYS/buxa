@@ -30,7 +30,7 @@ describe('the sidebar groups', () => {
       ['Home', 'Home', 'Ask Buxa'],
       ['Sessions', 'My classes', 'Students', 'Registration', 'Waivers', 'Attendance', 'Check-in', 'On site'],
       ['My tasks', 'Projects', 'Boards', 'Calendar', 'Stats'],
-      ['People', 'Team access'],
+      ['People', 'Team access', 'Agents'],
     ]);
   });
 
@@ -90,7 +90,9 @@ describe('navFor', () => {
     // The instructor view has its own short sidebar (see teacherNav.test.ts), and My classes is theirs alone, so neither is in this list.
     // Stats needs audit:read, which only admin and owner hold, so staff see every other item.
     for (const role of ORG_ACCESS_KEYS.filter(r => r !== 'viewer')) {
-      const expected = CAMP_NAV.filter(item => !item.assistant && shownTo(role, item)).map(item => item.href);
+      const expected = CAMP_NAV.filter(item => !item.assistant && !item.agentScreens && shownTo(role, item)).map(
+        item => item.href,
+      );
       expect(hrefs(role)).toEqual(expected);
     }
     expect(hrefs('staff')).not.toContain(ROUTES.stats);
@@ -98,9 +100,9 @@ describe('navFor', () => {
     expect(hrefs('owner')).toContain(ROUTES.stats);
     const attendance: string[] = [ROUTES.checkIn, ROUTES.onSite, ROUTES.attendance, ROUTES.registration];
     expect(hrefs('viewer')).toEqual(
-      CAMP_NAV.filter(item => !item.assistant && shownTo('viewer', item) && !attendance.includes(item.href)).map(
-        item => item.href,
-      ),
+      CAMP_NAV.filter(
+        item => !item.assistant && !item.agentScreens && shownTo('viewer', item) && !attendance.includes(item.href),
+      ).map(item => item.href),
     );
   });
 
