@@ -1,3 +1,5 @@
+import { poolConfigFor } from '@buxa/db';
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
@@ -32,4 +34,14 @@ export function remoteHost(url: string | undefined): string {
 /** True only when the typed text is exactly the host. */
 export function hostConfirmed(typed: string, host: string): boolean {
   return typed.trim() === host;
+}
+
+/**
+ * The pool settings for the remote database: TLS with certificate checks, which nothing in the URL can change. `ca` replaces the
+ * Supabase root certificate when given.
+ */
+export function remotePoolConfig(url: string, ca?: string) {
+  const config = poolConfigFor(url, { max: 2 });
+
+  return { ...config, ssl: ca ? { ca, rejectUnauthorized: true } : config.ssl };
 }

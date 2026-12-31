@@ -2,10 +2,12 @@ import type { Pool, PoolConfig } from 'pg';
 import { SUPABASE_ROOT_CA_2021 } from './supabaseRootCa';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+/** pg lets any of these in the URL replace the TLS settings given in code. */
+const TLS_PARAMETERS = ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'uselibpqcompat'];
 
 /**
- * The pg pool settings for a database URL. Remote databases (Supabase) are checked against the Supabase root CA; the
- * sslmode in the URL is removed, because pg would otherwise override this check. Local databases use no TLS.
+ * The pg pool settings for a database URL. Remote databases (Supabase) are checked against the Supabase root CA; TLS
+ * parameters in the URL are removed, because pg would otherwise override this check. Local databases use no TLS.
  */
 export function poolConfigFor(
   connectionString: string,
@@ -13,8 +15,9 @@ export function poolConfigFor(
 ): PoolConfig {
   const url = new URL(connectionString);
   const local = LOCAL_HOSTS.has(url.hostname);
-  url.searchParams.delete('sslmode');
-  url.searchParams.delete('uselibpqcompat');
+  for (const parameter of TLS_PARAMETERS) {
+    url.searchParams.delete(parameter);
+  }
 
   return {
     ...extra,

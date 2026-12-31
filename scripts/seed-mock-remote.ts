@@ -11,7 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { askLine, confirmReset } from './seed-mock/confirm';
-import { hostConfirmed, remoteHost } from './seed-mock/remoteTarget';
+import { hostConfirmed, remoteHost, remotePoolConfig } from './seed-mock/remoteTarget';
 import type { SeedOptions } from './seed-mock/run';
 
 async function main(): Promise<void> {
@@ -36,10 +36,10 @@ async function main(): Promise<void> {
   const { describeReset } = await import('./seed-mock/resetText');
   const { describeClasses } = await import('./seed-mock');
   // Remote databases require TLS with certificate checks on. A project CA file (SEED_REMOTE_CA_FILE, from the Supabase dashboard) is
-  // used when the default certificate list does not trust the server.
+  // used in place of the Supabase root CA.
   const caFile = process.env.SEED_REMOTE_CA_FILE;
-  const ssl = caFile ? { ca: await readFile(caFile, 'utf8'), rejectUnauthorized: true } : { rejectUnauthorized: true };
-  const pool = new pg.Pool({ connectionString: url, max: 2, ssl });
+  // remoteHost has already refused a missing URL.
+  const pool = new pg.Pool(remotePoolConfig(url ?? '', caFile ? await readFile(caFile, 'utf8') : undefined));
   try {
     if (reset) {
       const plan = await planReset(pool);

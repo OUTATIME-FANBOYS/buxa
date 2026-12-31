@@ -107,7 +107,7 @@ The code path is covered by `layers/server/src/users/__tests__/runtimeLogin.pg.t
 - Use Supabase's **Session pooler** connection string (Project Settings → Database → Connection string). Vercel connects over IPv4, and the direct
   connection is IPv6-only on the free plan; session mode also supports the advisory lock migrations use.
 - **URL form:** `postgresql://<user>:<password>@<pooler host>:<port>/<database>` (`postgres://` works too). The app refuses any other scheme. Never paste the URL into the repo, a chat or a log.
-- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `libs/db/src/supabaseRootCa.ts`. The same certificate is in `libs/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any `sslmode` in the URL is removed, so it cannot weaken that check. Local databases use no TLS.
+- **TLS:** a database on any host other than `localhost`, `127.0.0.1` or `::1` is always connected with TLS. The server certificate is checked against the Supabase root CA in `libs/db/src/supabaseRootCa.ts`. The same certificate is in `libs/db/certs/supabase-root-2021-ca.crt`, and a test keeps the two equal. Any TLS parameter in the URL (`sslmode`, `ssl` and the certificate ones) is removed, so it cannot weaken that check. Local databases use no TLS.
 - CI runs the database and server tests as a non-superuser to catch anything that only works for a superuser.
 
 ### Network rules (operator steps; nothing here is automated)
